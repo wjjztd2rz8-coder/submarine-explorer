@@ -29,12 +29,12 @@ globe, mission list, briefing or loading screen.
 
 ## Bus
 
-| Event               | Payload                          |
-| ------------------- | -------------------------------- |
-| `descent:start`     | `{ site, toDepthM }`             |
-| `descent:depth`     | `{ depthM, speed01 }`, throttled |
-| `descent:milestone` | `{ id, depthM }`                 |
-| `descent:arrive`    | `{ site }`                       |
+| Event               | Payload                           |
+| ------------------- | --------------------------------- |
+| `descent:start`     | `{ site, toDepthM }`              |
+| `descent:depth`     | `{ depthM, speed01 }`, each frame |
+| `descent:milestone` | `{ id, depthM }`                  |
+| `descent:arrive`    | `{ site }`                        |
 
 `ctx.descent.active` is true for the whole fall. Systems that start later than `descent:start`
 (audio does) read `ctx.descent` to catch up. The HUD is hidden while it is true.
