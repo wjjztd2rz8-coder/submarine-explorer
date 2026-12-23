@@ -1,9 +1,6 @@
-import { completeScan, scanWithKeyboard, advanceScan } from './helpers/scan.js';
-import { expect, test, type Page } from './helpers/unlocked.js';
-import { clockFramesUntil, pauseClockBeforeNavigation } from './helpers/clock.js';
-import type { MissionRouter } from '../../src/game/MissionRouter.js';
-import type { Submarine } from '../../src/sub/Submarine.js';
 import type { Discovery } from '../../src/game/Discovery.js';
+import { scanWithKeyboard, advanceScan } from './helpers/scan.js';
+import { expect, test, type Page } from './helpers/unlocked.js';
 // @ts-expect-error Node types are intentionally absent from the browser tsconfig.
 import { mkdir } from 'node:fs/promises';
 
@@ -29,32 +26,6 @@ async function boot(page: Page, url: string): Promise<void> {
 async function screenshot(page: Page, name: string): Promise<void> {
   await mkdir(shots, { recursive: true });
   await page.screenshot({ path: `${shots}/${name}.png` });
-}
-
-async function holdScan(page: Page, touch: boolean, work: () => Promise<void>): Promise<void> {
-  if (!touch) {
-    await page.keyboard.down('g');
-    try {
-      await work();
-    } finally {
-      await page.keyboard.up('g');
-    }
-    return;
-  }
-  const button = page.locator('.tc-btn-scan');
-  await expect(button).toBeVisible();
-  const box = (await button.boundingBox())!;
-  const session = await page.context().newCDPSession(page);
-  try {
-    await session.send('Input.dispatchTouchEvent', {
-      type: 'touchStart',
-      touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
-    });
-    await work();
-  } finally {
-    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await session.detach();
-  }
 }
 
 for (const [dive, url] of [
@@ -113,7 +84,6 @@ test('scanned contacts stay marked and cannot be rescanned until a new dive', as
       ),
     )
     .toMatchObject({ icon: '✓', scanned: true, visible: true });
-  await expect(page.locator('.d-scan-world-marker[data-poi="test-bow"]')).toBeHidden();
   await screenshot(page, 'scanned-marker');
   await screenshot(page, 'scanned');
   await page.waitForFunction(
@@ -159,120 +129,3 @@ test('scanned contacts stay marked and cannot be rescanned until a new dive', as
     }),
   ).toEqual([false, 2]);
 });
-
-test('visual hints show an objective waypoint and obey the saved toggle', async ({ page }) => {
-  await boot(page, '/?mission=titanic&skipBriefing=1&poi=titanic-bow');
-  await expect(page.locator('.d-scan-world-marker.is-current')).toBeVisible();
-  await expect(page.locator('.d-scan-edge')).toBeHidden();
-  await expect(page.locator('.d-scan-edge-name, .d-scan-edge-info')).toHaveCount(0);
-  await screenshot(page, 'waypoint-onscreen');
-  await screenshot(page, 'waypoint');
-  await page.evaluate(() => {
-    const g = window.__game as {
-      sub: {
-        position: { x: number; y: number; z: number };
-        reset(x: number, y: number, z: number, yaw: number): void;
-      };
-      rig: { snap(p: { x: number; y: number; z: number }, yaw: number, pitch: number): void };
-    };
-    const p = g.sub.position;
-    g.sub.reset(p.x, p.y, p.z, Math.PI);
-    g.rig.snap(g.sub.position, Math.PI, 0);
-  });
-  await expect(page.locator('.d-scan-edge')).toBeVisible();
-  await expect(page.locator('.d-scan-edge')).toBeEmpty();
-  await screenshot(page, 'waypoint-offscreen-arrow');
-  await page.evaluate(() => {
-    const g = window.__game as { save: { setGameplayOption(k: 'visualHints', v: boolean): void } };
-    g.save.setGameplayOption('visualHints', false);
-  });
-  await expect(page.locator('.d-scan-waypoints')).toHaveAttribute('data-hints', 'false');
-  await expect(page.locator('.d-scan-edge')).toBeHidden();
-  await screenshot(page, 'hints-off');
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.__gameReady === true, undefined, { timeout: 45_000 });
-  await expect(page.locator('.d-scan-waypoints')).toHaveAttribute('data-hints', 'false');
-});
-
-type MissionGame = {
-  discovery: Discovery;
-  missionRouter: MissionRouter;
-  sub: Submarine;
-  props: { loaded: boolean };
-  touch: { active: boolean };
-};
-
-for (const layout of [
-  { width: 1280, height: 720, touch: false },
-  { width: 844, height: 390, touch: true },
-  { width: 390, height: 844, touch: true },
-]) {
-  test.describe(`current target at ${layout.width}x${layout.height}`, () => {
-    test.use({ viewport: layout, hasTouch: layout.touch, isMobile: layout.touch });
-
-    for (const site of ['titanic', 'great-blue-hole']) {
-      test(`completion advances navigation and direction in the same frame: ${site}`, async ({
-        page,
-      }) => {
-        // Regression guard: objectives advanced while the completion frame still navigated to the scanned contact.
-        await pauseClockBeforeNavigation(page);
-        await page.goto(`/?mission=${site}&skipBriefing=1&tier=low&tutorial=0`, {
-          waitUntil: 'domcontentloaded',
-        });
-        // Content can finish after the last frozen frame. Render live controls
-        // before teleporting; the close scan pose need not be safe for physics.
-        await clockFramesUntil(page, () => {
-          const g = window.__game as unknown as MissionGame;
-          return (
-            window.__gameReady === true &&
-            g.discovery.loaded &&
-            g.props.loaded &&
-            !g.missionRouter.frozen &&
-            (!g.touch.active ||
-              document.querySelector<HTMLElement>('.tc-btn-scan')?.checkVisibility() === true)
-          );
-        });
-        const scanned = await page.evaluate(() => {
-          const g = window.__game as unknown as MissionGame;
-          const objective = g.missionRouter.mission.objectives.find(
-            (o) => o.primary && !o.complete,
-          )!;
-          const poi = g.discovery.pois.find((p) => p.id === objective.poiId)!;
-          g.sub.reset(poi.position.x, poi.position.y, poi.position.z + 5, 0);
-          return { id: poi.id, name: poi.name };
-        });
-        await holdScan(page, layout.touch, () => completeScan(page, scanned.id));
-        // The clock is paused. Read synchronously before permitting any following frame.
-        const completed = await page.evaluate(() => {
-          const g = window.__game as unknown as MissionGame;
-          const objective = g.missionRouter.mission.objectives.find(
-            (o) => o.primary && !o.complete,
-          )!;
-          const next = g.discovery.pois.find((p) => p.id === objective.poiId)!;
-          return {
-            last: g.discovery.scanner.view.lastCompleteId,
-            target: g.discovery.scanner.view.objectiveId,
-            name: g.discovery.scanner.view.objectiveName,
-            next: { id: next.id, name: next.name },
-            current: document.querySelector('.obj-item.is-current')?.getAttribute('data-objective'),
-            objective: objective.id,
-            detail: document.querySelector('.guidance-hint')?.textContent,
-            reward: document.querySelector('.guidance-name')?.textContent,
-            marker: document
-              .querySelector('.d-scan-world-marker.is-current')
-              ?.getAttribute('data-poi'),
-          };
-        });
-        expect(completed.last).toBe(scanned.id);
-        expect(completed.target).toBe(completed.next.id);
-        expect(completed.name).toBe(completed.next.name);
-        expect(completed.current).toBe(completed.objective);
-        expect(completed.reward).toBe(scanned.name);
-        expect(completed.marker).toBe(completed.next.id);
-        if (layout.touch) {
-          expect(completed.detail).toContain(`${completed.next.name} ·`);
-        }
-      });
-    }
-  });
-}

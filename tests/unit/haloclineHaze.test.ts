@@ -3,11 +3,9 @@ import * as THREE from 'three';
 import { ReefPreset } from '../../src/world/presets/ReefPreset.js';
 import type { PresetEnterContext } from '../../src/world/presets/types.js';
 
-const look = { ambient: 0.1, headlightGain: 1, headlightFalloffM: 60 };
-
 function enter(params: Record<string, unknown>, visuals: boolean) {
   const scene = new THREE.Scene();
-  const preset = new ReefPreset(look);
+  const preset = new ReefPreset();
   preset.enter({
     scene,
     terrain: { sampleHeight: () => -4 },
@@ -24,7 +22,7 @@ function enter(params: Record<string, unknown>, visuals: boolean) {
   return { scene, preset };
 }
 
-const halo = { haloclineDepthM: 90, haloclineLat: 17.3, haloclineLon: -87.5, shafts: 0 };
+const halo = { haloclineDepthM: 90, haloclineLat: 17.3, haloclineLon: -87.5 };
 
 describe('reef halocline haze', () => {
   it('adds one merged mesh at the halocline depth', () => {
@@ -46,9 +44,9 @@ describe('reef halocline haze', () => {
   });
 
   it('is off without a depth or a position', () => {
-    expect(enter({ shafts: 0 }, true).scene.getObjectByName('haloclineHaze')).toBeUndefined();
+    expect(enter({}, true).scene.getObjectByName('haloclineHaze')).toBeUndefined();
     expect(
-      enter({ haloclineDepthM: 90, shafts: 0 }, true).scene.getObjectByName('haloclineHaze'),
+      enter({ haloclineDepthM: 90 }, true).scene.getObjectByName('haloclineHaze'),
     ).toBeUndefined();
   });
 });

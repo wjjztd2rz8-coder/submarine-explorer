@@ -321,8 +321,6 @@ describe('onboarding completion through the system', () => {
       ctx.bus.emit('scan:started', { poiId: 'another-target' });
       ctx.bus.emit('scan:progress', { poiId: 'another-target', progress: 0.42 });
       ctx.bus.emit('mission:started', { missionId: 'site', tileId: 'site' });
-      expect(onboard.tutorial.scanning).toBe(false);
-      expect(onboard.tutorial.scanProgress).toBe(0);
       tick({ throttle: 1, yaw: 0, ballast: 0 }, 1);
       tick({ throttle: 0, yaw: 0, ballast: 1 }, 1);
       expect(onboard.tutorial.step?.id).toBe('scan');

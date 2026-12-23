@@ -29,13 +29,13 @@ describe('game modes', () => {
     expect(modeDescription('arcade')).toMatch(/no battery limit or currents/);
     expect(!realistic.visualHints && realistic.batteryOxygen).toBe(true);
     expect(realistic.currents).toBe('realistic');
-    expect(modeDescription('realistic')).toMatch(/battery, oxygen and currents; no waypoints/);
+    expect(modeDescription('realistic')).toMatch(/battery, oxygen and currents; no direction hints/);
   });
 });
 
 describe('gameplay option labels and values', () => {
   it('names the four switches and describes world waypoints', () => {
-    expect(GAMEPLAY_LABELS.visualHints).toBe('Visual waypoints');
+    expect(GAMEPLAY_LABELS.visualHints).toBe('Direction hints');
     expect(GAMEPLAY_LABELS.startPosition).toBe('Start at surface');
     expect(GAMEPLAY_NOTES.visualHints).toMatch(/dive view/);
   });

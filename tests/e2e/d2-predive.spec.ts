@@ -108,14 +108,14 @@ test('briefing Dive settings: mode, start and Advanced persist to settings', asy
     'aria-expanded',
     'true',
   );
-  for (const label of ['Visual waypoints', 'Battery and oxygen', 'Currents', 'Start at surface']) {
+  for (const label of ['Direction hints', 'Battery and oxygen', 'Currents', 'Start at surface']) {
     await expect(more.getByLabel(label, { exact: true })).toBeVisible();
   }
   await expect(briefing.locator('.briefing-begin')).toBeInViewport();
   await page.screenshot({ path: `${shots}/briefing-expanded.png` });
 
   // Mouse: an option edit persists and flips the mode to Custom.
-  await more.getByLabel('Visual waypoints', { exact: true }).uncheck();
+  await more.getByLabel('Direction hints', { exact: true }).uncheck();
   await expect(dive.locator('.mode-custom-tag')).toBeVisible();
   let s = await saved(page);
   expect(s.gameplayMode).toBe('custom');
@@ -131,10 +131,10 @@ test('briefing Dive settings: mode, start and Advanced persist to settings', asy
   await expect(briefing).toBeVisible();
   s = await saved(page);
   expect(s.gameplayMode).toBe('realistic');
-  await expect(more.getByLabel('Visual waypoints', { exact: true })).not.toBeChecked();
+  await expect(more.getByLabel('Direction hints', { exact: true })).not.toBeChecked();
   await expect(more.getByLabel('Battery and oxygen', { exact: true })).toBeChecked();
   await dive.getByRole('radio', { name: 'Arcade' }).click();
-  await expect(more.getByLabel('Visual waypoints', { exact: true })).toBeChecked();
+  await expect(more.getByLabel('Direction hints', { exact: true })).toBeChecked();
 
   // Focus stays in the card; axe is clean.
   for (let i = 0; i < 25; i++) await page.keyboard.press('Tab');
@@ -143,7 +143,7 @@ test('briefing Dive settings: mode, start and Advanced persist to settings', asy
   expect(axe.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 
   // Reload: the choices persisted and the briefing shows them.
-  await more.getByLabel('Visual waypoints', { exact: true }).uncheck();
+  await more.getByLabel('Direction hints', { exact: true }).uncheck();
   await boot(page, '/?mission=titanic');
   await expect(page.locator('.briefing-dive').locator('.mode-custom-tag')).toBeVisible();
   expect((await saved(page)).gameplay.visualHints).toBe(false);
@@ -215,19 +215,19 @@ test('Settings: mode on top of Gameplay, separate waypoint toggles, hull warning
 
   await gameplay.getByRole('button', { name: 'Advanced' }).click();
   // The world-waypoint switch retains its description.
-  for (const [label, words] of [['Visual waypoints', 'dive view']] as const) {
+  for (const [label, words] of [['Direction hints', 'dive view']] as const) {
     const control = gameplay.getByLabel(label, { exact: true });
     await expect(control).toBeVisible();
     const noteId = await control.getAttribute('aria-describedby');
     expect(noteId).toBeTruthy();
     await expect(page.locator(`[id="${noteId}"]`)).toContainText(words);
   }
-  await gameplay.getByLabel('Visual waypoints', { exact: true }).uncheck();
+  await gameplay.getByLabel('Direction hints', { exact: true }).uncheck();
   await expect(gameplay.locator('.mode-custom-tag')).toBeVisible();
   let s = await saved(page);
   expect(s.gameplay.visualHints).toBe(false);
   await gameplay.getByRole('radio', { name: 'Arcade' }).check();
-  await expect(gameplay.getByLabel('Visual waypoints', { exact: true })).toBeChecked();
+  await expect(gameplay.getByLabel('Direction hints', { exact: true })).toBeChecked();
   await gameplay.scrollIntoViewIfNeeded();
   await gameplay.screenshot({ path: `${shots}/settings-gameplay.png` });
 

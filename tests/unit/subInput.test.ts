@@ -668,7 +668,6 @@ describe('Input action map', () => {
     expect(input.actions.filter((a) => a.keys.includes('KeyQ')).map((a) => a.id)).toEqual([
       'toggleCamera',
     ]);
-    expect(input.getAction('cycleScanTarget')?.keys).toEqual(['KeyN']);
     expect(input.actions.some((a) => a.keys.includes('Tab'))).toBe(false);
     input.injectKey('KeyN', true);
     input.injectKey('Tab', true);
@@ -1109,13 +1108,14 @@ describe('v2 binding migration', () => {
   });
 });
 
-it('cycles scan targets with N as an edge without taking Q or Tab', () => {
+it('pings on E as an edge and leaves Q, Tab and N alone', () => {
   const input = makeInput();
-  expect(input.primaryKeyLabel('cycleScanTarget')).toBe('N');
-  input.injectKey('KeyN', true);
-  expect(input.sample().cycleScanTarget).toBe(true);
+  expect(input.primaryKeyLabel('ping')).toBe('E');
+  input.injectKey('KeyE', true);
+  expect(input.sample().ping).toBe(true);
   input.endFrame();
-  expect(input.sample().cycleScanTarget).toBe(false);
+  expect(input.sample().ping).toBe(false);
   expect(input.primaryKeyLabel('toggleCamera')).toBe('Q');
-  expect(defaultActions().some((action) => action.keys.includes('Tab'))).toBe(false);
+  for (const key of ['Tab', 'KeyN'])
+    expect(defaultActions().some((action) => action.keys.includes(key))).toBe(false);
 });

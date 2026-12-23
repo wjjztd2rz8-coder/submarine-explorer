@@ -353,20 +353,6 @@ describe('site floor material bindings', () => {
             tier !== 'low',
           );
           expect(shader.fragmentShader.includes('#define TERRAIN_BREAKUP')).toBe(tier !== 'low');
-          if (biome.horizonFadeM) {
-            expect(biome.horizonFadeM.every(Number.isFinite)).toBe(true);
-            expect(biome.horizonFadeM[0]).toBeLessThan(biome.horizonFadeM[1]);
-            expect(uniforms.uHorizonFadeM.value).toBeInstanceOf(THREE.Vector2);
-            expect(uniforms.uHorizonFadeM.value.toArray()).toEqual(biome.horizonFadeM);
-            const fade = shader.fragmentShader.indexOf(
-              'smoothstep(uHorizonFadeM.x, uHorizonFadeM.y',
-            );
-            expect(fade).toBeGreaterThan(shader.fragmentShader.indexOf('#include <fog_fragment>'));
-            expect(shader.fragmentShader).toContain('uniform vec2 uHorizonFadeM;');
-          } else {
-            expect(uniforms.uHorizonFadeM).toBeUndefined();
-            expect(shader.fragmentShader).not.toContain('uHorizonFadeM');
-          }
           keys.set(site, result.material.customProgramCacheKey());
           for (const previous of built.slice(0, -1)) {
             expect(state(previous)).toBe(retained.get(previous));

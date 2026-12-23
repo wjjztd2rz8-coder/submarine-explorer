@@ -238,10 +238,10 @@ it('preserves Daily Low light after live settings and cosmetic choices and unsub
     ctx.save.setGameplayMode('realistic');
     ctx.save.setGameplayMode('arcade');
     expect(setPreset).toHaveBeenLastCalledWith(ctx.effective.light);
-    expect(ctx.effective.light.intensity).toBe(ctx.config.lightPresets.realistic.intensity);
+    expect(ctx.effective.light.lampScale).toBe(ctx.config.lightPresets.realistic.lampScale);
     expect(ctx.progress.selectCosmetic('paint', 'stock')).toBe(true);
     expect(setPreset).toHaveBeenLastCalledWith(ctx.effective.light);
-    expect(ctx.effective.light.intensity).toBe(ctx.config.lightPresets.realistic.intensity);
+    expect(ctx.effective.light.lampScale).toBe(ctx.config.lightPresets.realistic.lampScale);
     expect(ctx.save.get().gameplayBaseMode).toBe('arcade');
     system.dispose?.();
     modesSystem.dispose?.();
@@ -344,14 +344,10 @@ it.each(['calm', 'strong-currents', 'low-light'] as const)(
       expect(ctx.progress.selectCosmetic('paint', 'stock')).toBe(true);
       const expectedLight =
         ctx.config.lightPresets[modifier === 'low-light' ? 'realistic' : 'enhanced'];
-      expect(setPreset).toHaveBeenLastCalledWith({
-        ...expectedLight,
-        distance: expectedLight.distance * 1.3,
-        angleDeg: expectedLight.angleDeg + 8,
-      });
+      expect(setPreset).toHaveBeenLastCalledWith(expectedLight);
       ctx.save.setGameplayMode('realistic');
       ctx.save.setGameplayMode('arcade');
-      expect(ctx.effective.light.distance).toBeCloseTo(expectedLight.distance * 1.3);
+      expect(ctx.effective.light).toEqual(expectedLight);
       expect(ctx.config).toEqual(pristine);
       expect(sub.simSpeed).toBe(3);
       expect(sub.getState().hullClass).toBe('A');

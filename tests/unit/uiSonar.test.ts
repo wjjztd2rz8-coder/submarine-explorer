@@ -9,7 +9,6 @@ import {
   sonarContourInterval,
   sonarFlatProfile,
   sonarLocalContourInterval,
-  sonarPoiIcon,
   sonarPoiVisible,
   sonarProject,
   sonarProjectZoomed,
@@ -118,12 +117,6 @@ describe('D-SONAR sub-centred map', () => {
     expect(sonarPoiVisible(499, 500, 100, 100, 220, 220)).toBe(true);
     expect(sonarPoiVisible(501, 500, 100, 100, 220, 220)).toBe(false);
     expect(sonarPoiVisible(100, 500, -1, 100, 220, 220)).toBe(false);
-  });
-
-  it('gives scanned state priority over current objective', () => {
-    expect(sonarPoiIcon(false, false)).toBe('·');
-    expect(sonarPoiIcon(false, true)).toBe('◇');
-    expect(sonarPoiIcon(true, true)).toBe('✓');
   });
 
   it('normalises local metres with a noise floor rather than the tile range', () => {
@@ -440,18 +433,18 @@ describe('sonar live contact metadata', () => {
   const b = { id: 'b', name: 'Next contact', position: { x: 40, z: 0 } } as PlacedPoi;
   const pilot = { position: { x: 0, z: 0 }, headingDeg: 0 } as SubmarineState;
 
-  it('shows unknown question contacts and persistent found names independently of the active objective', () => {
+  it('keeps unknown contacts anonymous and persistent found names independently of the active objective', () => {
     const { sonar } = sonarInputFixture(true);
     let found = false;
     sonar.setPois([a, b]);
     sonar.setContactState((poi) => ({ primary: poi.id === 'a', found }));
     sonar.setObjective(a.id);
     sonar.update(pilot);
-    expect(sonar.markers[0]).toMatchObject({ name: 'First contact', icon: '◇' });
-    expect(sonar.markers[1]).toMatchObject({ name: 'Unknown contact', icon: '?' });
+    expect(sonar.markers[0]).toMatchObject({ name: 'First contact' });
+    expect(sonar.markers[1]).toMatchObject({ name: 'Unknown contact' });
     found = true;
     sonar.update(pilot);
-    expect(sonar.markers[1]).toMatchObject({ name: 'Next contact', icon: '✓', scanned: true });
+    expect(sonar.markers[1]).toMatchObject({ name: 'Next contact', scanned: true });
   });
 
   it('replaces objectives and POIs while consuming live and replaced scan callbacks', () => {
@@ -463,8 +456,8 @@ describe('sonar live contact metadata', () => {
     sonar.setObjective(a.id);
     sonar.update(pilot);
     expect(sonar.markers).toMatchObject([
-      { poiId: 'a', name: a.name, current: true, scanned: false, visible: true, icon: '◇' },
-      { poiId: 'b', name: b.name, current: false, scanned: false, visible: true, icon: '·' },
+      { poiId: 'a', name: a.name, current: true, scanned: false, visible: true },
+      { poiId: 'b', name: b.name, current: false, scanned: false, visible: true },
     ]);
     expect(sonar.canvas.getAttribute('aria-label')).toBe(
       'Sonar map: First contact, objective; Next contact, contact',
@@ -472,15 +465,15 @@ describe('sonar live contact metadata', () => {
 
     scanned.add(a.id);
     sonar.update(pilot);
-    expect(sonar.markers[0]).toMatchObject({ current: false, scanned: true, icon: '✓' });
+    expect(sonar.markers[0]).toMatchObject({ current: false, scanned: true });
     expect(sonar.canvas.getAttribute('aria-label')).toBe(
       'Sonar map: First contact, scanned; Next contact, contact',
     );
     sonar.setObjective(b.id);
     sonar.update(pilot);
     expect(sonar.markers).toMatchObject([
-      { poiId: 'a', current: false, scanned: true, visible: true, icon: '✓' },
-      { poiId: 'b', current: true, scanned: false, visible: true, icon: '◇' },
+      { poiId: 'a', current: false, scanned: true, visible: true },
+      { poiId: 'b', current: true, scanned: false, visible: true },
     ]);
     expect(sonar.canvas.getAttribute('aria-label')).toBe(
       'Sonar map: First contact, scanned; Next contact, objective',
@@ -502,7 +495,7 @@ describe('sonar live contact metadata', () => {
     expect(sonar.canvas.getAttribute('aria-label')).toBe('Sonar map: Replacement contact, contact');
     sonar.setScanState(() => true);
     sonar.update(pilot);
-    expect(sonar.markers[0]).toMatchObject({ scanned: true, current: false, icon: '✓' });
+    expect(sonar.markers[0]).toMatchObject({ scanned: true, current: false });
     expect(sonar.canvas.getAttribute('aria-label')).toBe('Sonar map: Replacement contact, scanned');
     sonar.setPois([]);
     sonar.update(pilot);
@@ -546,7 +539,6 @@ describe('sonar live contact metadata', () => {
       current: false,
       scanned: true,
       visible: true,
-      icon: '✓',
     });
     expect(sonar.canvas.getAttribute('aria-label')).toBe('Sonar map: First contact, scanned');
   });

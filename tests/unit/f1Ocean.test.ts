@@ -33,7 +33,6 @@ describe('F1-OCEAN', () => {
       const hi = tiers[order[i]!];
       expect(hi.bloomLevels).toBeGreaterThanOrEqual(lo.bloomLevels);
       expect(hi.rayOctaves).toBeGreaterThanOrEqual(lo.rayOctaves);
-      expect(hi.beamDetail).toBeGreaterThanOrEqual(lo.beamDetail);
       expect(hi.msaa).toBeGreaterThanOrEqual(lo.msaa);
       expect(hi.snowCount).toBeGreaterThanOrEqual(lo.snowCount);
     }

@@ -177,20 +177,14 @@ it('still follows mouse and keyboard input after restoring saved touch detection
   expect(root.classList.contains('is-touch')).toBe(false);
 });
 
-it('highlights Scan only while touch controls are shown and a target is scannable', () => {
+it('shows on PING how far the next one has charged', () => {
   const { create } = setup(true);
   const touch = create();
-  document.querySelector = () => document.body;
-  const scan = (touch.root as unknown as Element).children[2]!.children[0]!;
-  touch.update(true, false, false);
-  expect(scan.classList.contains('is-ready')).toBe(false);
-  touch.update(true, false, true);
-  expect(scan.classList.contains('is-ready')).toBe(true);
-  document.querySelector = () => null;
-  touch.update(true, false, true);
-  expect(scan.classList.contains('is-ready')).toBe(false);
-  touch.update(false, false, true);
-  expect(scan.classList.contains('is-ready')).toBe(false);
+  const ping = (touch.root as unknown as Element).children[2]!.children[0]!;
+  expect(ping.className).toContain('tc-btn-ping');
+  const set = vi.spyOn(ping.style as unknown as CSSStyleDeclaration, 'setProperty');
+  touch.update(true, false, 0.4);
+  expect(set).toHaveBeenLastCalledWith('--charge', expect.stringMatching(/^0?\.40?$/));
 });
 
 it('wires Journal through the action map', () => {

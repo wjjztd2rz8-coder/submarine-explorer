@@ -139,7 +139,6 @@ describe('settings defaults and migrate', () => {
       {
         version: 1,
         graphicsTier: 'extreme',
-        postFx: false,
         detailStrength: 99,
         simSpeedDefault: 7,
         reduceMotion: true,
@@ -149,7 +148,6 @@ describe('settings defaults and migrate', () => {
       config,
     );
     expect(m.graphicsTier).toBe(config.graphicsTier);
-    expect(m.postFx).toBe(false);
     expect(m.detailStrength).toBe(config.settings.detailStrengthMax);
     expect(m).not.toHaveProperty('simSpeedDefault');
     expect(m.reduceMotion).toBe(true);
@@ -352,7 +350,7 @@ describe('Save', () => {
     s.onChange(() => {
       throw new Error('listener');
     });
-    expect(() => s.save({ postFx: false })).not.toThrow();
+    expect(() => s.save({ captions: true })).not.toThrow();
     expect(err).toHaveBeenCalled();
     err.mockRestore();
   });
@@ -461,12 +459,11 @@ describe('Phase D gameplay settings', () => {
     const store = new MemoryStore();
     store.setItem(
       'subexplorer.settings.v1',
-      JSON.stringify({ version: 1, postFx: false, captions: true, sonarPalette: 'highContrast' }),
+      JSON.stringify({ version: 1, captions: true, sonarPalette: 'highContrast' }),
     );
     const save = new Save({ config, storage: store });
     expect(save.get()).toMatchObject({
       version: 3,
-      postFx: false,
       captions: true,
       sonarPalette: 'highContrast',
       gameplayMode: 'arcade',

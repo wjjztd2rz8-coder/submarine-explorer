@@ -563,7 +563,7 @@ describe('site manifest wreck validation', () => {
     return {
       id: 's',
       wreck: key
-        ? { ...wreck, [section!]: { ...wreck[section as 'atmosphere' | 'horizon'], [key]: value } }
+        ? { ...wreck, [section!]: { ...wreck[section as 'atmosphere'], [key]: value } }
         : { ...wreck, [section!]: value },
     };
   };
@@ -577,7 +577,7 @@ describe('site manifest wreck validation', () => {
       'wreck: expected an object',
     ]),
     ['unknown policy field', wrap('typo', true), 'wreck.typo: unknown field'],
-    ...['atmosphere', 'horizon'].flatMap((section): [string, unknown, string][] => [
+    ...['atmosphere'].flatMap((section): [string, unknown, string][] => [
       [`missing ${section}`, wrap(section, undefined), `wreck.${section}`],
       [`empty ${section}`, wrap(section, {}), `wreck.${section}`],
       ...[null, [], 1].map((value): [string, unknown, string] => [
@@ -591,19 +591,14 @@ describe('site manifest wreck validation', () => {
         `wreck.${section}.typo: unknown field`,
       ],
     ]),
-    ...['hullPoi', 'horizon.name'].flatMap((path) =>
+    ...['hullPoi'].flatMap((path) =>
       ['', ' ', 1, null, {}, []].map((value): [string, unknown, string] => [
         `invalid ${path} ${JSON.stringify(value)}`,
         wrap(path, value),
         `wreck.${path}: expected a nonempty string`,
       ]),
     ),
-    ...[
-      ...Object.keys(wreck.atmosphere).map((key) => `atmosphere.${key}`),
-      ...Object.keys(wreck.horizon)
-        .filter((key) => key !== 'name')
-        .map((key) => `horizon.${key}`),
-    ].flatMap((path) =>
+    ...[...Object.keys(wreck.atmosphere).map((key) => `atmosphere.${key}`)].flatMap((path) =>
       [NaN, Infinity, -Infinity, -1, '1', null].map((value): [string, unknown, string] => [
         `invalid ${path} ${String(value)}`,
         wrap(path, value),
@@ -618,11 +613,6 @@ describe('site manifest wreck validation', () => {
       ['atmosphere.maxSizePx', 0],
       ['atmosphere.hazeOpacity', 1.1],
       ['atmosphere.moteOpacity', 1.1],
-      ['horizon.upperColor', 0.5],
-      ['horizon.hazeColor', 0x1000000],
-      ['horizon.hazePeakElevation', 0],
-      ['horizon.hazePeakElevation', 1.1],
-      ['horizon.fogHaze', 1.1],
     ].map(([path, value]): [string, unknown, string] => [
       `out of range ${path} ${value}`,
       wrap(path as string, value),
@@ -634,8 +624,6 @@ describe('site manifest wreck validation', () => {
       'atmosphere.hazeOpacity',
       'atmosphere.moteOpacity',
       'atmosphere.maxBrightness',
-      'horizon.fogLift',
-      'horizon.fogHaze',
     ].map((path): [string, unknown, null] => [`allows disabled ${path}`, wrap(path, 0), null]),
   ];
   it.each(cases)('%s', (_name, raw, error) => {
@@ -882,39 +870,7 @@ describe('event anchor validation', () => {
   }
 });
 
-describe('site manifest graded backdrop', () => {
-  const horizon = siteManifest('blake-plateau-corals')!.horizon!;
-  it('accepts the authored backdrop and rejects typos and bad values', () => {
-    expect(validateSiteManifest({ id: 's', horizon }, 's').horizon).toEqual(horizon);
-    expect(() => validateSiteManifest({ id: 's', horizon: { ...horizon, typo: 1 } }, 's')).toThrow(
-      'horizon.typo: unknown field',
-    );
-    for (const key of Object.keys(horizon)) {
-      expect(() =>
-        validateSiteManifest({ id: 's', horizon: { ...horizon, [key]: -1 } }, 's'),
-      ).toThrow(`horizon.${key}`);
-    }
-  });
-  it('accepts an optional fogHaze fraction and rejects out-of-range values', () => {
-    for (const fogHaze of [0, 0.4, 1])
-      expect(
-        validateSiteManifest({ id: 's', horizon: { ...horizon, fogHaze } }, 's').horizon,
-      ).toEqual({ ...horizon, fogHaze });
-    for (const fogHaze of [-0.1, 1.1, 'x'])
-      expect(() =>
-        validateSiteManifest({ id: 's', horizon: { ...horizon, fogHaze } }, 's'),
-      ).toThrow('horizon.fogHaze');
-  });
-  it('is authored only where the water above the seabed needs grading', () => {
-    expect(
-      allSiteManifests()
-        .filter((m) => m.horizon)
-        .map((m) => m.id),
-    ).toEqual(['axial-seamount-ashes', 'beebe-vent-field', 'blake-plateau-corals', 'lost-city']);
-  });
-});
-
-describe('opening depth and column colour', () => {
+describe('opening depth', () => {
   const mission = { rangeM: 150, openingDepthM: 24 };
   it('accepts an authored mission opening depth and rejects a non-positive one', () => {
     expect(validateSiteManifest({ id: 's', opening: { mission } }, 's').opening?.mission).toEqual(
@@ -927,27 +883,5 @@ describe('opening depth and column colour', () => {
           's',
         ),
       ).toThrow('openingDepthM');
-  });
-  it('accepts a water column colour and rejects typos and surface depths', () => {
-    const water = { depthM: -20, waterColor: 0x15608c, fogColor: 0x1c4e76 };
-    expect(validateSiteManifest({ id: 's', atmosphere: { water } }, 's').atmosphere?.water).toEqual(
-      water,
-    );
-    expect(() =>
-      validateSiteManifest({ id: 's', atmosphere: { water: { ...water, depthM: 5 } } }, 's'),
-    ).toThrow('depthM');
-    expect(() =>
-      validateSiteManifest({ id: 's', atmosphere: { water: { ...water, typo: 1 } } }, 's'),
-    ).toThrow('water.typo: unknown field');
-  });
-  it('recolours only the sites that author it', () => {
-    const blue = siteManifest('great-blue-hole')!;
-    expect(blue.opening?.mission?.openingDepthM).toBeGreaterThan(0);
-    expect(blue.atmosphere?.water).toBeDefined();
-    expect(
-      allSiteManifests()
-        .filter((m) => m.opening?.mission?.openingDepthM !== undefined || m.atmosphere?.water)
-        .map((m) => m.id),
-    ).toEqual(['great-blue-hole', 'hunga-tonga-caldera']);
   });
 });

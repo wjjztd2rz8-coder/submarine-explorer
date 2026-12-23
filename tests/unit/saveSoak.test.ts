@@ -259,7 +259,6 @@ describe('save schema soak', () => {
       const original = JSON.stringify({
         version,
         graphicsTier: 'low',
-        postFx: false,
         captions: true,
         reduceMotion: true,
         detailStrength: 0.5,
@@ -271,7 +270,6 @@ describe('save schema soak', () => {
       expect(save.get()).toMatchObject({
         version: 3,
         graphicsTier: 'low',
-        postFx: false,
         captions: true,
         reduceMotion: true,
         detailStrength: 0.5,

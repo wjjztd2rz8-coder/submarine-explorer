@@ -11,7 +11,6 @@ import {
   expectObjectiveGuidance,
   expectHudClear,
 } from './helpers/phoneHud.js';
-import type { Waypoints } from '../../src/ui/Waypoints.js';
 import { completeScan } from './helpers/scan.js';
 import { homeReady, homeSiteEntry, homeTrayButton, openHomeMore } from './helpers/home.js';
 import { diveReady } from './helpers/dive.js';
@@ -128,7 +127,7 @@ freshTest.describe('fixture and mission layout', () => {
         const skip = (await page.getByRole('button', { name: 'Skip', exact: true }).boundingBox())!;
         expect(skip.width).toBeGreaterThanOrEqual(44);
         expect(skip.height).toBeGreaterThanOrEqual(44);
-        for (let i = 0; i < 2 && (await tutorialStep(page)) !== 'scan'; i++) {
+        for (let i = 0; i < 3 && (await tutorialStep(page)) !== 'record'; i++) {
           const previous = await tutorialStep(page);
           const button = page.locator('.guidance-skip');
           if (layout.touch) await button.tap();
@@ -357,7 +356,7 @@ freshTest.describe('large UI and menu reachability', () => {
           const controls = [
             '.tc-stick',
             '.tc-slider',
-            '.tc-btn-scan',
+            '.tc-btn-ping',
             '.tc-btn-lights',
             '.tc-btn-sonar',
             '.tc-btn-photo',
@@ -398,7 +397,7 @@ freshTest.describe('large UI and menu reachability', () => {
             ).toBe(true);
             await separate(page, [...tutorialHud, '.guidance-slot[data-step]', ...controls]);
             await expectCompactPhoneHud(page);
-            if (step === 'scan') break;
+            if (step === 'record') break;
             await page.locator('.guidance-skip').tap();
             await expect(page.locator(GUIDANCE.tutorial)).not.toHaveAttribute('data-step', step);
           }
@@ -414,7 +413,7 @@ freshTest.describe('large UI and menu reachability', () => {
           // A ready contact outranks a result, so finish the real scan first (as a player would).
           {
             const cdp = await page.context().newCDPSession(page);
-            const button = (await page.locator('.tc-btn-scan').boundingBox())!;
+            const button = (await page.locator('.tc-btn-ping').boundingBox())!;
             try {
               await cdp.send('Input.dispatchTouchEvent', {
                 type: 'touchStart',
@@ -432,21 +431,16 @@ freshTest.describe('large UI and menu reachability', () => {
             const game = window.__game as {
               discovery: {
                 overlay: {
-                  showComplete(
-                    title: string,
-                    first: boolean,
-                    keys: { scan: string; guide: string },
-                  ): void;
+                  showComplete(title: string, first: boolean): void;
                 };
               };
             };
             game.discovery.overlay.showComplete(
               'A very long named contact with an unbroken identifier ABCDEFGHIJKLMNOPQRSTUVWXYZ',
               true,
-              { scan: 'G', guide: 'J' },
             );
           });
-          await expect(page.locator('.guidance-hint')).toHaveText('OPEN JOURNAL');
+          await expect(page.locator('.guidance-hint')).toBeHidden();
           expect(
             await page.locator('.guidance-slot').evaluate((e) => e.scrollWidth <= e.clientWidth),
           ).toBe(true);
@@ -457,7 +451,7 @@ freshTest.describe('large UI and menu reachability', () => {
             await reachable(button);
           await separate(page, [
             '.sonar',
-            '.tc-btn-scan',
+            '.tc-btn-ping',
             '.tc-btn-lights',
             '.tc-btn-sonar',
             '.tc-btn-photo',
@@ -497,7 +491,7 @@ freshTest.describe('large UI and menu reachability', () => {
           '.sonar',
           '.tc-stick',
           '.tc-slider',
-          '.tc-btn-scan',
+          '.tc-btn-ping',
           '.tc-btn-lights',
           '.tc-btn-sonar',
           '.tc-btn-photo',
@@ -678,7 +672,6 @@ freshTest.describe('landscape guidance and completion', () => {
   const test = freshTest;
   const shots = '.cache/codex/shots/hud-touch/landscape';
   const stackUrl = '/?mission=titanic&skipBriefing=1&touch=1&tier=low';
-  const tutorialUrl = '/?tile=titanic&landmark=_test&poi=test-bow&skipBriefing=1&touch=1&tier=low';
 
   async function ready(page: Page, url: string): Promise<void> {
     await page.goto(url, { waitUntil: 'domcontentloaded' });
@@ -695,36 +688,6 @@ freshTest.describe('landscape guidance and completion', () => {
       const tag = `${viewport.width}x${viewport.height}`;
 
       // Regression guard: landscape guidance and completion banner hid touch controls and Surface.
-
-      test('tutorial stays one line at its last step and yields to the scan card', async ({
-        page,
-      }) => {
-        await ready(page, tutorialUrl);
-        const card = page.locator(GUIDANCE.tutorial);
-        // A contact is in range from the start: its card owns the slot, the tutorial waits.
-        await expect(page.locator(GUIDANCE.scan)).toBeVisible();
-        await expect(card).toBeHidden();
-        await setScanCardSuppressed(page, true);
-        for (let i = 0; i < 2; i++) {
-          const step = await tutorialStep(page);
-          if (!step || step === 'scan') break;
-          await expect(card).toHaveAttribute('data-step', step);
-          await page.locator('.guidance-skip').tap();
-          await expect(card).not.toHaveAttribute('data-step', step);
-        }
-        await expect(card).toHaveAttribute('data-step', 'scan');
-        await reviewScreenshot(page, { path: `${shots}/tutorial-scan-${tag}.png` });
-        const h = (await card.boundingBox())!.height;
-        expect(h).toBeLessThanOrEqual(56);
-        await setScanCardSuppressed(page, false);
-        await expect(card).toBeHidden();
-        await expect(page.locator(GUIDANCE.scan)).toBeVisible();
-        // The scan card alone leaves the middle of the screen open.
-        const bottom = await page.evaluate(
-          () => document.querySelector('.guidance-slot')!.getBoundingClientRect().bottom,
-        );
-        expect(bottom).toBeLessThan(viewport.height * 0.5 + 20);
-      });
 
       // Regression guard: landscape guidance and completion banner hid touch controls and Surface.
 
@@ -802,7 +765,7 @@ freshTest.describe('landscape guidance and completion', () => {
           return [
             '.tc-stick',
             '.tc-slider',
-            '.tc-btn-scan',
+            '.tc-btn-ping',
             '.tc-btn-lights',
             '.tc-btn-sonar',
             '.tc-btn-photo',
@@ -822,214 +785,6 @@ freshTest.describe('landscape guidance and completion', () => {
         expect(overlaps).toBe(0);
         await reviewScreenshot(page, { path: `${shots}/objective-chip-${tag}.png` });
       });
-    });
-  }
-});
-
-freshTest.describe('hero guidance sequence', () => {
-  const test = freshTest;
-  const heroes = [
-    { site: 'titanic', poi: 'titanic-bow' },
-    { site: 'lost-city', poi: 'lost-city-poseidon' },
-    { site: 'great-blue-hole', poi: 'great-blue-hole-stalactites' },
-    { site: 'beebe-vent-field', poi: 'bvf-main-vents' },
-    { site: 'monterey-canyon', poi: 'monterey-canyon-wall' },
-  ];
-  // Phones have no objectives panel (the guidance slot carries the objective), so
-  // callers add it only where it is on screen.
-  const hud = [
-    '.sonar',
-    '.hud-readouts',
-    '.tc-stick',
-    '.tc-slider',
-    '.tc-buttons',
-    '.tc-btn-pause',
-  ];
-
-  // Sample visibility and all rectangles together, then poll for the ResizeObserver
-  // and entrance animation to settle. Serial visibility calls cost a software-GPU
-  // render apiece, repeated for every tutorial step, on hosted runners.
-  async function separate(page: Page, selectors: string[]): Promise<void> {
-    if (await page.locator('.objectives-panel').isVisible())
-      selectors = [...selectors, '.objectives-panel'];
-    await expect
-      .poll(async () =>
-        page.evaluate((selectors) => {
-          const issues: string[] = [];
-          const boxes = selectors.flatMap((selector) => {
-            const elements = document.querySelectorAll(selector);
-            // Retain the locator's strict single-element requirement as well.
-            if (elements.length !== 1) {
-              issues.push(`${selector} expected one element, found ${elements.length}`);
-              return [];
-            }
-            const element = elements[0];
-            const box = element.getBoundingClientRect().toJSON() as DOMRect;
-            const visibility = getComputedStyle(element).visibility;
-            // Match Playwright's visible check: a nonempty box and visibility
-            // other than hidden/collapse. Opacity does not determine visibility.
-            if (box.width <= 0 || box.height <= 0 || visibility !== 'visible')
-              issues.push(`${selector} hidden: ${JSON.stringify(box)}, visibility=${visibility}`);
-            return [{ selector, box }];
-          });
-          for (const { selector, box } of boxes) {
-            if (box.x < 0 || box.y < 0 || box.right > innerWidth || box.bottom > innerHeight)
-              issues.push(`${selector} offscreen: ${JSON.stringify(box)}`);
-          }
-          for (let i = 0; i < boxes.length; i++) {
-            const a = boxes[i];
-            for (const b of boxes.slice(i + 1)) {
-              if (
-                a.box.left < b.box.right &&
-                b.box.left < a.box.right &&
-                a.box.top < b.box.bottom &&
-                b.box.top < a.box.bottom
-              )
-                issues.push(
-                  `${a.selector} overlaps ${b.selector}: ${JSON.stringify([a.box, b.box])}`,
-                );
-            }
-          }
-          return issues;
-        }, selectors),
-      )
-      .toEqual([]);
-  }
-
-  for (const viewport of [
-    { width: 360, height: 640 },
-    { width: 390, height: 844 },
-    { width: 844, height: 390 },
-  ]) {
-    test.describe(`hero touch HUD ${viewport.width}x${viewport.height}`, () => {
-      test.use({ viewport, hasTouch: true, isMobile: true });
-
-      // Rotate the default UI across heroes; Beebe's long objectives exercise
-      // every touch breakpoint at both scales. Other HUD specs cover the full
-      // viewport matrix without repeating the complete tutorial at every site.
-      for (const hero of heroes.filter(
-        (hero, index) =>
-          hero.site === 'beebe-vent-field' ||
-          index % 3 === (viewport.width === 360 ? 0 : viewport.width === 390 ? 1 : 2),
-      )) {
-        for (const uiScale of hero.site === 'beebe-vent-field' ? [100, 150] : [100]) {
-          // Regression guard: hero touch guidance and controls collided and duplicated the retired scan-target hint.
-          test(`${hero.site} ${uiScale}%: opening, tutorial and hint keep contact and controls separate`, async ({
-            page,
-          }, testInfo) => {
-            await pauseClockBeforeNavigation(page);
-            await page.addInitScript((uiScale) => {
-              // Unlock sites, but leave tutorial and hint history fresh.
-              localStorage.setItem(
-                'subexplorer.progress.v1',
-                JSON.stringify({
-                  version: 1,
-                  points: 0,
-                  lifetime: 900,
-                  awarded: [],
-                  upgrades: {},
-                  ratings: {},
-                }),
-              );
-              localStorage.setItem(
-                'subexplorer.settings.v3',
-                JSON.stringify({ version: 2, uiScale, reduceMotion: true, graphicsTier: 'low' }),
-              );
-            }, uiScale);
-            await page.goto(`/?mission=${hero.site}&skipBriefing=1&touch=1&tier=low`);
-            await clockFramesUntil(page, () => {
-              const game = window.__game as { discovery: Discovery; props: { loaded: boolean } };
-              return window.__gameReady === true && game.discovery.loaded && game.props.loaded;
-            });
-            // Freeze the composed opening, and pause hint lifetime during layout reads.
-            await page.evaluate(() => {
-              (window.__game as { sub: Submarine }).sub.step = () => {};
-            });
-            await page.clock.runFor(34);
-            expect(
-              await page.evaluate(() => (window.__game as { save: Save }).save.get().gameplayMode),
-            ).toBe('arcade');
-            expect(
-              await page.evaluate(() => (window.__game as { save: Save }).save.get().uiScale),
-            ).toBe(uiScale);
-            {
-              // The tutorial card defers to the scan card, so only one of them is up.
-              const scanUp = await page.locator('.guidance-slot[data-kind="scan"]').isVisible();
-              if (scanUp) await expect(page.locator('.guidance-slot[data-step]')).toBeHidden();
-              const fresh = [...hud];
-              if (await page.locator(GUIDANCE.any).isVisible()) fresh.push(GUIDANCE.any);
-              await separate(page, fresh);
-              await expect(page.locator('.hud-attribution')).toHaveCount(0);
-              await reviewScreenshot(page, { path: testInfo.outputPath('arcade-opening.png') });
-            }
-
-            // Exercise the real in-range scanner even for openings farther from
-            // their target. Use the same safe pose as ?poi= without reloading.
-            await page.evaluate((poi) => {
-              const game = window.__game as {
-                discovery: Discovery;
-                sub: Submarine;
-                rig: CameraRig;
-              };
-              const pose = game.discovery.spawnPose(poi);
-              if (!pose) throw new Error(`Missing hero POI ${poi}`);
-              game.sub.reset(pose.x, pose.y, pose.z, pose.yaw);
-              game.rig.snap(game.sub.position, game.sub.yaw, game.sub.pitch);
-            }, hero.poi);
-            await clockFramesUntil(
-              page,
-              () =>
-                !!(window.__game as { discovery: Discovery }).discovery.scanner.view.nearestInRange,
-            );
-            await expect(page.locator('.guidance-slot')).toBeVisible();
-            if (viewport.width < viewport.height)
-              await expect(page.locator('.tc-rotate-hint')).toBeHidden();
-            // The scan card owns the instruction; the tutorial returns once it is out of the way.
-            await expect(page.locator('.guidance-slot[data-step]')).toBeHidden();
-            await setScanCardSuppressed(page, true);
-            await page.clock.runFor(34);
-            for (let i = 0; i < 3; i++) {
-              const step = await tutorialStep(page);
-              if (!step) throw new Error('Tutorial finished before the scan step');
-              await expect(page.locator('.guidance-slot[data-step]')).toHaveAttribute(
-                'data-step',
-                step,
-              );
-              await separate(page, [...hud, '.guidance-slot[data-step]']);
-              if (step !== 'scan') {
-                await page.locator('.guidance-skip').tap();
-                await page.clock.runFor(34);
-              } else break;
-            }
-            {
-              await reviewScreenshot(page, {
-                path: testInfo.outputPath('contact-and-tutorial.png'),
-              });
-            }
-            await page.getByRole('button', { name: 'Skip', exact: true }).tap();
-            await page.clock.runFor(34);
-            await setScanCardSuppressed(page, false);
-            await page.clock.runFor(34);
-            await expect(page.locator('.guidance-slot[data-step]')).toBeHidden();
-            await expect(page.locator('.guidance-slot')).toBeVisible();
-            await expect(page.locator('.guidance-hint')).toHaveCount(1);
-            await expect(
-              page.getByText('Something to scan is in range', { exact: false }),
-            ).toBeHidden();
-            await expect(page.locator('.guidance-slot')).not.toContainText(
-              /Something to scan is in range|Face the target\. Hold .* to scan\./,
-            );
-            expect(
-              await page.evaluate(() =>
-                (window.__game as { onboard: { hints: HintEngine } }).onboard.hints.hasSeen(
-                  'scan-target',
-                ),
-              ),
-            ).toBe(false);
-            await separate(page, [...hud, GUIDANCE.any]);
-          });
-        }
-      }
     });
   }
 });
@@ -1550,72 +1305,6 @@ experiencedTest.describe('mission opening guidance', () => {
   }
 });
 
-freshTest.describe('waypoint symbol layout', () => {
-  for (const viewport of [
-    { width: 1280, height: 720, touch: false },
-    { width: 390, height: 844, touch: true },
-    { width: 844, height: 390, touch: true },
-  ]) {
-    freshTest.describe(`${viewport.width}x${viewport.height}`, () => {
-      freshTest.use({ viewport, hasTouch: viewport.touch });
-      for (const [site, names] of [
-        ['titanic', ['Bow section', 'Boiler field']],
-        ['great-blue-hole', ['Eastern stalactite gallery', 'Eastern atoll drop-off']],
-      ] as const) {
-        freshTest(`${site}: waypoint symbols stay clear of the HUD`, async ({ page }, info) => {
-          // Regression guard: world navigation must not duplicate target text or cover HUD controls.
-          await pauseClockBeforeNavigation(page);
-          await page.goto(
-            `/?mission=${site}&skipBriefing=1&tier=low&life=0${viewport.touch ? '&touch=1' : ''}`,
-          );
-          await clockFramesUntil(
-            page,
-            () =>
-              window.__gameReady === true &&
-              (window.__game as { discovery: Discovery }).discovery.loaded,
-          );
-          await page.clock.runFor(50);
-          await expectHudClear(page, 'mission opening');
-          for (const scale of [100, 105, 150]) {
-            for (const name of names) {
-              for (const yaw of [0, -1.3, 1.3, Math.PI]) {
-                await page.evaluate(
-                  ({ name, yaw, scale }) => {
-                    const g = window.__game as unknown as {
-                      discovery: Discovery;
-                      rig: CameraRig;
-                      waypoints: Waypoints;
-                      save: Save;
-                    };
-                    g.save.save({ uiScale: scale });
-                    const poi = g.discovery.pois.find((p) => p.name === name);
-                    if (!poi) throw new Error(`Missing waypoint ${name}`);
-                    const camera = g.rig.camera.clone();
-                    camera.position.copy(poi.position).add(poi.position.clone().set(0, 0, 100));
-                    camera.lookAt(poi.position);
-                    camera.rotateY(yaw);
-                    camera.updateMatrixWorld(true);
-                    g.waypoints.update(camera, poi.position, { poiId: poi.id });
-                  },
-                  { name, yaw, scale },
-                );
-                await expect(page.locator('.d-scan-edge-name, .d-scan-edge-info')).toHaveCount(0);
-                await expect(page.locator('.d-scan-edge')).toBeEmpty();
-                if (yaw === 0) {
-                  await expect(page.locator('.d-scan-world-marker.is-current')).toBeVisible();
-                  await expect(page.locator('.d-scan-edge')).toBeHidden();
-                } else await expect(page.locator('.d-scan-edge')).toBeVisible();
-                await expectHudClear(page, `${name}, yaw ${yaw}, scale ${scale}`);
-              }
-            }
-          }
-          await page.screenshot({ path: info.outputPath('waypoint-symbols.png') });
-        });
-      }
-    });
-  }
-});
-
 freshTest.describe('catalog tutorial and reload', () => {
   const test = freshTest;
 
@@ -1944,7 +1633,7 @@ freshTest.describe('surface mode HUD', () => {
             const g = window.__game as unknown as Game;
             const contact = g.discovery.pois[0];
             if (!contact) throw new Error('No authored contact for the Surface stress case');
-            g.discovery.overlay.showComplete(contact.name, true, { scan: 'G', guide: 'J' });
+            g.discovery.overlay.showComplete(contact.name, true);
           });
           await page.clock.runFor(100);
           await expect(page.locator(GUIDANCE.tutorial)).toBeHidden();

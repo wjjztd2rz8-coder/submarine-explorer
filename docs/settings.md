@@ -59,7 +59,7 @@ last preset's speed, lights and sensors (`gameplayBaseMode`).
 | Lights / sensors         | Enhanced lights / extended sensors  | Realistic lights / sensors               | Inherits the last selected preset   |
 | Battery / oxygen         | Off                                 | On                                       | Switch                              |
 | Currents                 | Off                                 | Full sampled strength                    | Switch: off / full sampled strength |
-| Visual waypoints         | On                                  | Off                                      | Switch                              |
+| Direction hints          | On                                  | Off                                      | Switch                              |
 | Start at surface         | Off (near site)                     | Off (near site)                          | Switch                              |
 
 The briefing previews the start immediately. Realistic near-site dives use
@@ -103,14 +103,14 @@ remains hold-to-scan; ROV deployment stays on its existing keyboard path.
 
 ## Storage
 
-| Key                          | Owner                    | Shape                                                                                                                                                                        |
-| ---------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `subexplorer.settings.v3`    | `core/Save.ts`           | `{ version: 3, graphicsTier, postFx, detailStrength, reduceMotion, captions, sonarPalette, uiScale, hullWarningStyle, gameplayMode, gameplayBaseMode, gameplay, bindings? }` |
-| `subexplorer.bindings.v3`    | `core/Input.ts`          | `{ version: 3, keys: { <actionId>: string[] } }`, `[]` = deliberately unbound                                                                                                |
-| `subexplorer.discoveries.v1` | `game/DiscoveryStore.ts` | unchanged since Phase B                                                                                                                                                      |
-| `subexplorer.photos.v1`      | `game/PhotoStore.ts`     | photo-mode captures, newest 24 (see `docs/architecture.md`); separate from discoveries                                                                                       |
-| `subexplorer.lastSite.v1`    | `main.ts`                | `{ missionId: string }`, written when a mission starts; drives the home screen's Continue button                                                                             |
-| `subexplorer.tips.v1`        | `main.ts`                | `{ ctrlW: true }` once the one-time "Ctrl+W may close this tab" tip has been dismissed                                                                                       |
+| Key                          | Owner                    | Shape                                                                                                                                                                |
+| ---------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `subexplorer.settings.v3`    | `core/Save.ts`           | `{ version: 3, graphicsTier, detailStrength, reduceMotion, captions, sonarPalette, uiScale, hullWarningStyle, gameplayMode, gameplayBaseMode, gameplay, bindings? }` |
+| `subexplorer.bindings.v3`    | `core/Input.ts`          | `{ version: 3, keys: { <actionId>: string[] } }`, `[]` = deliberately unbound                                                                                        |
+| `subexplorer.discoveries.v1` | `game/DiscoveryStore.ts` | unchanged since Phase B                                                                                                                                              |
+| `subexplorer.photos.v1`      | `game/PhotoStore.ts`     | photo-mode captures, newest 24 (see `docs/architecture.md`); separate from discoveries                                                                               |
+| `subexplorer.lastSite.v1`    | `main.ts`                | `{ missionId: string }`, written when a mission starts; drives the home screen's Continue button                                                                     |
+| `subexplorer.tips.v1`        | `main.ts`                | `{ ctrlW: true }` once the one-time "Ctrl+W may close this tab" tip has been dismissed                                                                               |
 
 `bindings` in the settings record is only a pointer to the bindings key
 (`subexplorer.bindings.v3`). `Save.load` reads `subexplorer.settings.v3`

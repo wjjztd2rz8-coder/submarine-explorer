@@ -15,8 +15,6 @@ import { LIFE_TIERS } from '../../src/world/life/types.js';
 import { parseLifeDoc } from '../../src/world/life/tables.js';
 import { populateGroupOpening } from '../../src/world/life/GroupOpening.js';
 import { siteManifest, type GroupOpeningLife } from '../../src/core/SiteManifest.js';
-import { Headlights } from '../../src/render/Headlights.js';
-import { atmosphereTier } from '../../src/render/Atmosphere.js';
 import type { SubInfo } from '../../src/world/life/agent.js';
 import type { TileMeta } from '../../src/util/types.js';
 
@@ -160,30 +158,5 @@ describe('Monterey opening habitat', () => {
         terrain.dispose();
       }
     }, 30_000);
-  }
-});
-
-it('keeps Monterey lamp gains through mode changes and toggles', () => {
-  const config = makeConfig();
-  const tier = atmosphereTier(config.water, 'low');
-  const standard = new Headlights(config.water, tier);
-  const monterey = new Headlights(config.water, tier, siteManifest(site)!.atmosphere!.lamps!);
-  try {
-    for (const preset of Object.values(config.lightPresets)) {
-      standard.setPreset(preset);
-      monterey.setPreset(preset);
-      expect(standard.lights[0]!.intensity).toBe(preset.intensity);
-      expect(monterey.lights[0]!.intensity).toBeGreaterThan(standard.lights[0]!.intensity);
-      expect(monterey.lights[0]!.distance).toBeGreaterThan(standard.lights[0]!.distance);
-      monterey.setEnabled(false);
-      monterey.setEnabled(true);
-      monterey.update(new THREE.Vector3(), new THREE.Vector3(0, 0, -1));
-      expect(monterey.lights[0]!.intensity).toBe(
-        preset.intensity * siteManifest(site)!.atmosphere!.lamps!.intensity,
-      );
-    }
-  } finally {
-    standard.dispose();
-    monterey.dispose();
   }
 });

@@ -103,7 +103,7 @@ async function teleportToPoi(page: Page, poiId: string): Promise<void> {
       // Process the actual pose through Discovery before inspecting the state.
       // No scan time or vehicle time advances; rendering speed cannot decide
       // whether this pose is scannable (the held-input scan is checked below).
-      g.discovery.update(0, 0, g.sub.position, g.sub.getForward(), { scan: false }, undefined, 0);
+      g.discovery.update(0, 0, g.sub.position, g.sub.getForward(), { scan: false }, 0);
       return g.scanner.view.candidateId;
     }, pose);
     if (candidate === poiId) return;

@@ -95,7 +95,7 @@ async function measureFinish(page) {
     const range = document.createRange();
     range.selectNodeContents(el);
     const textLineRects = range.getClientRects().length;
-    const scan = document.querySelector('.tc-btn-scan')?.getBoundingClientRect();
+    const scan = document.querySelector('.tc-btn-ping')?.getBoundingClientRect();
     const stick = document.querySelector('.tc-stick')?.getBoundingClientRect();
     const oneLine = cs.whiteSpace === 'nowrap' && textLineRects <= 1;
     return {

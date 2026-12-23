@@ -110,7 +110,7 @@ const INIT = () => {
         ['.discovery-reveal', 'reveal'],
         ['.obj-banner:not([hidden])', 'banner'],
         ['.debrief-panel, .debrief', 'debrief'],
-        ['.scan-reticle:not([hidden])', 'reticle'],
+        ['.find-ring', 'ring'],
       ]) {
         const on = !!document.querySelector(sel);
         const k = nm + on;

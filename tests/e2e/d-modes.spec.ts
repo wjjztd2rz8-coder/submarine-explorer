@@ -4,11 +4,8 @@ import { expect, test } from './helpers/unlocked.js';
 import { DEFAULT_SENSOR_PRESETS, DEFAULT_SPEED_PROFILES } from '../../src/core/config/gameplay.js';
 import { EQUIPMENT } from '../../src/core/config/progress.js';
 import titanicPois from '../../data/landmarks/titanic/pois.json' with { type: 'json' };
-import titanicSite from '../../data/landmarks/titanic/site.json' with { type: 'json' };
 
 const shots = '.cache/codex/shots/d-modes';
-// The site's lamp multipliers scale the mode's base light, so expectations follow the data.
-const lamps = titanicSite.atmosphere.lamps;
 const bowRadius = titanicPois.pois.find((poi) => poi.id === 'titanic-bow')!.radius_m;
 
 test('Arcade, Realistic and Custom apply live and survive reload', async ({ page }) => {
@@ -22,13 +19,13 @@ test('Arcade, Realistic and Custom apply live and survive reload', async ({ page
     const game = window.__game as {
       save: { get(): { gameplayMode: string; gameplay: { speedProfile: string } } };
       sub: { simSpeed: number };
-      headlights: { lights: Array<{ intensity: number }> };
+      effective: { light: { lampScale: number } };
       discovery: { pois: Array<{ id: string; radius: number }> };
     };
     return {
       mode: game.save.get().gameplayMode,
       speed: game.sub.simSpeed,
-      light: game.headlights.lights[0]!.intensity,
+      light: game.effective.light.lampScale,
       scanRadius: game.discovery.pois.find((poi) => poi.id === 'titanic-bow')!.radius,
     };
   });
@@ -36,7 +33,7 @@ test('Arcade, Realistic and Custom apply live and survive reload', async ({ page
   expect(initial).toEqual({
     mode: 'arcade',
     speed: 1,
-    light: 750 * lamps.intensity,
+    light: 1,
     scanRadius: Math.max(
       100,
       bowRadius * DEFAULT_SENSOR_PRESETS.extended.scanRadiusMultiplier * EQUIPMENT.scanDetail,
@@ -56,27 +53,25 @@ test('Arcade, Realistic and Custom apply live and survive reload', async ({ page
       effective: {
         submarine: { maxSpeed: number; maxVerticalSpeed: number };
         scan: { hintRangeFactor: number };
+        light: { lampScale: number };
       };
-      headlights: { lights: Array<{ intensity: number }>; fill: { intensity: number } };
       discovery: { pois: Array<{ id: string; radius: number }> };
     };
     return {
       forwardCap: game.effective.submarine.maxSpeed,
       descentCap: game.effective.submarine.maxVerticalSpeed,
-      light: game.headlights.lights[0]!.intensity,
-      fill: game.headlights.fill.intensity,
+      light: game.effective.light.lampScale,
       scanRadius: game.discovery.pois.find((poi) => poi.id === 'titanic-bow')!.radius,
     };
   });
   expect(realistic).toEqual({
     forwardCap: DEFAULT_SPEED_PROFILES.research.maxSpeed * EQUIPMENT.thrust,
     descentCap: 0.5,
-    light: 500 * lamps.intensity,
-    fill: 12 * lamps.fillIntensity,
+    light: 0.6,
     scanRadius:
       bowRadius * DEFAULT_SENSOR_PRESETS.realistic.scanRadiusMultiplier * EQUIPMENT.scanDetail,
   });
-  await dialog.getByLabel('Visual waypoints', { exact: true }).check();
+  await dialog.getByLabel('Direction hints', { exact: true }).check();
   await expect(dialog.locator('.mode-custom-tag')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape'); // resume from the pause menu
@@ -87,7 +82,7 @@ test('Arcade, Realistic and Custom apply live and survive reload', async ({ page
   await page.locator('.pause-menu').getByRole('button', { name: 'Settings' }).click();
   await expect(dialog.locator('.mode-custom-tag')).toBeVisible();
   await dialog.getByRole('button', { name: 'Advanced' }).click();
-  await expect(dialog.getByLabel('Visual waypoints', { exact: true })).toBeChecked();
+  await expect(dialog.getByLabel('Direction hints', { exact: true })).toBeChecked();
 });
 
 test('v1 settings migrate to Arcade while keeping display choices', async ({ page }) => {
@@ -100,7 +95,6 @@ test('v1 settings migrate to Arcade while keeping display choices', async ({ pag
       JSON.stringify({
         version: 1,
         graphicsTier: 'low',
-        postFx: false,
         detailStrength: 0.5,
         simSpeedDefault: 3,
         reduceMotion: true,
@@ -118,7 +112,6 @@ test('v1 settings migrate to Arcade while keeping display choices', async ({ pag
   expect(migrated.current).toMatchObject({
     version: 3,
     graphicsTier: 'low',
-    postFx: false,
     detailStrength: 0.5,
     reduceMotion: true,
     captions: true,
