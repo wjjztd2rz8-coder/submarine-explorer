@@ -1,4 +1,5 @@
 import { resolveEffective } from '../../src/game/EffectiveSettings.js';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import { modesSystem } from '../../src/app/systems/modes.js';
 import { Progress } from '../../src/game/Progress.js';
 import { ProgressSave } from '../../src/core/Save.js';
@@ -172,6 +173,7 @@ function powerFixture() {
     progress: new Progress(new ProgressSave(null)),
     effective,
     daily: null,
+    descent: NO_DESCENT,
     app: { state: 'dive' },
     globe: { isOpen: false },
     settingsScreen: { isOpen: false },

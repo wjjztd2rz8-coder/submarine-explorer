@@ -1,35 +1,29 @@
 // @ts-expect-error Node types are intentionally absent from the browser tsconfig.
 import { readFileSync } from 'node:fs';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import { Mission } from '../../src/game/Mission.js';
 import { parsePois, placePois } from '../../src/game/Pois.js';
 import type { TileMeta } from '../../src/util/types.js';
-import { loadGlobeCatalog } from '../../src/ui/GlobeModel.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_CONFIG } from '../../src/core/Config.js';
 import { EventBus } from '../../src/core/EventBus.js';
 import type { GameContext } from '../../src/app/context.js';
 import { shellKeysSystem } from '../../src/app/systems/shell.js';
 import { FocusTrap, observeKeyboard, type FocusTrapOptions } from '../../src/ui/FocusTrap.js';
-import { Globe } from '../../src/ui/Globe.js';
-import type { GlobeSite } from '../../src/ui/GlobeModel.js';
 import { SettingsScreen } from '../../src/ui/Settings.js';
 import { Save, ProgressSave, defaultSettings, SETTINGS_STORAGE_KEY } from '../../src/core/Save.js';
-import { Progress as SavedProgress } from '../../src/game/Progress.js';
-import { DailySave } from '../../src/game/DailySave.js';
 import { resolveEffective } from '../../src/game/EffectiveSettings.js';
 import { Input } from '../../src/core/Input.js';
 import { TOUCH_SEEN_KEY } from '../../src/core/Touch.js';
-import { Briefing } from '../../src/ui/Briefing.js';
 import { Debrief, debriefModel } from '../../src/ui/Debrief.js';
 import { Journal } from '../../src/ui/Journal.js';
 import { ControlsCard } from '../../src/ui/ControlsCard.js';
-import { Home } from '../../src/ui/Home.js';
 import { SubScreen } from '../../src/ui/SubScreen.js';
 import { PauseMenu } from '../../src/ui/PauseMenu.js';
 import { PhotoMode } from '../../src/ui/PhotoMode.js';
 import { discoverySystem } from '../../src/app/systems/discovery.js';
 import { SystemRunner } from '../../src/app/System.js';
-import { globeSystem, shellSystem } from '../../src/app/systems/shell.js';
+import { shellSystem } from '../../src/app/systems/shell.js';
 import { PlacementDebug } from '../../src/world/props/PlacementDebug.js';
 import type { Props, PlacedProp } from '../../src/world/Props.js';
 import * as THREE from 'three';
@@ -38,27 +32,19 @@ import type { FrameState } from '../../src/app/System.js';
 import { createPowerSystem } from '../../src/app/systems/power.js';
 import { missionSystem } from '../../src/app/systems/mission.js';
 import { startingReserves } from '../../src/game/Power.js';
-import {
-  loadMissionSummaries,
-  parseMission,
-  type ObjectiveStatus,
-} from '../../src/game/Mission.js';
-import { MissionSelect } from '../../src/ui/MissionSelect.js';
-import landmarkIndex from '../../data/landmarks/index.json';
+import { parseMission, type ObjectiveStatus } from '../../src/game/Mission.js';
 import titanicMission from '../../data/landmarks/titanic/mission.json';
 import { MissionRouter } from '../../src/game/MissionRouter.js';
 import { createPointerSystem } from '../../src/app/systems/pointer.js';
 import { createInputSystem } from '../../src/app/systems/input.js';
 import { createControlsSystem } from '../../src/app/systems/controls.js';
-import { createPhotoSystem } from '../../src/app/systems/photo.js';
 import { sonarControlsSystem } from '../../src/app/systems/sonar.js';
-import { createDailySystem } from '../../src/app/systems/daily.js';
 import { inputGateSystem, startLoop } from '../../src/app/loop.js';
 import { modesSystem } from '../../src/app/systems/modes.js';
 import { settingsSystem } from '../../src/app/systems/settings.js';
 import { waypointsSystem } from '../../src/app/systems/waypoints.js';
 import { Waypoints } from '../../src/ui/Waypoints.js';
-import { Progress, requiredHull } from '../../src/game/Progress.js';
+import { Progress } from '../../src/game/Progress.js';
 import { makeSyntheticTile } from './helpers.js';
 import { PROGRESS_STORAGE_KEY } from '../../src/core/Save.js';
 import { DiscoveryStore, DISCOVERY_STORAGE_KEY } from '../../src/game/DiscoveryStore.js';
@@ -302,144 +288,6 @@ function press(code: string, extra: Partial<KeyboardEvent> = {}): KeyboardEvent 
   return event as KeyboardEvent;
 }
 const active = () => document.activeElement as unknown as Element;
-
-function openHomeMore(home: Home): void {
-  if (!home.moreOpen)
-    (home.root as unknown as Element)
-      .querySelector('.home-more-toggle')!
-      .dispatchEvent(new Event('click'));
-  expect(home.moreOpen).toBe(true);
-}
-
-it('compact shell site rows keep catalog, Tab and activation order while retaining reward labels', async () => {
-  // Guard row omissions/reordering and lost summaries or progress after compacting the picker.
-  const docs = import.meta.glob('../../data/landmarks/*/mission.json', {
-    eager: true,
-    import: 'default',
-  });
-  const files: Record<string, unknown> = { '/data/landmarks/index.json': landmarkIndex };
-  for (const [path, doc] of Object.entries(docs)) files[path.replace('../..', '')] = doc;
-  vi.stubGlobal('fetch', async (url: string) => ({
-    ok: url in files,
-    text: async () => JSON.stringify(files[url]),
-  }));
-  const summaries = await loadMissionSummaries();
-  const select = vi.fn();
-  const preview = vi.fn();
-  const picker = new MissionSelect([], {
-    presentation: 'shell',
-    onSelectMission: select,
-    onSiteFocus: preview,
-    // Only the earned site (the first) reports progress, as the shell does.
-    completion: (id, pois) => (id === summaries[0].id ? `1/${pois.length} logged` : ''),
-  });
-  cleanup.push(() => picker.dispose());
-  const progress = new Progress(new ProgressSave(null));
-  progress.finish(summaries[0].id, [{ primary: true, complete: true }]);
-  picker.setProgress(progress);
-  picker.setMissions(summaries);
-  const root = picker.root as unknown as Element;
-  const buttons = root.querySelectorAll('.is-mission');
-  expect(buttons.map((button) => button.dataset.mission)).toEqual(landmarkIndex.landmarks);
-  const owner = trap(root);
-  owner.activate();
-  expect(owner.focusables()).toEqual(buttons);
-  for (const [index, button] of buttons.entries()) {
-    press('Tab');
-    expect(active()).toBe(button);
-    expect(button.querySelector('.mission-item-name')?.textContent).toBe(
-      `${index === 0 ? '✓ ' : ''}${summaries[index].title}`,
-    );
-    expect(button.querySelector('.mission-item-summary')).toBeNull();
-    expect(button.title).toBe(summaries[index].summary);
-    // Reward labels appear only on the earned row; unvisited rows carry no empty stars.
-    expect(button.querySelector('.mission-stars')?.getAttribute('aria-label')).toBe(
-      index === 0 ? 'Best dive: 3 of 3 stars' : undefined,
-    );
-    button.dispatchEvent(new Event('focus'));
-    expect(preview).toHaveBeenLastCalledWith(summaries[index].id);
-    // Pointer/touch and native keyboard activation share the same button handler.
-    button.dispatchEvent(new Event('click'));
-    expect(select).toHaveBeenLastCalledWith(summaries[index].id);
-  }
-  press('Tab');
-  expect(active()).toBe(buttons[0]);
-  press('Tab', { shiftKey: true });
-  expect(active()).toBe(buttons.at(-1));
-  // Flush the real content fetches that fill the compact metadata/progress labels.
-  await vi.waitFor(() => {
-    for (const [index, button] of buttons.entries()) {
-      const doc = files[`/data/landmarks/${summaries[index].id}/mission.json`] as {
-        objectives: unknown[];
-      };
-      const depth = summaries[index].depthM!;
-      expect(button.querySelector('.mission-item-meta')?.textContent).toBe(
-        `${Math.round(depth).toLocaleString('en-US')} m · Safe to ${requiredHull(depth).depthM.toLocaleString('en-US')} m`,
-      );
-      expect(button.querySelector('.mission-item-progress')?.textContent).toBe(
-        summaries[index].id === summaries[0].id ? `1/${doc.objectives.length} logged` : '',
-      );
-    }
-  });
-});
-
-it('keeps fresh, formerly locked and finished sites in authored order across progress refreshes', async () => {
-  // All sites now fit their hull automatically; old unlock thresholds must not reorder or disable rows.
-  const ids = ['deep', 'unknown', 'shallow'];
-  const files: Record<string, unknown> = {
-    '/data/landmarks/index.json': { version: 1, landmarks: ids },
-  };
-  for (const [index, id] of ids.entries()) {
-    files[`/data/landmarks/${id}/mission.json`] = {
-      ...titanicMission,
-      tile: id,
-      hull_class: 'B',
-      briefing: { ...titanicMission.briefing, depth_m: [10931, undefined, 125][index] },
-    };
-  }
-  vi.stubGlobal('fetch', async (url: string) => ({
-    ok: url in files,
-    text: async () => JSON.stringify(files[url]),
-  }));
-  const summaries = await loadMissionSummaries();
-  const progress = new Progress(new ProgressSave(null));
-  const select = vi.fn();
-  const picker = new MissionSelect(
-    ids.map((id) => ({ id })),
-    {
-      presentation: 'shell',
-      onSelectMission: select,
-      completion: (id, pois) => `${id === 'deep' ? pois.length : 0}/${pois.length} logged`,
-    },
-  );
-  cleanup.push(() => picker.dispose());
-  picker.setMissions(summaries);
-  const root = picker.root as unknown as Element;
-  for (const finished of [false, true]) {
-    if (finished) progress.finish('deep', [{ primary: true, complete: true }]);
-    picker.setProgress(progress);
-    const buttons = root.querySelectorAll('.is-mission');
-    expect(buttons.map((b) => b.dataset.mission)).toEqual(ids);
-    expect(buttons.every((b) => !b.disabled)).toBe(true);
-    expect(progress.canDive(10931)).toBe(true);
-    for (const button of buttons) button.dispatchEvent(new Event('click'));
-    expect(select.mock.calls.slice(-3).map(([id]) => id)).toEqual(ids);
-    await vi.waitFor(() => {
-      expect(buttons.map((b) => b.querySelector('.mission-item-meta')!.textContent)).toEqual([
-        '10,931 m · Safe to 11,000 m',
-        '',
-        '125 m · Safe to 1,000 m',
-      ]);
-      expect(buttons[0].querySelector('.mission-stars')?.getAttribute('aria-label')).toBe(
-        finished ? 'Best dive: 3 of 3 stars' : undefined,
-      );
-      expect(buttons[1].querySelector('.mission-stars')).toBeNull();
-      expect(buttons[0].querySelector('.mission-item-progress')!.textContent).toBe(
-        `${titanicMission.objectives.length}/${titanicMission.objectives.length} logged`,
-      );
-    });
-  }
-});
 
 function overlay() {
   const root = element('DIV');
@@ -721,6 +569,7 @@ describe('migrated modal consumers', () => {
         rig: {},
         input: { primaryKeyLabel: () => 'G' },
         expose: vi.fn(),
+        descent: NO_DESCENT,
         app: { state: 'dive' },
       } as unknown as GameContext;
       discoverySystem.init?.(ctx);
@@ -879,12 +728,12 @@ describe('migrated modal consumers', () => {
       cleanup.push(() => journal.dispose());
       const setAppState = vi.fn();
       const context = {
+        descent: NO_DESCENT,
         app: { state: 'dive' },
         bus: new EventBus(),
         journal,
         discovery: { guide: journal, debrief: { isOpen: false } },
         settingsScreen: { isOpen: false },
-        globe: { isOpen: false },
         photoMode: { active: false },
         setAppState,
       } as unknown as GameContext;
@@ -924,66 +773,6 @@ describe('migrated modal consumers', () => {
     expect(press('Escape').defaultPrevented).toBe(false);
     cleanup.pop();
   });
-
-  it.each([false, true])(
-    'owns Globe chooser Escape and restores focus (embedded: %s)',
-    async (embedded) => {
-      const proto = Globe.prototype as unknown as { initGl(): void; resize(): void };
-      vi.spyOn(proto, 'initGl').mockImplementation(() => {});
-      vi.spyOn(proto, 'resize').mockImplementation(() => {});
-      const add = vi.spyOn(window, 'addEventListener');
-      const globe = new Globe({
-        config: DEFAULT_CONFIG.globe,
-        tileIds: [],
-        embedded,
-        catalog: Promise.resolve({ sites: [], pending: [], missions: [] }),
-      });
-      cleanup.push(() => globe.dispose());
-      await globe.catalog;
-      const opener = element();
-      opener.focus();
-      globe.open();
-      if (!embedded) expect(active()).toBe(body);
-      const cluster = element('BUTTON', globe.root as unknown as Element);
-      cluster.focus();
-      const internal = globe as unknown as {
-        chooser: Element;
-        showChooser(leader: number, pins: Array<{ site: GlobeSite }>): void;
-      };
-      const site = { id: 'titanic', name: 'Titanic', state: 'mission' } as GlobeSite;
-      internal.showChooser(0, [{ site }, { site }]);
-      // Cluster selection immediately owns a concrete site, unlike generic modals.
-      const items = internal.chooser.children.filter((child) => child.tagName === 'BUTTON');
-      expect(active()).toBe(items[0]);
-      const lon = globe.orbit.lon;
-      expect(press('ArrowRight').defaultPrevented).toBe(true);
-      globe.orbit.update(0.1);
-      expect(globe.orbit.lon).toBeGreaterThan(lon);
-      const keyup = new Event('keyup');
-      Object.defineProperty(keyup, 'code', { value: 'ArrowRight' });
-      window.dispatchEvent(keyup);
-      const stopped = globe.orbit.lon;
-      globe.orbit.update(0.1);
-      expect(globe.orbit.lon).toBe(stopped);
-      const distance = globe.orbit.distance;
-      press('Equal');
-      expect(globe.orbit.distance).toBeLessThan(distance);
-      press('Tab');
-      expect(active()).toBe(items[1]);
-      expect(press('Escape').defaultPrevented).toBe(true);
-      expect(internal.chooser.hidden).toBe(true);
-      expect(globe.isOpen).toBe(true);
-      expect(active()).toBe(cluster);
-      const next = press('Escape');
-      expect(globe.isOpen).toBe(embedded);
-      expect(next.defaultPrevented).toBe(!embedded);
-      if (!embedded) expect(active()).toBe(opener);
-      expect(add.mock.calls.filter(([name]) => name === 'keydown')).toHaveLength(1);
-      globe.dispose();
-      expect(press('Escape').defaultPrevented).toBe(false);
-      cleanup.pop();
-    },
-  );
 });
 
 const stats: DebriefStats = {
@@ -1114,13 +903,12 @@ it.each(
         input,
         tier,
         quality: { setting: tier, urlForced: false, detected: { tier } },
-        globe: { isOpen: false },
         renderer: { setSize: vi.fn() },
         expose: vi.fn(),
       } as unknown as GameContext;
       const homeSystems = createHomeSystems();
       settingsSystem.init!(ctx);
-      homeSystems.find((system) => system.name === 'titleRender')!.init!(ctx);
+      homeSystems.find((system) => system.name === 'homeSize')!.init!(ctx);
       const dispose = () => {
         homeSystems.find((system) => system.name === 'menuData')!.dispose!();
         settingsSystem.dispose?.();
@@ -1230,6 +1018,7 @@ function pauseMenu() {
 function shell() {
   const setAppState = vi.fn();
   shellKeysSystem.init?.({
+    descent: NO_DESCENT,
     app: { state: 'dive' },
     bus: new EventBus(),
     setAppState,
@@ -1240,7 +1029,7 @@ function shell() {
 
 describe('overlay policies across the app', () => {
   it.each(
-    (['home', 'pause', 'dive'] as const).flatMap((source) =>
+    (['pause', 'dive'] as const).flatMap((source) =>
       (['Escape', 'touch close'] as const).map((dismiss) => ({ source, dismiss })),
     ),
   )(
@@ -1256,30 +1045,28 @@ describe('overlay policies across the app', () => {
         route: null,
         contentLandmark: 'reef',
         save: new Save({ config: DEFAULT_CONFIG, storage: null }),
+        descent: NO_DESCENT,
         app: { state: source, lastSite: null },
         expose: vi.fn(),
         journal: guide,
         discoveries: store,
         discovery: { guide, store, debrief: { isOpen: false } },
         settingsScreen: { isOpen: false },
-        globe: { isOpen: false },
       } as unknown as GameContext;
       const runner = new SystemRunner(ctx);
       cleanup.push(() => runner.dispose());
       runner.init([shellSystem, journalSystem, shellKeysSystem]);
       ctx.setAppState(source);
-      if (source === 'home') openHomeMore(ctx.home);
-      const menu = source === 'home' ? ctx.home : ctx.pause;
       const opener =
         source === 'dive'
           ? element()
-          : (menu.root as unknown as Element)
+          : (ctx.pause.root as unknown as Element)
               .querySelectorAll('button')
               .find((button) => button.textContent === 'Journal')!;
       opener.focus();
       if (source === 'dive') guide.toggle();
       else opener.dispatchEvent(new Event('click'));
-      expect(guide.viewKey).toBe(source === 'home' ? 'front' : 'reef');
+      expect(guide.viewKey).toBe('reef');
       const gate = () => {
         const f = { sampled: { throttle: 1 }, realSteps: 3, dt: 1 / 60 } as FrameState;
         shellSystem.frame!['gate.shell']!(f, ctx);
@@ -1300,7 +1087,6 @@ describe('overlay policies across the app', () => {
           .dispatchEvent(new Event('click'));
       expect(guide.isOpen).toBe(false);
       expect(ctx.app.state).toBe(source);
-      expect(ctx.home.isOpen).toBe(source === 'home');
       expect(ctx.pause.isOpen).toBe(source === 'pause');
       expect(active()).toBe(opener);
       expect(gate().steps).toBe(source === 'dive' ? 3 : 0);
@@ -1311,19 +1097,19 @@ describe('overlay policies across the app', () => {
     },
   );
 
-  it.each(['journal', 'settings', 'controls', 'globe', 'debrief', 'briefing', 'photo'])(
+  it.each(['journal', 'settings', 'controls', 'debrief', 'mission start', 'photo'])(
     'leaves wheel scrolling and range shortcuts to the %s overlay above expanded sonar',
     (modal) => {
       const ctx = {
+        descent: NO_DESCENT,
         app: { state: 'dive' },
         settingsScreen: { root: html(element('DIV')), isOpen: modal === 'settings' },
         controlsCard: { isOpen: modal === 'controls' },
-        globe: { isOpen: modal === 'globe' },
         discovery: {
           guide: { isOpen: modal === 'journal' },
           debrief: { isOpen: modal === 'debrief' },
         },
-        missionRouter: { frozen: modal === 'briefing' },
+        missionRouter: { frozen: modal === 'mission start' },
         photoMode: { active: modal === 'photo' },
         sonar: { expanded: true, zoomWheel: vi.fn(), zoomBy: vi.fn() },
       } as unknown as GameContext;
@@ -1339,7 +1125,6 @@ describe('overlay policies across the app', () => {
       expect(ctx.sonar.zoomBy).not.toHaveBeenCalled();
       Object.assign(ctx.settingsScreen, { isOpen: false });
       Object.assign(ctx.controlsCard, { isOpen: false });
-      Object.assign(ctx.globe, { isOpen: false });
       Object.assign(ctx.discovery.guide, { isOpen: false });
       Object.assign(ctx.discovery.debrief, { isOpen: false });
       Object.assign(ctx.missionRouter!, { frozen: false });
@@ -1351,104 +1136,6 @@ describe('overlay policies across the app', () => {
       expect(ctx.sonar.zoomWheel).toHaveBeenCalledExactlyOnceWith(-1);
       press('Equal');
       expect(ctx.sonar.zoomBy).toHaveBeenCalledExactlyOnceWith(-1);
-    },
-  );
-
-  it('contains Settings keyboard focus above Home and returns to its opener after touch or Escape dismissal', () => {
-    const { screen } = settings();
-    const home = new Home({
-      dive: vi.fn(),
-      journal: vi.fn(),
-      subScreen: vi.fn(),
-      controls: vi.fn(),
-      settings: () => screen.open(),
-    });
-    cleanup.push(() => home.dispose());
-    home.show();
-    openHomeMore(home);
-    const opener = (home.root as unknown as Element)
-      .querySelectorAll('button')
-      .find((button) => button.textContent === 'Settings')!;
-    for (const closeWithTouch of [true, false]) {
-      opener.focus();
-      opener.dispatchEvent(new Event('click'));
-      expect(screen.isOpen).toBe(true);
-      for (let i = 0; i < 35; i++) {
-        press('Tab', { shiftKey: i > 20 });
-        expect((screen.root as unknown as Element).contains(active())).toBe(true);
-      }
-      if (closeWithTouch)
-        (screen.root as unknown as Element)
-          .querySelector('.settings-close')!
-          .dispatchEvent(new Event('click'));
-      else press('Escape');
-      expect(screen.isOpen).toBe(false);
-      expect(home.isOpen).toBe(true);
-      expect(active()).toBe(opener);
-    }
-  });
-
-  it.each(['keyboard', 'gamepad'] as const)(
-    'retained dive runtime accepts the Home Journal %s shortcut only for the top overlay',
-    (device) => {
-      vi.spyOn(Journal.prototype, 'load').mockResolvedValue();
-      const guide = journal();
-      const home = new Home({
-        dive: vi.fn(),
-        journal: () => guide.open(),
-        subScreen: vi.fn(),
-        controls: vi.fn(),
-        settings: vi.fn(),
-      });
-      cleanup.push(() => home.dispose());
-      home.show();
-      const { screen } = settings();
-      const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }));
-      vi.stubGlobal('navigator', {
-        getGamepads: () =>
-          device === 'gamepad' ? [{ connected: true, index: 0, axes: [0, 0, 0, 0], buttons }] : [],
-      });
-      const input = new Input({ storage: null });
-      const ctx = {
-        app: { state: 'home' },
-        home,
-        discovery: {
-          guide,
-          scanner: { setObjective: vi.fn() },
-          update: vi.fn((_a, _b, _c, _d, state) => {
-            if (state.toggleGuide) guide.toggle();
-          }),
-        },
-        rig: {},
-      } as unknown as GameContext;
-      const frame = () => {
-        const f = { sampled: input.sample(), frozen: true, realSteps: 3, dt: 1 / 60 } as FrameState;
-        inputGateSystem.frame!['gate.input']!(f, ctx);
-        discoverySystem.frame!['scan.discovery']!(f, ctx);
-        expect(f.steps).toBe(0);
-        expect(f.state.throttle).toBe(0);
-        input.clear();
-      };
-      const shortcut = () => {
-        if (device === 'keyboard') input.injectKey('KeyJ', true);
-        else buttons[14] = { pressed: true, value: 1 };
-        frame();
-        if (device === 'keyboard') input.injectKey('KeyJ', false);
-        else buttons[14] = { pressed: false, value: 0 };
-        frame();
-      };
-      shortcut();
-      expect(guide.isOpen).toBe(true);
-      shortcut();
-      expect(guide.isOpen).toBe(false);
-      screen.open();
-      shortcut();
-      expect(guide.isOpen).toBe(false);
-      screen.close();
-      frame();
-      expect(guide.isOpen).toBe(false);
-      shortcut();
-      expect(guide.isOpen).toBe(true);
     },
   );
 
@@ -1589,10 +1276,10 @@ describe('overlay policies across the app', () => {
         settings: save.get(),
         save,
         tier: 'low',
+        descent: NO_DESCENT,
         quality: { setting: 'auto', urlForced: false, detected: { tier: 'low' } },
         input: new Input({ storage: null }),
         params: new URLSearchParams(source === 'forced' ? 'touch=1' : ''),
-        globe: { isOpen: false },
         expose: vi.fn(),
       } as unknown as GameContext;
       const controls = createControlsSystem();
@@ -1647,7 +1334,6 @@ describe('overlay policies across the app', () => {
       discovery: { ready: Promise.resolve(), pois: [], scanner: {} },
       sonar: { setScanState: vi.fn(), setPois: vi.fn(), setPalette: vi.fn() },
       effective: resolveEffective(save.get(), 'arcade', null),
-      globe: { isOpen: false },
       expose: vi.fn(),
       rig: {},
     } as unknown as GameContext;
@@ -1680,7 +1366,6 @@ describe('overlay policies across the app', () => {
       sonar: { setScanState: vi.fn(), setPois: vi.fn(), setPalette: vi.fn() },
       effective: resolveEffective(save.get(), 'arcade', null),
       route: null,
-      globe: { isOpen: false },
       expose: vi.fn(),
       rig: {},
     } as unknown as GameContext;
@@ -1724,7 +1409,6 @@ describe('overlay policies across the app', () => {
       tier: 'low',
       quality: { setting: 'low', urlForced: false, detected: { tier: 'low' } },
       input: new Input({ storage: null }),
-      globe: { isOpen: false },
       expose: vi.fn(),
       rig: {},
       waypoints: { setReducedMotion: vi.fn() },
@@ -1797,7 +1481,6 @@ describe('overlay policies across the app', () => {
         tier: 'low',
         quality: { setting: 'low', urlForced: false, detected: { tier: 'low', reason: 'test' } },
         input: new Input({ storage: null }),
-        globe: { isOpen: false },
         expose: vi.fn(),
         rig: {},
         waypoints: { setReducedMotion: vi.fn() },
@@ -1825,44 +1508,6 @@ describe('overlay policies across the app', () => {
       settingsSystem.dispose?.();
     }
   });
-
-  it.each(['focus', 'pointerenter'])(
-    'rapid Home list previews replace stale globe %s and keep the latest card active',
-    async (event) => {
-      const proto = Globe.prototype as unknown as { initGl(): void; resize(): void };
-      vi.spyOn(proto, 'initGl').mockImplementation(() => {});
-      vi.spyOn(proto, 'resize').mockImplementation(() => {});
-      const sites = ['reef', 'wreck', 'vent'].map((id, i): GlobeSite => ({
-        id,
-        name: id,
-        state: 'tile',
-        lat: i * 10,
-        lon: i * 20,
-        depthM: 100,
-        type: 'other',
-        region: '',
-        summary: '',
-        missionPending: false,
-        tileAvailable: true,
-      }));
-      const globe = new Globe({
-        config: DEFAULT_CONFIG.globe,
-        tileIds: sites.map((s) => s.id),
-        embedded: true,
-        catalog: Promise.resolve({ sites, pending: [], missions: [] }),
-      });
-      cleanup.push(() => globe.dispose());
-      await globe.catalog;
-      globe.open();
-      const pin = (globe.root as unknown as Element).querySelector('.globe-pin')!;
-      pin.dispatchEvent(new Event(event));
-      expect(globe.cardSite?.id).toBe('reef');
-      for (const site of [sites[1], sites[2], sites[1]]) {
-        globe.previewSite(site.id);
-        expect(globe.cardSite?.id).toBe(site.id);
-      }
-    },
-  );
 
   it.each([true, false])(
     'Settings closes only the top owner, independent of shell init order (%s)',
@@ -2170,33 +1815,6 @@ describe('overlay policies across the app', () => {
     },
   );
 
-  it('only the top briefing handles Enter, while its Escape policy returns to Home', () => {
-    const begin = vi.fn();
-    const cancel = vi.fn();
-    const briefing = new Briefing({ onBegin: begin, onCancel: cancel });
-    cleanup.push(() => briefing.dispose());
-    briefing.show({
-      kicker: 'Dive',
-      title: 'Site',
-      summary: '',
-      meta: [],
-      facts: [],
-      hazards: [],
-      objectives: [],
-    });
-    const { screen } = settings();
-    screen.open();
-    press('Enter');
-    expect(begin).not.toHaveBeenCalled();
-    expect(briefing.isOpen).toBe(true);
-    press('Escape');
-    expect(screen.isOpen).toBe(false);
-    expect(cancel).not.toHaveBeenCalled();
-    press('Escape');
-    expect(briefing.isOpen).toBe(false);
-    expect(cancel).toHaveBeenCalledOnce();
-  });
-
   it.each(['primary', 'all'] as const)(
     'keeps Journal ownership through %s completion, then resumes debrief and abort decisions',
     async (completion) => {
@@ -2377,45 +1995,7 @@ describe('overlay policies across the app', () => {
     expect(debrief.isOpen).toBe(false); // A later ordinary summary resets the per-show policy.
   });
 
-  it('Home site Escape returns to its opener, and Pause steps back before resuming', () => {
-    const home = new Home({
-      dive: vi.fn(),
-      journal: vi.fn(),
-      subScreen: vi.fn(),
-      settings: vi.fn(),
-      controls: vi.fn(),
-    });
-    cleanup.push(() => home.dispose());
-    home.show();
-    const root = home.root as unknown as Element;
-    const sites =
-      root.querySelector('.home-sites-button') ??
-      root.querySelectorAll('button').find((button) => button.textContent === 'Dive sites')!;
-    home.showSites(false, sites as unknown as HTMLButtonElement);
-    const { screen } = settings();
-    screen.open();
-    press('Escape');
-    expect(home.sitesOpen).toBe(true);
-    press('Escape');
-    expect(home.sitesOpen).toBe(false);
-    expect(active()).toBe(sites);
-    openHomeMore(home);
-    const freeDive = root
-      .querySelectorAll('button')
-      .find((button) => button.textContent === 'Free dive')!;
-    freeDive.focus();
-    freeDive.dispatchEvent(new Event('click'));
-    expect(home.sitesOpen).toBe(true);
-    expect(home.moreOpen).toBe(false);
-    press('Escape');
-    expect(home.sitesOpen).toBe(false);
-    expect(home.moreOpen).toBe(true);
-    expect(active()).toBe(freeDive);
-    expect(active().closest('[hidden]')).toBeNull();
-    press('Escape');
-    expect(home.moreOpen).toBe(false);
-    expect(active()).toBe(root.querySelector('.home-more-toggle'));
-    home.hide();
+  it('Pause steps back from a sub-view before resuming', () => {
     const pause = pauseMenu();
     pause.open();
     pause.showView('objectives');
@@ -2424,39 +2004,6 @@ describe('overlay policies across the app', () => {
     expect((pause.root as unknown as Element).querySelector('.pause-actions')!.hidden).toBe(false);
     press('Escape');
     expect(pause.isOpen).toBe(false);
-  });
-
-  it('the site sheet grab keeps keyboard activation after a swipe and ignores its trailing pointer click', () => {
-    const home = new Home({
-      dive: vi.fn(),
-      journal: vi.fn(),
-      subScreen: vi.fn(),
-      settings: vi.fn(),
-      controls: vi.fn(),
-    });
-    cleanup.push(() => home.dispose());
-    home.show();
-    home.showSites(false);
-    const root = home.root as unknown as Element;
-    const grab = root.querySelector('.home-sites-grab')!;
-    const sites = root.querySelector('.home-sites')!;
-    for (const [type, clientY] of [
-      ['pointerdown', 100],
-      ['pointerup', 40],
-    ] as const) {
-      const event = Object.assign(new Event(type), { clientY, pointerId: 1 });
-      grab.dispatchEvent(event);
-    }
-    expect(sites.classList.contains('is-collapsed')).toBe(false);
-    grab.dispatchEvent(Object.assign(new Event('click'), { detail: 1 }));
-    expect(sites.classList.contains('is-collapsed')).toBe(false);
-    grab.focus();
-    grab.dispatchEvent(Object.assign(new Event('click'), { detail: 0 }));
-    expect(sites.classList.contains('is-collapsed')).toBe(true);
-    grab.dispatchEvent(Object.assign(new Event('click'), { detail: 0 }));
-    expect(sites.classList.contains('is-collapsed')).toBe(false);
-    press('Escape');
-    expect(home.sitesOpen).toBe(false);
   });
 
   it('completion choices are keyboard reachable without stealing flight focus or piloting on Space', () => {
@@ -2484,7 +2031,7 @@ describe('overlay policies across the app', () => {
   });
 
   it.each(['titanic', 'monterey-canyon'])(
-    '%s uses the actual route bonus total in briefing, HUD and debrief',
+    '%s uses the actual route bonus total in HUD and debrief',
     (id) => {
       const json = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
       const def = parseMission(json(`data/landmarks/${id}/mission.json`), id)!;
@@ -2502,28 +2049,13 @@ describe('overlay policies across the app', () => {
       const objectives = mission.objectives;
       const contacts = objectives.filter((o) => !o.primary && o.resolved);
       expect(contacts).toHaveLength(id === 'titanic' ? 6 : 0);
-      const briefing = new Briefing({ onBegin: vi.fn() });
       const panel = new ObjectivesPanel();
       cleanup.push(() => {
-        briefing.dispose();
         panel.dispose();
         mission.dispose();
       });
-      briefing.show({
-        kicker: '',
-        title: id,
-        summary: '',
-        meta: [],
-        facts: [],
-        hazards: [],
-        objectives,
-      });
-      if (!contacts.length) expect(briefing.root.querySelector('.briefing-contacts')).toBeNull();
-      // Async resolution can add contacts to a briefing that started with none.
-      briefing.setContactProgress(0, contacts.length);
       panel.setObjectives(objectives);
       for (const found of [0, contacts.length]) {
-        briefing.setContactProgress(found, contacts.length);
         panel.setObjectives(objectives.map((o) => ({ ...o, complete: !o.primary && found > 0 })));
         const progress = debriefModel({
           elapsedS: 0,
@@ -2538,9 +2070,6 @@ describe('overlay policies across the app', () => {
           finds: { found: found + mission.primaryCounts().total, total: mission.counts().total },
         }).progress;
         const expected = contacts.length ? `Extra finds: ${found} of ${contacts.length}` : null;
-        expect(briefing.root.querySelector('.briefing-contacts')?.textContent ?? null).toBe(
-          contacts.length ? (found ? expected : `${contacts.length} extra things to find`) : null,
-        );
         expect(panel.root.querySelector('.obj-contacts')?.textContent ?? null).toBe(expected);
         expect(progress).toBe(
           found === contacts.length
@@ -2548,42 +2077,6 @@ describe('overlay policies across the app', () => {
             : `${contacts.length - found} more to find here`,
         );
       }
-      briefing.setContactProgress(0, 0);
-      expect(briefing.root.querySelector('.briefing-contacts')).toBeNull();
-    },
-  );
-
-  it.each([true, false])(
-    'picker (%s embedded) has exactly the 13 playable buttons',
-    async (embedded) => {
-      const proto = Globe.prototype as unknown as { initGl(): void; resize(): void };
-      vi.spyOn(proto, 'initGl').mockImplementation(() => {});
-      vi.spyOn(proto, 'resize').mockImplementation(() => {});
-      const catalog = loadGlobeCatalog(landmarkIndex.landmarks, async (url) => ({
-        ok: true,
-        text: async () => readFileSync(String(url).replace(/^\//, ''), 'utf8'),
-      }));
-      const globe = new Globe({
-        config: DEFAULT_CONFIG.globe,
-        tileIds: landmarkIndex.landmarks,
-        embedded,
-        catalog,
-      });
-      cleanup.push(() => globe.dispose());
-      const loaded = await globe.catalog;
-      expect(loaded.sites.filter((s) => s.state === 'catalogue').length).toBeGreaterThan(0);
-      const pins = globe.root.querySelectorAll<HTMLButtonElement>('.globe-pin');
-      expect(pins).toHaveLength(13);
-      expect([...pins].map((pin) => pin.dataset.landmark).sort()).toEqual(
-        [...landmarkIndex.landmarks].sort(),
-      );
-      expect(
-        [...pins].every((pin) => pin.tagName === 'BUTTON' && pin.dataset.state !== 'catalogue'),
-      ).toBe(true);
-      const sync = globe as unknown as { syncHitSize(): number };
-      expect(sync.syncHitSize()).toBeGreaterThanOrEqual(40);
-      document.documentElement.classList.add('is-touch');
-      expect(sync.syncHitSize()).toBeGreaterThanOrEqual(40);
     },
   );
 
@@ -2612,7 +2105,7 @@ describe('overlay policies across the app', () => {
     expect(root.querySelector('.obj-optional')).toBeNull();
   });
 
-  it.each(['Settings', 'Briefing', 'Debrief', 'Journal', 'Controls', 'Pause', 'Photo'] as const)(
+  it.each(['Settings', 'Debrief', 'Journal', 'Controls', 'Pause', 'Photo'] as const)(
     '%s exposes every visible control to forward/reverse Tab and returns focus on close',
     (kind) => {
       const opener = element();
@@ -2625,21 +2118,6 @@ describe('overlay policies across the app', () => {
         root = screen.root;
         open = () => screen.open();
         close = () => screen.close();
-      } else if (kind === 'Briefing') {
-        const ui = new Briefing({ onBegin: vi.fn(), onCancel: vi.fn() });
-        cleanup.push(() => ui.dispose());
-        root = ui.root;
-        open = () =>
-          ui.show({
-            kicker: '',
-            title: '',
-            summary: '',
-            meta: [],
-            facts: [],
-            hazards: [],
-            objectives: [],
-          });
-        close = () => ui.hide();
       } else if (kind === 'Debrief') {
         const ui = new Debrief();
         cleanup.push(() => ui.dispose());
@@ -2674,11 +2152,7 @@ describe('overlay policies across the app', () => {
         close = () => ui.setActive(false);
       }
       open();
-      // Dive settings is a native details disclosure: its summary is reachable
-      // while closed, and its controls join the tab order only when expanded.
-      for (const expanded of kind === 'Briefing' ? [false, true] : [false]) {
-        if (kind === 'Briefing')
-          (root as unknown as Element).querySelector('.briefing-dive-more')!.open = expanded;
+      {
         const controls = (root as unknown as Element)
           .querySelectorAll()
           .filter(
@@ -2706,83 +2180,6 @@ describe('overlay policies across the app', () => {
 });
 
 describe('overlay host teardown', () => {
-  it.each(['keyboard', 'gamepad'] as const)(
-    'Home ignores the Journal %s shortcut while Your sub owns focus',
-    (device) => {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false }));
-      // The preview is independent of keyboard ownership and needs no WebGL here.
-      vi.spyOn(
-        SubScreen.prototype as unknown as { startPreview(token: number): Promise<void> },
-        'startPreview',
-      ).mockResolvedValue();
-      const guide = journal();
-      const input = new Input({ storage: null });
-      Object.assign(document, { addEventListener: vi.fn(), removeEventListener: vi.fn() });
-      input.attach();
-      cleanup.push(() => input.dispose());
-      const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }));
-      vi.stubGlobal('navigator', {
-        getGamepads: () => [{ connected: true, index: 0, axes: [0, 0, 0, 0], buttons }],
-      });
-      const ctx = {
-        bus: new EventBus(),
-        index: [],
-        route: null,
-        save: new Save({ config: DEFAULT_CONFIG, storage: null }),
-        progress: new Progress(new ProgressSave(null)),
-        app: { state: 'home', lastSite: null },
-        expose: vi.fn(),
-        journal: guide,
-        discoveries: { isDiscovered: () => false },
-        input,
-        controlsCard: { isOpen: false },
-        settingsScreen: { isOpen: false },
-        globe: { isOpen: false },
-      } as unknown as GameContext;
-      const runner = new SystemRunner(ctx);
-      cleanup.push(() => runner.dispose());
-      runner.init([shellSystem, shellKeysSystem]);
-      ctx.setAppState('home');
-      openHomeMore(ctx.home);
-      const opener = (ctx.home.root as unknown as Element)
-        .querySelectorAll('button')
-        .find((button) => button.textContent === 'Your sub')!;
-      opener.focus();
-      opener.dispatchEvent(new Event('click'));
-      const sub = body.querySelector('.sub-screen')!;
-      press('Tab');
-      const subControl = active();
-      expect(sub.contains(subControl)).toBe(true);
-      const menu = createHomeSystems().find((system) => system.name === 'menuData')!;
-      const frame = () => {
-        input.sample();
-        menu.frame!['scan.discovery']!({ dt: 0, nowMs: 0, frozen: true }, ctx);
-        input.endFrame();
-      };
-      const toggle = () => {
-        if (device === 'keyboard') press('KeyJ', { target: html(active()) });
-        else buttons[14] = { pressed: true, value: 1 };
-        frame();
-      };
-      toggle();
-      expect(guide.isOpen).toBe(false);
-      expect(active()).toBe(subControl);
-      press('Escape');
-      expect(sub.hidden).toBe(true);
-      expect(active()).toBe(opener);
-      frame(); // An ignored edge cannot open Journal after the covering overlay closes.
-      expect(guide.isOpen).toBe(false);
-      press('KeyJ', { repeat: true, target: html(active()) });
-      buttons[14] = { pressed: false, value: 0 };
-      frame();
-      toggle();
-      expect(guide.isOpen).toBe(true);
-      press('Escape');
-      expect(guide.isOpen).toBe(false);
-      expect(active()).toBe(opener);
-    },
-  );
-
   it.each([
     { device: 'keyboard', focused: '.controls-card-tab' },
     { device: 'keyboard', focused: '.controls-card-rebind' },
@@ -2837,67 +2234,6 @@ describe('overlay host teardown', () => {
     expect(active()).toBe(opener);
   });
 
-  it('Home ignores the Journal pad shortcut while Controls owns the modal stack', () => {
-    const home = new Home({
-      dive: vi.fn(),
-      journal: vi.fn(),
-      subScreen: vi.fn(),
-      settings: vi.fn(),
-      controls: vi.fn(),
-    });
-    cleanup.push(() => home.dispose());
-    home.show();
-    const guide = journal();
-    const card = new ControlsCard({ key: () => 'G', initialDevice: 'gamepad' });
-    cleanup.push(() => card.dispose());
-    openHomeMore(home);
-    const opener = (home.root as unknown as Element)
-      .querySelectorAll('button')
-      .find((button) => button.textContent === 'Controls')!;
-    opener.focus();
-    card.open();
-    const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }));
-    vi.stubGlobal('navigator', {
-      getGamepads: () => [{ connected: true, index: 0, axes: [0, 0, 0, 0], buttons }],
-    });
-    const input = new Input({ storage: null });
-    const ctx = {
-      input,
-      journal: guide,
-      controlsCard: card,
-      home,
-      settingsScreen: { isOpen: false },
-      globe: { isOpen: false },
-    } as unknown as GameContext;
-    const menu = createHomeSystems().find((system) => system.name === 'menuData')!;
-    const frame = () => {
-      input.sample();
-      menu.frame!['scan.discovery']!({ dt: 0, nowMs: 0, frozen: true }, ctx);
-      input.endFrame();
-    };
-    buttons[14] = { pressed: true, value: 1 };
-    frame();
-    expect(guide.isOpen).toBe(false);
-    expect(card.isOpen).toBe(true);
-    press('Tab');
-    expect(card.root.contains(document.activeElement)).toBe(true);
-    press('Escape');
-    expect(active()).toBe(opener);
-    frame();
-    expect(guide.isOpen).toBe(false);
-    buttons[14] = { pressed: false, value: 0 };
-    frame();
-    buttons[14] = { pressed: true, value: 1 };
-    frame();
-    expect(guide.isOpen).toBe(true);
-    buttons[14] = { pressed: false, value: 0 };
-    frame();
-    buttons[14] = { pressed: true, value: 1 };
-    frame();
-    expect(guide.isOpen).toBe(false);
-    expect(active()).toBe(opener);
-  });
-
   it('Home leaves an open Journal alone while another overlay owns its keyboard focus', () => {
     // Guard the Journal's own top-owner check, independently of the named shell modals.
     const guide = journal();
@@ -2910,7 +2246,6 @@ describe('overlay host teardown', () => {
       journal: guide,
       controlsCard: { isOpen: false },
       settingsScreen: { isOpen: false },
-      globe: { isOpen: false },
     } as unknown as GameContext;
     const menu = createHomeSystems().find((system) => system.name === 'menuData')!;
     const draw = () => menu.frame!['scan.discovery']!({ dt: 0, nowMs: 0, frozen: true }, ctx);
@@ -2925,7 +2260,7 @@ describe('overlay host teardown', () => {
   });
 
   it.each(
-    (['home', 'pause'] as const).flatMap((source) =>
+    (['pause'] as const).flatMap((source) =>
       (['keyboard', 'gamepad', 'touch'] as const).flatMap((device) =>
         [false, true].map((initialTouch) => ({ source, device, initialTouch })),
       ),
@@ -2941,8 +2276,9 @@ describe('overlay host teardown', () => {
         bus: new EventBus(),
         index: [],
         route: null,
-        meta: source === 'pause' ? { id: 'reef' } : undefined,
+        meta: { id: 'reef' },
         save: new Save({ config: DEFAULT_CONFIG, storage: null }),
+        descent: NO_DESCENT,
         app: { state: 'home', lastSite: null },
         params: new URLSearchParams(),
         expose: vi.fn(),
@@ -2965,13 +2301,10 @@ describe('overlay host teardown', () => {
       }
       ctx.setAppState(source);
       expect(ctx.controlsCard.device).toBe(device);
-      if (source === 'home') openHomeMore(ctx.home);
-      const opener = ((source === 'home' ? ctx.home : ctx.pause).root as unknown as Element)
+      const opener = (ctx.pause.root as unknown as Element)
         .querySelectorAll('button')
         .find(
-          (button) =>
-            button.textContent ===
-            (source === 'pause' && device === 'touch' ? 'How to play' : 'Controls'),
+          (button) => button.textContent === (device === 'touch' ? 'How to play' : 'Controls'),
         )!;
       for (let cycle = 0; cycle < 3; cycle++) {
         // DOM activation keeps the sampled device rather than synthesizing a mouse input.
@@ -2995,113 +2328,6 @@ describe('overlay host teardown', () => {
       }
     },
   );
-
-  it('three Home/dive/Home shell lifetimes release input, modal ownership and Daily/photo timers', async () => {
-    vi.useFakeTimers();
-    try {
-      const doc = Object.assign(new EventTarget(), document);
-      vi.stubGlobal('document', doc);
-      Object.assign(window, {
-        setTimeout,
-        clearTimeout,
-        setInterval,
-        clearInterval,
-        matchMedia: () => ({ matches: false }),
-      });
-      const proto = Globe.prototype as unknown as { initGl(): void; resize(): void };
-      vi.spyOn(proto, 'initGl').mockImplementation(() => {});
-      vi.spyOn(proto, 'resize').mockImplementation(() => {});
-      vi.spyOn(Journal.prototype, 'load').mockResolvedValue();
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => '[]' }));
-      const add = vi.spyOn(window, 'addEventListener');
-      const remove = vi.spyOn(window, 'removeEventListener');
-      let previousControls: ReturnType<typeof createControlsSystem> | undefined;
-      for (let i = 0; i < 3; i++) {
-        const guide = new Journal();
-        const ctx = {
-          config: DEFAULT_CONFIG,
-          bus: new EventBus(),
-          index: [],
-          meta: { id: 'reef' },
-          route: null,
-          save: new Save({ config: DEFAULT_CONFIG, storage: null }),
-          progress: new SavedProgress(new ProgressSave(null)),
-          dailySave: new DailySave(null),
-          daily: null,
-          app: { state: 'home', lastSite: null },
-          params: new URLSearchParams(),
-          expose: vi.fn(),
-          journal: guide,
-          discoveries: { isDiscovered: () => false },
-          discovery: { guide, debrief: { isOpen: false } },
-          rig: { exitPhotoMode: vi.fn() },
-          canvas: html(element('CANVAS')),
-          settingsScreen: { root: html(element('DIV')) },
-        } as unknown as GameContext;
-        const runner = new SystemRunner(ctx);
-        const controls = createControlsSystem();
-        cleanup.push(() => {
-          runner.dispose();
-          guide.dispose();
-        });
-        runner.init([
-          shellSystem,
-          globeSystem,
-          createInputSystem(),
-          controls,
-          createDailySystem(),
-          createPhotoSystem(),
-          shellKeysSystem,
-        ]);
-        await Promise.all([ctx.globe.catalog, ctx.homeGlobe.catalog]);
-        previousControls?.dispose?.();
-        expect(ctx.home.isOpen).toBe(true);
-        for (let cycle = 0; cycle < 3; cycle++) {
-          openHomeMore(ctx.home);
-          const opener = (ctx.home.root as unknown as Element)
-            .querySelectorAll('button')
-            .find((button) => button.textContent === 'Controls')!;
-          opener.focus();
-          opener.dispatchEvent(new Event('click'));
-          expect(body.querySelectorAll('.controls-card')).toHaveLength(1);
-          press('Tab');
-          expect(ctx.controlsCard.root.contains(document.activeElement)).toBe(true);
-          press('Escape');
-          expect(ctx.controlsCard.isOpen).toBe(false);
-          expect(active()).toBe(opener);
-        }
-        ctx.home.showSites(false);
-        press('Escape');
-        expect(ctx.home.sitesOpen).toBe(false);
-        ctx.setAppState('dive');
-        ctx.photoMode.setActive(true);
-        ctx.photoMode.toast('Saved to Journal');
-        ctx.photoMode.shutter();
-        expect(vi.getTimerCount()).toBe(3);
-        press('Escape');
-        expect(ctx.photoMode.active).toBe(false);
-        expect(ctx.app.state).toBe('dive');
-        press('Escape');
-        expect(ctx.pause.isOpen).toBe(true);
-        ctx.setAppState('home');
-        expect(ctx.home.isOpen).toBe(true);
-        runner.dispose();
-        guide.dispose();
-        expect(vi.getTimerCount()).toBe(0);
-        expect(press('Escape').defaultPrevented).toBe(false);
-        expect(body.querySelectorAll('.home-screen')).toHaveLength(0);
-        expect(body.querySelectorAll('.controls-card')).toHaveLength(0);
-        expect(body.querySelectorAll('.photo-mode')).toHaveLength(0);
-        const before = { ...ctx.input.state };
-        press('KeyW');
-        expect(ctx.input.sample()).toEqual(before);
-        expect(remove.mock.calls).toHaveLength(add.mock.calls.length);
-        previousControls = controls;
-      }
-    } finally {
-      vi.useRealTimers();
-    }
-  });
 
   it.each([
     { outcome: 'acquired', flush: true },
@@ -3127,10 +2353,10 @@ describe('overlay host teardown', () => {
         canvas,
         input,
         bus: new EventBus(),
+        descent: NO_DESCENT,
         app: { state: 'dive' },
         pause: { isOpen: false },
         settingsScreen: { isOpen: false },
-        globe: { isOpen: false },
         discovery: { guide: { isOpen: false }, debrief: { isOpen: false } },
         photoMode: { active: false },
         setAppState: vi.fn(),
@@ -3188,10 +2414,10 @@ describe('overlay host teardown', () => {
       canvas,
       input,
       bus: new EventBus(),
+      descent: NO_DESCENT,
       app: { state: 'dive' },
       pause: { isOpen: false },
       settingsScreen: { isOpen: false },
-      globe: { isOpen: false },
       discovery: {
         guide: { isOpen: false },
         debrief: { isOpen: false },
@@ -3240,10 +2466,10 @@ describe('overlay host teardown', () => {
         canvas,
         input,
         bus: new EventBus(),
+        descent: NO_DESCENT,
         app: { state: 'dive' },
         pause: { isOpen: false },
         settingsScreen: { isOpen: false },
-        globe: { isOpen: false },
         discovery: { guide: { isOpen: false }, debrief: { isOpen: false } },
         photoMode: { active: false },
         setAppState: vi.fn(),
@@ -3360,67 +2586,6 @@ describe('overlay host teardown', () => {
     }
   });
 
-  it('disposes both hosted Globes and their chooser ownership', async () => {
-    const proto = Globe.prototype as unknown as { initGl(): void; resize(): void };
-    vi.spyOn(proto, 'initGl').mockImplementation(() => {});
-    vi.spyOn(proto, 'resize').mockImplementation(() => {});
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => '[]' }));
-    const ctx = {
-      config: DEFAULT_CONFIG,
-      bus: new EventBus(),
-      index: [],
-      contentLandmark: 'reef',
-      app: { state: 'dive' },
-      params: new URLSearchParams(),
-      home: { globeSlot: html(element('DIV')) },
-      homeSites: { setPending: vi.fn(), highlightSite: vi.fn() },
-      missionSelect: { setPending: vi.fn(), setGlobeHandler: vi.fn() },
-      journal: { setSpecies: vi.fn() },
-      discovery: { guide: { setSpecies: vi.fn() } },
-      expose: vi.fn(),
-    } as unknown as GameContext;
-    globeSystem.init?.(ctx);
-    cleanup.push(() => globeSystem.dispose?.());
-    await Promise.all([ctx.globe.catalog, ctx.homeGlobe.catalog]);
-    const dispose = vi.spyOn(Globe.prototype, 'dispose');
-    ctx.globe.open();
-    ctx.homeGlobe.open();
-    const internal = ctx.homeGlobe as unknown as {
-      showChooser(leader: number, pins: Array<{ site: GlobeSite }>): void;
-    };
-    const site = { id: 'reef', name: 'Reef', state: 'mission' } as GlobeSite;
-    internal.showChooser(0, [{ site }, { site }]);
-    globeSystem.dispose?.();
-    globeSystem.dispose?.();
-    expect(dispose).toHaveBeenCalledTimes(2);
-    for (const globe of [ctx.globe, ctx.homeGlobe]) {
-      expect(globe.isOpen).toBe(false);
-      expect(globe.root.isConnected).toBe(false);
-      globe.open();
-      expect(globe.isOpen).toBe(false);
-    }
-    expect(press('Escape').defaultPrevented).toBe(false);
-  });
-
-  it('does not rebuild a disposed Globe when its catalogue resolves later', async () => {
-    let resolve!: (catalog: Awaited<Globe['catalog']>) => void;
-    const catalog = new Promise<Awaited<Globe['catalog']>>((done) => {
-      resolve = done;
-    });
-    const globe = new Globe({ config: DEFAULT_CONFIG.globe, tileIds: [], catalog });
-    cleanup.push(() => globe.dispose());
-    globe.dispose();
-    resolve({
-      sites: [{ id: 'reef', name: 'Reef', state: 'mission', lat: 0, lon: 0 } as GlobeSite],
-      pending: [],
-      missions: [],
-    });
-    await catalog;
-    expect(globe.pinCount).toBe(0);
-    expect(globe.root.isConnected).toBe(false);
-    expect(press('Escape').defaultPrevented).toBe(false);
-  });
-
   it('selected prop editing yields Escape to Settings and releases its keyboard owner on disposal', () => {
     const panel = element('DIV');
     for (const [tag, className] of [
@@ -3529,8 +2694,8 @@ it.each(
       terrain: { sampleHeight: () => -200 },
       contentLandmark: 'reef',
       params: new URLSearchParams(),
+      descent: NO_DESCENT,
       app: { state: 'dive' },
-      globe: { isOpen: false },
       settingsScreen: { isOpen: false },
       photoMode: { active: false },
       rig: {},
@@ -3675,81 +2840,76 @@ it('Settings keyboard toggle retains typing and repeat guards in the shared disp
   expect(fallback).not.toHaveBeenCalled();
 });
 
-it.each(['Enter', 'button'] as const)(
-  'keeps the dive frozen after Begin via %s while mission content is pending',
-  async (control) => {
-    let resolve!: () => void;
-    const ready = new Promise<void>((done) => {
-      resolve = done;
-    });
-    const applyStart = vi.fn();
-    const def = parseMission(titanicMission, 'titanic')!;
-    const router = new MissionRouter({
-      config: DEFAULT_CONFIG,
-      bus: new EventBus(),
-      meta: { id: 'titanic' } as GameContext['meta'],
-      applyStart,
-      route: {
-        missionId: def.id,
-        tileId: def.tile,
-        landmarkId: def.landmark,
-        skipBriefing: false,
-        def,
-      },
-      discovery: {
-        ready,
-        siteName: def.title,
-        pois: def.objectives.map((o) => ({
-          id: o.poi,
-          name: o.title,
-          position: new THREE.Vector3(),
-        })),
-        guide: { isOpen: false, open: vi.fn() },
-        stats: { snapshot: () => stats },
-      },
-    });
-    cleanup.push(() => router.dispose());
-    if (control === 'Enter') press('Enter');
-    else router.briefing!.root.querySelector('.briefing-begin')!.dispatchEvent(new Event('click'));
-    expect(router.briefing!.isOpen).toBe(false);
-    // Hiding the card must not admit physics, scans or dive time before the start pose exists.
-    const ctx = {
-      app: { state: 'dive' },
-      missionRouter: router,
-      globe: { isOpen: false },
-      settingsScreen: { isOpen: false },
-      discovery: { guide: { isOpen: false }, debrief: { isOpen: false } },
-    } as unknown as GameContext;
-    const f = { sampled: { scan: true, throttle: 1 }, realSteps: 8, dt: 0.25 } as FrameState;
-    shellSystem.frame!['gate.shell']!(f, ctx);
-    inputGateSystem.frame!['gate.input']!(f, ctx);
-    expect(f).toMatchObject({
-      frozen: true,
-      steps: 0,
-      clockDt: 0,
-      state: { scan: false, throttle: 0 },
-    });
-    expect(router.mission.state).toBe('briefing');
-    expect(applyStart).not.toHaveBeenCalled();
-    resolve();
-    await ready;
-    expect(applyStart).toHaveBeenCalledOnce();
-    expect(router.mission.state).toBe('diving');
-    expect(router.frozen).toBe(false);
-    expect(router.mission.emitted.map((e) => e.name)).toEqual(['mission:started']);
-    shellSystem.frame!['gate.shell']!(f, ctx);
-    inputGateSystem.frame!['gate.input']!(f, ctx);
-    expect(f).toMatchObject({
-      frozen: false,
-      steps: 8,
-      clockDt: 0.25,
-      state: { scan: true, throttle: 1 },
-    });
-  },
-);
+it('keeps the dive frozen after the fall hands over while mission content is pending', async () => {
+  let resolve!: () => void;
+  const ready = new Promise<void>((done) => {
+    resolve = done;
+  });
+  const applyStart = vi.fn();
+  const def = parseMission(titanicMission, 'titanic')!;
+  const router = new MissionRouter({
+    config: DEFAULT_CONFIG,
+    bus: new EventBus(),
+    meta: { id: 'titanic' } as GameContext['meta'],
+    applyStart,
+    route: {
+      missionId: def.id,
+      tileId: def.tile,
+      landmarkId: def.landmark,
+      skipBriefing: false,
+      def,
+    },
+    discovery: {
+      ready,
+      siteName: def.title,
+      pois: def.objectives.map((o) => ({
+        id: o.poi,
+        name: o.title,
+        position: new THREE.Vector3(),
+      })),
+      guide: { isOpen: false, open: vi.fn() },
+      stats: { snapshot: () => stats },
+    },
+  });
+  cleanup.push(() => router.dispose());
+  router.begin();
+  // Arriving must not admit physics, scans or dive time before the start pose exists.
+  const ctx = {
+    descent: NO_DESCENT,
+    app: { state: 'dive' },
+    missionRouter: router,
+    settingsScreen: { isOpen: false },
+    discovery: { guide: { isOpen: false }, debrief: { isOpen: false } },
+  } as unknown as GameContext;
+  const f = { sampled: { scan: true, throttle: 1 }, realSteps: 8, dt: 0.25 } as FrameState;
+  shellSystem.frame!['gate.shell']!(f, ctx);
+  inputGateSystem.frame!['gate.input']!(f, ctx);
+  expect(f).toMatchObject({
+    frozen: true,
+    steps: 0,
+    clockDt: 0,
+    state: { scan: false, throttle: 0 },
+  });
+  expect(router.mission.state).toBe('briefing');
+  expect(applyStart).not.toHaveBeenCalled();
+  resolve();
+  await ready;
+  expect(applyStart).toHaveBeenCalledOnce();
+  expect(router.mission.state).toBe('diving');
+  expect(router.frozen).toBe(false);
+  expect(router.mission.emitted.map((e) => e.name)).toEqual(['mission:started']);
+  shellSystem.frame!['gate.shell']!(f, ctx);
+  inputGateSystem.frame!['gate.input']!(f, ctx);
+  expect(f).toMatchObject({
+    frozen: false,
+    steps: 8,
+    clockDt: 0.25,
+    state: { scan: true, throttle: 1 },
+  });
+});
 
 it.each([false, true])(
-  'MissionRouter disposal cancels pending discovery/start callbacks (skip briefing: %s)',
+  'MissionRouter disposal cancels pending discovery/start callbacks (skip the fall: %s)',
   async (skipBriefing) => {
     let resolve!: () => void;
     const ready = new Promise<void>((done) => {
@@ -3779,317 +2939,165 @@ it.each([false, true])(
     await ready;
     expect(applyStart).not.toHaveBeenCalled();
     expect(router.mission.state).toBe(initialState);
-    expect(router.briefing?.isOpen ?? false).toBe(false);
     expect(press('Escape').defaultPrevented).toBe(false);
   },
 );
 
-it('shell host teardown releases Home, Pause, both Globes and shell fallback together', async () => {
-  const proto = Globe.prototype as unknown as { initGl(): void; resize(): void };
-  vi.spyOn(proto, 'initGl').mockImplementation(() => {});
-  vi.spyOn(proto, 'resize').mockImplementation(() => {});
+it('Your sub releases all preview resources and RAFs on close, navigation and teardown from Pause', async () => {
+  const source = 'pause';
+  Object.assign(window, { setTimeout: vi.fn() });
+  const add = vi.spyOn(window, 'addEventListener');
+  const remove = vi.spyOn(window, 'removeEventListener');
+  const frames = new Map<number, FrameRequestCallback>();
+  let nextFrame = 0;
+  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
+    frames.set(++nextFrame, fn);
+    return nextFrame;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
+  const renderers: Array<{
+    domElement: HTMLElement;
+    dispose: ReturnType<typeof vi.fn>;
+    forceContextLoss: ReturnType<typeof vi.fn>;
+    resources: Array<ReturnType<typeof vi.spyOn>>;
+  }> = [];
+  vi.spyOn(THREE, 'WebGLRenderer').mockImplementation(function () {
+    const resources: Array<ReturnType<typeof vi.spyOn>> = [];
+    const renderer = {
+      domElement: html(new Element('CANVAS')),
+      dispose: vi.fn(),
+      forceContextLoss: vi.fn(),
+      resources,
+      render: vi.fn((scene: THREE.Scene) => {
+        if (resources.length) return;
+        const owned = new Set<THREE.BufferGeometry | THREE.Material | THREE.Texture>();
+        scene.traverse((object) => {
+          if (
+            !(object instanceof THREE.Mesh) &&
+            !(object instanceof THREE.Points) &&
+            !(object instanceof THREE.Sprite)
+          )
+            return;
+          // Sprite geometry, the environment map and halo texture are shared caches.
+          if (!(object instanceof THREE.Sprite)) owned.add(object.geometry);
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
+          for (const material of materials) {
+            owned.add(material);
+            if (material instanceof THREE.SpriteMaterial) continue;
+            const maps = material as THREE.MeshStandardMaterial;
+            for (const value of [maps.map, maps.normalMap, maps.roughnessMap])
+              if (value instanceof THREE.Texture) owned.add(value);
+          }
+        });
+        for (const resource of owned) resources.push(vi.spyOn(resource, 'dispose'));
+      }),
+    };
+    renderers.push(renderer);
+    return renderer as unknown as THREE.WebGLRenderer;
+  });
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => '[]' }));
   const ctx = {
-    config: DEFAULT_CONFIG,
     bus: new EventBus(),
     index: [],
-    contentLandmark: 'reef',
     meta: { id: 'reef' },
     route: null,
     save: new Save({ config: DEFAULT_CONFIG, storage: null }),
-    app: { state: 'home', lastSite: null },
-    controlsCard: { device: 'keyboard' },
-    params: new URLSearchParams(),
+    progress: new Progress(new ProgressSave(null)),
+    descent: NO_DESCENT,
+    app: { state: source, lastSite: null },
+    shellBaseHref: () => '/',
     expose: vi.fn(),
-    journal: { open: vi.fn(), setSpecies: vi.fn() },
+    journal: { open: vi.fn() },
     discoveries: { isDiscovered: () => false },
-    discovery: {
-      guide: { open: vi.fn(), setSpecies: vi.fn() },
-      store: { isDiscovered: () => false },
-    },
   } as unknown as GameContext;
   const runner = new SystemRunner(ctx);
   cleanup.push(() => runner.dispose());
-  runner.init([shellSystem, globeSystem, shellKeysSystem]);
-  await Promise.all([ctx.globe.catalog, ctx.homeGlobe.catalog]);
-  expect(ctx.home.isOpen).toBe(true);
-  ctx.setAppState('pause');
-  expect(ctx.pause.isOpen).toBe(true);
-  press('Escape');
-  expect(ctx.app.state).toBe('dive');
-  ctx.globe.open();
-  ctx.homeGlobe.open();
-  runner.dispose();
-  runner.dispose();
-  for (const ui of [ctx.home, ctx.pause, ctx.globe, ctx.homeGlobe]) {
-    expect(ui.isOpen).toBe(false);
-    expect(ui.root.isConnected).toBe(false);
-  }
-  expect(press('Escape').defaultPrevented).toBe(false);
-});
-
-it.each(
-  (['before readiness', 'after the reserve microtask is queued'] as const).flatMap((timing) =>
-    (['quit', 'pause', 'dispose'] as const).map((action) => ({ timing, action })),
-  ),
-)(
-  'deferred mission reserves respect $action $timing across shell lifetimes',
-  async ({ timing, action }) => {
-    // Quit keeps the shell runtime alive, while page teardown disposes it.
-    // Both must cancel a pending start; Pause must retain the live dive's reserves.
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => '[]' }));
-    vi.stubGlobal('history', { pushState: vi.fn() });
-    const add = vi.spyOn(window, 'addEventListener');
-    const remove = vi.spyOn(window, 'removeEventListener');
-    const bus = new EventBus();
-    const previousResets: Array<ReturnType<typeof vi.spyOn>> = [];
-    let previousRunner: SystemRunner | undefined;
-    for (let cycle = 0; cycle < 3; cycle++) {
-      let resolveReady!: () => void;
-      const ready = new Promise<void>((resolve) => {
-        resolveReady = resolve;
-      });
-      const save = new Save({ config: DEFAULT_CONFIG, storage: null });
-      save.setGameplayMode('realistic');
-      const def = parseMission(titanicMission, 'titanic')!;
-      const notice = vi.fn();
-      const ctx = {
-        config: DEFAULT_CONFIG,
-        bus,
-        index: [],
-        meta: { id: 'titanic' },
-        route: {
-          missionId: 'titanic',
-          tileId: 'titanic',
-          landmarkId: 'titanic',
-          def,
-          skipBriefing: true,
-        },
-        params: new URLSearchParams('depth=3800'),
-        save,
-        effective: resolveEffective(save.get(), 'realistic', null),
-        app: { state: 'dive', lastSite: null },
-        discovery: { ready, pois: def.objectives.map((objective) => ({ id: objective.poi })) },
-        guidance: { notice },
-        sub: { position: new THREE.Vector3(0, -3800, 0), getState: () => ({ hullClass: 'C' }) },
-        expose: vi.fn(),
-        journal: { open: vi.fn() },
-        discoveries: { isDiscovered: () => false },
-        shellBaseHref: () => '/',
-      } as unknown as GameContext;
-      const runner = new SystemRunner(ctx);
-      cleanup.push(() => runner.dispose());
-      runner.init([createPowerSystem(), shellSystem, missionSystem, shellKeysSystem]);
-      previousRunner?.dispose();
-      for (const reset of previousResets) expect(reset).not.toHaveBeenCalled();
-      const setLevels = vi.spyOn(ctx.power, 'setLevels');
-      const reset = vi.spyOn(ctx.power, 'reset');
-      const resolveObjectives = vi.spyOn(ctx.missionRouter!.mission, 'resolve');
-      if (timing === 'after the reserve microtask is queued') {
-        resolveReady();
-        await ready;
-        await Promise.resolve();
-        expect(setLevels).not.toHaveBeenCalled();
-      }
-      press('Escape');
-      expect(ctx.app.state).toBe('pause');
-      if (action === 'quit') {
-        (ctx.pause.root as unknown as Element)
-          .querySelectorAll('button')
-          .find((button) => button.textContent === 'Quit to home')!
-          .dispatchEvent(new Event('click'));
-        expect(ctx.app.state).toBe('home');
-        expect(ctx.home.isOpen).toBe(true);
-      } else if (action === 'dispose') runner.dispose();
-      resolveReady();
-      await ready;
-      await Promise.resolve();
-      await Promise.resolve();
-      if (action === 'pause') {
-        const reserve = startingReserves(3800, ctx.effective.submarine, ctx.effective.power);
-        expect(setLevels).toHaveBeenCalledExactlyOnceWith(reserve.battery, reserve.oxygen);
-        expect(notice).toHaveBeenCalledOnce();
-        press('Escape');
-        expect(ctx.app.state).toBe('dive');
-      } else {
-        expect(setLevels).not.toHaveBeenCalled();
-        expect(notice).not.toHaveBeenCalled();
-        expect(ctx.power.state).toMatchObject({ battery: 1, oxygen: 1 });
-        if (timing === 'before readiness') expect(resolveObjectives).not.toHaveBeenCalled();
-      }
-      // Starting now follows readiness; teardown must remove that live listener.
-      expect(reset).toHaveBeenCalledTimes(
-        action === 'pause' || timing === 'after the reserve microtask is queued' ? 1 : 0,
-      );
-      reset.mockClear();
-      runner.dispose();
-      runner.dispose();
-      bus.emit('mission:started', { missionId: 'titanic', tileId: 'titanic' });
-      expect(reset).not.toHaveBeenCalled();
-      expect(press('Escape').defaultPrevented).toBe(false);
-      expect(remove.mock.calls).toHaveLength(add.mock.calls.length);
-      previousRunner = runner;
-      previousResets.push(reset);
+  runner.init([shellSystem, shellKeysSystem]);
+  ctx.setAppState(source);
+  let screen!: SubScreen;
+  const open = vi.spyOn(SubScreen.prototype, 'open');
+  const opener = (ctx.pause.root as unknown as Element)
+    .querySelectorAll('button')
+    .find((button) => button.textContent === 'Your sub')!;
+  const show = () => {
+    opener.focus();
+    opener.dispatchEvent(new Event('click'));
+    screen = open.mock.instances.at(-1)! as SubScreen;
+    expect(screen.isOpen).toBe(true);
+  };
+  // Closing before the lazy import resolves must allocate no renderer at all.
+  show();
+  screen.close();
+  expect(renderers).toHaveLength(0);
+  const flush = async () => {
+    await vi.waitFor(() => expect(frames.size).toBe(1));
+    const [id, draw] = [...frames][0];
+    frames.delete(id);
+    draw(performance.now());
+    expect(frames.size).toBe(1);
+  };
+  const released = () => {
+    expect(frames.size).toBe(0);
+    expect(screen.root.querySelectorAll('canvas')).toHaveLength(0);
+    for (const renderer of renderers) {
+      expect(renderer.dispose).toHaveBeenCalledTimes(1);
+      expect(renderer.forceContextLoss).toHaveBeenCalledTimes(1);
+      expect(renderer.resources.length).toBeGreaterThan(10);
+      for (const dispose of renderer.resources) expect(dispose).toHaveBeenCalledTimes(1);
     }
-  },
-);
-
-it.each(['home', 'pause'] as const)(
-  'Your sub releases all preview resources and RAFs on close, navigation and teardown from %s',
-  async (source) => {
-    const add = vi.spyOn(window, 'addEventListener');
-    const remove = vi.spyOn(window, 'removeEventListener');
-    const frames = new Map<number, FrameRequestCallback>();
-    let nextFrame = 0;
-    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
-      frames.set(++nextFrame, fn);
-      return nextFrame;
-    });
-    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id));
-    const renderers: Array<{
-      domElement: HTMLElement;
-      dispose: ReturnType<typeof vi.fn>;
-      forceContextLoss: ReturnType<typeof vi.fn>;
-      resources: Array<ReturnType<typeof vi.spyOn>>;
-    }> = [];
-    vi.spyOn(THREE, 'WebGLRenderer').mockImplementation(function () {
-      const resources: Array<ReturnType<typeof vi.spyOn>> = [];
-      const renderer = {
-        domElement: html(new Element('CANVAS')),
-        dispose: vi.fn(),
-        forceContextLoss: vi.fn(),
-        resources,
-        render: vi.fn((scene: THREE.Scene) => {
-          if (resources.length) return;
-          const owned = new Set<THREE.BufferGeometry | THREE.Material | THREE.Texture>();
-          scene.traverse((object) => {
-            if (
-              !(object instanceof THREE.Mesh) &&
-              !(object instanceof THREE.Points) &&
-              !(object instanceof THREE.Sprite)
-            )
-              return;
-            // Sprite geometry, the environment map and halo texture are shared caches.
-            if (!(object instanceof THREE.Sprite)) owned.add(object.geometry);
-            const materials = Array.isArray(object.material) ? object.material : [object.material];
-            for (const material of materials) {
-              owned.add(material);
-              if (material instanceof THREE.SpriteMaterial) continue;
-              const maps = material as THREE.MeshStandardMaterial;
-              for (const value of [maps.map, maps.normalMap, maps.roughnessMap])
-                if (value instanceof THREE.Texture) owned.add(value);
-            }
-          });
-          for (const resource of owned) resources.push(vi.spyOn(resource, 'dispose'));
-        }),
-      };
-      renderers.push(renderer);
-      return renderer as unknown as THREE.WebGLRenderer;
-    });
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => '[]' }));
-    const ctx = {
-      bus: new EventBus(),
-      index: [],
-      meta: source === 'pause' ? { id: 'reef' } : undefined,
-      route: null,
-      save: new Save({ config: DEFAULT_CONFIG, storage: null }),
-      progress: new Progress(new ProgressSave(null)),
-      app: { state: source, lastSite: null },
-      expose: vi.fn(),
-      journal: { open: vi.fn() },
-      discoveries: { isDiscovered: () => false },
-    } as unknown as GameContext;
-    const runner = new SystemRunner(ctx);
-    cleanup.push(() => runner.dispose());
-    runner.init([shellSystem, shellKeysSystem]);
-    ctx.setAppState(source);
-    let screen!: SubScreen;
-    const open = vi.spyOn(SubScreen.prototype, 'open');
-    if (source === 'home') openHomeMore(ctx.home);
-    const opener = ((source === 'home' ? ctx.home : ctx.pause).root as unknown as Element)
+  };
+  for (let cycle = 0; cycle < 3; cycle++) {
+    show();
+    screen.open(); // Duplicate open must keep the same preview and RAF.
+    await flush();
+    expect(renderers).toHaveLength(cycle + 1);
+    const controls = (screen.root as unknown as Element)
       .querySelectorAll('button')
-      .find((button) => button.textContent === 'Your sub')!;
-    const show = () => {
-      if (source === 'home') openHomeMore(ctx.home);
-      opener.focus();
-      opener.dispatchEvent(new Event('click'));
-      screen = open.mock.instances.at(-1)! as SubScreen;
-      expect(screen.isOpen).toBe(true);
-    };
-    // Closing before the lazy import resolves must allocate no renderer at all.
-    show();
-    screen.close();
-    expect(renderers).toHaveLength(0);
-    const flush = async () => {
-      await vi.waitFor(() => expect(frames.size).toBe(1));
-      const [id, draw] = [...frames][0];
-      frames.delete(id);
-      draw(performance.now());
-      expect(frames.size).toBe(1);
-    };
-    const released = () => {
-      expect(frames.size).toBe(0);
-      expect(screen.root.querySelectorAll('canvas')).toHaveLength(0);
-      for (const renderer of renderers) {
-        expect(renderer.dispose).toHaveBeenCalledTimes(1);
-        expect(renderer.forceContextLoss).toHaveBeenCalledTimes(1);
-        expect(renderer.resources.length).toBeGreaterThan(10);
-        for (const dispose of renderer.resources) expect(dispose).toHaveBeenCalledTimes(1);
-      }
-    };
-    for (let cycle = 0; cycle < 3; cycle++) {
-      show();
-      screen.open(); // Duplicate open must keep the same preview and RAF.
-      await flush();
-      expect(renderers).toHaveLength(cycle + 1);
-      const controls = (screen.root as unknown as Element)
-        .querySelectorAll('button')
-        .filter((button) => !button.disabled);
-      expect((screen.root as unknown as Element).querySelectorAll('button').length).toBeGreaterThan(
-        controls.length,
-      );
-      for (const control of controls) {
-        press('Tab');
-        expect(active()).toBe(control);
-      }
+      .filter((button) => !button.disabled);
+    expect((screen.root as unknown as Element).querySelectorAll('button').length).toBeGreaterThan(
+      controls.length,
+    );
+    for (const control of controls) {
       press('Tab');
-      expect(active()).toBe(controls[0]);
-      press('Tab', { shiftKey: true });
-      expect(active()).toBe(controls.at(-1));
-      press('Escape', { repeat: true });
-      expect(screen.isOpen).toBe(true);
-      expect(ctx.app.state).toBe(source);
-      if (cycle % 2) {
-        (screen.root as unknown as Element)
-          .querySelector('.ss-close')!
-          .dispatchEvent(new Event('click'));
-      } else press('Escape');
-      expect(screen.isOpen).toBe(false);
-      expect(active()).toBe(opener);
-      expect(ctx.app.state).toBe(source);
-      screen.close(); // Repeated close must not dispose twice.
-      released();
-      press('Escape');
-      expect(ctx.app.state).toBe(source === 'pause' ? 'dive' : 'home');
-      ctx.setAppState(source);
+      expect(active()).toBe(control);
     }
-    show();
-    await flush();
-    ctx.setAppState(source === 'pause' ? 'home' : 'dive');
+    press('Tab');
+    expect(active()).toBe(controls[0]);
+    press('Tab', { shiftKey: true });
+    expect(active()).toBe(controls.at(-1));
+    press('Escape', { repeat: true });
+    expect(screen.isOpen).toBe(true);
+    expect(ctx.app.state).toBe(source);
+    if (cycle % 2) {
+      (screen.root as unknown as Element)
+        .querySelector('.ss-close')!
+        .dispatchEvent(new Event('click'));
+    } else press('Escape');
     expect(screen.isOpen).toBe(false);
+    expect(active()).toBe(opener);
+    expect(ctx.app.state).toBe(source);
+    screen.close(); // Repeated close must not dispose twice.
     released();
+    press('Escape');
+    expect(ctx.app.state).toBe('dive');
     ctx.setAppState(source);
-    show();
-    await flush();
-    runner.dispose();
-    runner.dispose();
-    expect(screen.root.isConnected).toBe(false);
-    expect(screen.isOpen).toBe(false);
-    released();
-    expect(press('Escape').defaultPrevented).toBe(false);
-    expect(remove.mock.calls).toHaveLength(add.mock.calls.length);
-  },
-);
+  }
+  show();
+  await flush();
+  ctx.setAppState('home');
+  expect(screen.isOpen).toBe(false);
+  released();
+  ctx.setAppState(source);
+  show();
+  await flush();
+  runner.dispose();
+  runner.dispose();
+  expect(screen.root.isConnected).toBe(false);
+  expect(screen.isOpen).toBe(false);
+  released();
+  expect(press('Escape').defaultPrevented).toBe(false);
+  expect(remove.mock.calls).toHaveLength(add.mock.calls.length);
+});
 
 it('mission Begin discards briefing preview depth and travel before starting dive statistics', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => '[]' }));
@@ -4133,3 +3141,109 @@ it('mission Begin discards briefing preview depth and travel before starting div
     maxDepthM: 9,
   });
 });
+
+it.each(
+  (['before readiness', 'after the reserve microtask is queued'] as const).flatMap((timing) =>
+    (['quit', 'pause', 'dispose'] as const).map((action) => ({ timing, action })),
+  ),
+)(
+  'deferred mission reserves respect $action $timing across shell lifetimes',
+  async ({ timing, action }) => {
+    // Quit keeps the shell runtime alive, while page teardown disposes it.
+    // Both must cancel a pending start; Pause must retain the live dive's reserves.
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, text: async () => '[]' }));
+    vi.stubGlobal('history', { pushState: vi.fn() });
+    const add = vi.spyOn(window, 'addEventListener');
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const bus = new EventBus();
+    const previousResets: Array<ReturnType<typeof vi.spyOn>> = [];
+    let previousRunner: SystemRunner | undefined;
+    for (let cycle = 0; cycle < 3; cycle++) {
+      let resolveReady!: () => void;
+      const ready = new Promise<void>((resolve) => {
+        resolveReady = resolve;
+      });
+      const save = new Save({ config: DEFAULT_CONFIG, storage: null });
+      save.setGameplayMode('realistic');
+      const def = parseMission(titanicMission, 'titanic')!;
+      const notice = vi.fn();
+      const ctx = {
+        config: DEFAULT_CONFIG,
+        bus,
+        index: [],
+        meta: { id: 'titanic' },
+        route: {
+          missionId: 'titanic',
+          tileId: 'titanic',
+          landmarkId: 'titanic',
+          def,
+          skipBriefing: true,
+        },
+        params: new URLSearchParams('depth=3800'),
+        save,
+        effective: resolveEffective(save.get(), 'realistic', null),
+        descent: NO_DESCENT,
+        app: { state: 'dive', lastSite: null },
+        discovery: { ready, pois: def.objectives.map((objective) => ({ id: objective.poi })) },
+        guidance: { notice },
+        sub: { position: new THREE.Vector3(0, -3800, 0), getState: () => ({ hullClass: 'C' }) },
+        expose: vi.fn(),
+        journal: { open: vi.fn() },
+        discoveries: { isDiscovered: () => false },
+        shellBaseHref: () => '/',
+      } as unknown as GameContext;
+      const runner = new SystemRunner(ctx);
+      cleanup.push(() => runner.dispose());
+      runner.init([createPowerSystem(), shellSystem, missionSystem, shellKeysSystem]);
+      previousRunner?.dispose();
+      for (const reset of previousResets) expect(reset).not.toHaveBeenCalled();
+      const setLevels = vi.spyOn(ctx.power, 'setLevels');
+      const reset = vi.spyOn(ctx.power, 'reset');
+      const resolveObjectives = vi.spyOn(ctx.missionRouter!.mission, 'resolve');
+      if (timing === 'after the reserve microtask is queued') {
+        resolveReady();
+        await ready;
+        await Promise.resolve();
+        expect(setLevels).not.toHaveBeenCalled();
+      }
+      press('Escape');
+      expect(ctx.app.state).toBe('pause');
+      if (action === 'quit') {
+        (ctx.pause.root as unknown as Element)
+          .querySelectorAll('button')
+          .find((button) => button.textContent === 'Quit to home')!
+          .dispatchEvent(new Event('click'));
+        expect(ctx.app.state).toBe('home');
+      } else if (action === 'dispose') runner.dispose();
+      resolveReady();
+      await ready;
+      await Promise.resolve();
+      await Promise.resolve();
+      if (action === 'pause') {
+        const reserve = startingReserves(3800, ctx.effective.submarine, ctx.effective.power);
+        expect(setLevels).toHaveBeenCalledExactlyOnceWith(reserve.battery, reserve.oxygen);
+        expect(notice).toHaveBeenCalledOnce();
+        press('Escape');
+        expect(ctx.app.state).toBe('dive');
+      } else {
+        expect(setLevels).not.toHaveBeenCalled();
+        expect(notice).not.toHaveBeenCalled();
+        expect(ctx.power.state).toMatchObject({ battery: 1, oxygen: 1 });
+        if (timing === 'before readiness') expect(resolveObjectives).not.toHaveBeenCalled();
+      }
+      // Starting now follows readiness; teardown must remove that live listener.
+      expect(reset).toHaveBeenCalledTimes(
+        action === 'pause' || timing === 'after the reserve microtask is queued' ? 1 : 0,
+      );
+      reset.mockClear();
+      runner.dispose();
+      runner.dispose();
+      bus.emit('mission:started', { missionId: 'titanic', tileId: 'titanic' });
+      expect(reset).not.toHaveBeenCalled();
+      expect(press('Escape').defaultPrevented).toBe(false);
+      expect(remove.mock.calls).toHaveLength(add.mock.calls.length);
+      previousRunner = runner;
+      previousResets.push(reset);
+    }
+  },
+);

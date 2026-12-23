@@ -355,7 +355,7 @@ describe('fresh-player mission routing and vehicle loadout', () => {
   }
 
   for (const bootMode of ['arcade', 'realistic'] as const) {
-    it(`${bootMode} briefing keeps both directions safe and uses the effective hull for copy/pose`, async () => {
+    it(`${bootMode} start keeps both directions safe and uses the effective hull`, async () => {
       const ctx = context('titanic', bootMode);
       if (bootMode === 'realistic') {
         for (let i = 0; i < 10; i++) ctx.progress.award('primary', `funding-${i}`);
@@ -378,19 +378,10 @@ describe('fresh-player mission routing and vehicle loadout', () => {
           'titanic',
         );
         ctx.discovery = { ready: Promise.resolve(), pois } as unknown as GameContext['discovery'];
-        // A stale authored class must not control the briefing or classic start.
+        // A stale authored class must not control the start.
         ctx.route!.def.hull_class = 'A';
         missionSystem.init?.(ctx);
         await Promise.resolve();
-        expect(ctx.missionRouter!.briefing!.isOpen).toBe(true);
-        const copy = (
-          ctx.missionRouter!.briefing as unknown as {
-            content: { meta: string[][]; hazards: string[] };
-          }
-        ).content;
-        expect(copy.meta.find(([label]) => label === 'HULL')![1]).toBe('Safe to 6,500 m');
-        // The hull meta row says it; the hazard list does not repeat it.
-        expect(copy.hazards.join(' ')).not.toMatch(/Class [ABC]|rated to/);
         ctx.save.setGameplayMode('realistic');
         ctx.applyMissionStart('near-site');
         expect(-ctx.sub.position.y).toBeGreaterThan(3500);
@@ -398,12 +389,11 @@ describe('fresh-player mission routing and vehicle loadout', () => {
         ctx.save.setGameplayMode('arcade');
         ctx.applyMissionStart('near-site');
         safeTicks(ctx);
-        // Begin resolves the safe preview after a surface/near-site round trip.
+        // Starting resolves the safe preview after a surface/near-site round trip.
         ctx.applyMissionStart('surface');
         safeTicks(ctx);
         ctx.missionRouter!.begin('near-site');
         await Promise.resolve();
-        expect(ctx.missionRouter!.briefing!.isOpen).toBe(false);
         safeTicks(ctx);
         expect(ctx.sub.getState().hullClass).toBe('B');
       } finally {

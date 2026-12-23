@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import { Input } from '../../src/core/Input.js';
 import { EventBus } from '../../src/core/EventBus.js';
 import { createInputSystem } from '../../src/app/systems/input.js';
@@ -31,6 +32,7 @@ it('withholds polled gamepad actions during hidden frames and restores visible p
   const input = new Input({ storage: null });
   const guide = { isOpen: false, isTop: true };
   const ctx = {
+    descent: NO_DESCENT,
     app: { state: 'dive' },
     globe: { isOpen: false },
     settingsScreen: { isOpen: false },
@@ -109,6 +111,7 @@ it('resumes dive clocks and quality sampling without counting paused or hidden t
   let perf!: PerfStats;
   let pixelRatio = 2;
   const ctx = {
+    descent: NO_DESCENT,
     app: { state: 'dive' },
     globe: { isOpen: false },
     settingsScreen: { isOpen: false },
@@ -390,6 +393,7 @@ describe('Journal gamepad input through the freeze gate', () => {
       const guide = { isOpen: false, isTop: true };
       const update = vi.fn();
       const ctx = {
+        descent: NO_DESCENT,
         app: { state: 'dive' },
         discovery: { guide, update, scanner: { setObjective: vi.fn() } },
         rig: {},

@@ -1,4 +1,5 @@
 import { resolveEffective } from '../../src/game/EffectiveSettings.js';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import { defaultSettings } from '../../src/core/Save.js';
 import { expect, it, vi } from 'vitest';
 import { Vector3 } from 'three';
@@ -51,6 +52,7 @@ it('a held scan on the first resolved mission frame locks the objective before n
     })),
   );
   const ctx = {
+    descent: NO_DESCENT,
     app: { state: 'dive' },
     discovery: {
       scanner,
@@ -176,6 +178,7 @@ it('guides optional objectives after primary completion and scans leftover conta
   const settings = { gameplay: { visualHints: true } };
   const position = new Vector3();
   const ctx = {
+    descent: NO_DESCENT,
     app: { state: 'dive' },
     sub: { position },
     discovery: {
@@ -278,6 +281,7 @@ it('Realistic retains its approach marker, then resumes normal waypoint preferen
   };
   const settings = { gameplay: { visualHints: false } };
   const ctx = {
+    descent: NO_DESCENT,
     app: { state: 'dive' },
     discovery: { ready: Promise.resolve(), pois: [], scanner: { setObjective: vi.fn() } },
     settings,

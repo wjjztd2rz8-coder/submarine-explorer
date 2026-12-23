@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import { AudioEngine, peakCurve } from '../../src/audio/AudioEngine.js';
 import { AudioSystem } from '../../src/audio/AudioSystem.js';
 import * as cues from '../../src/audio/Cues.js';
@@ -153,6 +154,7 @@ describe('audio lifecycle', () => {
         const off = save.onChange((next) => audio.setSettings(next));
         const ctx = {
           audio,
+          descent: NO_DESCENT,
           app: { state: 'dive' },
           settingsScreen: { isOpen: overlay === 'settings' },
           missionRouter: { frozen: overlay === 'briefing' },

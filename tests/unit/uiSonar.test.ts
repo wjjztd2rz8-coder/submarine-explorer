@@ -1,6 +1,7 @@
 /** The sonar follows tile aspect to prevent letterboxing and preserve map coordinates. */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import {
   Sonar,
   canSonarWheelStep,
@@ -396,6 +397,7 @@ function sonarInputFixture(metadataOnly = false) {
     { parent: body as unknown as HTMLElement },
   );
   const ctx = {
+    descent: NO_DESCENT,
     app: { state: 'dive' },
     sonar,
     settingsScreen: { root: body, isOpen: false },

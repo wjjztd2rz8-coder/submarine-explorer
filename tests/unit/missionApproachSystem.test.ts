@@ -1,4 +1,5 @@
 import { MISSION_APPROACH_M } from '../../src/game/Spawn.js';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import { resolveEffective } from '../../src/game/EffectiveSettings.js';
 import { defaultSettings } from '../../src/core/Save.js';
 // @ts-expect-error Node types are intentionally absent from the browser tsconfig.
@@ -54,6 +55,7 @@ function fixture(mode: 'arcade' | 'realistic', dataRadius: number) {
     gameplay: { ...config.settings.gameplayPresets[mode], startPosition: 'near-site' },
   };
   const ctx = {
+    descent: NO_DESCENT,
     app: { state: 'dive' },
     route: { landmarkId: 'titanic', missionId: 'titanic', tileId: 'titanic', def },
     params: new URLSearchParams(),

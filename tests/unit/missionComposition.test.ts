@@ -1,4 +1,5 @@
 import { siteIds } from '../content.js';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 // @ts-expect-error Node types are intentionally absent from the browser tsconfig.
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { afterAll, expect, it, vi } from 'vitest';
@@ -391,7 +392,7 @@ function targetFrame(subject: Object3D, rig: CameraRig) {
 }
 
 it.each(sites)(
-  '%s: rapid Begin waits for objective geometry and ignores duplicate prop-ready events',
+  '%s: the end of a fall waits for objective geometry and ignores duplicate prop-ready events',
   async (site) => {
     const config = makeConfig();
     const effective = resolveEffective(defaultSettings(config), 'arcade', null, config);
@@ -422,6 +423,7 @@ it.each(sites)(
       finishProps = resolve;
     });
     const ctx = {
+      descent: NO_DESCENT,
       app: { state: 'dive' },
       route: { landmarkId: site, missionId: site, tileId: site, def, skipBriefing: false },
       params: new URLSearchParams(),
@@ -444,8 +446,6 @@ it.each(sites)(
     vi.stubGlobal('document', { createElement: () => ({ getContext: () => null }) });
     try {
       missionSystem.init!(ctx);
-      // The real Begin button hides the card before invoking the router.
-      ctx.missionRouter!.briefing!.hide();
       ctx.missionRouter!.begin('near-site');
       await Promise.resolve();
       const frozenBeforeProps = ctx.missionRouter!.frozen;
@@ -454,7 +454,7 @@ it.each(sites)(
       ctx.bus.emit('props:loaded', { ...props.stats });
       finishProps();
       for (let i = 0; i < 5; i++) await Promise.resolve();
-      expect(frozenBeforeProps, 'Begin stays frozen until the objective geometry arrives').toBe(
+      expect(frozenBeforeProps, 'the dive stays frozen until the objective geometry arrives').toBe(
         true,
       );
       expect(ctx.missionRouter!.mission.state).toBe('diving');

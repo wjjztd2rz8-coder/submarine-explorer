@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import type { GameContext } from '../../src/app/context.js';
 import type { GameSystem, FrameState } from '../../src/app/System.js';
 import { createControlsSystem } from '../../src/app/systems/controls.js';
@@ -80,6 +81,7 @@ function setup(seenHints: HintId[] = ['creature']) {
       scanner: { view: { nearestId: null, objectiveDistance: Infinity, objectiveRadius: 0 } },
     },
     props: { loaded: true },
+    descent: NO_DESCENT,
     app: { state: 'dive' },
     photoMode: { active: false },
     power: { state: { enabled: false } },

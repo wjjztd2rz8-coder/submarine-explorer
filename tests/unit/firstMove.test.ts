@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import { Scene, Texture, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ModelCache } from '../../src/world/PropLoader.js';
@@ -80,6 +81,7 @@ describe('first move through camera controls', () => {
       hud: { onResetCamera: () => () => {} },
       canvas: new EventTarget(),
       sub: { position: new Vector3(origin.x, origin.y, origin.z), yaw: origin.yaw },
+      descent: NO_DESCENT,
       app: { state: 'dive' },
       missionRouter: briefing,
       globe: { isOpen: false },
@@ -350,6 +352,7 @@ it.each([
       terrain,
       sub,
       daily: null,
+      descent: NO_DESCENT,
       app: { state: 'dive' },
       route: {
         landmarkId: 'titanic',
@@ -514,6 +517,7 @@ it.each(placements)(
         tier: 'low',
         scene: new Scene(),
         spawnDepth: order === 'free-no-reset' ? 5 : null,
+        descent: NO_DESCENT,
         app: { state: 'dive' },
         params: new URLSearchParams(
           order === 'free-no-reset' ? 'depth=5' : free ? '' : `mission=${site}`,

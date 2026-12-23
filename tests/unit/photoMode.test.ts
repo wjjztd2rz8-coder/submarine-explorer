@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { createPhotoSystem } from '../../src/app/systems/photo.js';
 import { shellSystem } from '../../src/app/systems/shell.js';
@@ -583,6 +584,7 @@ describe('automatic scan still handoff', () => {
       const fixture = automaticStillFixture();
       const { ctx, runner, f } = fixture.createDive();
       Object.assign(ctx, {
+        descent: NO_DESCENT,
         app: { state: overlay === 'pause' ? 'pause' : 'dive' },
         globe: { isOpen: false },
         settingsScreen: { isOpen: false },

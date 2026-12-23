@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import type { GameContext } from '../../src/app/context.js';
 import { FocusTrap } from '../../src/ui/FocusTrap.js';
 import { EventBus } from '../../src/core/EventBus.js';
@@ -44,6 +45,7 @@ describe('touch unlock integration', () => {
       config: DEFAULT_CONFIG,
       bus: new EventBus(),
       terrain: { sampleHeight: () => -100 },
+      descent: NO_DESCENT,
       app: { state: 'home' },
       settings: { captions: false },
       save: { onChange: () => calls.unlistenSave },

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createExploreSystem } from '../../src/app/systems/explore.js';
 import type { GameContext } from '../../src/app/context.js';
@@ -75,6 +76,7 @@ for (const site of allSiteManifests().filter((site) => site.events)) {
         terrain: {
           sampleHeight: (_x: number, z: number) => (occluded && z > 20 && z < 40 ? 1000 : -100),
         },
+        descent: NO_DESCENT,
         app: { state: 'dive' },
         guidance: {
           offer: (_source: string, _kind: string, message: typeof slot.shown) => {

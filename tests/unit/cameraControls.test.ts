@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import { EventBus } from '../../src/core/EventBus.js';
 import { cameraControlsSystem } from '../../src/app/systems/camera.js';
 import type { GameContext } from '../../src/app/context.js';
@@ -15,6 +16,7 @@ function setup(route: boolean, rig?: CameraRig) {
     hud: { onResetCamera: vi.fn(() => offReset) },
     sub: { position: new Vector3(0, -100, 0), yaw: 0 },
     canvas: new EventTarget(),
+    descent: NO_DESCENT,
     app: { state: 'home' },
     route: route ? {} : null,
     input: { wheelDelta: 0 },
@@ -56,7 +58,6 @@ it('reset controls restore the Lost City opening and leave an active photo orbit
   const { ctx } = setup(false, rig);
   ctx.app.state = 'dive';
   ctx.settingsScreen = { isOpen: false } as GameContext['settingsScreen'];
-  ctx.globe = { isOpen: false } as GameContext['globe'];
   const reset = vi.mocked(ctx.hud.onResetCamera).mock.calls[0]![0];
   const resetFrame = { frozen: false, sampled: {}, state: { resetCamera: true } } as FrameState;
   for (const action of [

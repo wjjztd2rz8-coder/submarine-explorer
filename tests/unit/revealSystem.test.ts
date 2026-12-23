@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { EventBus } from '../../src/core/EventBus.js';
 import { createRevealSystem } from '../../src/app/systems/reveal.js';
@@ -58,6 +59,7 @@ async function setup() {
     config: { camera: { fovDeg: 62 } },
     bus,
     expose: vi.fn(),
+    descent: NO_DESCENT,
     app: { state: 'dive' },
     params: new URLSearchParams(),
     propsReady: Promise.resolve(),

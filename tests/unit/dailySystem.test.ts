@@ -14,7 +14,25 @@ import { EventBus } from '../../src/core/EventBus.js';
 import { createProgressSystem } from '../../src/app/systems/progress.js';
 import { Scene, Vector3 } from 'three';
 import { shellUrl } from '../../src/util/navigation.js';
-import { Home } from '../../src/ui/Home.js';
+
+vi.mock('../../src/game/Mission.js', async (original) => ({
+  ...(await original<typeof import('../../src/game/Mission.js')>()),
+  loadMissionSummaries: async () => [
+    { id: 'shallow', tile: 'shallow', title: 'Shallow', depthM: 125 },
+    { id: 'deep', tile: 'deep', title: 'Deep', depthM: 3800 },
+  ],
+}));
+
+const missionsLoaded = async () => {
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+};
+/** Press the Daily entry as last offered; the address it asks for. */
+const launchDaily = (ctx: GameContext): URL => {
+  const [label, go] = vi.mocked(ctx.line!.setDaily).mock.calls.at(-1)!;
+  expect(label).toBeTruthy();
+  go!();
+  return new URL(vi.mocked(ctx.launch).mock.calls.at(-1)![0]);
+};
 
 function setup(lowLight = false, href = 'http://localhost/', includeDeep = false) {
   vi.useFakeTimers();
@@ -46,14 +64,11 @@ function setup(lowLight = false, href = 'http://localhost/', includeDeep = false
     sonar: { setSensorRange: vi.fn() },
     discovery: { pois: [], ready: Promise.resolve(), scanner: { setConfig: vi.fn() } },
     baseScanRadii: new Map(),
-    missionSummaries: [
-      { id: 'shallow', tile: 'shallow', title: 'Shallow', depthM: 125 },
-      ...(includeDeep ? [{ id: 'deep', tile: 'deep', title: 'Deep', depthM: 3800 }] : []),
-    ],
     index: [{ id: 'shallow' }, ...(includeDeep ? [{ id: 'deep' }] : [])],
     daily: lowLight ? { ...dailyDive('2026-10-01', ['shallow'])!, modifier: 'low-light' } : null,
     dailySave: new DailySave(null),
-    home: { setDaily: vi.fn() },
+    line: { setDaily: vi.fn() },
+    launch: vi.fn(),
     presets: { setCurrentMode: vi.fn() },
     hud: { setCurrentMode: vi.fn(), root: { querySelector: () => null } },
     headlights: { setPreset },
@@ -87,86 +102,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('keeps the downloaded deep Daily accessible across mode changes and releases its refresh', () => {
-  const { ctx, system, offPurchase } = setup(false, 'http://localhost/', true);
-  system.dispose?.();
-  // Only a deep site's tile is downloaded; every mode can launch it.
-  ctx.index = ctx.index.filter((tile) => tile.id === 'deep');
-  class HomeElement extends EventTarget {
-    children: HomeElement[] = [];
-    className = '';
-    hidden = false;
-    onclick: (() => void) | null = null;
-    setAttribute() {}
-    remove() {}
-    append(...children: HomeElement[]) {
-      this.children.push(...children);
-    }
-    replaceChildren(...children: HomeElement[]) {
-      this.children = children;
-    }
-  }
-  vi.stubGlobal(
-    'document',
-    Object.assign(new EventTarget(), {
-      body: new HomeElement(),
-      createElement: () => new HomeElement(),
-    }),
-  );
-  ctx.home = new Home({
-    dive: vi.fn(),
-    journal: vi.fn(),
-    subScreen: vi.fn(),
-    settings: vi.fn(),
-    controls: vi.fn(),
-  });
-  const root = ctx.home.root as unknown as HomeElement;
-  const descendants = (el: HomeElement): HomeElement[] =>
-    el.children.flatMap((child) => [child, ...descendants(child)]);
-  // Daily now lives in More; availability must survive mode changes there too.
-  const tray = descendants(root).find((el) => el.className === 'home-more')!;
-  const card = descendants(tray).find((el) => el.className === 'daily-card')!;
-  try {
-    system.start?.(ctx);
-    expect(card.hidden).toBe(false);
-    expect(card.onclick).toBeTypeOf('function');
-    ctx.save.setGameplayMode('realistic');
-    expect(card.hidden).toBe(false);
-    expect(card.onclick).toBeTypeOf('function');
-    vi.advanceTimersByTime(1000);
-    expect(card.hidden).toBe(false);
-    ctx.save.setGameplayMode('custom');
-    expect(card.hidden).toBe(false);
-    card.onclick?.();
-    const url = new URL(window.location.href);
-    expect(url.searchParams.get('mission')).toBe('deep');
-    expect(url.searchParams.get('daily')).toBe('2026-10-02');
-    ctx.save.setGameplayMode('realistic');
-    expect(card.hidden).toBe(false);
-    // Returning within the same UTC day must also replace the cleared callback.
-    ctx.save.setGameplayMode('arcade');
-    expect(card.hidden).toBe(false);
-    expect(card.onclick).toBeTypeOf('function');
-    system.dispose?.();
-    const launch = card.onclick;
-    ctx.save.setGameplayMode('realistic');
-    expect(card.hidden).toBe(false);
-    expect(card.onclick).toBe(launch);
-    expect(vi.getTimerCount()).toBe(0);
-  } finally {
-    ctx.home.dispose();
-    system.dispose?.();
-    offPurchase();
-  }
-});
-it('keeps forced touch layout when the Daily card reboots into a mission under a project base', () => {
+it('offers the Daily on the Line and keeps touch and quality when it launches', async () => {
   const { ctx, system, offPurchase } = setup(
     false,
     'http://localhost/submarine-explorer/?touch=1&tier=low&tile=old&poi=bow',
   );
   try {
-    vi.mocked(ctx.home.setDaily).mock.calls[0][4]();
-    const url = new URL(window.location.href);
+    await missionsLoaded();
+    const url = launchDaily(ctx);
     expect(url.pathname).toBe('/submarine-explorer/');
     expect(Object.fromEntries(url.searchParams)).toEqual({
       mission: 'shallow',
@@ -179,54 +122,43 @@ it('keeps forced touch layout when the Daily card reboots into a mission under a
     offPurchase();
   }
 });
-it('rolls the home card over at midnight without mutating the active daily dive and disposes refresh', () => {
+it('rolls the Daily over at midnight without mutating the active dive, and disposes its refresh', async () => {
   const { ctx, system, offPurchase } = setup(true);
   try {
+    await missionsLoaded();
     const original = structuredClone(ctx.daily);
-    vi.advanceTimersByTime(1000);
-    const card = vi.mocked(ctx.home.setDaily);
-    expect(card).toHaveBeenCalledTimes(2);
-    card.mock.calls[1][4]();
-    expect(new URL(window.location.href).searchParams.get('daily')).toBe('2026-10-02');
+    const offer = vi.mocked(ctx.line!.setDaily);
+    const before = offer.mock.calls.length;
+    vi.advanceTimersByTime(30_000);
+    expect(offer).toHaveBeenCalledTimes(before + 1);
+    expect(launchDaily(ctx).searchParams.get('daily')).toBe('2026-10-02');
     expect(ctx.daily).toEqual(original);
     system.dispose?.();
     expect(vi.getTimerCount()).toBe(0);
-    card.mockClear();
+    offer.mockClear();
     expect(ctx.progress.selectCosmetic('paint', 'stock')).toBe(true);
     ctx.save.setGameplayMode('realistic');
-    expect(card).not.toHaveBeenCalled();
+    expect(offer).not.toHaveBeenCalled();
   } finally {
     system.dispose?.();
     offPurchase();
   }
 });
-it('keeps Daily selection through mode changes without altering the loaded dive', () => {
+it('keeps the Daily selection through mode changes', async () => {
   const { ctx, system, offPurchase } = setup(true, 'http://localhost/', true);
   try {
+    await missionsLoaded();
     const active = structuredClone(ctx.daily);
-    const card = vi.mocked(ctx.home.setDaily);
-    expect(card).toHaveBeenLastCalledWith('Deep', expect.any(String), 0, 0, expect.any(Function));
-    card.mockClear();
+    const offer = vi.mocked(ctx.line!.setDaily);
+    expect(launchDaily(ctx).searchParams.get('mission')).toBe('deep');
+    offer.mockClear();
     ctx.save.setGameplayMode('realistic');
-    expect(card).not.toHaveBeenCalled();
     ctx.save.setGameplayMode('arcade');
-    expect(card).not.toHaveBeenCalled();
-    // Advancing the clock deliberately chooses tomorrow's site, independently of mode.
-    vi.advanceTimersByTime(1000);
-    expect(card).toHaveBeenLastCalledWith(
-      'Shallow',
-      expect.any(String),
-      0,
-      0,
-      expect.any(Function),
-    );
-    card.mock.calls.at(-1)![4]();
-    expect(new URL(window.location.href).searchParams.get('mission')).toBe('shallow');
+    expect(offer).not.toHaveBeenCalled();
+    // The clock, not the mode, chooses tomorrow's site.
+    vi.advanceTimersByTime(30_000);
+    expect(launchDaily(ctx).searchParams.get('mission')).toBe('shallow');
     expect(ctx.daily).toEqual(active);
-    system.dispose?.();
-    card.mockClear();
-    ctx.save.setGameplayMode('realistic');
-    expect(card).not.toHaveBeenCalled();
   } finally {
     system.dispose?.();
     offPurchase();

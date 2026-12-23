@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import * as Daily from '../../src/game/Daily.js';
 import { makeConfig } from '../../src/core/Config.js';
 import {
@@ -171,6 +172,7 @@ async function placeLostCity(bootMode: GameplayMode, selectedMode = bootMode) {
   sub.reset(0, -750, 0);
   const rig = new CameraRig(effective.camera, 16 / 9, terrain);
   const ctx = {
+    descent: NO_DESCENT,
     app: { state: 'dive' },
     config,
     save,
