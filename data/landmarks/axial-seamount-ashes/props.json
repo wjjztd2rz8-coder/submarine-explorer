@@ -11,11 +11,13 @@
       "snap_to_seabed": true,
       "heading_deg": 0,
       "scale": 1,
-      "dimensions_m": [4, 4, 4],
+      "dimensions_m": [4.4, 4.2, 4.2],
       "lod_distance_m": 700,
       "collision": "box",
       "reconstruction": true,
-      "note": "Mushroom, ASHES's best-known black smoker: about 4 m tall, largely unchanged in size since the late 1980s survey (UW Interactive Oceans, oceanobservatories.org RS03ASHS). dimensions_m[0] (base) is an estimate; no footprint is published. material_hint sulfide renders the near-black metal-sulfide body and rusty staining of a black smoker, unlike Lost City's pale carbonate towers. See sources.md."
+      "note": "Mushroom, ASHES's best-known black smoker: about 4 m tall, largely unchanged in size since the late 1980s survey (UW Interactive Oceans, oceanobservatories.org RS03ASHS). dimensions_m[0] (base) is an estimate; no footprint is published. material_hint sulfide renders the near-black metal-sulfide body and rusty staining of a black smoker, unlike Lost City's pale carbonate towers. See sources.md.",
+      "style": "ashes",
+      "form": "mushroom"
     },
     {
       "id": "inferno-chimney",
@@ -30,7 +32,8 @@
       "lod_distance_m": 700,
       "collision": "box",
       "reconstruction": true,
-      "note": "Inferno vents high-temperature fluid about 10 m from Mushroom (UW/OOI ASHES field description). The 0.00009 degree northward offset is about 10 m; the bearing is a gameplay choice, not a surveyed position. Height 5 m and 3 m base are build estimates. Seabed snapping preserves ground contact."
+      "note": "Inferno vents high-temperature fluid about 10 m from Mushroom (UW/OOI ASHES field description). The 0.00009 degree northward offset is about 10 m; the bearing is a gameplay choice, not a surveyed position. Height 5 m and 3 m base are build estimates. Seabed snapping preserves ground contact.",
+      "style": "ashes"
     },
     {
       "id": "hell-chimney",
@@ -45,7 +48,8 @@
       "lod_distance_m": 500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Hell: a real named ASHES chimney, 'generally less than about 4 m tall' with several narrow discharge orifices (UW Interactive Oceans). No published coordinate or exact height; placed illustratively in the minor-chimney cluster near Mushroom."
+      "note": "Hell: a real named ASHES chimney, 'generally less than about 4 m tall' with several narrow discharge orifices (UW Interactive Oceans). No published coordinate or exact height; placed illustratively in the minor-chimney cluster near Mushroom.",
+      "style": "ashes"
     },
     {
       "id": "phoenix-chimney",
@@ -60,22 +64,26 @@
       "lod_distance_m": 500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Phoenix: a real named ASHES chimney, 'generally less than about 4 m tall' (UW Interactive Oceans). No published coordinate or exact height; placed illustratively in the minor-chimney cluster near Mushroom."
+      "note": "Phoenix: a real named ASHES chimney, 'generally less than about 4 m tall' (UW Interactive Oceans). No published coordinate or exact height; placed illustratively in the minor-chimney cluster near Mushroom.",
+      "style": "ashes"
     },
     {
       "id": "virgin-chimney",
       "model": "procedural:chimney",
       "material_hint": "sulfide",
       "lat": 45.93391,
-      "lon": -130.01345,
+      "lon": -130.0136,
       "snap_to_seabed": true,
       "heading_deg": 300,
       "scale": 1,
-      "dimensions_m": [2, 2, 2.5],
+      "dimensions_m": [1.1, 1, 0.9],
       "lod_distance_m": 500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Virgin: a real named ASHES chimney, 'generally less than about 4 m tall' (UW Interactive Oceans). No published coordinate or exact height; placed illustratively in the minor-chimney cluster near Mushroom. (Virgin Mound, a separate sub-metre anhydrite spire mentioned in the same source, is below this engine's minimum practical prop scale and is not modelled separately.)"
+      "note": "Virgin: a real named ASHES chimney, 'generally less than about 4 m tall' (UW Interactive Oceans). No published coordinate or exact height; placed illustratively in the minor-chimney cluster near Mushroom. (Virgin Mound, a separate sub-metre anhydrite spire mentioned in the same source, is below this engine's minimum practical prop scale and is not modelled separately.)",
+      "style": "ashes",
+      "form": "anhydrite",
+      "clear_ground": true
     },
     {
       "id": "ashes-smoker-mound",
@@ -90,7 +98,8 @@
       "lod_distance_m": 700,
       "collision": "box",
       "reconstruction": true,
-      "note": "Game addition: a sulfide mound carrying a group of black-smoker chimneys, tubeworm clumps and bacterial mats, modelled on the way ASHES chimneys cluster on their mounds (UW Interactive Oceans). Layout is invented; stack heights are authored estimates. Published ASHES chimneys are generally under about 4 m; Mushroom is about 4 m."
+      "note": "Game addition: a sulfide mound carrying a group of black-smoker chimneys, tubeworm clumps and bacterial mats, modelled on the way ASHES chimneys cluster on their mounds (UW Interactive Oceans). Layout is invented; stack heights are authored estimates. Published ASHES chimneys are generally under about 4 m; Mushroom is about 4 m.",
+      "style": "ashes"
     },
     {
       "id": "ashes-outlier-1",
@@ -106,7 +115,8 @@
       "lod_distance_m": 500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Game addition: an outlying vent cluster on the approach to Mushroom, so the vent field reads as a field from the opening. Small sulfide chimneys do ring the ASHES field; this layout and size are invented."
+      "note": "Game addition: an outlying vent cluster on the approach to Mushroom, so the vent field reads as a field from the opening. Small sulfide chimneys do ring the ASHES field; this layout and size are invented.",
+      "style": "ashes"
     },
     {
       "id": "ashes-outlier-2",
@@ -122,7 +132,8 @@
       "lod_distance_m": 500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Game addition: an outlying vent cluster on the approach to Mushroom, so the vent field reads as a field from the opening. Small sulfide chimneys do ring the ASHES field; this layout and size are invented."
+      "note": "Game addition: an outlying vent cluster on the approach to Mushroom, so the vent field reads as a field from the opening. Small sulfide chimneys do ring the ASHES field; this layout and size are invented.",
+      "style": "ashes"
     },
     {
       "id": "ashes-outlier-3",
@@ -138,7 +149,41 @@
       "lod_distance_m": 500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Game addition: an outlying vent cluster on the approach to Mushroom, so the vent field reads as a field from the opening. Small sulfide chimneys do ring the ASHES field; this layout and size are invented."
+      "note": "Game addition: an outlying vent cluster on the approach to Mushroom, so the vent field reads as a field from the opening. Small sulfide chimneys do ring the ASHES field; this layout and size are invented.",
+      "style": "ashes"
+    },
+    {
+      "id": "caldera-wall-face",
+      "model": "procedural:geo",
+      "feature": "find-set",
+      "set": "lava-wall",
+      "lat": 45.93368,
+      "lon": -130.01563,
+      "snap_to_seabed": true,
+      "heading_deg": 0,
+      "scale": 1,
+      "dimensions_m": [34, 10, 14],
+      "lod_distance_m": 800,
+      "collision": "box",
+      "reconstruction": true,
+      "note": "Lava flows cut through by the caldera fault. Position and arrangement are composed."
+    },
+    {
+      "id": "ridgeia-bush",
+      "model": "procedural:geo",
+      "feature": "find-set",
+      "set": "worm-bush",
+      "lat": 45.93332,
+      "lon": -130.01305,
+      "snap_to_seabed": true,
+      "heading_deg": 0,
+      "scale": 1,
+      "dimensions_m": [4.2, 2.6, 1.5],
+      "lod_distance_m": 400,
+      "collision": "box",
+      "reconstruction": true,
+      "note": "Ridgeia tubeworms on warm sulfide rock at ASHES. Position and arrangement are composed.",
+      "clear_ground": true
     }
   ]
 }

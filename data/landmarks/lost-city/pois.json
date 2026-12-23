@@ -22,10 +22,11 @@
       ],
       "note": "The older catalog pin (30.1167, -42.1167) landed on the south wall at 1,332 m. The catalog now uses the published Beehive outlet reference (Aquino et al. 2022, Table 1). This authored tower marker samples seabed at about 801 m; its 775 m scan depth sits partway up the model. It is not an exact surveyed Poseidon footprint.",
       "reveal": {
-        "distance_m": 155,
-        "elevation_deg": 4,
+        "distance_m": 116,
+        "elevation_deg": 2,
         "azimuth_deg": 325,
-        "target_offset": [0, 16, 0]
+        "sweep_deg": 20,
+        "target_offset": [0, 2, 0]
       }
     },
     {
@@ -47,10 +48,10 @@
       ],
       "note": "Beehive was a roughly 1 m vent on Poseidon; Aquino et al. 2024 report the chimney was absent by the 2018 visit. This separately scannable marker is placed about 74 m from Poseidon, not at a surveyed Beehive footprint.",
       "reveal": {
-        "distance_m": 3.5,
-        "elevation_deg": 6,
-        "azimuth_deg": 295,
-        "target_offset": [0, 0.4, 0]
+        "distance_m": 3.9,
+        "elevation_deg": 12,
+        "azimuth_deg": 30,
+        "sweep_deg": 24
       }
     },
     {
@@ -72,17 +73,18 @@
       ],
       "note": "IMAX is a parasitic chimney and flange on Poseidon's north face; a 2005 account gives about 8 m and a 2016 survey describes a roughly 30 m multipronged structure. This separate marker is placed near Poseidon.",
       "reveal": {
-        "distance_m": 38,
-        "elevation_deg": 5,
-        "azimuth_deg": 22,
-        "sweep_deg": 14
+        "distance_m": 14,
+        "elevation_deg": -2,
+        "azimuth_deg": 28,
+        "sweep_deg": 22,
+        "target_offset": [0, 0.2, 0]
       }
     },
     {
       "id": "lost-city-microbial-mat",
       "name": "Microbial biofilm sampling site",
-      "lat": 30.124,
-      "lon": -42.1193,
+      "lat": 30.12365,
+      "lon": -42.11955,
       "depth_m": 790,
       "radius_m": 80,
       "kind": "biology",
@@ -94,11 +96,11 @@
       "sources": ["https://obis.org/", "https://tos.org/oceanography/assets/docs/18-3_kelley.pdf"],
       "note": "Local biofilm scan marker near Poseidon; GMRT seabed about 793 m. Lost City chimney microbial communities are documented by Kelley (2005). The retained OBIS export has no collection depths and does not verify this marker as an exact sampling location or identify it with a single 2003 cruise.",
       "reveal": {
-        "distance_m": 54,
-        "elevation_deg": 8,
-        "azimuth_deg": 305,
-        "sweep_deg": 16,
-        "target_offset": [-4, 15, 4]
+        "distance_m": 4.6,
+        "elevation_deg": 5,
+        "azimuth_deg": 24,
+        "sweep_deg": 20,
+        "target_offset": [0, -0.6, 0.5]
       }
     }
   ]
