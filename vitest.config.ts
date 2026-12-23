@@ -1,5 +1,7 @@
 import { defineConfig } from 'vitest/config';
 
+declare const process: { env: Record<string, string | undefined> };
+
 export default defineConfig({
   test: {
     environment: 'node',
