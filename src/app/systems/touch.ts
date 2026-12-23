@@ -39,7 +39,7 @@ export function createTouchSystem(): GameSystem {
         touch?.update(
           !f.frozen && ctx.app.state === 'dive',
           ctx.photoMode.active,
-          ctx.discovery.scanner.view.candidateId !== null,
+          ctx.ping?.charge ?? 1,
         );
       },
     },

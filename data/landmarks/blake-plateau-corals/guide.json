@@ -5,7 +5,7 @@
     {
       "id": "overview",
       "title": "Blake Plateau: the largest known deep-sea coral reef",
-      "fact": "The Blake Plateau holds about 26,000 km² of deep-sea coral reef habitat, an area larger than Vermont and the largest known habitat of its kind.",
+      "fact": "Mapped in 2024 off the southeastern US, this cold-water coral habitat covers 6.4 million acres, more than Vermont. It is the largest of its kind known.",
       "paragraphs": [
         "In January 2024, NOAA Ocean Exploration and a coalition of partners (Ocean Exploration Trust, the University of New Hampshire, the Bureau of Ocean Energy Management, Temple University and the U.S. Geological Survey) announced the results of a multi-year mapping campaign: a nearly continuous province of cold-water coral mounds on the Blake Plateau, off the south-eastern United States, that is the largest known deep-sea coral reef habitat on Earth.",
         "Published as Sowers et al. 2024 in the journal Geomatics, the study synthesised 31 multibeam sonar surveys and 23 submersible dives gathered over more than a decade. The full coral province stretches up to about 500 km long and 110 km wide, with an especially dense core area -- nicknamed 'Million Mounds' -- some 254 km long and 42 km wide. Across the full study region, automated mapping classified 83,908 mound-like peaks. The nearly continuous coral province covers roughly 6.4 million acres, an area larger than Vermont.",
@@ -54,7 +54,7 @@
     {
       "id": "mound-field",
       "title": "A dense coral mound cluster",
-      "fact": "Dead coral skeletons and rubble pile up into mounds, and some mounds stand tens of metres tall.",
+      "fact": "Here in total darkness, dead coral skeletons and trapped mud pile up over thousands of years into steep hills, some rising tens of metres off the plateau.",
       "paragraphs": [
         "This stretch of seabed shows real, mapped terrain relief consistent with the dense mound clusters described across the wider Blake Plateau province -- roughly 72 m of local relief around this point, with depths in the low 700s to high 700s of metres nearby.",
         "Coral skeletons and rubble accumulate into mounds with relief commonly measured in tens of metres. The regional mapping study combined sonar classification with submersible observations to identify this habitat.",
@@ -90,7 +90,7 @@
     {
       "id": "coral-thicket",
       "title": "Desmophyllum pertusum, reef-builder of the deep",
-      "fact": "Desmophyllum pertusum, the main reef-builder here, is naturally white and was long known by the name Lophelia pertusa.",
+      "fact": "Its main reef-builder, Desmophyllum pertusum, needs no sunlight and grows snow-white. Healthy branches can look bleached to eyes used to tropical reefs.",
       "paragraphs": [
         "Desmophyllum pertusum, formerly known as Lophelia pertusa, is the main reef-building coral described in NOAA's Blake Plateau mapping announcement. Its polyps capture drifting food without symbiotic algae. Healthy Desmophyllum pertusum is naturally white; that colour is not a sign of bleaching. The OBIS export for this tile contains records reported at 585–866 m.",
         "Coral skeletons and trapped sediment build up over thousands of years, creating raised habitat for later colonies. Living branches and older coral rubble both contribute to these mounds. Damage to this slow-growing framework can remove habitat that took many generations to build."
@@ -125,7 +125,7 @@
     {
       "id": "second-mound",
       "title": "One mound among thousands",
-      "fact": "Mapping of the Blake Plateau picked out 83,908 mound-like peaks, so each mound you scan is one among tens of thousands.",
+      "fact": "Ten years of sonar surveys across the Blake Plateau counted 83,908 mound-like peaks, so every coral hill you pass here is one among tens of thousands.",
       "paragraphs": [
         "This scan samples terrain roughly 294 m southwest of the main cluster marker. The shipped grid reads about 776 m here.",
         "Across the wider study region, Sowers and colleagues classified 83,908 mound-like peaks. A depth reading at this scan point alone does not identify an individual coral mound."
@@ -160,7 +160,7 @@
     {
       "id": "gulf-stream",
       "title": "The Gulf Stream overhead",
-      "fact": "The Gulf Stream flows over this reef and carries the drifting food that the coral polyps catch.",
+      "fact": "Sweeping across the plateau, the Gulf Stream acts as a conveyor belt in the dark, carrying drifting organisms and organic particles straight to waiting coral polyps.",
       "paragraphs": [
         "The western Blake Plateau is influenced by the Gulf Stream. Water moving across coral habitat carries the organisms and organic particles that cold-water coral polyps capture as food.",
         "The mapping study describes a province extending hundreds of kilometres, with varied mound shapes and distributions rather than uniform coral cover."
@@ -191,7 +191,7 @@
     {
       "id": "inter-mound-channel",
       "title": "Between the mounds",
-      "fact": "The densest part of this reef is nicknamed Million Mounds. It covers an area about 254 km long and 42 km wide, with open sediment between the mounds.",
+      "fact": "The reef's densest core, nicknamed Million Mounds, stretches 254 km long by 42 km wide, with bare sediment channels threading between coral hills.",
       "paragraphs": [
         "The grid reads about 780 m at this scan point, lower than the main cluster marker at about 744 m. The regional coral province includes both raised coral habitat and areas of open sediment.",
         "This scan compares nearby terrain depths. Identifying a particular channel between coral mounds requires finer mapping and observations."

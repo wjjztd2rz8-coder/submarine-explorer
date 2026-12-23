@@ -158,12 +158,6 @@ html.is-touch .obj-banner-text {
   flex: 1;
   min-width: 0;
 }
-/* A contact's card and reticle lead while it is in range. Keep the waypoint
-   measurable so a scan completion can place the next label before it reappears. */
-html.is-touch body:has(.guidance-slot[data-kind='scan']:not([hidden])) .d-scan-edge {
-  visibility: hidden;
-}
-
 @media (orientation: landscape) {
   /* Equal side tracks keep the guidance card on the screen's centre line: sonar on the
      left edge, readouts and the bar on the right edge. */

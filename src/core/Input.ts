@@ -41,7 +41,7 @@ export interface InputState {
   toggleSonar: boolean;
   /** Headlight input edge; the atmosphere system owns the lights. */
   toggleLights: boolean;
-  /** Hold-to-scan beam. Level-triggered, not an edge. */
+  /** Record the subject at once while held. Level-triggered, not an edge. */
   scan: boolean;
   /** Cycle the sim-speed multiplier 1x -> 2x -> 3x -> 1x. */
   cycleSimSpeed: boolean;
@@ -54,7 +54,8 @@ export interface InputState {
    * hand-built InputState literals (tests, Submarine's locked input) still type.
    */
   toggleGuide?: boolean;
-  cycleScanTarget?: boolean;
+  /** Send a sonar pulse. Edge-triggered. */
+  ping?: boolean;
 }
 
 /** One rebindable thing the player can do. */
@@ -81,7 +82,7 @@ export type ActionId =
   | 'resetCamera'
   | 'toggleSonar'
   | 'toggleLights'
-  | 'cycleScanTarget'
+  | 'ping'
   | 'scan'
   | 'cycleSimSpeed'
   | 'togglePhotoMode'
@@ -150,8 +151,14 @@ export function defaultActions(): ActionBinding[] {
       pad: 'B / circle',
     },
     { id: 'toggleLights', label: 'Headlights', category: 'Systems', keys: ['KeyL'], pad: 'X' },
-    { id: 'cycleScanTarget', label: 'Next scan target', category: 'Systems', keys: ['KeyN'] },
-    { id: 'scan', label: 'Scan (hold)', category: 'Systems', keys: ['KeyG'], pad: 'Right bumper' },
+    { id: 'ping', label: 'Ping', category: 'Systems', keys: ['KeyE'], pad: 'Left bumper' },
+    {
+      id: 'scan',
+      label: 'Record now (hold)',
+      category: 'Systems',
+      keys: ['KeyG'],
+      pad: 'Right bumper',
+    },
     {
       id: 'cycleSimSpeed',
       label: 'Sim speed',
@@ -713,7 +720,7 @@ export class Input {
       if (this.edgeArmed.has('cycleSimSpeed')) s.cycleSimSpeed = true;
       if (this.edgeArmed.has('togglePhotoMode')) s.togglePhotoMode = true;
       if (this.edgeArmed.has('capturePhoto')) s.capturePhoto = true;
-      if (this.edgeArmed.has('cycleScanTarget')) s.cycleScanTarget = true;
+      if (this.edgeArmed.has('ping')) s.ping = true;
       if (this.edgeArmed.has('toggleJournal')) s.toggleGuide = true;
       this.edgeArmed.clear();
     }
@@ -763,7 +770,7 @@ export class Input {
         if (edge(12)) s.cycleSimSpeed = true; // D-pad up
         if (edge(13)) s.resetCamera = true; // D-pad down
         if (edge(14)) s.toggleGuide = true; // D-pad left (Journal)
-        if (edge(4)) s.capturePhoto = true; // LB
+        if (edge(4)) s.capturePhoto = s.ping = true; // LB: the shutter in photo mode, else the ping
         this.gamepadActive = Boolean(yaw || throttle || pitch || ballast || pressed.size);
       }
       this.padPressed = pressed;
@@ -795,7 +802,7 @@ export class Input {
     s.togglePhotoMode = false;
     s.capturePhoto = false;
     s.toggleGuide = false;
-    s.cycleScanTarget = false;
+    s.ping = false;
   }
 }
 

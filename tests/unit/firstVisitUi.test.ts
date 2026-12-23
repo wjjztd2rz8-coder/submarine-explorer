@@ -16,7 +16,7 @@ describe('briefingIntroText', () => {
       'Titanic dive',
     );
     expect(text).toMatch(/^Dive deep\./);
-    expect(text).toContain('Follow the contacts and scan what you find.');
+    expect(text).toContain('Ping, then bring your lamps');
     expect(text.split(/\s+/).length).toBeLessThanOrEqual(20);
   });
 });

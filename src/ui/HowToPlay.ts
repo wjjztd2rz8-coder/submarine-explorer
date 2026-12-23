@@ -53,13 +53,22 @@ const HOW_TO_PLAY: readonly HowToGroup[] = [
     heading: 'Explore',
     tiles: [
       {
-        id: 'scan',
-        label: 'Scan',
-        words: 'Hold to scan what you face',
+        id: 'ping',
+        label: 'Ping',
+        words: 'See what answers in the dark',
         art:
-          '<circle cx="32" cy="32" r="25" stroke-dasharray="4 5"/>' +
-          '<path class="htp-a" d="M32 7A25 25 0 0 1 57 32"/>' +
-          '<circle class="htp-a htp-f" cx="32" cy="32" r="6"/>',
+          '<path d="M15 49A25 25 0 0 1 15 15M49 15A25 25 0 0 1 49 49"/>' +
+          '<path d="M22 42A14 14 0 0 1 22 22M42 22A14 14 0 0 1 42 42"/>' +
+          '<circle class="htp-a htp-f" cx="32" cy="32" r="5"/>',
+      },
+      {
+        id: 'record',
+        label: 'Record',
+        words: 'Hold your lamps on a find',
+        art:
+          '<path d="M6 26 30 18V46L6 38Z"/>' +
+          '<circle cx="46" cy="32" r="13"/>' +
+          '<path class="htp-a" d="M46 19A13 13 0 0 1 59 32"/>',
       },
       {
         id: 'lights',

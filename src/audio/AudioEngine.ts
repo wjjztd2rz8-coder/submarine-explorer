@@ -1,104 +1,198 @@
 /**
- * The WebAudio graph itself.
+ * The WebAudio graph and the mix.
  *
- *   bus(ambient|sub|ui|sonar) -> SFX -> depthFilter -> master
- *   bus(music) -------------------------------------> master
- *   master -> compressor -> peak guard -> destination
+ *   outside (the water) -> duck -> depth low-pass --+
+ *   sub (hull, thrusters) -> duck ------------------+-> effects volume -+
+ *   sonar, ui --------------------------------------+                   |
+ *   music -> duck -> music volume --------------------------------------+-> mix
+ *   voice sends -> effects / music send -> space (convolution) ---------+
+ *   mix -> rumble filter -> glue compressor -> limiter -> ceiling -> master -> out
  *
- * One shared depth low-pass rather than one per bus, because "the effects mix
- * gets muffled with depth" is a property of the water and hull between the
- * player's ears and every sound source, not of any one bus.
- *
- * No `howler` or other npm dependency: CONTRIBUTING-AGENTS.md pins the
- * runtime dependency list to exactly `three`, and raw WebAudio is simple
- * enough here that a wrapper isn't worth the addition.
+ * The master volume sits after the limiter, so turning the game down never changes its balance.
+ * The graph is built on any BaseAudioContext: the loudness report renders it offline.
  */
 
 import type { AudioConfig } from '../core/Config.js';
 
-type BusName = 'ambient' | 'sub' | 'ui' | 'sonar' | 'music';
+export type BusName = 'outside' | 'sub' | 'ui' | 'sonar' | 'music';
+type DuckedBus = 'outside' | 'sub' | 'music';
 
 export class AudioEngine {
   readonly ctx: AudioContext;
+  /** User master volume and mute. */
   readonly master: GainNode;
-  readonly depthFilter: BiquadFilterNode;
-  private readonly buses: Record<BusName, GainNode>;
-  private unlocked = false;
+  /** User effects volume. */
   readonly effects: GainNode;
-  private readonly compressor: DynamicsCompressorNode;
-  private readonly peakGuard: WaveShaperNode;
-  private readonly sources = new Set<() => void>();
+  /** User music volume. */
+  readonly music: GainNode;
+  private readonly effectsSend: GainNode;
+  private readonly musicSend: GainNode;
+  private readonly depthFilter: BiquadFilterNode;
+  private readonly buses: Record<BusName, GainNode>;
+  private readonly ducks: Record<DuckedBus, GainNode>;
+  private readonly mix: GainNode;
+  private readonly nodes: AudioNode[];
+  private space: { convolver: ConvolverNode; gain: GainNode } | null = null;
+  private readonly releases = new Set<() => void>();
   private disposed = false;
 
-  constructor(private readonly config: AudioConfig) {
+  constructor(config: AudioConfig, context?: BaseAudioContext) {
     // Safari still exposes webkitAudioContext only in some versions.
     const Ctor: typeof AudioContext =
       window.AudioContext ??
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    this.ctx = new Ctor();
-
-    this.master = this.ctx.createGain();
-    this.master.gain.value = config.masterVolume;
-    // Compress stacked cues, with a final sample ceiling for extreme overlaps.
-    this.compressor = this.ctx.createDynamicsCompressor();
-    const compression = config.mixCompression;
-    this.compressor.threshold.value = compression.thresholdDb;
-    this.compressor.knee.value = compression.kneeDb;
-    this.compressor.ratio.value = compression.ratio;
-    this.compressor.attack.value = compression.attackS;
-    this.compressor.release.value = compression.releaseS;
-    this.peakGuard = this.ctx.createWaveShaper();
-    this.peakGuard.curve = peakCurve(config.outputCeiling);
-    this.master.connect(this.compressor).connect(this.peakGuard).connect(this.ctx.destination);
-
-    this.depthFilter = this.ctx.createBiquadFilter();
-    this.depthFilter.type = 'lowpass';
-    this.depthFilter.frequency.value = config.depthLowpassSurfaceHz;
-    this.depthFilter.connect(this.master);
-
-    this.effects = this.ctx.createGain();
-    this.effects.gain.value = config.sfxVolume;
-    this.effects.connect(this.depthFilter);
-    this.buses = {
-      music: this.ctx.createGain(),
-      ambient: this.ctx.createGain(),
-      sub: this.ctx.createGain(),
-      ui: this.ctx.createGain(),
-      sonar: this.ctx.createGain(),
+    // Only the lifecycle calls need a live context; the offline report never makes them.
+    const ctx = (this.ctx = (context as AudioContext | undefined) ?? new Ctor());
+    const gain = (value = 1): GainNode => {
+      const node = ctx.createGain();
+      node.gain.value = value;
+      return node;
     };
-    for (const [name, gain] of Object.entries(this.buses))
-      gain.connect(name === 'music' ? this.master : this.effects);
-    this.bus('music').gain.value = config.musicVolume;
+
+    this.mix = gain(config.mixGain);
+    this.master = gain(config.masterVolume);
+    const rumble = ctx.createBiquadFilter();
+    rumble.type = 'highpass';
+    rumble.frequency.value = 28;
+    rumble.Q.value = 0.7;
+    const glue = this.compressor(config.glue);
+    const limiter = this.compressor(config.limiter);
+    const ceiling = ctx.createWaveShaper();
+    ceiling.curve = ceilingCurve(config.outputCeiling);
+    const trim = gain(config.limiterTrim);
+    this.mix.connect(rumble).connect(glue).connect(limiter).connect(trim).connect(ceiling);
+    ceiling.connect(this.master).connect(ctx.destination);
+
+    this.effects = gain(config.sfxVolume);
+    this.music = gain(config.musicVolume);
+    this.effects.connect(this.mix);
+    this.music.connect(this.mix);
+    this.effectsSend = gain(config.sfxVolume);
+    this.musicSend = gain(config.musicVolume);
+
+    this.depthFilter = ctx.createBiquadFilter();
+    this.depthFilter.type = 'lowpass';
+    this.depthFilter.frequency.value = 16000;
+    this.depthFilter.Q.value = 0.5;
+    this.depthFilter.connect(this.effects);
+
+    this.buses = { outside: gain(), sub: gain(), ui: gain(), sonar: gain(), music: gain() };
+    this.ducks = { outside: gain(), sub: gain(), music: gain() };
+    this.buses.outside.connect(this.ducks.outside).connect(this.depthFilter);
+    this.buses.sub.connect(this.ducks.sub).connect(this.effects);
+    this.buses.music.connect(this.ducks.music).connect(this.music);
+    this.buses.sonar.connect(this.effects);
+    this.buses.ui.connect(this.effects);
+    this.nodes = [
+      ...Object.values(this.buses),
+      ...Object.values(this.ducks),
+      this.effectsSend,
+      this.musicSend,
+      this.depthFilter,
+      this.effects,
+      this.music,
+      this.mix,
+      rumble,
+      glue,
+      limiter,
+      trim,
+      ceiling,
+      this.master,
+    ];
+  }
+
+  private compressor(c: AudioConfig['glue']): DynamicsCompressorNode {
+    const node = this.ctx.createDynamicsCompressor();
+    node.threshold.value = c.thresholdDb;
+    node.knee.value = c.kneeDb;
+    node.ratio.value = c.ratio;
+    node.attack.value = c.attackS;
+    node.release.value = c.releaseS;
+    return node;
+  }
+
+  get now(): number {
+    return this.ctx.currentTime;
   }
 
   bus(name: BusName): GainNode {
     return this.buses[name];
   }
 
-  /** Must be invoked from inside a user-gesture handler (autoplay policy). */
+  /** Where a voice on this bus sends its reverb, so each volume slider also governs its own tail. */
+  send(name: BusName): GainNode {
+    return name === 'music' ? this.musicSend : this.effectsSend;
+  }
+
+  /** Apply saved volumes; `instant` before anything sounds, smoothed afterwards. */
+  setVolumes(v: { effects: number; music: number }, instant = false): void {
+    const set = (param: AudioParam, value: number): void => {
+      if (instant) param.value = value;
+      else param.setTargetAtTime(value, this.now, 0.03);
+    };
+    set(this.effects.gain, v.effects);
+    set(this.effectsSend.gain, v.effects);
+    set(this.music.gain, v.music);
+    set(this.musicSend.gain, v.music);
+  }
+
+  /** Lower a bus while something more important speaks, then let it return. */
+  duck(name: DuckedBus, to: number, holdS: number, returnS: number): void {
+    const param = this.ducks[name].gain;
+    const now = this.now;
+    param.cancelScheduledValues(now);
+    param.setTargetAtTime(to, now, 0.06);
+    param.setTargetAtTime(1, now + holdS, returnS / 3);
+  }
+
+  /** Water takes the top off distant sound. Mild: phone speakers have nothing else to play. */
+  setDepth(depthM: number): void {
+    const t = Math.min(1, Math.log1p(Math.max(0, depthM) / 40) / Math.log1p(4000 / 40));
+    this.depthFilter.frequency.setTargetAtTime(16000 * (3200 / 16000) ** t, this.now, 0.4);
+  }
+
+  /** Move to a different place: the new tail fades in as the old one is let go. */
+  setSpace(buffer: AudioBuffer): void {
+    if (this.disposed) return;
+    const { ctx } = this;
+    const convolver = ctx.createConvolver();
+    convolver.normalize = false;
+    convolver.buffer = buffer;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(1, this.now, 0.1);
+    convolver.connect(gain).connect(this.mix);
+    this.effectsSend.connect(convolver);
+    this.musicSend.connect(convolver);
+    const old = this.space;
+    this.space = { convolver, gain };
+    if (!old) return;
+    this.effectsSend.disconnect(old.convolver);
+    this.musicSend.disconnect(old.convolver);
+    old.gain.gain.setTargetAtTime(0, this.now, 0.6);
+    // A silent source marks the moment the old tail can go; the audio clock also stops on pause.
+    const marker = ctx.createConstantSource();
+    marker.offset.value = 0;
+    marker.connect(ctx.destination);
+    this.manageSources([marker], [old.convolver, old.gain]);
+    marker.start();
+    marker.stop(this.now + 4);
+  }
+
+  /** Must be called from inside a user gesture (autoplay policy). */
   unlock(): Promise<void> {
-    if (this.disposed) return Promise.resolve();
-    if (this.unlocked && this.ctx.state === 'running') return Promise.resolve();
+    if (this.disposed || this.ctx.state === 'running') return Promise.resolve();
     const resumed = this.ctx.resume();
-    // iOS needs a source started synchronously in the gesture, including when
-    // the first touch opens a dive from a paused home screen.
+    // iOS also needs a source started synchronously in the gesture.
     const source = this.ctx.createBufferSource();
     source.buffer = this.ctx.createBuffer(1, 1, this.ctx.sampleRate);
     source.connect(this.master);
     const release = this.manageSources([source], []);
     source.start();
-    return resumed.then(
-      () => {
-        this.unlocked = true;
-      },
-      () => {
-        this.unlocked = false;
-        release();
-      },
-    );
+    return resumed.catch(() => release());
   }
 
-  /** Release complete voice graphs on end or teardown, even while suspended. */
+  /** Release a complete voice when its last source ends, or at teardown even while suspended. */
   manageSources(
     sources: AudioScheduledSourceNode[],
     nodes: AudioNode[],
@@ -109,14 +203,14 @@ export class AudioEngine {
     const release = (): void => {
       if (released) return;
       released = true;
-      this.sources.delete(release);
+      this.releases.delete(release);
       for (const source of sources) {
         source.onended = null;
         if (pending.has(source)) {
           try {
             source.stop();
           } catch {
-            /* A source may already have ended before its event is delivered. */
+            /* It may already have ended before its event is delivered. */
           }
         }
         source.disconnect();
@@ -126,64 +220,36 @@ export class AudioEngine {
     for (const source of sources)
       source.onended = () => {
         pending.delete(source);
-        if (!pending.size) {
-          release();
-          onEnded?.();
-        }
+        if (pending.size) return;
+        release();
+        onEnded?.();
       };
-    this.sources.add(release);
+    this.releases.add(release);
     return release;
+  }
+
+  /** Voices alive now; ornamental sounds stand aside when the mix is already busy. */
+  get voices(): number {
+    return this.releases.size;
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    for (const release of this.sources) release();
-    for (const node of [
-      ...Object.values(this.buses),
-      this.effects,
-      this.depthFilter,
-      this.master,
-      this.compressor,
-      this.peakGuard,
-    ])
-      node.disconnect();
-    void this.ctx.close().catch(() => {});
-  }
-
-  get isUnlocked(): boolean {
-    return this.unlocked;
-  }
-
-  /** Slew the shared depth low-pass toward the cutoff for the given depth. */
-  setDepth(depthM: number): void {
-    const c = this.config;
-    const t = clamp01(depthM / c.lowpassFullAt); // both operands <= 0 -> t in [0,1]
-    const hz = lerp(c.depthLowpassSurfaceHz, c.depthLowpassAbyssHz, t);
-    this.depthFilter.frequency.setTargetAtTime(hz, this.ctx.currentTime, 0.25);
-  }
-
-  /** A short buffer of white noise, looped by callers that want a bed/hiss. */
-  createNoiseBuffer(durationS = 2): AudioBuffer {
-    const rate = this.ctx.sampleRate;
-    const buf = this.ctx.createBuffer(1, Math.max(1, Math.floor(rate * durationS)), rate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    return buf;
+    for (const release of [...this.releases]) release();
+    if (this.space) for (const node of [this.space.convolver, this.space.gain]) node.disconnect();
+    for (const node of this.nodes) node.disconnect();
+    if (typeof this.ctx.close === 'function') void this.ctx.close().catch(() => {});
   }
 }
 
-/** Unity below the ceiling; bounded even when WebAudio sums signals above 1. */
-export function peakCurve(ceiling: number): Float32Array<ArrayBuffer> {
-  return Float32Array.from({ length: 2049 }, (_, i) =>
-    Math.max(-ceiling, Math.min(ceiling, (i / 2048) * 2 - 1)),
-  );
-}
-
-function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
+/** Straight to 80% of the ceiling, then rounded into it: a rare overshoot bends instead of cracking. */
+export function ceilingCurve(ceiling: number): Float32Array<ArrayBuffer> {
+  const knee = ceiling * 0.8;
+  return Float32Array.from({ length: 4097 }, (_, i) => {
+    const x = i / 2048 - 1;
+    const over = Math.abs(x) - knee;
+    if (over <= 0) return x;
+    return Math.sign(x) * (knee + (ceiling - knee) * Math.tanh(over / (ceiling - knee)));
+  });
 }

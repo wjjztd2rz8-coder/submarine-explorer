@@ -580,16 +580,16 @@ export function buildBenthicLander(input: GeoBuildInput): BuiltProp {
       depthWrite: false,
       fog: false,
     });
-  const halo = new THREE.Sprite(glowMat(0.5));
+  const halo = new THREE.Sprite(glowMat(0.16));
   halo.name = 'lander-bait-glow';
   halo.position.set(cage.x, cage.y + 0.1 * k, cage.z);
-  halo.scale.setScalar(5.5 * k);
+  halo.scale.setScalar(3.2 * k);
   halo.raycast = () => undefined;
   const poolMat = new THREE.MeshBasicMaterial({
     map: dot,
     color: 0xffb877,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.2,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     fog: false,
@@ -597,7 +597,7 @@ export function buildBenthicLander(input: GeoBuildInput): BuiltProp {
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), poolMat);
   pool.name = 'lander-bait-pool';
   pool.position.set(cage.x, 0.3 * k, cage.z);
-  pool.scale.setScalar(12 * k);
+  pool.scale.setScalar(7 * k);
   pool.raycast = () => undefined;
   // Light only, no solid: scan-boundary audits skip it.
   pool.userData.lightOnly = true;

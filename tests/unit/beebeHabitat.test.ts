@@ -76,11 +76,6 @@ describe('850 Beebe sediment and cooler vent margins', () => {
         shader as Parameters<typeof built.material.onBeforeCompile>[0],
         {} as THREE.WebGLRenderer,
       );
-      expect(biome.abyssFadeM).toEqual([300, 1100]);
-      expect(shader.fragmentShader).toContain('mix(gl_FragColor.rgb, fogColor, abyssFade)');
-      expect(shader.fragmentShader.indexOf('float abyssFade')).toBeGreaterThan(
-        shader.fragmentShader.indexOf('#include <fog_fragment>'),
-      );
       if (tier === 'low')
         expect(shader.fragmentShader).not.toContain('#define TERRAIN_PBR_NORMALS');
     });

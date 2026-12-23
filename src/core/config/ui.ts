@@ -103,7 +103,6 @@ export interface SettingsConfig {
    * `terrain.detailStrength`, so those stay the single source of truth.
    */
   defaults: {
-    postFx: boolean;
     reduceMotion: boolean;
     captions: boolean;
     sonarPalette: SonarPaletteName;
@@ -122,7 +121,6 @@ export interface SettingsConfig {
 // Settings (docs/settings.md).
 export const DEFAULT_SETTINGS: SettingsConfig = {
   defaults: {
-    postFx: true,
     reduceMotion: false,
     captions: false,
     sonarPalette: 'default',

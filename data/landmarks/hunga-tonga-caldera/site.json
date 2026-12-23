@@ -1,5 +1,8 @@
 {
   "id": "hunga-tonga-caldera",
+  "atmosphere": {
+    "clarity": 3.2
+  },
   "terrain": {
     "carve": "caldera-rim"
   },
@@ -25,36 +28,6 @@
       "hero": "caldera-tuff-wall",
       "bearing": 75,
       "range": 65
-    }
-  },
-  "atmosphere": {
-    "water": {
-      "depthM": -200,
-      "waterColor": 1197662,
-      "fogColor": 1722976
-    },
-    "lamps": {
-      "intensity": 3,
-      "distance": 1.2,
-      "fillIntensity": 3.5,
-      "fillDistance": 1.4
-    },
-    "tiers": {
-      "low": {
-        "depthM": -200,
-        "color": 7311262,
-        "intensity": 9
-      },
-      "medium": {
-        "depthM": -200,
-        "color": 7311262,
-        "intensity": 9
-      },
-      "high": {
-        "depthM": -200,
-        "color": 7311262,
-        "intensity": 9
-      }
     }
   }
 }

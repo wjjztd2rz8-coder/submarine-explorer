@@ -7,7 +7,7 @@ import { resolveEffective } from '../../src/game/EffectiveSettings.js';
 import { Scanner } from '../../src/game/Scanner.js';
 import { Submarine, surveySpeedScale, transitSpeedScale } from '../../src/sub/Submarine.js';
 import { FROZEN_INPUT } from '../../src/game/MissionRouter.js';
-import { facingCue, turnCue } from '../../src/ui/ScanOverlay.js';
+import { bearingWords } from '../../src/ui/ScanOverlay.js';
 
 const arcade = resolveEffective(defaultSettings(DEFAULT_CONFIG), 'arcade', null);
 const realistic = resolveEffective(defaultSettings(DEFAULT_CONFIG), 'realistic', null);
@@ -122,9 +122,9 @@ it('explains a rejected hold immediately, once per rejection, and refreshes the 
   expect(realistic.scan.coneHalfAngleDeg).toBe(35);
   expect(arcade.scan.coneHalfAngleDeg).toBe(45);
 });
-it('uses plain directions and an explicit facing instruction', () => {
-  expect(turnCue(-35)).toBe('Turn left');
-  expect(turnCue(90)).toBe('Turn right');
-  expect(turnCue(91)).toBe('Turn around');
-  expect(facingCue(-35)).toBe('Turn toward the marker · left ←');
+it('says where a find lies in plain words', () => {
+  expect(bearingWords(5)).toBe('dead ahead');
+  expect(bearingWords(-35)).toBe('ahead, to the left');
+  expect(bearingWords(90)).toBe('to your right');
+  expect(bearingWords(-170)).toBe('behind you, turn left');
 });

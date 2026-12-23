@@ -142,29 +142,5 @@
         }
       }
     }
-  },
-  "atmosphere": {
-    "lamps": {
-      "intensity": 2.4,
-      "distance": 1.2,
-      "fillIntensity": 2.4,
-      "fillDistance": 1.3
-    },
-    "tiers": {
-      "low": {
-        "depthM": -200,
-        "color": 8885145,
-        "intensity": 6
-      }
-    }
-  },
-  "horizon": {
-    "upperColor": 1844518,
-    "hazeColor": 3827544,
-    "hazePeakElevation": 0.25,
-    "fogLift": 2,
-    "fogHaze": 0.5,
-    "fadeStartM": 400,
-    "fadeEndM": 600
   }
 }

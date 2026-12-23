@@ -40,7 +40,8 @@ export function controlGroups(device: InputDevice, key: KeyOf, input?: Input): C
       {
         heading: 'Explore',
         rows: [
-          ['SCAN (hold)', 'Scan what you are facing'],
+          ['PING', 'Sound out the dark'],
+          ['Lamps', 'Hold them on a find to record it'],
           ['LIGHTS', 'Headlights on and off'],
           ['PHOTO', 'Photo mode'],
           ['SONAR', 'Sonar map'],
@@ -73,10 +74,11 @@ export function controlGroups(device: InputDevice, key: KeyOf, input?: Input): C
       {
         heading: 'Explore',
         rows: [
-          [pad('scan', 'Right bumper'), 'Scan (hold)'],
+          [pad('ping', 'Left bumper'), 'Ping; takes the picture in photo mode'],
+          ['Lamps', 'Hold them on a find to record it'],
+          [pad('scan', 'Right bumper'), 'Record at once (hold)'],
           [pad('toggleLights', 'X'), 'Headlights'],
           [pad('togglePhotoMode', 'Start'), 'Photo mode'],
-          [pad('capturePhoto', 'Left bumper'), 'Capture photo (in photo mode)'],
           [pad('toggleJournal', 'D-pad left'), 'Journal'],
           [pad('toggleSonar', 'Back'), 'Sonar map'],
           [pad('toggleCamera', 'Y'), 'Camera view'],
@@ -100,8 +102,9 @@ export function controlGroups(device: InputDevice, key: KeyOf, input?: Input): C
     {
       heading: 'Explore',
       rows: [
-        [`${key('scan')} (hold)`, 'Scan the armed target'],
-        [key('cycleScanTarget'), 'Next scan target'],
+        [key('ping'), 'Ping: sound out the dark'],
+        ['Lamps', 'Hold them on a find to record it'],
+        [`${key('scan')} (hold)`, 'Record at once'],
         [key('toggleLights'), 'Headlights'],
         [key('togglePhotoMode'), 'Photo mode'],
         [key('toggleJournal'), 'Journal'],

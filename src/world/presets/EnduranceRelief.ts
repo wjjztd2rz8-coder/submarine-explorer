@@ -105,16 +105,9 @@ export function buildEnduranceRelief(terrain: PresetTerrain, centre: THREE.Vecto
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
   g.setIndex(idx);
   g.computeVertexNormals();
-  // Unlit (the site's ambient is very strong): bake a soft key light so the
-  // swells model, then let scene fog carry them into the water colour.
-  const n = g.getAttribute('normal');
-  const c = g.getAttribute('color');
-  for (let i = 0; i < n.count; i++) {
-    const shade = 0.8 + 0.35 * Math.max(0, n.getX(i) * 0.5 + n.getY(i) * 0.8 - n.getZ(i) * 0.3);
-    c.setXYZW(i, c.getX(i) * shade, c.getY(i) * shade, c.getZ(i) * shade, c.getW(i));
-  }
-  const mat = new THREE.MeshBasicMaterial({
+  const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
+    roughness: 0.95,
     transparent: true,
     depthWrite: false,
   });

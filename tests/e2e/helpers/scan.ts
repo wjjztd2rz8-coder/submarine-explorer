@@ -35,7 +35,7 @@ async function stepScan(page: Page, seconds: number | null, id?: string): Promis
       const scanner = discovery.scanner;
       // Refresh candidate geometry from the actual pose, not a stale rendered frame.
       const update = (dt: number): void =>
-        discovery.update(dt, 0, pilot.position, forward, { scan: held }, undefined, 0);
+        discovery.update(dt, 0, pilot.position, forward, { scan: held }, 0);
       update(0);
       const candidateId = scanner.view.candidateId;
       const before = scanner.view.completed;

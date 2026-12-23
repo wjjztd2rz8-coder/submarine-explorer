@@ -225,14 +225,8 @@ it('resolves modes, Custom inheritance, fixed equipment and Daily from frozen in
       expect(first.sensor.scanRadiusMultiplier).toBeCloseTo(
         sensor.scanRadiusMultiplier * EQUIPMENT.scanDetail,
       );
-      expect(first.light.intensity).toBe(
-        preset === 'realistic' || modifier === 'low-light' ? 500 : 750,
-      );
-      expect(first.light.distance).toBeCloseTo(
-        base.lightPresets[
-          preset === 'realistic' || modifier === 'low-light' ? 'realistic' : 'enhanced'
-        ].distance * EQUIPMENT.lightRange,
-      );
+      const dim = preset === 'realistic' || modifier === 'low-light';
+      expect(first.light).toEqual(base.lightPresets[dim ? 'realistic' : 'enhanced']);
       expect(first.currentMode).toBe(
         modifier ? (modifier === 'strong-currents' ? 'strong' : 'off') : settings.gameplay.currents,
       );

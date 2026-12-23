@@ -668,7 +668,6 @@ describe('Input action map', () => {
     expect(input.actions.filter((a) => a.keys.includes('KeyQ')).map((a) => a.id)).toEqual([
       'toggleCamera',
     ]);
-    expect(input.getAction('cycleScanTarget')?.keys).toEqual(['KeyN']);
     expect(input.actions.some((a) => a.keys.includes('Tab'))).toBe(false);
     input.injectKey('KeyN', true);
     input.injectKey('Tab', true);
@@ -688,7 +687,6 @@ describe('Input action map', () => {
       expect(input.state).toMatchObject({ throttle: 0, yaw: 0, pitch: 0, ballast: 0, scan: false });
       expect(input.actions.map((a) => a.id)).not.toContain('boost');
       expect(input.state).not.toHaveProperty('boost');
-      expect(input.state).not.toHaveProperty('ping');
       expect(input.state).not.toHaveProperty('toggleGlobe');
       input.injectKey('KeyX', true);
       expect(input.sample()).toMatchObject({ resetCamera: true, toggleCamera: false });
@@ -712,7 +710,6 @@ describe('Input action map', () => {
         JSON.stringify({
           version,
           keys: {
-            ping: ['KeyQ', 'Tab'],
             toggleGlobe: ['KeyN', 'KeyH'],
             boost: ['KeyX', 'ShiftLeft', 'KeyI'],
             toggleSonar: ['KeyN'],
@@ -723,11 +720,9 @@ describe('Input action map', () => {
         }),
       );
       const input = makeInput();
-      expect(input.actions.map((a) => a.id)).not.toContain('ping');
       expect(input.actions.map((a) => a.id)).not.toContain('toggleGlobe');
       expect(input.actions.map((a) => a.id)).not.toContain('boost');
       expect(input.getAction('resetCamera')?.keys).toEqual(['KeyX']);
-      expect(input.state).not.toHaveProperty('ping');
       expect(input.state).not.toHaveProperty('toggleGlobe');
       expect(input.getAction('thrustForward')?.keys).toEqual(['KeyI']);
       expect(input.getAction('toggleLights')?.keys).toEqual([]);
@@ -750,7 +745,6 @@ describe('Input action map', () => {
       });
       input.rebind('thrustForward', ['KeyU']);
       const saved = JSON.parse(store.getItem(BINDINGS_STORAGE_KEY)!);
-      expect(saved.keys).not.toHaveProperty('ping');
       expect(saved.keys).not.toHaveProperty('toggleGlobe');
       expect(saved.keys).not.toHaveProperty('boost');
       expect(makeInput().getAction('toggleSonar')?.keys).toEqual(['KeyN']);
@@ -1109,13 +1103,14 @@ describe('v2 binding migration', () => {
   });
 });
 
-it('cycles scan targets with N as an edge without taking Q or Tab', () => {
+it('pings on E as an edge and leaves Q, Tab and N alone', () => {
   const input = makeInput();
-  expect(input.primaryKeyLabel('cycleScanTarget')).toBe('N');
-  input.injectKey('KeyN', true);
-  expect(input.sample().cycleScanTarget).toBe(true);
+  expect(input.primaryKeyLabel('ping')).toBe('E');
+  input.injectKey('KeyE', true);
+  expect(input.sample().ping).toBe(true);
   input.endFrame();
-  expect(input.sample().cycleScanTarget).toBe(false);
+  expect(input.sample().ping).toBe(false);
   expect(input.primaryKeyLabel('toggleCamera')).toBe('Q');
-  expect(defaultActions().some((action) => action.keys.includes('Tab'))).toBe(false);
+  for (const key of ['Tab', 'KeyN'])
+    expect(defaultActions().some((action) => action.keys.includes(key))).toBe(false);
 });

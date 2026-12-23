@@ -12,6 +12,8 @@ world", as complete as possible by January 3, with updates along the way. High p
 Rules are suggestions. "Extreme artistic direction, changing a lot ... No strong limits."
 Models: Gemini Neon (Cursor) for copy, Sonnet for simple tasks, Opus for the rest.
 Cursor limits are tight.
+Answers the same day: publish milestones to the live site once gated and played (yes); itch.io
+not for now; the name is the director's choice (kept: Bathyline); keep the current address.
 
 ## What was wrong (played 2026-12-23, build `228765fc`)
 
@@ -96,8 +98,36 @@ Status is kept in the State section.
 - **W6 Words** (Gemini Neon, then a source check by Sonnet): facts, milestones, hooks, UI copy.
 - **W7 Sound** (Opus): the fall, the ping and its echo, creaks, whales, a score that thins with depth.
 - **W8 Speed** (Opus): M1 estimate, GPU cost, bundle, load time, hitching.
-- **W9 Release**: play reviews by fresh eyes, README, trailer frames, store page text, itch build.
+- **W9 Release**: play reviews by fresh eyes, README, trailer frames, share text and preview
+  image for the live site. No itch.io build for now.
 
 ## State
 
-- 2026-12-23: plan written; W1 to W6 starting.
+- 2026-12-23 12:33: W1, W2, W5 (Opus) and W6 (Neon) launched. Baseline gate on the old build:
+  all green, 5,013 units, 13 keyboard and 6 touch dives (`.cache/winter/gate2`).
+- 12:45: W6 done on `t3/submarine-game-content-writing`; W6b (Sonnet) checks its sources and
+  edits it; merge W6b's branch, not W6's. W7 (Opus) launched.
+- 13:35: W6b merged (source-checked; about 40 claims corrected). Claude window at 13%, resets
+  17:20; a one-off task at 17:24 resumes any package that stalled.
+- 13:41: W7 merged. To wire when W1 and W2 land: `createHomeAudioSystem()` into the home system
+  list (dispose of home only after the dive has initialised); `sonar:return` events with `kind`.
+  For W8: the site reverb is built on the main thread (49 to 135 ms under load); move it off or
+  hide it in the fall. Echo speed is slowed about 5x on purpose: say so in the Journal. Copy must
+  not call the trench silent. The Journal and store text still say "GMRT": put it in plain words.
+- 13:56: W2 merged (looks superb). Gate running in `.cache/winter/gate3`. To chase: find card says
+  "0 of 8" after a find; Beebe's plume glows orange like fire (wrong: smoke is dark, only the
+  orifice may be warm); triangles over budget (Titanic High 2.1M, Monterey Medium 1.3M) for W8;
+  Blue Hole eastern gallery light patch; coarse contour corners at Beebe; Endurance hull too pale,
+  anchor recess flat black, Beehive camera too close (W5). W1 and W5 must merge main first.
+- 17:20: gate3 green for play and units (13 + 6 dives, 4,451 units). Owner: sounds "awesome",
+  lines "look promising", models may hold the look back. W1 and W5 resumed after the limit reset
+  with corrections. Milestone 1 = W1 + W2 + W5 + W6 + W7. With it goes a **test path** page:
+  ordered steps, each with what to see, hear and feel, and a place for the owner's reaction.
+  Take that feedback before the next big visual changes.
+- W10 Hero models (new): prototype one hero (Titanic bow) sculpted and baked in headless
+  Blender to a small GLB; compare side by side in the game before converting others.
+- Next: merge in the order W5, W1; then W3 and W4 in parallel; then W8, W9.
+- Test debt to clear once W2 lands: the slowest unit files pin the old opening views
+  (`missionComposition`, `portraitOpening`, `missionApproach`, `heroReadability`,
+  `marineSnowReadability`, `montereyOpening`, `firstMove`, `lowTierFollowups`). They cost most of
+  the suite's 8 minutes. Delete those that judge the old look; split the rest by site.

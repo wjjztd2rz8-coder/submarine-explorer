@@ -54,10 +54,7 @@ import { createPhotoSystem } from '../../src/app/systems/photo.js';
 import { sonarControlsSystem } from '../../src/app/systems/sonar.js';
 import { createDailySystem } from '../../src/app/systems/daily.js';
 import { inputGateSystem, startLoop } from '../../src/app/loop.js';
-import { modesSystem } from '../../src/app/systems/modes.js';
 import { settingsSystem } from '../../src/app/systems/settings.js';
-import { waypointsSystem } from '../../src/app/systems/waypoints.js';
-import { Waypoints } from '../../src/ui/Waypoints.js';
 import { Progress, requiredHull } from '../../src/game/Progress.js';
 import { makeSyntheticTile } from './helpers.js';
 import { PROGRESS_STORAGE_KEY } from '../../src/core/Save.js';
@@ -722,6 +719,7 @@ describe('migrated modal consumers', () => {
         input: { primaryKeyLabel: () => 'G' },
         expose: vi.fn(),
         app: { state: 'dive' },
+        headlights: { on: true },
       } as unknown as GameContext;
       discoverySystem.init?.(ctx);
       cleanup.push(() => discoverySystem.dispose?.());
@@ -751,7 +749,7 @@ describe('migrated modal consumers', () => {
         text: 'Old objective',
         tone: 'dim',
       });
-      ctx.discovery.overlay.showComplete('Bow result', true, { scan: 'G', guide: 'J' });
+      ctx.discovery.overlay.showComplete('Bow result', true);
       slot.offer('warning', 'urgent', { kicker: 'WARNING', text: 'Hazard', tone: 'alert' });
       if (device === 'keyboard') press('Escape');
       else ctx.setAppState('pause'); // The touch Pause callback uses this same shell entry.
@@ -880,6 +878,7 @@ describe('migrated modal consumers', () => {
       const setAppState = vi.fn();
       const context = {
         app: { state: 'dive' },
+        headlights: { on: true },
         bus: new EventBus(),
         journal,
         discovery: { guide: journal, debrief: { isOpen: false } },
@@ -1231,6 +1230,7 @@ function shell() {
   const setAppState = vi.fn();
   shellKeysSystem.init?.({
     app: { state: 'dive' },
+    headlights: { on: true },
     bus: new EventBus(),
     setAppState,
   } as unknown as GameContext);
@@ -1316,6 +1316,7 @@ describe('overlay policies across the app', () => {
     (modal) => {
       const ctx = {
         app: { state: 'dive' },
+        headlights: { on: true },
         settingsScreen: { root: html(element('DIV')), isOpen: modal === 'settings' },
         controlsCard: { isOpen: modal === 'controls' },
         globe: { isOpen: modal === 'globe' },
@@ -1411,6 +1412,7 @@ describe('overlay policies across the app', () => {
       const input = new Input({ storage: null });
       const ctx = {
         app: { state: 'home' },
+        headlights: { on: true },
         home,
         discovery: {
           guide,
@@ -1473,6 +1475,7 @@ describe('overlay policies across the app', () => {
     });
     const ctx = {
       discovery: { guide, update, scanner: { setObjective: vi.fn() } },
+      headlights: { on: true },
       rig: {},
     } as unknown as GameContext;
     const frame = () => {
@@ -1498,79 +1501,6 @@ describe('overlay policies across the app', () => {
     expect(guide.isOpen).toBe(false);
     expect(pause.isOpen).toBe(true);
     expect(active()).toBe(pauseOpener);
-  });
-
-  it('keeps the approach waypoint after a live mode change and applies the switch once when the approach ends', async () => {
-    const save = new Save({ config: DEFAULT_CONFIG, storage: null });
-    const progress = new Progress(new ProgressSave(null));
-    const objective = {
-      id: 'bow',
-      poiId: 'bow',
-      title: 'Scan the bow',
-      approachTo: 'the bow' as string | undefined,
-      primary: true,
-      complete: false,
-      resolved: true,
-    };
-    const ctx = {
-      config: DEFAULT_CONFIG,
-      settings: save.get(),
-      save,
-      progress,
-      daily: null,
-      route: null,
-      effective: resolveEffective(save.get(), 'arcade', null),
-      discovery: {
-        ready: Promise.resolve(),
-        pois: [],
-        scanner: {
-          setConfig: vi.fn(),
-          setObjective: vi.fn(),
-          getSupplementalTargets: () => [],
-          getExtraTargets: () => [],
-          view: { candidateIds: [], candidateId: null },
-        },
-      },
-      sonar: { setScanState: vi.fn(), setPois: vi.fn(), setSensorRange: vi.fn() },
-      sub: { setConfig: vi.fn() },
-      rig: { setConfig: vi.fn() },
-      power: { setConfig: vi.fn(), setEnabled: vi.fn() },
-      headlights: { setPreset: vi.fn() },
-      presets: { setCurrentMode: vi.fn() },
-      hud: { setCurrentMode: vi.fn() },
-      expose: vi.fn(),
-      missionRouter: { mission: { objectives: [objective] } },
-    } as unknown as GameContext;
-    waypointsSystem.init!(ctx);
-    modesSystem.init!(ctx);
-    modesSystem.start!(ctx);
-    cleanup.push(() => {
-      modesSystem.dispose?.();
-      waypointsSystem.dispose?.();
-      ctx.waypoints.root.remove();
-    });
-    await ctx.discovery.ready;
-    const frame = () => {
-      const state = {} as FrameState;
-      waypointsSystem.frame!['guide.waypoints']!(state, ctx);
-      waypointsSystem.frame!['render.prepare']!(state, ctx);
-    };
-    frame();
-    expect(ctx.waypoints.root.dataset.hints).toBe('true');
-    const apply = vi.spyOn(ctx.waypoints, 'setVisualHints');
-    save.setGameplayMode('realistic');
-    frame();
-    expect(ctx.waypoints.root.dataset.hints).toBe('true');
-    expect(apply).not.toHaveBeenCalled();
-    objective.approachTo = undefined;
-    frame();
-    expect(ctx.waypoints.root.dataset.hints).toBe('false');
-    expect(apply).toHaveBeenCalledExactlyOnceWith(false);
-    apply.mockClear();
-    save.setGameplayOption('visualHints', true);
-    frame();
-    frame();
-    expect(apply).toHaveBeenCalledExactlyOnceWith(true);
   });
 
   it.each(['remembered', 'hardware', 'forced'])(
@@ -1627,83 +1557,6 @@ describe('overlay policies across the app', () => {
     },
   );
 
-  it.each([
-    { saved: false, system: false },
-    { saved: true, system: false },
-    { saved: false, system: true },
-    { saved: true, system: true },
-  ])('applies effective waypoint motion once at boot: %j', (preference) => {
-    const motion = Object.assign(new EventTarget(), { matches: preference.system });
-    Object.assign(window, { matchMedia: () => motion });
-    const save = new Save({ config: DEFAULT_CONFIG, storage: null });
-    save.save({ reduceMotion: preference.saved });
-    const ctx = {
-      config: DEFAULT_CONFIG,
-      settings: save.get(),
-      save,
-      tier: 'low',
-      quality: { setting: 'low', urlForced: false, detected: { tier: 'low' } },
-      input: new Input({ storage: null }),
-      discovery: { ready: Promise.resolve(), pois: [], scanner: {} },
-      sonar: { setScanState: vi.fn(), setPois: vi.fn(), setPalette: vi.fn() },
-      effective: resolveEffective(save.get(), 'arcade', null),
-      globe: { isOpen: false },
-      expose: vi.fn(),
-      rig: {},
-    } as unknown as GameContext;
-    const apply = vi.spyOn(Waypoints.prototype, 'setReducedMotion');
-    cleanup.push(() => {
-      settingsSystem.dispose?.();
-      waypointsSystem.dispose?.();
-    });
-    // Use the actual system order: the first draw must see one resolved value.
-    waypointsSystem.init!(ctx);
-    settingsSystem.init!(ctx);
-    expect(apply).toHaveBeenCalledExactlyOnceWith(preference.saved || preference.system);
-    expect(ctx.waypoints.root.dataset.reduceMotion).toBe(String(ctx.rig.reduceMotion));
-    save.save({ captions: true, graphicsTier: 'high' });
-    expect(apply).toHaveBeenCalledTimes(1);
-  });
-
-  it('applies reduced motion to waypoints once per edit and preserves the OS preference', () => {
-    const motion = Object.assign(new EventTarget(), { matches: true });
-    Object.assign(window, { matchMedia: () => motion });
-    const save = new Save({ config: DEFAULT_CONFIG, storage: null });
-    const ctx = {
-      config: DEFAULT_CONFIG,
-      settings: save.get(),
-      save,
-      tier: 'low',
-      quality: { setting: 'low', urlForced: false, detected: { tier: 'low', reason: 'test' } },
-      input: new Input({ storage: null }),
-      discovery: { ready: Promise.resolve(), pois: [], scanner: {} },
-      sonar: { setScanState: vi.fn(), setPois: vi.fn(), setPalette: vi.fn() },
-      effective: resolveEffective(save.get(), 'arcade', null),
-      route: null,
-      globe: { isOpen: false },
-      expose: vi.fn(),
-      rig: {},
-    } as unknown as GameContext;
-    waypointsSystem.init!(ctx);
-    settingsSystem.init!(ctx);
-    cleanup.push(() => {
-      settingsSystem.dispose?.();
-      waypointsSystem.dispose?.();
-      ctx.waypoints.root.remove();
-    });
-    const apply = vi.spyOn(ctx.waypoints, 'setReducedMotion');
-    save.save({ reduceMotion: true });
-    expect(apply).toHaveBeenCalledExactlyOnceWith(true);
-    apply.mockClear();
-    save.save({ reduceMotion: false });
-    expect(apply).toHaveBeenCalledExactlyOnceWith(true);
-    expect(ctx.rig.reduceMotion).toBe(true);
-    motion.matches = false;
-    motion.dispatchEvent(new Event('change'));
-    expect(ctx.rig.reduceMotion).toBe(false);
-    expect(ctx.waypoints.root.dataset.reduceMotion).toBe('false');
-  });
-
   it('applies session-only accessibility edits and detaches live consumers on disposal', () => {
     const motion = Object.assign(new EventTarget(), { matches: false });
     Object.assign(window, { matchMedia: () => motion });
@@ -1727,7 +1580,7 @@ describe('overlay policies across the app', () => {
       globe: { isOpen: false },
       expose: vi.fn(),
       rig: {},
-      waypoints: { setReducedMotion: vi.fn() },
+      findMarks: { setReducedMotion: vi.fn() },
       captions: { setEnabled: vi.fn() },
       sonar: { setPalette: vi.fn() },
     } as unknown as GameContext;
@@ -1738,7 +1591,7 @@ describe('overlay policies across the app', () => {
     expect(save.reloadSafe).toBe(false);
     expect(ctx.rig.reduceMotion).toBe(true);
     expect(document.documentElement.dataset.reduceMotion).toBe('true');
-    expect(ctx.waypoints.setReducedMotion).toHaveBeenLastCalledWith(true);
+    expect(ctx.findMarks.setReducedMotion).toHaveBeenLastCalledWith(true);
     expect(ctx.captions.setEnabled).toHaveBeenCalledExactlyOnceWith(true);
     expect(ctx.sonar.setPalette).toHaveBeenLastCalledWith('highContrast');
     expect(scale).toHaveBeenLastCalledWith('--ui-user-scale', '1.4');
@@ -1748,7 +1601,7 @@ describe('overlay policies across the app', () => {
     expect(ctx.sonar.setPalette).toHaveBeenLastCalledWith('default');
     expect(scale).toHaveBeenLastCalledWith('--ui-user-scale', '1');
     settingsSystem.dispose?.();
-    vi.mocked(ctx.waypoints.setReducedMotion).mockClear();
+    vi.mocked(ctx.findMarks.setReducedMotion).mockClear();
     vi.mocked(ctx.captions.setEnabled).mockClear();
     vi.mocked(ctx.sonar.setPalette).mockClear();
     scale.mockClear();
@@ -1758,7 +1611,7 @@ describe('overlay policies across the app', () => {
     expect(save.get().reduceMotion).toBe(true);
     expect(ctx.rig.reduceMotion).toBe(false);
     expect(document.documentElement.dataset.reduceMotion).toBe('false');
-    expect(ctx.waypoints.setReducedMotion).not.toHaveBeenCalled();
+    expect(ctx.findMarks.setReducedMotion).not.toHaveBeenCalled();
     expect(ctx.captions.setEnabled).not.toHaveBeenCalled();
     expect(ctx.sonar.setPalette).not.toHaveBeenCalled();
     expect(scale).not.toHaveBeenCalled();
@@ -1800,7 +1653,7 @@ describe('overlay policies across the app', () => {
         globe: { isOpen: false },
         expose: vi.fn(),
         rig: {},
-        waypoints: { setReducedMotion: vi.fn() },
+        findMarks: { setReducedMotion: vi.fn() },
       } as unknown as GameContext;
       settingsSystem.init!(ctx);
       cleanup.push(() => settingsSystem.dispose?.());
@@ -1812,7 +1665,7 @@ describe('overlay policies across the app', () => {
       expect(size.value).toBe(session === 0 ? '135' : '150');
       expect(ctx.rig.reduceMotion).toBe(savedMotion || fixture.osMotion);
       expect(document.documentElement.dataset.reduceMotion).toBe(String(ctx.rig.reduceMotion));
-      expect(ctx.waypoints.setReducedMotion).toHaveBeenLastCalledWith(ctx.rig.reduceMotion);
+      expect(ctx.findMarks.setReducedMotion).toHaveBeenLastCalledWith(ctx.rig.reduceMotion);
       if (session === 0) {
         reduce.checked = !fixture.savedMotion;
         reduce.dispatchEvent(new Event('change'));
@@ -3128,6 +2981,7 @@ describe('overlay host teardown', () => {
         input,
         bus: new EventBus(),
         app: { state: 'dive' },
+        headlights: { on: true },
         pause: { isOpen: false },
         settingsScreen: { isOpen: false },
         globe: { isOpen: false },
@@ -3189,6 +3043,7 @@ describe('overlay host teardown', () => {
       input,
       bus: new EventBus(),
       app: { state: 'dive' },
+      headlights: { on: true },
       pause: { isOpen: false },
       settingsScreen: { isOpen: false },
       globe: { isOpen: false },
@@ -3241,6 +3096,7 @@ describe('overlay host teardown', () => {
         input,
         bus: new EventBus(),
         app: { state: 'dive' },
+        headlights: { on: true },
         pause: { isOpen: false },
         settingsScreen: { isOpen: false },
         globe: { isOpen: false },
@@ -3294,42 +3150,6 @@ describe('overlay host teardown', () => {
     },
   );
 
-  it.each([false, true])(
-    'waypoint teardown removes its DOM and ignores late POIs (pending: %s)',
-    async (pending) => {
-      let finish!: () => void;
-      const ready = new Promise<void>((resolve) => {
-        finish = resolve;
-      });
-      const sonar = { setPois: vi.fn(), setScanState: vi.fn() };
-      const save = new Save({ config: DEFAULT_CONFIG, storage: null });
-      const ctx = {
-        discovery: { ready, pois: [], scanner: {} },
-        settings: save.get(),
-        save,
-        effective: resolveEffective(save.get(), 'arcade', null),
-        sonar,
-        expose: vi.fn(),
-      } as unknown as GameContext;
-      waypointsSystem.init!(ctx);
-      cleanup.push(() => waypointsSystem.dispose?.());
-      const setPois = vi.spyOn(ctx.waypoints, 'setPois');
-      if (!pending) {
-        finish();
-        await ready;
-      }
-      setPois.mockClear();
-      sonar.setPois.mockClear();
-      waypointsSystem.dispose?.();
-      expect(ctx.waypoints.root.isConnected).toBe(false);
-      finish();
-      await ready;
-      expect(setPois).not.toHaveBeenCalled();
-      expect(sonar.setPois).not.toHaveBeenCalled();
-      waypointsSystem.dispose?.();
-    },
-  );
-
   it('HUD host teardown removes readouts and both bar buttons across repeated lifetimes', () => {
     const save = new Save({ config: DEFAULT_CONFIG, storage: null });
     const ctx = {
@@ -3371,6 +3191,7 @@ describe('overlay host teardown', () => {
       index: [],
       contentLandmark: 'reef',
       app: { state: 'dive' },
+      headlights: { on: true },
       params: new URLSearchParams(),
       home: { globeSlot: html(element('DIV')) },
       homeSites: { setPending: vi.fn(), highlightSite: vi.fn() },
@@ -3530,6 +3351,8 @@ it.each(
       contentLandmark: 'reef',
       params: new URLSearchParams(),
       app: { state: 'dive' },
+      // Lamps out, so only the held key records; lit, a steady aim carries on by itself.
+      headlights: { on: false },
       globe: { isOpen: false },
       settingsScreen: { isOpen: false },
       photoMode: { active: false },
@@ -3569,7 +3392,12 @@ it.each(
       inputGateSystem,
       {
         name: 'pose',
-        frame: { 'camera.pilot': (f) => f.pilotForward.set(0, 0, -1) },
+        frame: {
+          'camera.pilot': (f) => {
+            f.pilotForward.set(0, 0, -1);
+            f.atmo = { daylight: 0 } as FrameState['atmo'];
+          },
+        },
       },
       { name: 'discovery', frame: discoverySystem.frame },
       { name: 'input', frame: inputSystem.frame },
@@ -3715,6 +3543,7 @@ it.each(['Enter', 'button'] as const)(
     // Hiding the card must not admit physics, scans or dive time before the start pose exists.
     const ctx = {
       app: { state: 'dive' },
+      headlights: { on: true },
       missionRouter: router,
       globe: { isOpen: false },
       settingsScreen: { isOpen: false },
@@ -4116,7 +3945,6 @@ it('mission Begin discards briefing preview depth and travel before starting div
       new THREE.Vector3(x, -depth, 0),
       new THREE.Vector3(0, 0, -1),
       { scan: false },
-      undefined,
       dt,
       true,
     );

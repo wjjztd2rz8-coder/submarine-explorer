@@ -38,6 +38,18 @@ export interface GameEvents {
     previous: DepthBandName | null;
     depth: number;
   };
+  // --- the ping ----------------------------------------------------------
+  /** A sonar pulse left the boat. `auto` = sent by the game, not the player. */
+  'sonar:ping': { origin: { x: number; y: number; z: number }; auto?: boolean };
+  /** The pulse reached something worth a look and it answered. */
+  'sonar:return': {
+    id: string;
+    position: { x: number; y: number; z: number };
+    distanceM: number;
+    objective?: boolean;
+    /** What answered: it sets the timbre of the echo. */
+    kind?: 'wreck' | 'rock' | 'vent' | 'creature';
+  };
   // --- scan & discovery --------------------------------------------------
   'scan:started': { poiId: string };
   /** 0..1, emitted at most ~10 Hz. */
@@ -71,6 +83,22 @@ export interface GameEvents {
     total: number;
     durationS: number;
   };
+  // --- the line and the fall (plan/DIRECTOR.md) ----------------------------
+  /** Home: the depth the Line is scrolled to. Emit while it moves. */
+  'line:depth': { depthM: number };
+  /** The fall from the surface to a site. Depths are positive metres. */
+  'descent:start': { site: string; toDepthM: number };
+  /** Every frame of the fall; `speed01` is 0 at rest, 1 at the fastest. */
+  'descent:depth': { depthM: number; speed01: number };
+  'descent:milestone': { id: string; depthM: number };
+  'descent:arrive': { site: string };
+  // --- the ping ------------------------------------------------------------
+
+  // --- signature moments ---------------------------------------------------
+  'moment:start': { site: string; id: string };
+  /** 0 calm .. 1 the worst of it. */
+  'moment:tension': { value: number };
+  'moment:end': { site: string; id: string };
   // --- props -------------------------------------------------------------
   'props:loaded': { landmarkId: string; count: number; models: number; procedural: number };
   // --- environment presets (docs/presets.md) -----------------------------

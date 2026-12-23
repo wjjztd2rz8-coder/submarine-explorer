@@ -8,9 +8,6 @@
     "preset": "vent",
     "overrides": {
       "fluid": "carbonate",
-      "ambientFill": 32,
-      "hazeScale": 1.25,
-      "hazeLift": 0.2,
       "smokeIntensity": 0,
       "glowLights": 3,
       "glowColor": 13625599,
@@ -18,8 +15,7 @@
       "glowDistanceM": 90,
       "glowDropM": 8,
       "glowStandoffM": 8,
-      "shimmerStrength": 0,
-      "horizonRidge": 0.5
+      "shimmerStrength": 0
     }
   },
   "species_file": "species.json",

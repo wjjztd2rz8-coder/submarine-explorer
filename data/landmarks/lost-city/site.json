@@ -33,22 +33,5 @@
     "poseidon-tower": {
       "apronHabitat": true
     }
-  },
-  "atmosphere": {
-    "tiers": {
-      "low": {
-        "depthM": -200,
-        "color": 8885145,
-        "intensity": 6
-      }
-    }
-  },
-  "horizon": {
-    "upperColor": 1450044,
-    "hazeColor": 4090492,
-    "hazePeakElevation": 0.4,
-    "fogLift": 1.6,
-    "fadeStartM": 400,
-    "fadeEndM": 600
   }
 }

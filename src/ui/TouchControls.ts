@@ -1,6 +1,6 @@
 /**
  * On-screen touch controls: a left virtual stick (thrust and turn),
- * a right ballast slider (rise / sink), hold Scan and tap buttons (Lights,
+ * a right ballast slider (rise / sink), and tap buttons (Ping, Lights,
  * Sonar, Photo, Pause), drag-to-look, pinch zoom and double-tap to reset the camera.
  *
  * Everything maps onto the existing {@link Input} (`touchAxes`, `touchHeld`,
@@ -28,11 +28,6 @@ import {
   stickAxes,
 } from '../core/Touch.js';
 
-/** The visible card is the sole source of an offered touch scan. */
-export function scanControlReady(): boolean {
-  return !!document.querySelector?.('.guidance-slot[data-scan-ready="true"]');
-}
-
 interface TouchControlsOptions {
   input: Input;
   canvas: HTMLElement;
@@ -56,13 +51,12 @@ export class TouchControls {
   private readonly stickKnob: HTMLDivElement;
   private readonly sliderTrack: HTMLDivElement;
   private readonly sliderThumb: HTMLDivElement;
-  private readonly scanButton: HTMLButtonElement;
+  private readonly pingButton: HTMLButtonElement;
   private readonly pauseButton: HTMLButtonElement;
   private readonly rotateHint: HTMLDivElement;
   private readonly disposers: Array<() => void> = [];
   private stickPointer: number | null = null;
   private sliderPointer: number | null = null;
-  private readonly heldPointers = new Map<number, 'scan'>();
   private hintShown = false;
   private hintTimer = 0;
 
@@ -105,9 +99,9 @@ export class TouchControls {
 
     // Buttons.
     const buttons = el('div', 'tc-buttons');
-    this.scanButton = this.holdButton('scan', 'SCAN', 'tc-btn-scan');
+    this.pingButton = this.tapButton('ping', 'PING', 'tc-btn-ping');
     buttons.append(
-      this.scanButton,
+      this.pingButton,
       this.tapButton('toggleLights', 'LIGHTS', 'tc-btn-lights'),
       this.tapButton('toggleSonar', 'SONAR', 'tc-btn-sonar'),
       this.tapButton('togglePhotoMode', 'PHOTO', 'tc-btn-photo'),
@@ -167,7 +161,7 @@ export class TouchControls {
    * menu); `photo` while photo mode frames a shot (controls stay hidden so the
    * frame is clear, look and pinch still work).
    */
-  update(inDive: boolean, photo: boolean, scanReady = false): void {
+  update(inDive: boolean, photo: boolean, pingCharge = 1): void {
     if (this.disposed) return;
     if (photo !== this.photoMode) this.releaseAll();
     this.photoMode = photo;
@@ -181,7 +175,7 @@ export class TouchControls {
       if (!show) this.releaseAll();
       else this.maybeShowRotateHint();
     }
-    this.scanButton.classList.toggle('is-ready', show && scanReady && scanControlReady());
+    if (show) this.pingButton.style.setProperty('--charge', pingCharge.toFixed(2));
     if (show) this.root.classList.toggle('tc-sonar-open', this.opts.sonar.expanded);
   }
 
@@ -361,33 +355,8 @@ export class TouchControls {
 
   // ------------------------------------------------------------- buttons
 
-  private holdButton(id: 'scan', label: string, cls: string): HTMLButtonElement {
-    const b = el('button', `tc-btn ${cls}`, label);
-    b.type = 'button';
-    b.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      b.setPointerCapture(e.pointerId);
-      this.heldPointers.set(e.pointerId, id);
-      b.classList.add('is-held');
-      this.input.touchHeld.add(id);
-    });
-    const end = (e: PointerEvent): void => {
-      if (this.heldPointers.get(e.pointerId) !== id) return;
-      this.heldPointers.delete(e.pointerId);
-      // Releasing a second finger must not cancel the first finger's scan.
-      if ([...this.heldPointers.values()].includes(id)) return;
-      b.classList.remove('is-held');
-      this.input.touchHeld.delete(id);
-    };
-    b.addEventListener('pointerup', end);
-    b.addEventListener('pointercancel', end);
-    b.addEventListener('lostpointercapture', end);
-    b.addEventListener('contextmenu', (e) => e.preventDefault());
-    return b;
-  }
-
   private tapButton(
-    id: 'toggleLights' | 'toggleSonar' | 'togglePhotoMode',
+    id: 'ping' | 'toggleLights' | 'toggleSonar' | 'togglePhotoMode',
     label: string,
     cls: string,
   ): HTMLButtonElement {
@@ -526,12 +495,6 @@ export class TouchControls {
     this.releaseStick();
     this.releaseSlider();
     this.input.touchHeld.clear();
-    const scanPointers = [...this.heldPointers.keys()];
-    this.heldPointers.clear();
-    const scan = this.root.querySelector('.tc-btn-scan');
-    for (const id of scanPointers) {
-      if (scan?.hasPointerCapture?.(id)) scan.releasePointerCapture(id);
-    }
     this.looks.clear();
     this.pinchDist = 0;
     // A tap before a layout/mode interruption cannot pair with the next gesture.

@@ -31,7 +31,7 @@ function parameters(site: string, forced?: string): PresetParams {
 
 function enter(params: PresetParams, visuals = true): { scene: THREE.Scene; preset: VentPreset } {
   const scene = new THREE.Scene();
-  const preset = new VentPreset({ ambient: 0.12, headlightGain: 1.6, headlightFalloffM: 90 });
+  const preset = new VentPreset();
   const context: PresetEnterContext = {
     scene,
     terrain: {

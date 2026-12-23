@@ -6,7 +6,7 @@
 import type { InputDevice } from '../../ui/ControlsCard.js';
 import { HINT_TEXT, HintEngine, creatureHintAllowed, hullHintAllowed } from '../../game/Hints.js';
 import type { HintLabels } from '../../game/Hints.js';
-import { Tutorial, depthCardWaits, tutorialStepKicker, tutorialText } from '../../game/Tutorial.js';
+import { Tutorial, tutorialText } from '../../game/Tutorial.js';
 import type { TutorialKeys } from '../../game/Tutorial.js';
 import { TutorialSave } from '../../game/TutorialSave.js';
 import type { GuidanceKind } from '../../game/Guidance.js';
@@ -28,7 +28,6 @@ export function createOnboardSystem(): GameSystem {
   let diveS = 0;
   let startDepth: number | null = null;
   let creatureHint = false;
-  let scanCompleted = false;
 
   const padLabel = (id: ActionId, fallback: string): string =>
     ctxRef?.input.actions.find((a) => a.id === id)?.pad ?? fallback;
@@ -42,28 +41,26 @@ export function createOnboardSystem(): GameSystem {
         turn: 'Left stick',
         rise: padLabel('ballastBlow', 'A'),
         sink: padLabel('ballastFlood', 'B'),
-        scan: padLabel('scan', 'Right bumper'),
+        ping: padLabel('ping', 'Left bumper'),
       };
     return {
       move: key('thrustForward'),
       turn: `${key('yawPort')} or ${key('yawStarboard')}`,
       rise: key('ballastBlow'),
       sink: key('ballastFlood'),
-      scan: key('scan'),
+      ping: key('ping'),
     };
   };
 
   const hintLabels = (device: InputDevice): HintLabels => {
     const input = ctxRef!.input;
-    if (device === 'touch') return { scan: 'SCAN', photo: 'PHOTO', lights: 'LIGHTS' };
+    if (device === 'touch') return { photo: 'PHOTO', lights: 'LIGHTS' };
     if (device === 'gamepad')
       return {
-        scan: padLabel('scan', 'Right bumper'),
         photo: padLabel('togglePhotoMode', 'Start'),
         lights: padLabel('toggleLights', 'X'),
       };
     return {
-      scan: input.primaryKeyLabel('scan'),
       photo: input.primaryKeyLabel('togglePhotoMode'),
       lights: input.primaryKeyLabel('toggleLights'),
     };
@@ -76,7 +73,6 @@ export function createOnboardSystem(): GameSystem {
     dispose: () => cleanup.dispose(),
     init(ctx) {
       ctxRef = ctx;
-      scanCompleted = false;
       const { bus, params } = ctx;
       store = new TutorialSave();
       const record = store.get();
@@ -90,34 +86,19 @@ export function createOnboardSystem(): GameSystem {
       cleanup.add(() => ctx.guidance.setSkipHandler(null));
 
       cleanup.add(
-        bus.on('scan:started', () => {
-          if (tutorial.notify('scan:started')) onAdvance();
-        }),
-      );
-      cleanup.add(
-        bus.on('scan:progress', ({ progress }) => {
-          tutorial.scanProgress = progress;
-        }),
-      );
-      cleanup.add(
-        bus.on('scan:aborted', ({ reason }) => {
-          if (tutorial.notify('scan:aborted', reason)) onAdvance();
+        bus.on('sonar:ping', ({ auto }) => {
+          if (!auto && tutorial.notify('ping')) onAdvance();
         }),
       );
       cleanup.add(
         bus.on('scan:complete', () => {
-          // A completed opening target cannot be scanned again this dive.
-          // Retain success while earlier steps are still on screen.
-          scanCompleted = true;
           if (tutorial.notify('scan:complete')) onAdvance();
-          else tutorial.remember('scan:complete');
         }),
       );
       cleanup.add(
         bus.on('mission:started', () => {
           diveS = 0;
           startDepth = null;
-          scanCompleted = false;
           tutorial.forgetEarly();
         }),
       );
@@ -161,7 +142,6 @@ export function createOnboardSystem(): GameSystem {
           ? ctx.discovery.scanner.getTargets().find((t) => t.id === f.nextScanObjective?.poiId)
           : undefined;
         const targetGapM = firstTarget ? Math.abs(f.sub.depth - firstTarget.position.y) : undefined;
-        const scanView = ctx.discovery.scanner.view;
         if (tutorial.active && playing) {
           if (
             tutorial.update({
@@ -173,45 +153,17 @@ export function createOnboardSystem(): GameSystem {
             })
           )
             onAdvance();
-          if (scanCompleted && tutorial.notify('scan:complete')) onAdvance();
         }
 
         const guidance = ctx.guidance;
         const step = tutorial.step;
-        // A dropped beam keeps its cue on the scan step, so the card does not fall back to STEP 3.
-        const dropped = step?.id === 'scan' && !tutorial.scanning && tutorial.dropReason !== null;
-        const waitingForDepth =
-          step?.id === 'depth' &&
-          depthCardWaits(device, scanView.nearestInRange || scanView.objectiveInRange);
-        const scanDistance = scanView.objectiveId
-          ? scanView.objectiveDistance
-          : scanView.nearestDistance;
-        const scanRadius = scanView.objectiveId ? scanView.objectiveRadius : scanView.nearestRadius;
-        const approachTo = f.nextScanObjective?.approachTo;
         guidance.offer(
           'tutorial',
           'hint',
-          step && playing && !waitingForDepth
+          step && playing
             ? {
-                // Phones keep to one short line beside Skip.
-                kicker:
-                  dropped && device !== 'touch'
-                    ? 'SCAN INTERRUPTED'
-                    : device === 'touch'
-                      ? ''
-                      : tutorialStepKicker(step.id, targetGapM),
-                text: tutorialText(
-                  step.id,
-                  device,
-                  tutorialKeys(device),
-                  tutorial.scanning ? tutorial.scanProgress : null,
-                  approachTo,
-                  Number.isFinite(scanDistance) && scanDistance > scanRadius
-                    ? scanDistance
-                    : undefined,
-                  tutorial.stalled && Number.isFinite(scanDistance) ? scanDistance : undefined,
-                  tutorial.dropReason,
-                ),
+                kicker: '',
+                text: tutorialText(step.id, device, tutorialKeys(device)),
                 tone: 'cyan',
                 step: step.id,
               }
@@ -231,8 +183,6 @@ export function createOnboardSystem(): GameSystem {
           hullHintEligible:
             startDepth !== null &&
             hullHintAllowed(diveS, f.sub.depth, startDepth, f.sub.ratedDepth),
-          // The scan card already gives the target name and hold-to-scan prompt.
-          scanTargetInRange: false,
           // A warning, scan card or result holds the slot; the animal hint waits
           // for it rather than being used up unseen.
           creatureInView:

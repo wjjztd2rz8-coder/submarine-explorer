@@ -37,24 +37,5 @@
       "chaseOffsetX": 0,
       "chaseOffsetY": -10
     }
-  },
-  "atmosphere": {
-    "tiers": {
-      "low": {
-        "depthM": -200,
-        "color": 10135213,
-        "intensity": 26
-      },
-      "medium": {
-        "depthM": -200,
-        "color": 10135213,
-        "intensity": 26
-      },
-      "high": {
-        "depthM": -200,
-        "color": 10135213,
-        "intensity": 26
-      }
-    }
   }
 }
