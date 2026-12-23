@@ -11,3 +11,8 @@ body[data-moment] .hud-regions > :not(.guidance-slot):not(.hud-bar) {
 body[data-moment] .hud-bar {
   opacity: 0.35;
 }
+
+/* Narrow windows: the words keep a readable measure beside the dimmed instruments. */
+body[data-moment] .guidance-slot {
+  min-width: min(62vw, 260px);
+}

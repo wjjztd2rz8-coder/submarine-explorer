@@ -32,6 +32,8 @@ export interface Stage {
   holdFinds: boolean;
   /** The marks that point at finds step back. */
   quiet: boolean;
+  /** How strongly the sonar draws over the scene, 0 to 1. */
+  ink: number;
   /** The words for a control on the device in use. */
   control(action: 'lamps' | 'ping' | 'rise' | 'sink'): string;
 }

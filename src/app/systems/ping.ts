@@ -179,7 +179,7 @@ export const pingSystem: GameSystem = {
       OPTICS[5] = ping.origin.y;
       OPTICS[6] = ping.origin.z;
       OPTICS[7] = ctx.descent.active ? -1 : ping.age;
-      OPTICS[8] = PING.strength * ink * (calm ? 0.6 : 1);
+      OPTICS[8] = PING.strength * ink * (ctx.moment?.ink ?? 1) * (calm ? 0.6 : 1);
       // Reduced motion: the picture appears at once, without the sweep.
       OPTICS[9] = calm ? 4000 : PING.speedMps;
       OPTICS[10] = PING.persistS;

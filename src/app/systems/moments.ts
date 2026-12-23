@@ -30,6 +30,7 @@ export function createMomentsSystem(): GameSystem {
     stage.say(null);
     stage.lampTarget = null;
     stage.holdFinds = stage.quiet = false;
+    stage.ink = 1;
     moment.end(stage);
     ctx.bus.emit('moment:end', { site: ctx.contentLandmark, id: moment.id });
   };
@@ -52,6 +53,7 @@ export function createMomentsSystem(): GameSystem {
         lampTarget: null,
         holdFinds: false,
         quiet: false,
+        ink: 1,
         say: (text, detail) =>
           ctx.guidance.offer(
             'moment',
