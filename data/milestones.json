@@ -1,0 +1,458 @@
+[
+  {
+    "id": "red-light-fades",
+    "depth_m": 10,
+    "title": "Red light disappears",
+    "line": "Seawater absorbs red sunlight within 10 m; without a lamp, anything red turns grey or black.",
+    "kind": "physics",
+    "source": "https://geo.libretexts.org/Bookshelves/Oceanography/Introduction_to_Oceanography_(Webb)/06:_Physical_Oceanography/6.05:_Light"
+  },
+  {
+    "id": "open-water-scuba",
+    "depth_m": 18,
+    "title": "Open-water scuba limit",
+    "line": "Certified open-water divers stop at 18 m, where water pressure is nearly triple the air above.",
+    "kind": "record",
+    "source": "https://www.padi.com/us/en/blog/how-deep-can-open-water-vs-advanced-divers-go"
+  },
+  {
+    "id": "nitrogen-narcosis",
+    "depth_m": 30,
+    "title": "Nitrogen narcosis begins",
+    "line": "Around 30 m, compressed nitrogen starts acting like an anaesthetic, dulling a diver's judgment.",
+    "kind": "physics",
+    "source": "https://www.omao.noaa.gov/sites/default/files/documents/Inert%20Gas%20Narcosis%20and%20O2%20Toxicity_slides121316.pdf"
+  },
+  {
+    "id": "recreational-scuba-limit",
+    "depth_m": 40,
+    "title": "Recreational scuba ceiling",
+    "line": "Forty metres is the recreational scuba limit; going deeper requires technical gas mixes.",
+    "kind": "record",
+    "source": "https://www.padi.com/us/en/blog/how-deep-can-open-water-vs-advanced-divers-go"
+  },
+  {
+    "id": "giant-kelp-canopy",
+    "depth_m": 53,
+    "title": "Tallest giant kelp",
+    "line": "In ideal water, giant kelp fronds can grow 53 m tall, stretching from seafloor rock to the waves.",
+    "kind": "creature",
+    "source": "https://www.montereybayaquarium.org/animals-the-ocean/animals-a-to-z/giant-kelp"
+  },
+  {
+    "id": "andrea-doria-wreck",
+    "depth_m": 75,
+    "title": "SS Andrea Doria",
+    "line": "The 212 m Italian liner Andrea Doria rests on her starboard side in roughly 75 m off Nantucket.",
+    "kind": "history",
+    "source": "https://underwateratlas.com/sites/ss-andrea-doria/"
+  },
+  {
+    "id": "blue-hole-sulfide-layer",
+    "depth_m": 90,
+    "title": "Great Blue Hole cloud",
+    "line": "At 90 m inside Belize's Great Blue Hole, hydrogen sulfide strips oxygen from the water below.",
+    "kind": "physics",
+    "source": "https://onlinelibrary.wiley.com/doi/full/10.1002/dep2.70021"
+  },
+  {
+    "id": "statue-of-liberty",
+    "depth_m": 93,
+    "title": "Statue of Liberty inverted",
+    "line": "Hung upside down from the waves, the Statue of Liberty and her pedestal reach 93 m down.",
+    "kind": "scale",
+    "source": "https://home.nps.gov/stli/learn/historyculture/statue-statistics.htm"
+  },
+  {
+    "id": "one-percent-sunlight",
+    "depth_m": 100,
+    "title": "One percent of sunlight",
+    "line": "Yellow light has vanished before 100 m, and only one percent of surface sunlight still reaches here.",
+    "kind": "physics",
+    "source": "https://geo.libretexts.org/Bookshelves/Oceanography/Introduction_to_Oceanography_(Webb)/06:_Physical_Oceanography/6.05:_Light"
+  },
+  {
+    "id": "great-blue-hole-floor",
+    "depth_m": 125,
+    "title": "Great Blue Hole floor",
+    "line": "At 125 m, the floor of Belize's Great Blue Hole holds 574 hurricane layers from the last 5,700 years.",
+    "kind": "history",
+    "source": "https://onlinelibrary.wiley.com/doi/full/10.1002/dep2.70021"
+  },
+  {
+    "id": "continental-shelf-edge",
+    "depth_m": 132,
+    "title": "Continental shelf edge",
+    "line": "Around 132 m on average, flooded continental margins end and the seafloor drops toward the abyss.",
+    "kind": "scale",
+    "source": "https://pubs.usgs.gov/pp/0529a/report.pdf"
+  },
+  {
+    "id": "womens-no-limits-freedive",
+    "depth_m": 160,
+    "title": "Women's no-limits freedive",
+    "line": "In 2002 Tanya Streeter rode a weighted sled to 160 m on a single breath, then setting the overall mark.",
+    "kind": "record",
+    "source": "https://divemagazine.com/scuba-diving-news/scuba-diving-world-records"
+  },
+  {
+    "id": "sunlight-zone-ends",
+    "depth_m": 200,
+    "title": "End of the sunlight zone",
+    "line": "Below 200 m, sunlight is too faint for photosynthesis; the twilight zone begins.",
+    "kind": "physics",
+    "source": "https://oceanservice.noaa.gov/facts/light_travel.html"
+  },
+  {
+    "id": "mens-no-limits-freedive",
+    "depth_m": 214,
+    "title": "Deepest no-limits freedive",
+    "line": "On one breath of air in 2007, Herbert Nitsch descended 214 m off Greece on a weighted sled.",
+    "kind": "record",
+    "source": "https://divemagazine.com/scuba-diving-news/scuba-diving-world-records"
+  },
+  {
+    "id": "titanic-stood-on-end",
+    "depth_m": 269,
+    "title": "Titanic stood on end",
+    "line": "Tipped nose-down from the waves, Titanic's 269 m hull would reach here—still 3.5 km above her wreck.",
+    "kind": "scale",
+    "source": "https://www.nist.gov/blogs/taking-measure/nist-and-titanic-how-sinking-ship-improved-wireless-communications-navigating"
+  },
+  {
+    "id": "deepest-scuba-dive",
+    "depth_m": 332,
+    "title": "Deepest scuba dive",
+    "line": "Ahmed Gabr sank 332.35 m on scuba in 15 minutes in 2014, then spent over 13 hours decompressing back up.",
+    "kind": "record",
+    "source": "https://divemagazine.com/scuba-diving-news/scuba-diving-world-records"
+  },
+  {
+    "id": "empire-state-building",
+    "depth_m": 381,
+    "title": "Empire State Building inverted",
+    "line": "Lowered roof-first from the surface, the 381 m Empire State Building ends here in dim blue twilight.",
+    "kind": "scale",
+    "source": "https://www.toureiffel.paris/en/news/history-and-culture/why-does-eiffel-tower-change-size"
+  },
+  {
+    "id": "deep-scattering-layer",
+    "depth_m": 400,
+    "title": "The false seafloor",
+    "line": "A dense band of fish and squid here reflected early sonar so strongly operators mistook it for the bottom.",
+    "kind": "creature",
+    "source": "https://oceanexplorer.noaa.gov/ocean-fact/dsl/"
+  },
+  {
+    "id": "pygmy-blue-whale-dive",
+    "depth_m": 506,
+    "title": "Deepest blue whale dive",
+    "line": "A satellite-tagged pygmy blue whale reached 506 m off Western Australia on a 15-minute dive.",
+    "kind": "creature",
+    "source": "https://link.springer.com/article/10.1186/s40317-016-0109-4"
+  },
+  {
+    "id": "deepest-open-sea-dive",
+    "depth_m": 534,
+    "title": "Deepest open-sea human dive",
+    "line": "In 1988 COMEX Hydra 8 divers worked at 534 m breathing hydrogen-helium-oxygen under 54 atmospheres.",
+    "kind": "record",
+    "source": "https://en.wikipedia.org/wiki/Deep_diving"
+  },
+  {
+    "id": "emperor-penguin-dive",
+    "depth_m": 564,
+    "title": "Deepest bird dive",
+    "line": "An emperor penguin off East Antarctica plunged 564 m on a single breath—the deepest dive by any bird.",
+    "kind": "creature",
+    "source": "https://www.antarctica.gov.au/science/publications/southern-ocean-ecosystems/13095/"
+  },
+  {
+    "id": "lost-city-vents",
+    "depth_m": 743,
+    "title": "Lost City white chimneys",
+    "line": "At 743 m on the Atlantis Massif, alkaline seawater reacting with mantle rock builds 60 m stone towers.",
+    "kind": "history",
+    "source": "https://repository.library.noaa.gov/view/noaa/56451/noaa_56451_DS1.pdf"
+  },
+  {
+    "id": "giant-squid-filmed",
+    "depth_m": 759,
+    "title": "Giant squid on camera",
+    "line": "A NOAA-funded red-light camera filmed a live giant squid here in the Gulf of Mexico in 2019.",
+    "kind": "creature",
+    "source": "https://research.noaa.gov/2020/07/03/noaa-funded-expedition-captures-rare-footage-of-giant-squid-in-the-gulf-of-mexico/"
+  },
+  {
+    "id": "burj-khalifa",
+    "depth_m": 828,
+    "title": "Burj Khalifa upside down",
+    "line": "Earth's tallest building, hung spire-down from the waves, reaches 828 m into the ocean twilight.",
+    "kind": "scale",
+    "source": "https://burjkhalifa.ae/en/the-tower/factsandfigures.aspx"
+  },
+  {
+    "id": "hunga-tonga-floor",
+    "depth_m": 850,
+    "title": "Hunga Tonga's new floor",
+    "line": "The January 2022 eruption hollowed Hunga Tonga's shallow caldera straight down to roughly 850 m.",
+    "kind": "history",
+    "source": "https://niwa.co.nz/hazards/mapping-tongan-eruption"
+  },
+  {
+    "id": "bathysphere-record",
+    "depth_m": 923,
+    "title": "Bathysphere world record",
+    "line": "In 1934 William Beebe and Otis Barton dangled 923 m down off Bermuda inside a steel ball on a cable.",
+    "kind": "history",
+    "source": "https://www.aps.org/apsnews/2018/08/dive-bathysphere-barton-beebe"
+  },
+  {
+    "id": "midnight-zone-begins",
+    "depth_m": 1000,
+    "title": "Last sunlight dies",
+    "line": "Below 1,000 m no sunlight reaches; the midnight zone begins, lit only by living creatures.",
+    "kind": "physics",
+    "source": "https://oceanservice.noaa.gov/facts/light_travel.html"
+  },
+  {
+    "id": "orca-deepest-dive",
+    "depth_m": 1087,
+    "title": "Deepest killer whale dive",
+    "line": "A tagged orca off South Georgia dived 1,087 m into pitch darkness to strip toothfish from longlines.",
+    "kind": "creature",
+    "source": "https://www.deakin.edu.au/about-deakin/news-and-media-releases/articles/killer-whales-diving-to-record-depths-for-dinner-deakin-research"
+  },
+  {
+    "id": "sofar-sound-channel",
+    "depth_m": 1150,
+    "title": "The ocean sound channel",
+    "line": "In the SOFAR channel near 1,000 m, sound waves bend inward so low whale calls cross whole ocean basins.",
+    "kind": "physics",
+    "source": "https://archive.oceanexplorer.noaa.gov/explorations/sound01/background/acoustics/media/sofar.html"
+  },
+  {
+    "id": "leatherback-turtle-dive",
+    "depth_m": 1280,
+    "title": "Deepest reptile dive",
+    "line": "A satellite-tagged leatherback sea turtle plunged 1,280 m off Cape Verde, deeper than any other reptile.",
+    "kind": "creature",
+    "source": "https://www.int-res.com/articles/esr2008/4/n004p023.pdf"
+  },
+  {
+    "id": "axial-ashes-vents",
+    "depth_m": 1552,
+    "title": "Axial Seamount vents",
+    "line": "At 1,552 m off Oregon, cabled HD cameras watch black smokers on the northeast Pacific's liveliest volcano.",
+    "kind": "history",
+    "source": "https://oceanobservatories.org/site/rs03ashs/"
+  },
+  {
+    "id": "grand-canyon-depth",
+    "depth_m": 1829,
+    "title": "Grand Canyon inverted",
+    "line": "Arizona's Grand Canyon is 1,829 m at its deepest—more than nine kilometres shy of the ocean floor.",
+    "kind": "scale",
+    "source": "https://www.nps.gov/grca/faqs.htm"
+  },
+  {
+    "id": "whale-shark-dive",
+    "depth_m": 1928,
+    "title": "Deepest whale shark",
+    "line": "Though known as a surface swimmer, a tagged whale shark glided down to 1,928 m in the Gulf of Mexico.",
+    "kind": "creature",
+    "source": "https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0142156"
+  },
+  {
+    "id": "sperm-whale-dive",
+    "depth_m": 2250,
+    "title": "Sperm whale hunting depth",
+    "line": "Sperm whales plunge as deep as 2,250 m for over an hour, clicking through the dark for deep-sea squid.",
+    "kind": "creature",
+    "source": "https://earthguide.ucsd.edu/elephantseals/diving/index.html"
+  },
+  {
+    "id": "elephant-seal-dive",
+    "depth_m": 2388,
+    "title": "Deepest seal dive",
+    "line": "A southern elephant seal reached 2,388 m on a single breath—then swam back to haul out on a beach.",
+    "kind": "creature",
+    "source": "https://www.csiro.au/en/news/All/Articles/2023/April/deepest-diving-animals"
+  },
+  {
+    "id": "first-hydrothermal-vents",
+    "depth_m": 2500,
+    "title": "First seafloor vents found",
+    "line": "In 1977 Alvin dived 2,500 m on the Galápagos Rift and found giant white clams living without sunlight.",
+    "kind": "history",
+    "source": "https://www.whoi.edu/feature/history-hydrothermal-vents/discovery/1977.html"
+  },
+  {
+    "id": "beaked-whale-record",
+    "depth_m": 2992,
+    "title": "Deepest mammal dive",
+    "line": "A Cuvier's beaked whale off California reached 2,992 m on one breath—the deepest dive by any mammal.",
+    "kind": "record",
+    "source": "https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0092633"
+  },
+  {
+    "id": "endurance-wreck",
+    "depth_m": 3008,
+    "title": "Wreck of Endurance",
+    "line": "Shackleton's oak ship sits upright at 3,008 m in the Weddell Sea, found in 2022 with her name still clear.",
+    "kind": "history",
+    "source": "https://ukaht.org/places/endurance-shipwreck/"
+  },
+  {
+    "id": "average-ocean-depth",
+    "depth_m": 3682,
+    "title": "Average depth of the sea",
+    "line": "Across the whole planet, the ocean averages 3,682 m deep—roughly forty American football fields down.",
+    "kind": "scale",
+    "source": "https://oceanexplorer.noaa.gov/ocean-fact/ocean-depth/"
+  },
+  {
+    "id": "titanic-wreck",
+    "depth_m": 3800,
+    "title": "Wreck of RMS Titanic",
+    "line": "Titanic's bow and stern rest 600 m apart at 3,800 m in the North Atlantic, found by towed camera in 1985.",
+    "kind": "history",
+    "source": "https://www.whoi.edu/ocean-learning-hub/ocean-topics/ocean-human-lives/underwater-archaeology/rms-titanic/1985-discovery-of-rms-titanic/"
+  },
+  {
+    "id": "glowing-deep-water",
+    "depth_m": 3900,
+    "title": "Three in four glow",
+    "line": "Seventeen years of ROV video down to 3,900 m showed 76 percent of midwater animals make their own light.",
+    "kind": "creature",
+    "source": "https://www.nature.com/articles/srep45750"
+  },
+  {
+    "id": "shells-dissolve",
+    "depth_m": 4500,
+    "title": "Where shells dissolve",
+    "line": "Below the calcite compensation depth around 4,000 to 5,000 m, sinking calcium-carbonate shells dissolve.",
+    "kind": "physics",
+    "source": "https://www.geochemicalperspectivesletters.org/article2425/"
+  },
+  {
+    "id": "bismarck-wreck",
+    "depth_m": 4791,
+    "title": "Wreck of Bismarck",
+    "line": "The battleship Bismarck rests upright at 4,791 m on the flank of an extinct Atlantic undersea volcano.",
+    "kind": "history",
+    "source": "https://www.kbismarck.com/wreck.html"
+  },
+  {
+    "id": "beebe-vent-field",
+    "depth_m": 4960,
+    "title": "Beebe black smokers",
+    "line": "At 4,960 m in the Cayman Trough, Beebe's 400 °C vents discharge water pressed into a supercritical state.",
+    "kind": "history",
+    "source": "https://www.nature.com/articles/ncomms1636"
+  },
+  {
+    "id": "shrunken-styrofoam-cup",
+    "depth_m": 5000,
+    "title": "A cup shrunk in half",
+    "line": "Under 500 atmospheres at 5,000 m, water squeezes a 13.5 cm Styrofoam cup evenly down to 6.5 cm tall.",
+    "kind": "physics",
+    "source": "https://archive.oceanexplorer.noaa.gov/explorations/18ccz/logs/june9/june9.html"
+  },
+  {
+    "id": "mount-kilimanjaro",
+    "depth_m": 5895,
+    "title": "Mount Kilimanjaro inverted",
+    "line": "Africa's tallest peak, stood upside down from the waves, reaches 5,895 m—just above the hadal trenches.",
+    "kind": "scale",
+    "source": "https://whc.unesco.org/en/list/403/"
+  },
+  {
+    "id": "hadal-zone-pressure",
+    "depth_m": 6000,
+    "title": "Three cars on a stamp",
+    "line": "At 6,000 m, water presses at 600 atmospheres—more than three midsize cars balanced on a postage stamp.",
+    "kind": "physics",
+    "source": "https://archive.oceanexplorer.noaa.gov/okeanos/explorations/ex1705/logs/may1/welcome.html"
+  },
+  {
+    "id": "alvin-depth-rating",
+    "depth_m": 6500,
+    "title": "HOV Alvin's reach",
+    "line": "Upgraded to 6,500 m in 2022, WHOI's submersible Alvin can now reach 99 percent of Earth's seafloor.",
+    "kind": "record",
+    "source": "https://www.whoi.edu/what-we-do/explore/underwater-vehicles/hov-alvin/"
+  },
+  {
+    "id": "deepest-shipwreck",
+    "depth_m": 6895,
+    "title": "Deepest known shipwreck",
+    "line": "WWII destroyer escort USS Samuel B. Roberts rests at 6,895 m—the deepest shipwreck ever surveyed.",
+    "kind": "history",
+    "source": "https://www.navy.mil/Press-Office/Press-Releases/display-pressreleases/Article/3075891/navy-confirms-wrecksite-off-philippines-coast-that-of-uss-samuel-b-roberts/"
+  },
+  {
+    "id": "deepest-octopus",
+    "depth_m": 6957,
+    "title": "Deepest octopus filmed",
+    "line": "A soft-bodied Dumbo octopus was filmed foraging at 6,957 m in the Java Trench, nearly 2 km past the old mark.",
+    "kind": "creature",
+    "source": "https://www.bbc.co.uk/news/science-environment-52839678"
+  },
+  {
+    "id": "deepest-internet-cable",
+    "depth_m": 8000,
+    "title": "Deepest internet cables",
+    "line": "Subsea fiber-optic cables built to run for 25 years lie as deep as 8,000 m, carrying 99% of global data.",
+    "kind": "scale",
+    "source": "https://www.nec.com/en/global/prod/nw/submarine/index.html"
+  },
+  {
+    "id": "hms-challenger-sounding",
+    "depth_m": 8184,
+    "title": "First deep trench sounding",
+    "line": "In 1875, HMS Challenger lowered a weighted rope near here and sounded 8,184 m—the deepest of its voyage.",
+    "kind": "history",
+    "source": "https://ocean.si.edu/human-connections/exploration/hms-challenger-expedition-discovered-ocean"
+  },
+  {
+    "id": "deepest-fish-filmed",
+    "depth_m": 8336,
+    "title": "Deepest fish ever filmed",
+    "line": "A translucent snailfish filmed at 8,336 m off Japan is the deepest bony fish ever caught on camera.",
+    "kind": "creature",
+    "source": "https://research-repository.uwa.edu.au/en/publications/new-maximum-depth-record-for-bony-fish-teleostei-scorpaeniformes-/"
+  },
+  {
+    "id": "mount-everest",
+    "depth_m": 8849,
+    "title": "Mount Everest upside down",
+    "line": "Drop Mount Everest upside down into the Pacific and its 8,849 m peak still hangs over 2 km above bottom.",
+    "kind": "scale",
+    "source": "https://apnews.com/article/mount-everest-height-change-explained-f7e2a0b87834f10ef500bb68ae1cdc70"
+  },
+  {
+    "id": "trieste-cracked-window",
+    "depth_m": 9450,
+    "title": "Trieste's window cracks",
+    "line": "Near 9,450 m in 1960, a muted bang shook Trieste as an outer acrylic window cracked; the crew kept diving.",
+    "kind": "history",
+    "source": "https://www.scientificamerican.com/article/diving-deeper-than-any-human-ever-dove/"
+  },
+  {
+    "id": "giant-single-cells",
+    "depth_m": 10641,
+    "title": "Giant single-celled life",
+    "line": "At 10,641 m in Sirena Deep, drop cameras filmed xenophyophores—single-celled organisms over 10 cm across.",
+    "kind": "creature",
+    "source": "https://scripps.ucsd.edu/news/research-highlight-scientists-id-giant-amoebas-extreme-deep"
+  },
+  {
+    "id": "challenger-deep-floor",
+    "depth_m": 10935,
+    "title": "Bottom of the ocean",
+    "line": "Challenger Deep's floor at 10,935 m is the deepest known seabed, under over 1,000 atmospheres of pressure.",
+    "kind": "scale",
+    "source": "https://repository.library.noaa.gov/view/noaa/33477"
+  }
+]

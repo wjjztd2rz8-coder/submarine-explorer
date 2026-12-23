@@ -20,30 +20,29 @@ export const TOUR_ORDER = [
 ] as const;
 /** One plain line per site: what you will see, so the next dive has a reason. Claims come from each site's guide. */
 export const SITE_HOOKS: Record<(typeof TOUR_ORDER)[number], string> = {
-  titanic: 'Two halves of a liner lie about 600 m apart, the bow still hung with rust icicles.',
-  'lost-city': 'White stone towers, one about 60 m tall, grown from seawater reacting with rock.',
+  titanic: "Drop 3.8 km into the North Atlantic, where Titanic's broken halves rest 600 m apart.",
+  'lost-city': 'White carbonate towers rise 60 m from mantle rock, built without a trace of magma.',
   'great-blue-hole':
-    'A round blue sinkhole 320 m wide, hung with stalactites from when it was a dry cave.',
+    'Sink through a turquoise reef into a 125 m flooded ice-age cave sealed by toxic haze.',
   'beebe-vent-field':
-    'Black smokers near 5,000 m down, hotter than 400 °C, swarmed by shrimp with an eye on their back.',
+    'Five kilometres down, 400 °C smokers turn seawater supercritical beneath swarming shrimp.',
   'monterey-canyon':
-    'A canyon that starts just off a beach, where underwater avalanches have reached 7.2 m/s.',
+    'A Grand Canyon-sized gorge starts off a California beach, scoured by underwater avalanches.',
   endurance:
-    "Shackleton's ship lies upright in the dark, her wheel still standing and her name still readable.",
+    "Shackleton's wooden ship sits upright 3 km under Antarctic ice, her wheel still standing.",
   kamaehuakanaloa:
-    'Rust-coloured bacterial mats around vents on the floor of a 600 m pit in a young volcano.',
+    "Descend into Pele's Pit, a collapsed crater atop Hawai'i's youngest undersea volcano.",
   'hudson-canyon':
-    "The old Hudson River's path running out under the Atlantic, its rocky walls hung with corals.",
+    'Follow the drowned Hudson River off New York down rocky walls hung with cold-water corals.',
   'challenger-deep':
-    'Three dark basins in a row, more than 10,900 m down, where amphipods scavenge the floor.',
-  bismarck:
-    "A battleship lying upright on a volcano's slope, her gun turrets scattered down the hillside.",
+    'Fall nearly eleven kilometres to the deepest known seafloor, under a thousand atmospheres.',
+  bismarck: 'A 251 m battleship sits upright on an extinct volcano, her turrets scattered upslope.',
   'axial-seamount-ashes':
-    "Black smokers at the foot of a volcano's caldera wall, crowded with tube worms and palm worms.",
+    "Live cables wire Oregon's most active volcano, where tube worms crowd scalding black smokers.",
   'blake-plateau-corals':
-    'White coral mounds tens of metres tall, tens of thousands of them, fed by the Gulf Stream.',
+    'Cross the largest known deep-sea coral reef, tens of thousands of white hills in the dark.',
   'hunga-tonga-caldera':
-    'A caldera surveyed before the 2022 eruption, its two islands still joined by a shallow saddle.',
+    "Dive Hunga Tonga's shallow caldera as it was before the 2022 eruption dropped it to 850 m.",
 };
 export function siteHook(id: string | undefined): string | null {
   return (id && (SITE_HOOKS as Record<string, string>)[id]) || null;
