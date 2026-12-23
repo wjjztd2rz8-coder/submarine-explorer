@@ -114,7 +114,12 @@ Status is kept in the State section.
   For W8: the site reverb is built on the main thread (49 to 135 ms under load); move it off or
   hide it in the fall. Echo speed is slowed about 5x on purpose: say so in the Journal. Copy must
   not call the trench silent. The Journal and store text still say "GMRT": put it in plain words.
-- Next: merge in the order W5, W2, W1; then W3 and W4 in parallel; then W8, W9.
+- 13:56: W2 merged (looks superb). Gate running in `.cache/winter/gate3`. To chase: find card says
+  "0 of 8" after a find; Beebe's plume glows orange like fire (wrong: smoke is dark, only the
+  orifice may be warm); triangles over budget (Titanic High 2.1M, Monterey Medium 1.3M) for W8;
+  Blue Hole eastern gallery light patch; coarse contour corners at Beebe; Endurance hull too pale,
+  anchor recess flat black, Beehive camera too close (W5). W1 and W5 must merge main first.
+- Next: merge in the order W5, W1; then W3 and W4 in parallel; then W8, W9.
 - Test debt to clear once W2 lands: the slowest unit files pin the old opening views
   (`missionComposition`, `portraitOpening`, `missionApproach`, `heroReadability`,
   `marineSnowReadability`, `montereyOpening`, `firstMove`, `lowTierFollowups`). They cost most of

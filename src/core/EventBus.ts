@@ -40,13 +40,15 @@ export interface GameEvents {
   };
   // --- the ping ----------------------------------------------------------
   /** A sonar pulse left the boat. `auto` = sent by the game, not the player. */
-  'sonar:ping': { origin: { x: number; y: number; z: number }; auto: boolean };
+  'sonar:ping': { origin: { x: number; y: number; z: number }; auto?: boolean };
   /** The pulse reached something worth a look and it answered. */
   'sonar:return': {
     id: string;
     position: { x: number; y: number; z: number };
     distanceM: number;
-    objective: boolean;
+    objective?: boolean;
+    /** What answered: it sets the timbre of the echo. */
+    kind?: 'wreck' | 'rock' | 'vent' | 'creature';
   };
   // --- scan & discovery --------------------------------------------------
   'scan:started': { poiId: string };
@@ -91,14 +93,7 @@ export interface GameEvents {
   'descent:milestone': { id: string; depthM: number };
   'descent:arrive': { site: string };
   // --- the ping ------------------------------------------------------------
-  'sonar:ping': { origin: { x: number; y: number; z: number } };
-  /** Something answers. `distanceM` is one way; world position gives its bearing. */
-  'sonar:return': {
-    id: string;
-    position: { x: number; y: number; z: number };
-    distanceM: number;
-    kind?: 'wreck' | 'rock' | 'vent' | 'creature';
-  };
+
   // --- signature moments ---------------------------------------------------
   'moment:start': { site: string; id: string };
   /** 0 calm .. 1 the worst of it. */

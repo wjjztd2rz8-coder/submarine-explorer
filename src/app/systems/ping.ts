@@ -34,6 +34,13 @@ function* targets(ctx: GameContext): Generator<PingTarget> {
     for (const t of list) if (!scanner.isScanned(t.landmarkId, t.id)) yield t;
 }
 
+/** The echo's timbre from what answered; anything that is not a mapped find is alive. */
+export function echoKind(kind: string | undefined): 'wreck' | 'rock' | 'vent' | 'creature' {
+  if (kind === undefined || kind === 'biology') return 'creature';
+  if (kind === 'vent') return 'vent';
+  return kind === 'geology' || kind === 'other' ? 'rock' : 'wreck';
+}
+
 function subject(ctx: GameContext): ScanTarget | undefined {
   const { scanner } = ctx.discovery;
   const id = scanner.view.activeId;
@@ -149,6 +156,7 @@ export const pingSystem: GameSystem = {
             position: { x: a.position.x, y: a.position.y, z: a.position.z },
             distanceM: a.distanceM,
             objective: a.objective,
+            kind: echoKind(discovery.pois.find((p) => p.id === a.id)?.kind),
           }),
         );
     },
