@@ -184,7 +184,8 @@ export const pingSystem: GameSystem = {
       OPTICS[9] = calm ? 4000 : PING.speedMps;
       OPTICS[10] = PING.persistS;
       OPTICS[11] = PING.reachM;
-      glints.points.visible = !revealing && !ctx.photoMode.active;
+      const quiet = !!ctx.moment?.quiet;
+      glints.points.visible = !revealing && !quiet && !ctx.photoMode.active;
       glints.update(ping.answers, f.elapsed, ctx.renderer.domElement.height);
       rig.camera.updateMatrixWorld();
       const active = subject(ctx);
@@ -197,7 +198,7 @@ export const pingSystem: GameSystem = {
           active && !revealing && view.progress > 0
             ? { position: active.position, progress: view.progress }
             : null,
-        answers: revealing ? [] : ping.answers,
+        answers: revealing || quiet ? [] : ping.answers,
         from: f.renderPosition ?? ctx.sub.position,
       });
     },

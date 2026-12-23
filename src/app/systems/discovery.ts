@@ -71,7 +71,8 @@ export const discoverySystem: GameSystem = {
           ? { ...f.state, toggleGuide: true }
           : f.state;
       // By day the water itself lights the subject; in the dark only the lamps do.
-      ctx.discovery.scanner.lit = ctx.headlights.on || f.atmo.daylight > 0.25;
+      ctx.discovery.scanner.lit =
+        (ctx.headlights.on || f.atmo.daylight > 0.25) && !ctx.moment?.holdFinds;
       ctx.discovery.update(
         f.steps * f.fixedDt,
         f.dt,

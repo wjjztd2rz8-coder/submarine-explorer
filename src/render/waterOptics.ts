@@ -21,6 +21,7 @@
  */
 
 import * as THREE from 'three';
+import { BIO, BIO_GLSL, BIO_VEC4 } from './bio.js';
 
 /**
  * vec4[3]:
@@ -115,7 +116,9 @@ const FOG_FRAG_PARS = /* glsl */ `
   #endif
   #ifdef SURFACE_PING
     varying vec3 vPingView;
+    uniform vec4 uBio[${BIO_VEC4}];
     ${PING_GLSL}
+    ${BIO_GLSL}
   #endif
 #endif
 `;
@@ -137,7 +140,13 @@ const FOG_FRAG = /* glsl */ `
       float pingRim = 1.0 - abs(dot(pingN, normalize(vPingView)));
       gl_FragColor.rgb += pingInk(pingAt - uOptics[1].xyz, pingAt.y, toWorld * pingN,
         smoothstep(0.82, 0.97, pingRim) * 0.5, fwidth(length(vPingView.xy)) + vFogDepth * 0.0012,
-        uOptics[1].w, uOptics[2]) * gl_FragColor.a;
+        uOptics[1].w, uOptics[2]) * gl_FragColor.a * (1.0 - min(uBio[0].x * 4.0, 1.0));
+    }
+    if (uBio[0].x > 0.0) {
+      mat3 bioToWorld = transpose(mat3(viewMatrix));
+      vec3 bioN = normalize(cross(dFdx(vPingView), dFdy(vPingView)));
+      gl_FragColor.rgb += bioInk(bioToWorld * vPingView + cameraPosition, bioToWorld * bioN, 0.0,
+        vFogDepth * 0.0016, vFogDepth) * gl_FragColor.a;
     }
   #endif
 #endif
@@ -177,7 +186,10 @@ export function installWaterOptics(surfacePing: boolean): void {
 }
 `;
   for (const lib of Object.values(THREE.ShaderLib)) {
-    if (lib.uniforms && 'fogColor' in lib.uniforms) lib.uniforms.uOptics = { value: OPTICS };
+    if (lib.uniforms && 'fogColor' in lib.uniforms) {
+      lib.uniforms.uOptics = { value: OPTICS };
+      lib.uniforms.uBio = { value: BIO };
+    }
   }
 }
 

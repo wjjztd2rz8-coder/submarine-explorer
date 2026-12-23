@@ -14,6 +14,7 @@
  *   future encounter system.
  */
 
+import { MOMENT_NOTES } from './moments/notes.js';
 import { eventKinds, type ExploreEventKind } from './Events.js';
 import { loadSecrets, secretDiscoveryId, type SampleDef, type SecretDef } from './Secrets.js';
 import { contentUrl, fetchContentJson, isSafeLandmarkId, type FetchJson } from './ContentPath.js';
@@ -292,15 +293,16 @@ export function buildJournalSite(input: JournalSiteInput): JournalSite {
   });
   const wildlife = lifeEntries(id, input.life ?? null);
   // Use the existing explained-entry surface; Journal layout stays unchanged.
-  const sightings: JournalEntry[] = eventKinds(id).map((kind) => {
-    const guide = EVENT_SIGHTINGS[kind];
+  const staged = eventKinds(id).map((kind) => EVENT_SIGHTINGS[kind]);
+  if (MOMENT_NOTES[id]) staged.push(MOMENT_NOTES[id]);
+  const sightings: JournalEntry[] = staged.map((guide) => {
     return {
       key: `${id}/poi/${guide.id}`,
       siteId: id,
       kind: 'poi',
       id: guide.id,
       title: guide.title,
-      poiIds: [eventDiscoveryId(kind)],
+      poiIds: [guide.id],
       linkedEntryIds: [],
       recreation: true,
       guide,

@@ -1,0 +1,13 @@
+/* Signature moments (src/app/systems/moments.ts): the instruments step back while the sea has the floor. */
+
+.hud-regions > * {
+  transition: opacity 1.2s ease;
+}
+
+body[data-moment] .hud-regions > :not(.guidance-slot):not(.hud-bar) {
+  opacity: 0.12;
+}
+
+body[data-moment] .hud-bar {
+  opacity: 0.35;
+}

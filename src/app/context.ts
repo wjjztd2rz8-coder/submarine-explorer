@@ -149,6 +149,8 @@ export interface GameContext extends BootContext {
   propContact: PropContact;
   currents: Currents;
   presets: PresetSystem;
+  /** The site's signature moment, while it asks something of the game (`systems/moments.ts`). */
+  moment?: import('../game/moments/types.js').Stage | null;
   /** Marine life; null until `data/life/life.json` has loaded (or with `?life=0`). */
   life: Life | null;
   // shell

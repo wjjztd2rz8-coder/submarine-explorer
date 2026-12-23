@@ -86,7 +86,9 @@ export class GuidanceSlot {
     this.skip = el('button', 'guidance-skip', 'Skip');
     this.skip.type = 'button';
     this.skip.addEventListener('click', () => {
-      this.skipHandler?.();
+      const own = this.shown?.message.onSkip;
+      if (own) own();
+      else this.skipHandler?.();
       // Space (ballast) must not re-press a focused button.
       this.skip.blur();
     });
@@ -210,7 +212,7 @@ export class GuidanceSlot {
         this.ringText.textContent = m.ring.label;
       }
     }
-    this.skip.hidden = !m.step;
+    this.skip.hidden = !m.step && !m.onSkip;
   }
 
   private write(target: HTMLElement, key: string, value: string): void {

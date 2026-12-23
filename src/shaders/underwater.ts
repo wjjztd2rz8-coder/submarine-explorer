@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import type { LampRig } from '../render/LampRig.js';
 import { LAMP_GLSL, LAMP_UNIFORMS } from '../render/LampRig.js';
+import { BIO, BIO_GLSL, BIO_VEC4 } from '../render/bio.js';
 import { OPTICS, PING_GLSL } from '../render/waterOptics.js';
 
 const VERT = /* glsl */ `
@@ -238,6 +239,8 @@ precision highp float;
 ${VIEW_GLSL}
 ${PING_GLSL}
 uniform vec4 uOptics[3];
+uniform vec4 uBio[${BIO_VEC4}];
+${BIO_GLSL}
 uniform sampler2D tDiffuse;
 uniform sampler2D tLight;
 uniform vec2 uLightTexel;
@@ -291,7 +294,14 @@ vec3 ping(float z, vec3 ray) {
   // The boat does not draw itself, nor its outline on what lies behind it.
   float front = min(z, min(min(zl, zr), min(zd, zu)));
   float own = smoothstep(12.0, 20.0, distance(uCamPos + ray * front, uBoat));
-  return pingInk(world - uOptics[1].xyz, world.y, n, edge, px, uOptics[1].w, uOptics[2]) * own;
+  vec3 ink = vec3(0.0);
+  if (uOptics[1].w >= 0.0)
+    ink = pingInk(world - uOptics[1].xyz, world.y, n, edge, px, uOptics[1].w, uOptics[2]);
+  // With the lamps out the reef answers in its own light, and the pulse's ink steps back.
+  if (uBio[0].x > 0.0)
+    ink = ink * (1.0 - min(uBio[0].x * 4.0, 1.0))
+      + bioInk(world, n, edge, 2.0 * uTanHalf.y * uTexel.y * z, z);
+  return ink * own;
 }
 
 void main() {
@@ -340,7 +350,7 @@ void main() {
     color += light.rgb;
   #endif
 
-  if (uOptics[1].w >= 0.0) color += ping(z, ray);
+  if (uOptics[1].w >= 0.0 || uBio[0].x > 0.0) color += ping(z, ray);
 
   // Bloom: additive in linear light, before tone mapping, so it rolls off nicely.
   #if BLOOM_LEVELS > 0
@@ -479,6 +489,7 @@ export class UnderwaterPass {
       {
         ...this.view,
         uOptics: { value: OPTICS },
+        uBio: { value: BIO },
         tDiffuse: { value: this.target.texture },
         tLight: { value: this.lightTarget?.texture ?? null },
         uLightTexel: { value: new THREE.Vector2(1, 1) },
