@@ -12,6 +12,8 @@ world", as complete as possible by January 3, with updates along the way. High p
 Rules are suggestions. "Extreme artistic direction, changing a lot ... No strong limits."
 Models: Gemini Neon (Cursor) for copy, Sonnet for simple tasks, Opus for the rest.
 Cursor limits are tight.
+Answers the same day: publish milestones to the live site once gated and played (yes); itch.io
+not for now; the name is the director's choice (kept: Bathyline); keep the current address.
 
 ## What was wrong (played 2026-12-23, build `228765fc`)
 
@@ -96,7 +98,8 @@ Status is kept in the State section.
 - **W6 Words** (Gemini Neon, then a source check by Sonnet): facts, milestones, hooks, UI copy.
 - **W7 Sound** (Opus): the fall, the ping and its echo, creaks, whales, a score that thins with depth.
 - **W8 Speed** (Opus): M1 estimate, GPU cost, bundle, load time, hitching.
-- **W9 Release**: play reviews by fresh eyes, README, trailer frames, store page text, itch build.
+- **W9 Release**: play reviews by fresh eyes, README, trailer frames, share text and preview
+  image for the live site. No itch.io build for now.
 
 ## State
 
