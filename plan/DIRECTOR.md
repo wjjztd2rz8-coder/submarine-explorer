@@ -100,4 +100,12 @@ Status is kept in the State section.
 
 ## State
 
-- 2026-12-23: plan written; W1 to W6 starting.
+- 2026-12-23 12:33: W1, W2, W5 (Opus) and W6 (Neon) launched. Baseline gate on the old build:
+  all green, 5,013 units, 13 keyboard and 6 touch dives (`.cache/winter/gate2`).
+- 12:45: W6 done on `t3/submarine-game-content-writing`; W6b (Sonnet) checks its sources and
+  edits it; merge W6b's branch, not W6's. W7 (Opus) launched.
+- Next: merge in the order W6b, W5, W2, W1, W7; then W3 and W4 in parallel; then W8, W9.
+- Test debt to clear once W2 lands: the slowest unit files pin the old opening views
+  (`missionComposition`, `portraitOpening`, `missionApproach`, `heroReadability`,
+  `marineSnowReadability`, `montereyOpening`, `firstMove`, `lowTierFollowups`). They cost most of
+  the suite's 8 minutes. Delete those that judge the old look; split the rest by site.
