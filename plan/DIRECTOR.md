@@ -119,6 +119,13 @@ Status is kept in the State section.
   orifice may be warm); triangles over budget (Titanic High 2.1M, Monterey Medium 1.3M) for W8;
   Blue Hole eastern gallery light patch; coarse contour corners at Beebe; Endurance hull too pale,
   anchor recess flat black, Beehive camera too close (W5). W1 and W5 must merge main first.
+- 17:20: gate3 green for play and units (13 + 6 dives, 4,451 units). Owner: sounds "awesome",
+  lines "look promising", models may hold the look back. W1 and W5 resumed after the limit reset
+  with corrections. Milestone 1 = W1 + W2 + W5 + W6 + W7. With it goes a **test path** page:
+  ordered steps, each with what to see, hear and feel, and a place for the owner's reaction.
+  Take that feedback before the next big visual changes.
+- W10 Hero models (new): prototype one hero (Titanic bow) sculpted and baked in headless
+  Blender to a small GLB; compare side by side in the game before converting others.
 - Next: merge in the order W5, W1; then W3 and W4 in parallel; then W8, W9.
 - Test debt to clear once W2 lands: the slowest unit files pin the old opening views
   (`missionComposition`, `portraitOpening`, `missionApproach`, `heroReadability`,
