@@ -1,18 +1,9 @@
 # Conventions for agents working in this repo
 
-**Where work comes from:** [`plan/DIRECTOR.md`](plan/DIRECTOR.md) is the single source of forward work: one Backlog with item IDs, plus the simplicity rules every package must meet (definition of done). Name the item ID you're working on in your branch, progress note and commits.
+**Where work comes from:** [`plan/DIRECTOR.md`](plan/DIRECTOR.md) is the single source of forward work: the direction, the work packages and the rules every package must meet. Where this file disagrees with it, DIRECTOR.md wins.
 
 This scaffold is meant to be built on by many agents, often concurrently. These
 rules exist so that parallel work merges cleanly.
-
-## OpenAI model mapping (2026-09-22)
-
-When working with OpenAI models, use **GPT-6 Astra** for the Fable planning and
-orchestration role, and **GPT-6 Sol** for every Sonnet or Opus implementation,
-QA, and documentation role. Preserve the original Claude-specific briefs;
-this mapping supplements them. The owner requested Sol subagents with review
-and iteration by the orchestrator. Follow the resume order in
-`plan/RESUME-PROMPT.md`, with at most two subagents working at once.
 
 ## 1. File ownership
 
