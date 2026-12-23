@@ -107,7 +107,9 @@ Status is kept in the State section.
   all green, 5,013 units, 13 keyboard and 6 touch dives (`.cache/winter/gate2`).
 - 12:45: W6 done on `t3/submarine-game-content-writing`; W6b (Sonnet) checks its sources and
   edits it; merge W6b's branch, not W6's. W7 (Opus) launched.
-- Next: merge in the order W6b, W5, W2, W1, W7; then W3 and W4 in parallel; then W8, W9.
+- 13:35: W6b merged (source-checked; about 40 claims corrected). Claude window at 13%, resets
+  17:20; a one-off task at 17:24 resumes any package that stalled.
+- Next: merge in the order W5, W2, W1, W7; then W3 and W4 in parallel; then W8, W9.
 - Test debt to clear once W2 lands: the slowest unit files pin the old opening views
   (`missionComposition`, `portraitOpening`, `missionApproach`, `heroReadability`,
   `marineSnowReadability`, `montereyOpening`, `firstMove`, `lowTierFollowups`). They cost most of
