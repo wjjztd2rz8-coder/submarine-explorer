@@ -250,7 +250,7 @@ export function createExploreSystem(): GameSystem {
           'discovery',
           showing
             ? {
-                kicker: 'SIGHTING',
+                kicker: 'Sighting',
                 text: EVENT_CAPTIONS[live.kind],
                 detail: eventWitnessed
                   ? 'Sighting logged in Journal'

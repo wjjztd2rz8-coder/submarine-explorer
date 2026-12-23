@@ -1,13 +1,26 @@
-/* Colour variables, reset and the full-screen canvas.
-   Split out of src/styles.css; the @import order there is the cascade order. */
+/* Type, colour, reset and the full-screen canvas. Everything a player reads takes its look from here. */
 
 :root {
   color-scheme: dark;
-  --hud-bg: rgba(6, 18, 28, 0.66);
-  --hud-border: rgba(110, 220, 200, 0.28);
-  --hud-text: #cfefe6;
-  --hud-accent: #6ee7c8;
-  --hud-warn: #ff6b5e;
+  --serif: 'Source Serif 4', Georgia, serif;
+  --sans: 'DM Sans', system-ui, sans-serif;
+  /* Lamp light for what can be pressed or matters; cold light for sonar only. */
+  --lamp: #ffc58a;
+  --foam: #eaf6f4;
+  --cold: #bfeaff;
+  --on-water: 0 0 4px rgba(0, 10, 20, 0.75), 0 0 22px rgba(0, 14, 26, 0.7);
+
+  --hud-bg: rgba(3, 12, 20, 0.86);
+  --hud-border: rgba(214, 235, 238, 0.18);
+  --hud-text: var(--foam);
+  --hud-accent: var(--lamp);
+  --hud-warn: #ff8d78;
+  --b1-panel-solid: #04111c;
+  --b1-cyan: var(--lamp);
+  --b1-amber: var(--lamp);
+  --b1-text: #dcebec;
+  --b1-hair: rgba(214, 235, 238, 0.22);
+  --b1-hair-dim: rgba(214, 235, 238, 0.12);
 }
 
 * {
@@ -20,13 +33,18 @@ body {
   height: 100%;
   overflow: hidden;
   background: #02060c;
-  color: var(--hud-text);
-  font:
-    13px/1.45 ui-monospace,
-    SFMono-Regular,
-    Menlo,
-    Consolas,
-    monospace;
+  color: var(--foam);
+  font: 400 14px/1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--serif);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.12;
 }
 
 #viewport {

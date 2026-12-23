@@ -10,54 +10,11 @@ body {
   --ui-user-scale: 1;
   --ui-scale: calc(var(--ui-auto-scale) * var(--ui-user-scale));
 }
-.hud {
-  font-size: clamp(14px, calc(16px * var(--ui-scale)), 24px);
-  line-height: 1.5;
-}
-.hud-readouts {
-  padding: clamp(10px, calc(13px * var(--ui-scale)), 20px);
-}
-.hud-row {
-  gap: 24px;
-}
-.hud-label {
-  font-size: clamp(14px, calc(14px * var(--ui-scale)), 21px);
-}
-.hud-value {
-  font-size: clamp(15px, calc(17px * var(--ui-scale)), 26px);
-  font-weight: 600;
-}
-.hud-row:has([data-field='tile']) {
-  border-top: 1px solid var(--hud-border);
-  margin-top: 7px;
-  padding-top: 6px;
-}
-.hud-row:has([data-field='tile']) .hud-label,
-.hud-row:has([data-field='tile']) .hud-value {
-  font-size: clamp(14px, calc(14px * var(--ui-scale)), 21px);
-  font-weight: 400;
-}
-.hud-sim-speed {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--hud-border);
-  font-size: clamp(14px, calc(16px * var(--ui-scale)), 24px);
-  font-weight: 600;
-  color: #ffcb70;
-}
-.hud-sim-speed[hidden],
-.hud-ctrl-tip[hidden],
+[class^='hud-'][hidden],
 .settings-section[hidden],
 .settings-controls-back[hidden],
 .settings-controls-open[hidden] {
   display: none !important;
-}
-.guidance-slot {
-  font-size: clamp(14px, calc(15px * var(--ui-scale)), 23px);
-}
-.guidance-name,
-.guidance-hint {
-  font-size: inherit;
 }
 .settings {
   font-size: clamp(14px, calc(15px * var(--ui-scale)), 22px);
@@ -95,7 +52,7 @@ body {
   font: inherit;
   padding: 4px 9px;
   color: #fff;
-  background: #173e48;
-  border: 1px solid #6ee7c8;
+  background: rgba(214, 235, 238, 0.07);
+  border: 1px solid var(--hud-accent);
   cursor: pointer;
 }

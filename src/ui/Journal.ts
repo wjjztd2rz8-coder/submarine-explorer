@@ -510,7 +510,7 @@ export class Journal {
       logged += p.logged;
       total += p.total;
     }
-    this.countEl.textContent = sites.length ? `${logged} / ${total} LOGGED` : '';
+    this.countEl.textContent = sites.length ? `${logged} / ${total} logged` : '';
     this.root.classList.toggle('has-spoilers', this.spoilers_);
 
     const v = this.view;
@@ -865,8 +865,8 @@ export class Journal {
     const more = this.disclosure('About this site', false);
     if (overview) more.append(el('p', 'jr-para', overview));
     for (const [title, items] of [
-      ['FACTS', facts],
-      ['HAZARDS', hazards],
+      ['Facts', facts],
+      ['Hazards', hazards],
     ] as const) {
       if (!items.length) continue;
       more.append(el('h3', 'jr-sources-title', title));
@@ -1060,7 +1060,7 @@ export class Journal {
     into: HTMLElement = this.body,
   ): void {
     if (!list.length) return;
-    into.append(el('h3', 'jr-sources-title', 'SOURCES'));
+    into.append(el('h3', 'jr-sources-title', 'Sources'));
     const ol = el('ol', 'jr-sources');
     for (const s of list) {
       const li = el('li');

@@ -1,36 +1,390 @@
-/* Core HUD: readouts, warning banner and the sonar frame.
-   Split out of src/styles.css; the @import order there is the cascade order. */
+/* The dive on screen: the depth line, the depth, one line of words. Everything else comes
+   when it is needed. Text sits on the water; nothing has a box. */
 
-.hud {
+.hud-regions {
+  --edge: calc(30px + env(safe-area-inset-left, 0px));
+  --floor: calc(22px + env(safe-area-inset-bottom, 0px));
+  /* What the touch controls take at the bottom, in the middle and on the left. */
+  --dock: 0px;
+  --stick: 0px;
+  position: fixed;
+  inset: 0;
+  z-index: 18;
   pointer-events: none;
+  color: var(--foam);
+  text-shadow: var(--on-water);
 }
 
-.hud-panel {
-  background: var(--hud-bg);
-  border: 1px solid var(--hud-border);
-  border-radius: 6px;
-  padding: 10px 12px;
-  backdrop-filter: blur(4px);
+/* ---- depth ---- */
+.hud-line {
+  position: absolute;
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  top: calc(24px + env(safe-area-inset-top, 0px));
+  bottom: calc(var(--floor) + var(--stick));
+  width: 1px;
+  background: rgba(234, 246, 244, 0.34);
+}
+.hud-tick {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 11px;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--lamp);
+  box-shadow: 0 0 10px rgba(255, 197, 138, 0.7);
+}
+/* The same number, in the same place, as in the fall (fall.css). */
+.hud-depth {
+  position: absolute;
+  left: var(--edge);
+  bottom: calc(var(--floor) + var(--stick));
+  margin: 0;
+  font: 600 calc(clamp(44px, 6.4vw, 96px) * var(--ui-user-scale)) / 1 var(--serif);
+  letter-spacing: -0.028em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.hud.is-dark .hud-depth {
+  opacity: 0.72;
+}
+/* The fall's number stays up until this one takes over. */
+body[data-descent] .fall.is-leaving .fall-depth {
+  opacity: 1 !important;
+}
+body[data-descent] .fall.is-dark.is-leaving .fall-depth {
+  opacity: 0.72 !important;
+}
+body:not([data-descent]) .fall .fall-depth {
+  display: none;
 }
 
-.hud-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.hud-label {
-  color: var(--hud-accent);
-  opacity: 0.75;
-  letter-spacing: 0.08em;
-  font-size: 11px;
-}
-
-.hud-value {
+/* ---- supplies, hull, current: only while they matter ---- */
+.hud-notes {
+  position: absolute;
+  left: var(--edge);
+  bottom: calc(
+    var(--floor) + var(--stick) + clamp(44px, 6.4vw, 96px) * var(--ui-user-scale) + 14px
+  );
+  display: grid;
+  gap: 6px;
+  width: 220px;
+  font-size: clamp(13px, calc(15px * var(--ui-scale)), 22px);
   font-variant-numeric: tabular-nums;
 }
+.hud-power {
+  display: grid;
+  gap: 3px;
+}
+.hud-power-line {
+  display: grid;
+  grid-template-columns: 5em 1fr 3em;
+  align-items: center;
+  gap: 8px;
+}
+.hud-power-line meter {
+  width: 100%;
+  height: 8px;
+}
+.hud-power-line strong {
+  text-align: right;
+}
+.hud-power-line.is-low,
+.hud-sim-speed {
+  color: var(--lamp);
+}
+.hud-power-line.is-critical,
+.hull-gauge.is-danger {
+  color: var(--hud-warn);
+}
+.hud-current {
+  display: flex;
+  gap: 8px;
+}
+.hud-current-arrow {
+  display: inline-block;
+}
+.hull-gauge-track {
+  height: 2px;
+  margin-top: 5px;
+  background: rgba(234, 246, 244, 0.24);
+}
+.hull-gauge-track i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+.hull-vignette {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 42%, var(--hull-vignette-color) 100%);
+}
+.hull-gauge[hidden],
+.hull-vignette[hidden] {
+  display: none;
+}
 
+/* ---- one line of guidance ---- */
+.guidance-slot,
+.objectives-panel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(26px + env(safe-area-inset-bottom, 0px) + var(--dock));
+  width: fit-content;
+  max-width: min(640px, 48vw);
+  margin: 0 auto;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(16px, calc(18px * var(--ui-scale)), 26px);
+  line-height: 1.35;
+}
+.guidance-slot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+/* A little dark behind the words, for bright water and the ping. */
+.guidance-slot::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -22px -60px;
+  background: radial-gradient(closest-side, rgba(1, 9, 18, 0.62), transparent);
+}
+.guidance-slot[hidden],
+.guidance-slot [hidden],
+.guidance-kicker {
+  display: none;
+}
+.guidance-name,
+.guidance-hint,
+.guidance-secondary {
+  display: inline;
+}
+.guidance-name:not(:last-child) {
+  margin-right: 0.6em;
+}
+.guidance-slot:is([data-kind='objective'], [data-kind='scan'], [data-kind='discovery'])
+  .guidance-name {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 1.12em;
+}
+.guidance-hint,
+.guidance-secondary {
+  color: rgba(234, 246, 244, 0.8);
+  font-variant-numeric: tabular-nums;
+}
+.guidance-slot[data-kind='scan'] .guidance-hint {
+  color: var(--lamp);
+}
+.guidance-slot[data-tone='alert'] {
+  color: var(--hud-warn);
+  font-weight: 600;
+}
+.guidance-slot[data-tone='amber'] {
+  color: var(--lamp);
+}
+.guidance-ring {
+  flex: none;
+}
+.guidance-ring-track {
+  stroke: rgba(234, 246, 244, 0.2);
+}
+.guidance-ring-arc {
+  stroke: currentColor;
+}
+.guidance-ring-text {
+  fill: currentColor;
+  font-size: 12px;
+}
+
+/* ---- buttons on the water ---- */
+.guidance-skip,
+.hud-finish,
+.obj-banner-btn {
+  flex: none;
+  pointer-events: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: rgba(234, 246, 244, 0.8);
+  font: inherit;
+  font-size: clamp(14px, calc(16px * var(--ui-scale)), 22px);
+  text-shadow: inherit;
+  cursor: pointer;
+}
+:is(.guidance-skip, .hud-finish, .obj-banner-btn):hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+}
+.hud-bar {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hud-bar > * {
+  pointer-events: auto;
+}
+.hud-finish {
+  color: var(--lamp);
+}
+body:not([data-app-state='dive']) .hud-finish {
+  display: none;
+}
+
+/* The checklist is in the pause menu; in the water it only speaks once the main finds are made. */
+.objectives-panel[hidden],
+.objectives-panel > :not(.obj-banner),
+.obj-banner[hidden] {
+  display: none;
+}
+.obj-banner-title {
+  display: block;
+  font: 600 1.4em/1.2 var(--serif);
+}
+.obj-banner-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.obj-banner-btn.is-keep {
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--lamp);
+  color: #1c1206;
+  font-weight: 600;
+  text-shadow: none;
+}
+body:has(.sonar.d-sonar-expanded) :is(.guidance-slot, .objectives-panel),
+body:has(.obj-banner:not([hidden])) .guidance-slot,
+body:has(.debrief:not([hidden])) :is(.hud-regions, .find-marks) {
+  visibility: hidden;
+}
+
+/* ---- the sonar map, on request ---- */
+.d-sonar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 7, 14, 0.62);
+}
+.sonar {
+  display: none;
+  position: fixed;
+  inset: 24px 24px calc(24px + var(--dock));
+  margin: auto;
+  width: fit-content;
+  height: fit-content;
+  color: var(--cold);
+  pointer-events: auto;
+}
+.d-sonar-backdrop[hidden] {
+  display: none;
+}
+.sonar.d-sonar-expanded {
+  display: block;
+}
 .sonar canvas {
   display: block;
-  border-radius: 3px;
+  width: auto;
+  height: auto;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100dvh - 120px - var(--dock));
+  border-radius: 4px;
+}
+.d-sonar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+.d2-sonar-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.d2-sonar-controls button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+/* ---- touch: the words and the number stand on the controls (touch.css) ---- */
+@media (max-width: 719px) {
+  .hud-regions {
+    --edge: calc(16px + env(safe-area-inset-left, 0px));
+    --floor: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .hud-line {
+    left: calc(6px + env(safe-area-inset-left, 0px));
+  }
+}
+html.is-touch .hud-regions {
+  --edge: calc(16px + env(safe-area-inset-left, 0px));
+  --stick: calc(14px + max(104px, 118px * var(--ui-scale)));
+}
+html.is-touch .hud-line {
+  left: calc(6px + env(safe-area-inset-left, 0px));
+}
+html.is-touch body:not([data-descent]) .hud-depth {
+  animation: hud-depth-up 0.9s ease-in-out;
+}
+@keyframes hud-depth-up {
+  from {
+    transform: translateY(var(--stick));
+  }
+}
+html.is-touch body:has(.guidance-slot:not([hidden])) .tc-rotate-hint {
+  display: none;
+}
+html.is-touch .hud-notes {
+  top: calc(20px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+  width: 180px;
+}
+@media (orientation: portrait) {
+  html.is-touch .hud-regions {
+    --dock: calc(30px + 3 * max(48px, 52px * var(--ui-scale)));
+  }
+  html.is-touch :is(.guidance-slot, .objectives-panel) {
+    max-width: calc(100vw - 40px);
+  }
+  html.is-touch .guidance-slot {
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px) + var(--dock));
+  }
+  /* Clear of the boat, in the open water above it. */
+  html.is-touch .objectives-panel {
+    top: calc(92px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+  }
+}
+@media (orientation: landscape) {
+  html.is-touch :is(.guidance-slot, .objectives-panel) {
+    left: 150px;
+    right: 280px;
+    max-width: none;
+  }
+}
+/* Short phones cap the playing HUD's scale so the words and the controls never meet. */
+@media (max-height: 700px) {
+  html.is-touch :is(.hud-regions, .tc-root) {
+    --ui-scale: min(calc(var(--ui-auto-scale) * var(--ui-user-scale)), 0.8);
+    --ui-user-scale: 1;
+  }
 }

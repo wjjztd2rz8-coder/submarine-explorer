@@ -11,6 +11,7 @@ import {
 import type { RevealViewRect } from '../../game/Reveal.js';
 import { entryIdForPoi } from '../../game/Guide.js';
 import { DiscoveryCard } from '../../ui/DiscoveryCard.js';
+import { keepBestShot } from '../../ui/shareCard.js';
 import { canvasThumbnail } from '../../ui/PhotoMode.js';
 import type { GameSystem } from '../System.js';
 import { Disposables } from '../Disposables.js';
@@ -203,17 +204,26 @@ export function createRevealSystem(): GameSystem {
               const entry = ctx.discovery.entries.find(
                 (e) => e.id === entryIdForPoi(poi, ctx.discovery.entries),
               );
-              // A mission's tally is its counted route, the same "N of N" as its debrief.
-              const counts = ctx.missionRouter?.mission.counts();
+              // A mission's tally is its counted route, the same "N of N" as its debrief. A find off
+              // the route has no number: it would repeat the last one, or say "0 of 8".
+              const mission = ctx.missionRouter?.mission;
+              const step = mission?.objectives.find((o) => o.poiId === poi.id && o.resolved);
+              const counts = mission?.counts();
               const tally = ctx.discovery.pois;
               card.show(
                 poi.id,
                 poi.name,
                 entry?.fact ?? revealExcerpt(entry?.paragraphs.join(' ') ?? ''),
-                counts?.completed ??
-                  tally.filter((p) => ctx.discovery.store.isDiscovered(p.landmarkId, p.id)).length,
-                counts?.total ?? tally.length,
-                ctx.discovery.siteName,
+                counts
+                  ? step
+                    ? { found: counts.completed + (step.complete ? 0 : 1), total: counts.total }
+                    : null
+                  : {
+                      found: tally.filter((p) =>
+                        ctx.discovery.store.isDiscovered(p.landmarkId, p.id),
+                      ).length,
+                      total: tally.length,
+                    },
               );
               subject = prop?.root ?? null;
               refit = (opening = false): void => {
@@ -312,6 +322,7 @@ export function createRevealSystem(): GameSystem {
           ctx.progress.cosmetics.frame,
           subjectY,
         );
+        keepBestShot(ctx.renderer.domElement, subjectY, poi.primary !== false);
         if (!image) return;
         const result = ctx.photos.save({
           id: `reveal-${Date.now().toString(36)}-${poi.id}`,

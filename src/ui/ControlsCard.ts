@@ -42,9 +42,9 @@ export function controlGroups(device: InputDevice, key: KeyOf, input?: Input): C
         rows: [
           ['PING', 'Sound out the dark'],
           ['Lamps', 'Hold them on a find to record it'],
-          ['LIGHTS', 'Headlights on and off'],
-          ['PHOTO', 'Photo mode'],
-          ['SONAR', 'Sonar map'],
+          ['Lights', 'Headlights on and off'],
+          ['Photo', 'Photo mode'],
+          ['Map', 'Sonar map'],
         ],
       },
       {

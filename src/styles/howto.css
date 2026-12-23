@@ -16,9 +16,9 @@
   align-items: center;
   gap: 3px;
   padding: 8px 4px 10px;
-  border: 1px solid rgba(110, 220, 200, 0.2);
+  border: 1px solid rgba(214, 235, 238, 0.2);
   border-radius: 6px;
-  background: rgba(110, 220, 200, 0.06);
+  background: rgba(214, 235, 238, 0.06);
   text-align: center;
   color: #cfe6e8;
 }
@@ -39,10 +39,10 @@
   fill: currentColor;
 }
 .how-to-tile .htp-a {
-  stroke: var(--hud-accent, #5fe3d0);
+  stroke: var(--hud-accent);
 }
 .how-to-tile .htp-a.htp-f {
-  fill: var(--hud-accent, #5fe3d0);
+  fill: var(--hud-accent);
 }
 @media (max-height: 460px) {
   .how-to-grid {

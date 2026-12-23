@@ -1,6 +1,6 @@
 /**
  * Sonar minimap (D-SONAR): relief, POI markers, sensor range from the gameplay
- * options; M toggles the expanded map. `sonarControlsSystem` adds the + / −
+ * options; M opens and closes the map. `sonarControlsSystem` adds the + / −
  * and wheel zoom and their note in Settings (it needs the settings screen).
  */
 
@@ -62,10 +62,10 @@ export const sonarControlsSystem: GameSystem = {
     const { settingsScreen, sonar } = ctx;
     const sonarControls = document.createElement('p');
     sonarControls.className = 'settings-note d-sonar-controls';
-    sonarControls.textContent =
-      'Sonar: M expands the map; + / − change range. Wheel over the map also changes range.';
+    sonarControls.textContent = 'Sonar map: M opens it; + / − or the wheel change its range.';
     settingsScreen.root.querySelector('.settings-bindings')?.before(sonarControls);
     const canZoom = (): boolean =>
+      sonar.expanded &&
       ctx.app.state === 'dive' &&
       !settingsScreen.isOpen &&
       !ctx.controlsCard?.isOpen &&
@@ -90,7 +90,7 @@ export const sonarControlsSystem: GameSystem = {
       window,
       'wheel',
       (event) => {
-        if (!sonar.expanded || !canZoom()) return;
+        if (!canZoom()) return;
         event.preventDefault();
         event.stopImmediatePropagation();
         sonar.zoomWheel(event.deltaY < 0 ? -1 : 1);

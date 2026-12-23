@@ -54,7 +54,7 @@ export function createOnboardSystem(): GameSystem {
 
   const hintLabels = (device: InputDevice): HintLabels => {
     const input = ctxRef!.input;
-    if (device === 'touch') return { photo: 'PHOTO', lights: 'LIGHTS' };
+    if (device === 'touch') return { photo: 'Photo', lights: 'Lights' };
     if (device === 'gamepad')
       return {
         photo: padLabel('togglePhotoMode', 'Start'),
@@ -201,7 +201,7 @@ export function createOnboardSystem(): GameSystem {
             'hint',
             safety ? 'urgent' : 'hint',
             {
-              kicker: safety ? 'WARNING' : 'TIP',
+              kicker: '',
               text: HINT_TEXT[id](hintLabels(device)),
               tone: safety ? 'amber' : 'cyan',
             },

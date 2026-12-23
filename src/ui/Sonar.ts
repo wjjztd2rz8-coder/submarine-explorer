@@ -314,7 +314,7 @@ export class Sonar {
     this.zoomConfig = options.zoom ?? DEFAULT_CONFIG.sonarZoom;
     this.zoomIndex = Math.max(0, this.zoomConfig.levels.indexOf(this.zoomConfig.initial));
     this.displayedZoom = this.zoomConfig.initial;
-    const size = sonarCanvasSize(terrain.widthM, terrain.depthM, options.size ?? 220);
+    const size = sonarCanvasSize(terrain.widthM, terrain.depthM, options.size ?? 460);
     this.w = size.width;
     this.h = size.height;
 
@@ -326,10 +326,13 @@ export class Sonar {
     this.root.className = 'sonar';
     this.root.dataset.scanPalette = this.paletteName_;
     this.root.tabIndex = 0;
-    this.root.setAttribute('aria-label', 'Sonar map. Plus and minus change range; M expands map.');
+    this.root.setAttribute(
+      'aria-label',
+      'Sonar map. Plus and minus change range; M closes the map.',
+    );
     const header = document.createElement('div');
     header.className = 'd-sonar-header';
-    header.innerHTML = '<span>SONAR <span class="d-sonar-north">N ↑</span></span>';
+    header.innerHTML = '<span>Sonar, north up</span>';
     this.rangeLabel = document.createElement('span');
     this.rangeLabel.className = 'd-sonar-range';
     const controls = document.createElement('span');
@@ -346,7 +349,7 @@ export class Sonar {
     zoomOut.addEventListener('click', () => this.zoomBy(1));
     controls.append(zoomOut, this.rangeLabel, zoomIn);
     header.append(controls);
-    this.root.title = 'Sonar range: + / − keys or mouse wheel. M expands the map.';
+    this.root.title = 'Sonar range: + / − keys or mouse wheel. M closes the map.';
     this.root.append(header);
     this.canvas = document.createElement('canvas');
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
@@ -784,12 +787,10 @@ export class Sonar {
         labels.push({ x: anchor.x, y: anchor.y, text: `${Math.round(Math.abs(level))} m` });
       }
     }
-    ctx.font = 'bold 9px ui-monospace, monospace';
+    ctx.font = "600 10px 'DM Sans', sans-serif";
     ctx.textBaseline = 'middle';
-    // A phone's compact map shows the 220 px canvas at ~110 px: labels would be ~4 px, so skip them.
-    const compact = this.canvas.clientWidth > 0 && this.canvas.clientWidth < 140;
     // Authored swells are a visual reconstruction, so their contours carry no surveyed-depth labels.
-    if (compact || authoredRelief) return;
+    if (authoredRelief) return;
     const boxes = labels.map((label) => {
       const width = ctx.measureText(label.text).width + 6;
       return {
@@ -915,7 +916,6 @@ export class Sonar {
 
   toggle(): boolean {
     this.root.classList.toggle('d-sonar-expanded');
-    this.reliefDirty = true; // contour labels depend on the displayed size
     this.backdrop.hidden = !this.expanded;
     return this.expanded;
   }
@@ -926,6 +926,16 @@ export class Sonar {
     this.advanceZoom(performance.now());
     const { w, h } = this;
     this.lastPosition = { x: s.position.x, z: s.position.z };
+    const last = this.trail[this.trail.length - 1];
+    const moved = last ? Math.hypot(last.x - s.position.x, last.z - s.position.z) : Infinity;
+    if (moved > 25) {
+      // Placed, not driven: the track starts again here.
+      if (moved > 250) this.trail.length = 0;
+      this.trail.push({ x: s.position.x, z: s.position.z });
+      if (this.trail.length > 200) this.trail.shift();
+    }
+    // Closed: nothing to draw, except the first relief, made ready during the fall.
+    if (!this.expanded && !this.hidden) return;
     const ctx = this.ctx;
     ctx.clearRect(0, 0, w, h);
     const scale = this.zoom === 'tile' ? 0 : Math.max(w, h) / this.zoom;
@@ -957,11 +967,6 @@ export class Sonar {
     this.drawFlatGuides(ctx, s);
 
     // Breadcrumb trail.
-    const last = this.trail[this.trail.length - 1];
-    if (!last || Math.hypot(last.x - s.position.x, last.z - s.position.z) > 25) {
-      this.trail.push({ x: s.position.x, z: s.position.z });
-      if (this.trail.length > 200) this.trail.shift();
-    }
     if (this.trail.length > 1) {
       ctx.strokeStyle = this.palette.trail;
       ctx.lineWidth = 1;

@@ -80,7 +80,6 @@ export function createSubmarineSystem(): GameSystem {
         ctx.freeDiveHull.hull = config.submarine.hullClasses[state.hullClass];
         ctx.freeDiveHull.cleared =
           Math.abs(state.ratedDepth) >= Math.abs(meta.min_m) + config.submarine.freeDiveHullMarginM;
-        ctx.hud?.setHullNote(ctx.freeDiveHull.cleared ? '' : 'at rating limit');
       }
       // D-START: keep URL probes deterministic even when a mission uses a
       // near-site default.

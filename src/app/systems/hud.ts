@@ -1,5 +1,5 @@
 /**
- * The dive HUD (depth, heading, speed, supplies and the hull gauge). Its
+ * The dive HUD (the depth line and number, supplies and the hull gauge). Its
  * warnings go to the guidance slot. Other systems feed it in the `hud.feeds` stage; it draws in
  * `hud.draw`.
  */
@@ -38,21 +38,20 @@ function approachBlockedByProp(ctx: GameContext, view: ScanView): boolean {
 /** How to rise, in the active input device's words. */
 function riseCue(ctx: GameContext): string {
   const device = ctx.controlsCard.device;
-  if (device === 'touch') return 'RISE · SLIDER UP';
+  if (device === 'touch') return 'Slide up to rise';
   if (device === 'gamepad') {
     const pad = ctx.input.actions.find((a) => a.id === 'ballastBlow')?.pad ?? 'A';
-    return `PRESS ${pad} TO RISE`;
+    return `Press ${pad} to rise`;
   }
-  return `HOLD ${ctx.input.primaryKeyLabel('ballastBlow')} TO RISE`;
+  return `Hold ${ctx.input.primaryKeyLabel('ballastBlow')} to rise`;
 }
 
 export const hudSystem: GameSystem = {
   name: 'hud',
   dispose: () => cleanup.dispose(),
   init(ctx) {
-    const { meta, config, settings, save, bus, freeDiveHull } = ctx;
+    const { config, settings, save, bus } = ctx;
     const hud = new HUD(
-      meta,
       hudRegions(),
       {
         hullRadius: config.submarine.hullRadius,
@@ -67,7 +66,6 @@ export const hudSystem: GameSystem = {
     );
     ctx.hud = hud;
     cleanup.add(() => hud.dispose());
-    if (freeDiveHull && !freeDiveHull.cleared) hud.setHullNote('at rating limit');
     // How nearing the rated depth is shown.
     hud.setHullWarningStyle(settings.hullWarningStyle);
     cleanup.add(
@@ -100,7 +98,7 @@ export const hudSystem: GameSystem = {
         approachBlockedByProp(ctx, scanView);
       const obstacle =
         (blockedApproach && (pc!.headOn || pc!.contactNormal.y < 0.85)) || pathBlocked
-          ? 'Blocked ahead · go up ↑'
+          ? 'Something is in the way. Go up.'
           : null;
       ctx.discovery.overlay.setApproachObstacle(obstacle);
       hud.update(f.sub, {
@@ -122,7 +120,7 @@ export const hudSystem: GameSystem = {
       // Warnings are shown by the guidance slot, so they never need their own
       // spot on the screen. The router's emergency-ascent message wins.
       const text = missionRouter?.alert ?? hud.warning;
-      guidance.offer('warning', 'urgent', text ? { kicker: 'WARNING', text, tone: 'alert' } : null);
+      guidance.offer('warning', 'urgent', text ? { kicker: '', text, tone: 'alert' } : null);
     },
   },
 };

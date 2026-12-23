@@ -12,34 +12,31 @@ body[data-app-state='pause'] > .hud-ctrl-tip {
   position: fixed;
   inset: 0;
   color: #e5f4f5;
-  font-family: Inter, 'Segoe UI', system-ui, sans-serif;
 }
 .pause-menu[hidden],
 .pause-actions[hidden],
 .pause-detail[hidden],
 .pause-objectives[hidden],
-.pause-credits[hidden] {
+.pause-credits[hidden],
+.pause-surface[hidden] {
   display: none;
 }
 .pause-kicker {
-  color: #76e5d4;
+  color: var(--hud-accent);
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.2em;
 }
 .pause-actions button,
 .pause-detail > button {
   min-height: 52px;
   padding: 11px 16px;
-  border: 1px solid rgba(129, 222, 224, 0.4);
-  border-radius: 4px;
-  background: rgba(4, 27, 39, 0.86);
+  border: 1px solid rgba(214, 235, 238, 0.4);
+  border-radius: 8px;
+  background: rgba(214, 235, 238, 0.07);
   color: #e9fbfc;
-  font:
-    600 16px/1.25 Inter,
-    'Segoe UI',
-    system-ui,
-    sans-serif;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
   transition:
@@ -48,11 +45,11 @@ body[data-app-state='pause'] > .hud-ctrl-tip {
 }
 .pause-actions button:hover,
 .pause-detail > button:hover {
-  background: #124056;
-  border-color: #79f4e3;
+  background: rgba(214, 235, 238, 0.14);
+  border-color: var(--hud-accent);
 }
 .pause-menu button:focus-visible {
-  outline: 3px solid #8affeb;
+  outline: 3px solid var(--hud-accent);
   outline-offset: 3px;
 }
 .pause-detail > button {
@@ -74,9 +71,9 @@ body[data-app-state='pause'] > .hud-ctrl-tip {
   display: flex;
   flex-direction: column;
   padding: clamp(22px, 4vw, 44px);
-  border: 1px solid #56808c;
+  border: 1px solid var(--b1-hair);
   border-radius: 9px;
-  background: #071b28;
+  background: var(--b1-panel-solid);
   box-shadow: 0 30px 90px #000b;
 }
 .pause-panel h1 {
@@ -90,12 +87,11 @@ body[data-app-state='pause'] > .hud-ctrl-tip {
   overflow-y: auto;
 }
 .pause-actions button:first-child,
-.pause-actions button:last-child,
-.pause-actions .pause-surface {
+.pause-actions button:last-child {
   grid-column: span 2;
 }
 .pause-actions button:last-child {
-  border-color: #8b786b;
+  border-color: var(--b1-hair);
 }
 .pause-detail {
   min-height: 0;
@@ -115,8 +111,8 @@ body[data-app-state='pause'] > .hud-ctrl-tip {
 .pause-objectives li {
   margin-bottom: 10px;
   padding: 13px;
-  border: 1px solid #3c6270;
-  background: #0a2836;
+  border: 1px solid var(--b1-hair);
+  background: var(--b1-panel-solid);
 }
 .pause-objectives li.is-complete {
   opacity: 0.65;
@@ -126,7 +122,7 @@ body[data-app-state='pause'] > .hud-ctrl-tip {
   font-size: 17px;
 }
 .pause-objectives small {
-  color: #78ebd8;
+  color: var(--hud-accent);
 }
 .pause-objectives p {
   margin: 7px 0 0;
@@ -161,5 +157,5 @@ body:has(.field-guide:not([hidden])) .pause-menu {
 .pause-credits a {
   display: inline-block;
   max-width: 100%;
-  color: #78ebd8;
+  color: var(--hud-accent);
 }

@@ -1,11 +1,6 @@
 import { el } from './dom.js';
 
-/**
- * The one container the dive HUD lays itself out in. Sonar, readouts,
- * objectives, the guidance slot and the Pause/Journal buttons are its direct
- * children; hud-layout.css assigns each to a grid area (top info, guidance,
- * controls), so no element needs its own screen offset.
- */
+/** The one container of the dive HUD; hud.css places its children. */
 export function hudRegions(): HTMLElement {
   return (
     document.querySelector<HTMLElement>('.hud-regions') ??
@@ -13,7 +8,7 @@ export function hudRegions(): HTMLElement {
   );
 }
 
-/** The row of Pause, Journal and Reset camera buttons; HUD and touch controls fill it. */
+/** Top right: Pause (touch) and Finish dive. */
 export function hudBar(): HTMLElement {
   const regions = hudRegions();
   return (
