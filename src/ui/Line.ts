@@ -306,7 +306,7 @@ export class Line {
   setMilestones(list: readonly Milestone[]): void {
     for (const c of this.captions) c.root.remove();
     this.captions = list.map((milestone) => {
-      const root = el('aside', 'line-caption');
+      const root = el('div', 'line-caption');
       root.append(
         el('span', 'line-caption-depth', metres(milestone.depth_m)),
         el('strong', undefined, milestone.title),

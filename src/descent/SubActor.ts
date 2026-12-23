@@ -61,6 +61,7 @@ export class SubActor {
       rimColor: 0x6fb7d8,
       rimStrength: 0.13,
       emissive: 0x010304,
+      keep: true,
     });
     const length = 105;
     const cone = new THREE.ConeGeometry(

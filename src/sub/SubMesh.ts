@@ -29,6 +29,8 @@ import {
 } from '../game/Cosmetics.js';
 
 export interface SubMeshOptions {
+  /** Another SubMesh of the same boat follows soon (vehicles/index.ts). */
+  keep?: boolean;
   /** Overall length in world metres (scales the model; 26 = the tuned size). */
   length?: number;
   /** `Config.submarine.hullClasses` key: A coastal, B deep ocean, C full ocean depth. */
@@ -77,7 +79,12 @@ export class SubMesh {
     if (o.rimStrength !== undefined) look.rimStrength = o.rimStrength;
     if (o.emissive !== undefined) look.emissive = o.emissive;
     const decal = SUB_DECALS.find((def) => def.id === this.cosmetics.decal)?.text;
-    const v = buildVehicle(hullClass, o.tier, { scaleFactor: o.length / 26, look, decal });
+    const v = buildVehicle(hullClass, o.tier, {
+      scaleFactor: o.length / 26,
+      look,
+      decal,
+      keep: o.keep,
+    });
     this.applyCosmetics(v);
     this.group.add(v.root);
     return v;

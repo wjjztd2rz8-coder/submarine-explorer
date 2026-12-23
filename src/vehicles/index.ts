@@ -47,6 +47,8 @@ interface BuildOptions {
   decal?: (typeof SUB_DECALS)[number]['text'];
   /** Multiplies the class scale (SubMesh passes length / 26). */
   scaleFactor?: number;
+  /** The same boat is about to be built again: keep its shaped geometry for that. */
+  keep?: boolean;
 }
 
 /** Radial detail factor for the low LOD's cylinders, lathes and spheres. */
@@ -58,7 +60,7 @@ function washFor(tier: string): number {
 
 /**
  * The Fall and the dive each need the same boat a few seconds apart. Shaping and merging its parts is
- * most of the cost, so the last boat's merged geometry is kept and copied.
+ * most of the cost, so the ocean's boat is kept until the dive has copied it.
  */
 let last: { key: string; again(): Blueprint | null } | null = null;
 
@@ -94,10 +96,8 @@ export function buildVehicle(
     const key = JSON.stringify([hullClass, lod, opts.decal]);
     const kept = last?.key === key ? last.again() : null;
     const bp = kept ?? blueprintFor(hullClass, lod === 'low');
-    if (!kept) {
-      if (bp.decalText && opts.decal) bp.decalText = { ...bp.decalText, ...opts.decal };
-      last = remember(key, bp);
-    }
+    if (!kept && bp.decalText && opts.decal) bp.decalText = { ...bp.decalText, ...opts.decal };
+    last = opts.keep && !kept ? remember(key, bp) : null;
     const id = bp.id as HullClassId;
     return new Vehicle(bp, {
       scale: VEHICLE_SCALE[id] * (opts.scaleFactor ?? 1),
