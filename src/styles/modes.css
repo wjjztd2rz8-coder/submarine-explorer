@@ -103,48 +103,8 @@
   outline: 3px solid #8affeb;
   outline-offset: 2px;
 }
-.briefing .briefing-free-dive,
-.briefing .briefing-start-option {
-  min-height: 44px;
-  box-sizing: border-box;
-}
-.briefing .briefing-free-dive {
-  min-width: 100px;
-  border: 1px solid #456976;
-  background: #0a2735;
-  color: #e9fbfc;
-  font: inherit;
-  cursor: pointer;
-}
-.briefing .briefing-free-dive:focus-visible {
-  outline: 3px solid #8affeb;
-}
-.briefing-dive-row:has(.mode-advanced) {
-  flex-wrap: nowrap;
-}
-.briefing-dive-row .mode-selector.is-briefing {
-  flex-basis: 0;
-}
-.briefing .mode-advanced {
-  max-height: 180px;
-}
 @media (max-width: 760px) {
   .mode-selector .mode-advanced {
     grid-template-columns: 1fr;
-  }
-  .briefing-dive-row:has(.mode-advanced) {
-    flex-wrap: wrap;
-  }
-  .briefing-dive-row .mode-selector.is-briefing {
-    flex-basis: 100%;
-  }
-  .briefing-go {
-    flex-wrap: wrap;
-  }
-  .briefing .mode-advanced {
-    max-height: 160px;
-  }
-  .daily-card-stars {
-    font-size: 12px;
   }
 }

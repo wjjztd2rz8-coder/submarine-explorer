@@ -15,6 +15,10 @@ The pipeline/engine interface is the tile format —
 [`plan/PHASE-B-CONTRACTS.md`](../plan/PHASE-B-CONTRACTS.md) §2. Neither the
 pipeline nor the content knows anything else about the engine.
 
+> Home, the globe, the site list and the briefing described below were replaced in December 2026 by
+> the Line and the Fall. [line-and-fall.md](./line-and-fall.md) is the current account; where this
+> page still says Home menu, Globe, title scene or Briefing, that page wins.
+
 ## Module diagram
 
 Phase C integration (2026-09-22): `ui/Globe.ts` and `GlobeModel.ts` provide
@@ -454,44 +458,41 @@ the same as the sub's yaw.
 `GameEvents` in `src/core/EventBus.ts` is the complete list. Add events there;
 never repurpose one.
 
-| Event                     | Payload                                                | Emitted by                                                 |
-| ------------------------- | ------------------------------------------------------ | ---------------------------------------------------------- |
-| `app:state`               | `{ state: 'home' \| 'dive' \| 'pause' }`               | `main.ts` on every shell-state transition (D-SHELL)        |
-| `app:siteSelected`        | `{ missionId: string \| null, tileId: string }`        | `main.ts` from Home/PauseMenu/Globe site pickers (D-SHELL) |
-| `tile:loaded`             | `{ meta: TileMeta }`                                   | `main.ts` after `TileLoader.load`                          |
-| `tile:error`              | `{ id, error }`                                        | `main.ts` on a failed load                                 |
-| `terrain:built`           | `{ chunks, vertices }`                                 | `main.ts` after `Terrain` construction                     |
-| `landmarks:loaded`        | `{ landmarks: Landmark[] }`                            | `main.ts` when any landmark is placed                      |
-| `sub:collided`            | `{ depth, speed }`                                     | `main.ts` (seabed); `PropContact` (props)                  |
-| `sub:crushWarning`        | `{ depth, ratio }` (ratio is depth / crush depth)      | `main.ts`, every frame beyond the rated depth              |
-| `sub:hullStress`          | `{ stress, cause: 'impact' \| 'pressure', depth }`     | `main.ts`, on a change above threshold                     |
-| `sub:emergencyBlow`       | `{ depth, lockSeconds, cause?: 'crush' \| 'power' }`   | `main.ts`, once per blow                                   |
-| `sub:simSpeed`            | `{ multiplier }`                                       | `main.ts` on `T`                                           |
-| `env:depthBand`           | `{ band, previous, depth }`                            | `Atmosphere.update` on a band change                       |
-| `env:preset`              | `{ preset, landmarkId }`                               | `PresetSystem` after selection                             |
-| `env:current`             | `{ dirDeg, speedMps }`                                 | `PresetSystem` on a significant current change             |
-| `env:trench`              | `{ depth }` (negative engine metres)                   | `TrenchPreset`; audio plays a pressure creak               |
-| `globe:opened`            | `{ source }`                                           | `Globe` on opening                                         |
-| `globe:pinSelected`       | `{ landmarkId }`                                       | `Globe` on selection                                       |
-| `scan:started`            | `{ poiId }`                                            | `Scanner`                                                  |
-| `scan:progress`           | `{ poiId, progress }` (0..1, ≤ 10 Hz)                  | `Scanner`                                                  |
-| `scan:aborted`            | `{ poiId, reason: 'range' \| 'facing' \| 'released' }` | `Scanner`                                                  |
-| `scan:complete`           | `{ poiId, landmarkId, firstTime }`                     | `Scanner`                                                  |
-| `discovery:secret`        | `{ landmarkId, secretId, name, firstTime }`            | `explore` after a hidden discovery scan                    |
-| `discovery:sample`        | `{ landmarkId, sampleId, name }`                       | `explore` after collection (once per dive)                 |
-| `event:witnessed`         | `{ landmarkId, eventId, kind }`                        | `explore` when a nearby event enters the camera view       |
-| `guide:opened`            | `{ entryId }`                                          | `Journal` when an unlocked entry is shown                  |
-| `mission:started`         | `{ missionId, tileId }`                                | `Mission` on Begin dive                                    |
-| `mission:objective`       | `{ missionId, objectiveId, complete }`                 | `Mission`                                                  |
-| `mission:primaryComplete` | `{ missionId, completed, total }`                      | `Mission` on the last primary scan                         |
-| `mission:complete`        | `{ missionId, durationS }`                             | `Mission.end()`, once, after the primaries                 |
-| `mission:ended`           | `{ missionId, reason, completed, total, durationS }`   | `Mission.end()`, every debrief                             |
-| `mission:restart`         | `{ missionId }`                                        | `Mission.restart()` (debrief Dive again)                   |
-| `mission:aborted`         | `{ missionId, reason: 'crush' \| 'power' }`            | `MissionRouter` when an emergency blow ends                |
-| `props:loaded`            | `{ landmarkId, count, models, procedural }`            | `main.ts` when `Props.load` resolves                       |
-| `game:ready`              | `{ tileId }`                                           | `main.ts`, first presented frame                           |
-| `ui:selectTile`           | `{ id }`                                               | declared, not emitted or handled yet                       |
-| `settings:changed`        | `{ key, value }`                                       | declared (C5), not emitted or handled yet                  |
+| Event                     | Payload                                                | Emitted by                                           |
+| ------------------------- | ------------------------------------------------------ | ---------------------------------------------------- |
+| `app:state`               | `{ state: 'home' \| 'dive' \| 'pause' }`               | `main.ts` on every shell-state transition (D-SHELL)  |
+| `tile:loaded`             | `{ meta: TileMeta }`                                   | `main.ts` after `TileLoader.load`                    |
+| `tile:error`              | `{ id, error }`                                        | `main.ts` on a failed load                           |
+| `terrain:built`           | `{ chunks, vertices }`                                 | `main.ts` after `Terrain` construction               |
+| `landmarks:loaded`        | `{ landmarks: Landmark[] }`                            | `main.ts` when any landmark is placed                |
+| `sub:collided`            | `{ depth, speed }`                                     | `main.ts` (seabed); `PropContact` (props)            |
+| `sub:crushWarning`        | `{ depth, ratio }` (ratio is depth / crush depth)      | `main.ts`, every frame beyond the rated depth        |
+| `sub:hullStress`          | `{ stress, cause: 'impact' \| 'pressure', depth }`     | `main.ts`, on a change above threshold               |
+| `sub:emergencyBlow`       | `{ depth, lockSeconds, cause?: 'crush' \| 'power' }`   | `main.ts`, once per blow                             |
+| `sub:simSpeed`            | `{ multiplier }`                                       | `main.ts` on `T`                                     |
+| `env:depthBand`           | `{ band, previous, depth }`                            | `Atmosphere.update` on a band change                 |
+| `env:preset`              | `{ preset, landmarkId }`                               | `PresetSystem` after selection                       |
+| `env:current`             | `{ dirDeg, speedMps }`                                 | `PresetSystem` on a significant current change       |
+| `env:trench`              | `{ depth }` (negative engine metres)                   | `TrenchPreset`; audio plays a pressure creak         |
+| `scan:started`            | `{ poiId }`                                            | `Scanner`                                            |
+| `scan:progress`           | `{ poiId, progress }` (0..1, ≤ 10 Hz)                  | `Scanner`                                            |
+| `scan:aborted`            | `{ poiId, reason: 'range' \| 'facing' \| 'released' }` | `Scanner`                                            |
+| `scan:complete`           | `{ poiId, landmarkId, firstTime }`                     | `Scanner`                                            |
+| `discovery:secret`        | `{ landmarkId, secretId, name, firstTime }`            | `explore` after a hidden discovery scan              |
+| `discovery:sample`        | `{ landmarkId, sampleId, name }`                       | `explore` after collection (once per dive)           |
+| `event:witnessed`         | `{ landmarkId, eventId, kind }`                        | `explore` when a nearby event enters the camera view |
+| `guide:opened`            | `{ entryId }`                                          | `Journal` when an unlocked entry is shown            |
+| `mission:started`         | `{ missionId, tileId }`                                | `Mission` on Begin dive                              |
+| `mission:objective`       | `{ missionId, objectiveId, complete }`                 | `Mission`                                            |
+| `mission:primaryComplete` | `{ missionId, completed, total }`                      | `Mission` on the last primary scan                   |
+| `mission:complete`        | `{ missionId, durationS }`                             | `Mission.end()`, once, after the primaries           |
+| `mission:ended`           | `{ missionId, reason, completed, total, durationS }`   | `Mission.end()`, every debrief                       |
+| `mission:restart`         | `{ missionId }`                                        | `Mission.restart()` (debrief Dive again)             |
+| `mission:aborted`         | `{ missionId, reason: 'crush' \| 'power' }`            | `MissionRouter` when an emergency blow ends          |
+| `props:loaded`            | `{ landmarkId, count, models, procedural }`            | `main.ts` when `Props.load` resolves                 |
+| `game:ready`              | `{ tileId }`                                           | `main.ts`, first presented frame                     |
+| `ui:selectTile`           | `{ id }`                                               | declared, not emitted or handled yet                 |
+| `settings:changed`        | `{ key, value }`                                       | declared (C5), not emitted or handled yet            |
 
 Current subscribers: `AudioSystem` (`sub:collided`, `sub:hullStress`,
 `sub:emergencyBlow`), `Discovery` (`scan:complete`, `landmarks:loaded`),
@@ -1021,44 +1022,41 @@ the same as the sub's yaw.
 `GameEvents` in `src/core/EventBus.ts` is the complete list. Add events there;
 never repurpose one.
 
-| Event                     | Payload                                                | Emitted by                                                 |
-| ------------------------- | ------------------------------------------------------ | ---------------------------------------------------------- |
-| `app:state`               | `{ state: 'home' \| 'dive' \| 'pause' }`               | `main.ts` on every shell-state transition (D-SHELL)        |
-| `app:siteSelected`        | `{ missionId: string \| null, tileId: string }`        | `main.ts` from Home/PauseMenu/Globe site pickers (D-SHELL) |
-| `tile:loaded`             | `{ meta: TileMeta }`                                   | `main.ts` after `TileLoader.load`                          |
-| `tile:error`              | `{ id, error }`                                        | `main.ts` on a failed load                                 |
-| `terrain:built`           | `{ chunks, vertices }`                                 | `main.ts` after `Terrain` construction                     |
-| `landmarks:loaded`        | `{ landmarks: Landmark[] }`                            | `main.ts` when any landmark is placed                      |
-| `sub:collided`            | `{ depth, speed }`                                     | `main.ts` (seabed); `PropContact` (props)                  |
-| `sub:crushWarning`        | `{ depth, ratio }` (ratio is depth / crush depth)      | `main.ts`, every frame beyond the rated depth              |
-| `sub:hullStress`          | `{ stress, cause: 'impact' \| 'pressure', depth }`     | `main.ts`, on a change above threshold                     |
-| `sub:emergencyBlow`       | `{ depth, lockSeconds, cause?: 'crush' \| 'power' }`   | `main.ts`, once per blow                                   |
-| `sub:simSpeed`            | `{ multiplier }`                                       | `main.ts` on `T`                                           |
-| `env:depthBand`           | `{ band, previous, depth }`                            | `Atmosphere.update` on a band change                       |
-| `env:preset`              | `{ preset, landmarkId }`                               | `PresetSystem` after selection                             |
-| `env:current`             | `{ dirDeg, speedMps }`                                 | `PresetSystem` on a significant current change             |
-| `env:trench`              | `{ depth }` (negative engine metres)                   | `TrenchPreset`; audio plays a pressure creak               |
-| `globe:opened`            | `{ source }`                                           | `Globe` on opening                                         |
-| `globe:pinSelected`       | `{ landmarkId }`                                       | `Globe` on selection                                       |
-| `scan:started`            | `{ poiId }`                                            | `Scanner`                                                  |
-| `scan:progress`           | `{ poiId, progress }` (0..1, ≤ 10 Hz)                  | `Scanner`                                                  |
-| `scan:aborted`            | `{ poiId, reason: 'range' \| 'facing' \| 'released' }` | `Scanner`                                                  |
-| `scan:complete`           | `{ poiId, landmarkId, firstTime }`                     | `Scanner`                                                  |
-| `discovery:secret`        | `{ landmarkId, secretId, name, firstTime }`            | `explore` after a hidden discovery scan                    |
-| `discovery:sample`        | `{ landmarkId, sampleId, name }`                       | `explore` after collection (once per dive)                 |
-| `event:witnessed`         | `{ landmarkId, eventId, kind }`                        | `explore` when a nearby event enters the camera view       |
-| `guide:opened`            | `{ entryId }`                                          | `Journal` when an unlocked entry is shown                  |
-| `mission:started`         | `{ missionId, tileId }`                                | `Mission` on Begin dive                                    |
-| `mission:objective`       | `{ missionId, objectiveId, complete }`                 | `Mission`                                                  |
-| `mission:primaryComplete` | `{ missionId, completed, total }`                      | `Mission` on the last primary scan                         |
-| `mission:complete`        | `{ missionId, durationS }`                             | `Mission.end()`, once, after the primaries                 |
-| `mission:ended`           | `{ missionId, reason, completed, total, durationS }`   | `Mission.end()`, every debrief                             |
-| `mission:restart`         | `{ missionId }`                                        | `Mission.restart()` (debrief Dive again)                   |
-| `mission:aborted`         | `{ missionId, reason: 'crush' \| 'power' }`            | `MissionRouter` when an emergency blow ends                |
-| `props:loaded`            | `{ landmarkId, count, models, procedural }`            | `main.ts` when `Props.load` resolves                       |
-| `game:ready`              | `{ tileId }`                                           | `main.ts`, first presented frame                           |
-| `ui:selectTile`           | `{ id }`                                               | declared, not emitted or handled yet                       |
-| `settings:changed`        | `{ key, value }`                                       | declared (C5), not emitted or handled yet                  |
+| Event                     | Payload                                                | Emitted by                                           |
+| ------------------------- | ------------------------------------------------------ | ---------------------------------------------------- |
+| `app:state`               | `{ state: 'home' \| 'dive' \| 'pause' }`               | `main.ts` on every shell-state transition (D-SHELL)  |
+| `tile:loaded`             | `{ meta: TileMeta }`                                   | `main.ts` after `TileLoader.load`                    |
+| `tile:error`              | `{ id, error }`                                        | `main.ts` on a failed load                           |
+| `terrain:built`           | `{ chunks, vertices }`                                 | `main.ts` after `Terrain` construction               |
+| `landmarks:loaded`        | `{ landmarks: Landmark[] }`                            | `main.ts` when any landmark is placed                |
+| `sub:collided`            | `{ depth, speed }`                                     | `main.ts` (seabed); `PropContact` (props)            |
+| `sub:crushWarning`        | `{ depth, ratio }` (ratio is depth / crush depth)      | `main.ts`, every frame beyond the rated depth        |
+| `sub:hullStress`          | `{ stress, cause: 'impact' \| 'pressure', depth }`     | `main.ts`, on a change above threshold               |
+| `sub:emergencyBlow`       | `{ depth, lockSeconds, cause?: 'crush' \| 'power' }`   | `main.ts`, once per blow                             |
+| `sub:simSpeed`            | `{ multiplier }`                                       | `main.ts` on `T`                                     |
+| `env:depthBand`           | `{ band, previous, depth }`                            | `Atmosphere.update` on a band change                 |
+| `env:preset`              | `{ preset, landmarkId }`                               | `PresetSystem` after selection                       |
+| `env:current`             | `{ dirDeg, speedMps }`                                 | `PresetSystem` on a significant current change       |
+| `env:trench`              | `{ depth }` (negative engine metres)                   | `TrenchPreset`; audio plays a pressure creak         |
+| `scan:started`            | `{ poiId }`                                            | `Scanner`                                            |
+| `scan:progress`           | `{ poiId, progress }` (0..1, ≤ 10 Hz)                  | `Scanner`                                            |
+| `scan:aborted`            | `{ poiId, reason: 'range' \| 'facing' \| 'released' }` | `Scanner`                                            |
+| `scan:complete`           | `{ poiId, landmarkId, firstTime }`                     | `Scanner`                                            |
+| `discovery:secret`        | `{ landmarkId, secretId, name, firstTime }`            | `explore` after a hidden discovery scan              |
+| `discovery:sample`        | `{ landmarkId, sampleId, name }`                       | `explore` after collection (once per dive)           |
+| `event:witnessed`         | `{ landmarkId, eventId, kind }`                        | `explore` when a nearby event enters the camera view |
+| `guide:opened`            | `{ entryId }`                                          | `Journal` when an unlocked entry is shown            |
+| `mission:started`         | `{ missionId, tileId }`                                | `Mission` on Begin dive                              |
+| `mission:objective`       | `{ missionId, objectiveId, complete }`                 | `Mission`                                            |
+| `mission:primaryComplete` | `{ missionId, completed, total }`                      | `Mission` on the last primary scan                   |
+| `mission:complete`        | `{ missionId, durationS }`                             | `Mission.end()`, once, after the primaries           |
+| `mission:ended`           | `{ missionId, reason, completed, total, durationS }`   | `Mission.end()`, every debrief                       |
+| `mission:restart`         | `{ missionId }`                                        | `Mission.restart()` (debrief Dive again)             |
+| `mission:aborted`         | `{ missionId, reason: 'crush' \| 'power' }`            | `MissionRouter` when an emergency blow ends          |
+| `props:loaded`            | `{ landmarkId, count, models, procedural }`            | `main.ts` when `Props.load` resolves                 |
+| `game:ready`              | `{ tileId }`                                           | `main.ts`, first presented frame                     |
+| `ui:selectTile`           | `{ id }`                                               | declared, not emitted or handled yet                 |
+| `settings:changed`        | `{ key, value }`                                       | declared (C5), not emitted or handled yet            |
 
 Current subscribers: `AudioSystem` (`sub:collided`, `sub:hullStress`,
 `sub:emergencyBlow`), `Discovery` (`scan:complete`, `landmarks:loaded`),
@@ -1184,7 +1182,7 @@ after scene creation without blocking `__gameReady`, reusing the boot tile when 
 is Monterey. Failure retains the usable vehicle/fog fallback. Home's caption
 names **<site> · Next dive**, matching its primary button through `Home.setDiveSite`;
 the decorative crop's readiness never overwrites that destination.
-Vehicle and lighting are illustrative. See [title-scene.md](./title-scene.md).
+See [line-and-fall.md](./line-and-fall.md).
 
 The bridge reconciles visibility/layout, quality and motion at `render.prepare`.
 At `render.draw`, home owns the shared canvas: it presents the title or clears once

@@ -505,7 +505,10 @@ describe('loaded prop scatter policy', () => {
       const info = vi.spyOn(console, 'info').mockImplementation(() => {});
       try {
         propsSystem.init?.(ctx);
-        expect(load).toHaveBeenCalledWith(`/data/landmarks/${content}/props.json`, content);
+        expect(load.mock.calls[0]!.slice(0, 2)).toEqual([
+          `/data/landmarks/${content}/props.json`,
+          content,
+        ]);
         expect(order).toEqual([]);
         // Mission Begin must wait for the real placement/event pipeline,
         // including a missing optional props document.

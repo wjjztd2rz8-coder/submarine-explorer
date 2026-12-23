@@ -79,7 +79,7 @@ function onKeyDown(e: KeyboardEvent): void {
 export interface FocusTrapOptions {
   /** Omitted: leave Escape to the legacy caller. Null: consume without dismissing. */
   onEscape?: (() => void) | null;
-  /** Other keys owned by this overlay, for example the globe's orbit controls. */
+  /** Other keys owned by this overlay, for example the Line's scrolling keys. */
   onKeyDown?: (event: KeyboardEvent) => void;
   /** Side effects, such as cancelling a binding capture, before focus cycles. */
   onTab?: () => void;

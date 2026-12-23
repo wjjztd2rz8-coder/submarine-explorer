@@ -19,7 +19,7 @@ import {
 } from '../../src/game/MissionRouter.js';
 import { Submarine, type HeightField } from '../../src/sub/Submarine.js';
 import type { DebriefStats } from '../../src/game/Objectives.js';
-import { missionUrl, tileUrl } from '../../src/ui/MissionSelect.js';
+import { missionUrl, tileUrl } from '../../src/util/navigation.js';
 import { latLonToWorld } from '../../src/util/geo.js';
 import type { TileMeta } from '../../src/util/types.js';
 import titanicMission from '../../data/landmarks/titanic/mission.json';

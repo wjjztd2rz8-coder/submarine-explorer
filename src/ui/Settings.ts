@@ -7,7 +7,7 @@
  * and the live action map (`Input.actions`, persisted by `Input` itself).
  *
  * While open:
- * - main.ts freezes the game (`isOpen`, like the briefing and the globe);
+ * - main.ts freezes the game (`isOpen`, like the pause menu);
  * - every keydown is stopped at the window capture phase, so the game's
  *   `Input`, the briefing and the field guide never see it (keyups pass so no
  *   game key sticks). Native control behaviour (Space on a checkbox, arrows
@@ -127,7 +127,7 @@ interface SettingsScreenOptions {
   tierFromUrl?: boolean;
   /** The tier that Auto resolves to on this device. Defaults to `activeTier`. */
   autoTier?: GraphicsTier;
-  /** False while something else owns the keyboard (e.g. the globe). */
+  /** False while something else owns the keyboard. */
   canOpen?: () => boolean;
   /** Home resolves the input device without constructing dive touch controls. */
   isTouch?: () => boolean;

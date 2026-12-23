@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import { Input } from '../../src/core/Input.js';
 import { EventBus } from '../../src/core/EventBus.js';
 import { createInputSystem } from '../../src/app/systems/input.js';
@@ -31,6 +32,7 @@ it('withholds polled gamepad actions during hidden frames and restores visible p
   const input = new Input({ storage: null });
   const guide = { isOpen: false, isTop: true };
   const ctx = {
+    descent: NO_DESCENT,
     app: { state: 'dive' },
     globe: { isOpen: false },
     settingsScreen: { isOpen: false },
@@ -110,6 +112,7 @@ it('resumes dive clocks and quality sampling without counting paused or hidden t
   let perf!: PerfStats;
   let pixelRatio = 2;
   const ctx = {
+    descent: NO_DESCENT,
     app: { state: 'dive' },
     globe: { isOpen: false },
     settingsScreen: { isOpen: false },
@@ -349,7 +352,9 @@ describe('createSystems', () => {
     const runner = new SystemRunner({} as GameContext);
     runner.init(systems.map((s) => ({ name: s.name, frame: s.frame })));
     const stages = runner.order.map((e) => e.split(':')[0]);
-    expect(new Set(stages)).toEqual(new Set(FRAME_STAGES));
+    // The Line is home's own stage; a dive has every other one.
+    expect(new Set([...stages, 'play.line'])).toEqual(new Set(FRAME_STAGES));
+    expect(stages).not.toContain('play.line');
     expect(runner.order).toContain('gate.input: inputGate');
     expect(runner.order).toContain('sim.vehicles: submarine');
     expect(runner.order.filter((hook) => hook.startsWith('sim.vehicles:'))).toEqual([
@@ -389,6 +394,7 @@ describe('Journal gamepad input through the freeze gate', () => {
       const guide = { isOpen: false, isTop: true };
       const update = vi.fn();
       const ctx = {
+        descent: NO_DESCENT,
         app: { state: 'dive' },
         discovery: { guide, update, scanner: { setObjective: vi.fn() } },
         headlights: { on: true },
@@ -436,20 +442,17 @@ describe('Journal gamepad input through the freeze gate', () => {
 });
 
 describe('Home startup capabilities', () => {
-  it('keeps menus, Daily, Journal input, performance diagnostics and title rendering without simulation stages', () => {
+  it('keeps menus, Daily, Journal input, performance diagnostics and the Line without simulation stages', () => {
     const home = createHomeSystems();
     const names = home.map((system) => system.name);
     expect(names).toEqual(
       expect.arrayContaining([
-        'shell',
-        'globe',
         'settings',
         'controls',
         'daily',
         'menuProgress',
-        'shellKeys',
-        'title',
-        'titleRender',
+        'line',
+        'homeSize',
         'quality',
       ]),
     );

@@ -1,7 +1,7 @@
 {
   "name": "Bathyline",
   "short_name": "Bathyline",
-  "description": "A cinematic ocean exploration game. Real terrain, simple controls, discoveries worth finding.",
+  "description": "The ocean to scale, with thirteen real places hung at their true depths. Pick one, and fall to it in a submarine.",
   "start_url": "./",
   "scope": "./",
   "id": "./",

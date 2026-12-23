@@ -24,13 +24,7 @@ import type { GraphicsTierSetting, QualityConfig } from './quality.js';
 import type { SubmarineConfig } from './submarine.js';
 import type { TerrainConfig } from './terrain.js';
 import type { WaterConfig } from './atmosphere.js';
-import type {
-  GlobeConfig,
-  SettingsConfig,
-  SonarPalette,
-  SonarPaletteName,
-  SonarZoomConfig,
-} from './ui.js';
+import type { SettingsConfig, SonarPalette, SonarPaletteName, SonarZoomConfig } from './ui.js';
 
 export interface GameConfig {
   defaultTileId: string;
@@ -64,8 +58,6 @@ export interface GameConfig {
   /** Sonar minimap palettes (`Sonar.setPalette`). */
   sonarPalettes: Record<SonarPaletteName, SonarPalette>;
   sonarZoom: SonarZoomConfig;
-  /** Globe mission select. */
-  globe: GlobeConfig;
   physicsHz: number;
   /** Environment presets by landmark type (docs/presets.md). */
   presets: PresetsConfig;

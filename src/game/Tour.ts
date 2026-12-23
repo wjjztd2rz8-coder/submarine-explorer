@@ -18,6 +18,25 @@ export const TOUR_ORDER = [
   'blake-plateau-corals',
   'hunga-tonga-caldera',
 ] as const;
+/** What each place is called on the Line, in the Fall and between dives. */
+export const SITE_NAMES: Record<(typeof TOUR_ORDER)[number], string> = {
+  titanic: 'Titanic',
+  'lost-city': 'Lost City',
+  'great-blue-hole': 'Great Blue Hole',
+  'beebe-vent-field': 'Beebe Vents',
+  'monterey-canyon': 'Monterey Canyon',
+  endurance: 'Endurance',
+  kamaehuakanaloa: 'Kamaʻehuakanaloa',
+  'hudson-canyon': 'Hudson Canyon',
+  'challenger-deep': 'Challenger Deep',
+  bismarck: 'Bismarck',
+  'axial-seamount-ashes': 'Axial Seamount',
+  'blake-plateau-corals': 'Blake Plateau',
+  'hunga-tonga-caldera': 'Hunga Tonga',
+};
+export function siteName(id: string): string {
+  return (SITE_NAMES as Record<string, string>)[id] ?? id.replaceAll('-', ' ');
+}
 /** One plain line per site: what you will see, so the next dive has a reason. Claims come from each site's guide. */
 export const SITE_HOOKS: Record<(typeof TOUR_ORDER)[number], string> = {
   titanic: "Drop 3.8 km into the North Atlantic, where Titanic's broken halves rest 600 m apart.",

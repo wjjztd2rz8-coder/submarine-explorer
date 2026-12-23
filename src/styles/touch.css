@@ -325,7 +325,6 @@ html.is-touch .hud-journal {
   input[type='range'],
   [role='button'],
   [role='tab'],
-  .mission-item,
   .jr-nav-item,
   .jr-site-card {
     min-height: 44px;
@@ -359,12 +358,7 @@ html.is-touch .hud-journal {
     display: inline-flex;
     align-items: center;
   }
-  .globe-pin {
-    min-width: 44px;
-    min-height: 44px;
-  }
   /* Scrollable panels scroll by finger. */
-  .home-sites,
   .pause-detail,
   .journal,
   .jr-body {
