@@ -218,13 +218,13 @@ export class Ping {
       echo(0.07, 1800);
       playTake(engine, bank.get('white'), {
         ...place,
-        gain: 0.17 * near,
+        gain: 0.4 * near,
         attack: 0.18,
         seconds: 0.5,
         lowpass: 1300,
         highpass: 380,
       });
-      playTake(engine, bank.get('bubbles'), { ...place, gain: 0.16 * near });
+      playTake(engine, bank.get('bubbles'), { ...place, gain: 0.3 * near });
     } else if (whale) {
       // A sperm whale answers in its own clicks: a coda of five.
       [0, 0.26, 0.52, 0.72, 0.92].forEach((beat) =>

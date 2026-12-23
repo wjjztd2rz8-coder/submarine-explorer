@@ -84,13 +84,13 @@ test('adaptive audio starts, captions new cues, independent sliders persist', as
     (window.__game as unknown as AudioProbe).bus.emit('scan:started', { poiId: 'test-bow' }),
   );
   await expect(page.locator('.captions')).toContainText('Recording');
+  await page.evaluate(() => (window.__game as unknown as AudioProbe).audio.playManipulator());
+  await expect(page.locator('.captions')).toContainText('Manipulator arm');
   await page.evaluate(() => {
     const game = window.__game as unknown as AudioProbe;
     game.bus.emit('scan:complete', { poiId: 'test-bow', landmarkId: '_test', firstTime: true });
   });
   await expect(page.locator('.captions')).toContainText('A chord opens');
-  await page.evaluate(() => (window.__game as unknown as AudioProbe).audio.playManipulator());
-  await expect(page.locator('.captions')).toContainText('Manipulator arm');
   expect(errors).toEqual([]);
 });
 
@@ -116,10 +116,10 @@ for (const touch of [false, true]) {
       await pauseClockBeforeNavigation(page);
       const ready = () => clockFramesUntil(page, () => window.__gameReady === true);
       const act = async (target: Locator) => {
-        await page.clock.fastForward(50);
+        await page.clock.fastForward(120);
         if (touch) await target.tap();
         else await target.click();
-        await page.clock.fastForward(50);
+        await page.clock.fastForward(120);
       };
       const briefing = page.locator('.briefing');
       const settings = page.locator('.settings');
@@ -132,14 +132,15 @@ for (const touch of [false, true]) {
       };
       await page.goto('/?mission=titanic', { waitUntil: 'domcontentloaded' });
       await ready();
-      await act(briefing.getByRole('radio', { name: 'Arcade', exact: true }));
+      // Any first touch unlocks sound, here a fold in the briefing; it must stay silent behind it.
+      await act(briefing.locator('summary').first());
       await assertPaused();
       await act(briefing.getByRole('button', { name: 'Begin dive', exact: true }));
       await expect.poll(async () => (await probe(page)).state).toBe('running');
       if (touch) await act(page.locator('.tc-btn-pause'));
       else {
         await page.keyboard.press('Escape');
-        await page.clock.fastForward(50);
+        await page.clock.fastForward(120);
       }
       await act(page.locator('.pause-menu').getByRole('button', { name: 'Settings', exact: true }));
       for (const label of ['Master volume', 'Sound effects volume', 'Music volume']) {
@@ -184,7 +185,7 @@ for (const touch of [false, true]) {
         expect(mix.musicGain).toBeCloseTo(saved.musicVolume, 5);
       };
       for (let run = 0; run < 2; run++) {
-        await act(briefing.getByRole('radio', { name: 'Arcade', exact: true }));
+        await act(briefing.locator('summary').first());
         await assertPaused();
         await verifyMix();
         await act(briefing.getByRole('button', { name: 'Begin dive', exact: true }));
@@ -194,7 +195,7 @@ for (const touch of [false, true]) {
         await page.evaluate(() =>
           (window.__game as { missionRouter: { endDive(): boolean } }).missionRouter.endDive(),
         );
-        await page.clock.fastForward(50);
+        await page.clock.fastForward(120);
         const debrief = page.locator('.mission-debrief');
         await act(debrief.getByRole('button', { name: 'More options', exact: true }));
         await assertPaused();

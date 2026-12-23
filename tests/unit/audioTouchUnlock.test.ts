@@ -26,7 +26,7 @@ vi.mock('../../src/ui/Captions.js', () => ({
     dispose = calls.disposeCaptions;
   },
 }));
-import { audioSystem } from '../../src/app/systems/audio.js';
+import { audioSystem, createHomeAudioSystem } from '../../src/app/systems/audio.js';
 
 afterEach(() => {
   audioSystem.dispose?.();
@@ -78,5 +78,25 @@ describe('touch unlock integration', () => {
     expect(calls.dispose).toHaveBeenCalledTimes(2);
     expect(calls.disposeCaptions).toHaveBeenCalledTimes(2);
     expect(calls.unlistenSave).toHaveBeenCalledTimes(2);
+  });
+  it('carries one sound system from home into the dive, and ends it with the dive', () => {
+    vi.stubGlobal('window', new EventTarget());
+    const ctx = {
+      config: DEFAULT_CONFIG,
+      bus: new EventBus(),
+      app: { state: 'home' },
+      settings: { captions: false },
+      save: { onChange: () => calls.unlistenSave },
+      expose: vi.fn(),
+    } as unknown as GameContext;
+    const home = createHomeAudioSystem();
+    home.init?.(ctx);
+    audioSystem.init?.(ctx);
+    const seen = vi.mocked(ctx.expose).mock.calls.map(([x]) => (x as { audio: unknown }).audio);
+    expect(seen[1]).toBe(seen[0]);
+    home.dispose?.();
+    expect(calls.dispose).not.toHaveBeenCalled();
+    audioSystem.dispose?.();
+    expect(calls.dispose).toHaveBeenCalledOnce();
   });
 });

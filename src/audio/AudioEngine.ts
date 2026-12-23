@@ -13,7 +13,6 @@
  */
 
 import type { AudioConfig } from '../core/Config.js';
-import { impulse, type Space } from './dsp.js';
 
 export type BusName = 'outside' | 'sub' | 'ui' | 'sonar' | 'music';
 type DuckedBus = 'outside' | 'sub' | 'music';
@@ -33,7 +32,7 @@ export class AudioEngine {
   private readonly ducks: Record<DuckedBus, GainNode>;
   private readonly mix: GainNode;
   private readonly nodes: AudioNode[];
-  private space: { convolver: ConvolverNode; gain: GainNode; key: Space } | null = null;
+  private space: { convolver: ConvolverNode; gain: GainNode } | null = null;
   private readonly releases = new Set<() => void>();
   private disposed = false;
 
@@ -153,13 +152,9 @@ export class AudioEngine {
   }
 
   /** Move to a different place: the new tail fades in as the old one is let go. */
-  setSpace(space: Space, seed = 7): void {
-    if (this.space?.key === space || this.disposed) return;
+  setSpace(buffer: AudioBuffer): void {
+    if (this.disposed) return;
     const { ctx } = this;
-    const [left, right] = impulse(ctx.sampleRate, seed, space);
-    const buffer = ctx.createBuffer(2, left.length, ctx.sampleRate);
-    buffer.getChannelData(0).set(left);
-    buffer.getChannelData(1).set(right);
     const convolver = ctx.createConvolver();
     convolver.normalize = false;
     convolver.buffer = buffer;
@@ -170,7 +165,7 @@ export class AudioEngine {
     this.effectsSend.connect(convolver);
     this.musicSend.connect(convolver);
     const old = this.space;
-    this.space = { convolver, gain, key: space };
+    this.space = { convolver, gain };
     if (!old) return;
     this.effectsSend.disconnect(old.convolver);
     this.musicSend.disconnect(old.convolver);

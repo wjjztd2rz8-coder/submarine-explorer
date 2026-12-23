@@ -167,8 +167,8 @@ export class Ambience {
       site.shrimp ? site.shrimp.level * (1 - smoothstep(...site.shrimp.fadeM, s.depth)) : 0,
       reef ? 0.3 * (1 - reef.distance / REEF_RANGE_M) ** 2 : 0,
     );
-    this.reef.near.gain.to(0.16 * crackle ** 1.5 * this.open, 0.6);
-    this.reef.far.gain.to(0.2 * crackle * this.open, 0.6);
+    this.reef.near.gain.to(0.4 * crackle ** 1.5 * this.open, 0.6);
+    this.reef.far.gain.to(0.42 * crackle * this.open, 0.6);
     if (crackle > 0.25) this.say('shrimp', 'Shrimp crackling', 3, 45);
 
     this.moment(s, now);
@@ -267,7 +267,7 @@ export class Ambience {
     const clicks = 7 + Math.floor(Math.random() * 14);
     const gap = wait(0.45, 0.85);
     const pan = wait(-0.8, 0.8);
-    const gain = wait(0.05, 0.11);
+    const gain = wait(0.1, 0.2);
     let delay = 0;
     for (let i = 0; i < clicks; i++) {
       playTake(this.engine, this.bank.get('whaleClick'), {

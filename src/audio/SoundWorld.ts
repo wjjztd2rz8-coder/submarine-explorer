@@ -12,7 +12,7 @@
 import type { EventBus } from '../core/EventBus.js';
 import { Ambience } from './Ambience.js';
 import type { AudioEngine } from './AudioEngine.js';
-import { Bank } from './Bank.js';
+import { Bank, type SpaceName } from './Bank.js';
 import { BoatSound } from './BoatSound.js';
 import {
   playContact,
@@ -30,7 +30,7 @@ import {
 import { Descent } from './Descent.js';
 import { bearing, Ping, type ReturnKind } from './Ping.js';
 import { Score } from './Score.js';
-import { SPACES, siteSound, type SiteSound } from './sites.js';
+import { siteSound, type SiteSound } from './sites.js';
 import type { AudioFrameInput, CaptionBus, TerrainSampler } from './events.js';
 import { clamp01 } from '../util/math.js';
 
@@ -58,6 +58,7 @@ export class SoundWorld {
   private site: SiteSound = siteSound(null);
   private siteId: string | null = null;
   private phase: Phase | null = null;
+  private space: SpaceName | null = null;
   private frame: AudioFrameInput | null = null;
   private terrain: TerrainSampler | null = null;
   private tickedAt = -Infinity;
@@ -232,11 +233,17 @@ export class SoundWorld {
     this.terrain = terrain;
   }
 
+  private setSpace(space: SpaceName): void {
+    if (this.space === space) return;
+    this.space = space;
+    this.bank.space(space, (buffer) => this.engine.setSpace(buffer));
+  }
+
   private setSite(id: string | null): void {
     if (id === this.siteId && this.ambience) return;
     this.siteId = id;
     this.site = siteSound(id);
-    this.engine.setSpace(SPACES[this.site.space]);
+    this.setSpace(this.site.space);
     this.ambience?.stop();
     this.ambience = null;
   }
@@ -244,7 +251,7 @@ export class SoundWorld {
   private enter(phase: Phase): void {
     if (this.phase === phase) return;
     this.phase = phase;
-    if (phase === 'line') this.engine.setSpace(SPACES.abyss);
+    if (phase === 'line') this.setSpace('abyss');
     if (phase !== 'dive') this.descent ??= new Descent(this.engine, this.bank);
     if (phase !== 'line') this.boat ??= new BoatSound(this.engine, this.bank);
     if (phase !== 'dive') {

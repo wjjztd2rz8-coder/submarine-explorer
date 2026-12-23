@@ -14,6 +14,33 @@ interface Placement {
   highpass?: number;
 }
 
+/** Soft-edged harmonics: between a bowed string and a voice. */
+export const SOFT = [1, 0.42, 0.27, 0.13, 0.08, 0.05, 0.03] as const;
+/** Low notes that a phone speaker can only suggest: more of their weight sits in the overtones. */
+export const LOW = [1, 0.6, 0.55, 0.4, 0.3, 0.16] as const;
+
+const waves = new WeakMap<BaseAudioContext, Map<string, PeriodicWave>>();
+
+/** One oscillator with these harmonics. Browsers take a few milliseconds to build one, so they are kept. */
+export function waveOf(ctx: BaseAudioContext, colour: readonly number[]): PeriodicWave {
+  let known = waves.get(ctx);
+  if (!known) waves.set(ctx, (known = new Map()));
+  const key = colour.join();
+  let wave = known.get(key);
+  if (!wave) {
+    // Scattered phases: aligned ones pile up into a buzz.
+    const real = new Float32Array(colour.length + 1);
+    const imag = new Float32Array(colour.length + 1);
+    colour.forEach((level, i) => {
+      real[i + 1] = level * Math.cos(i * i * 1.7);
+      imag[i + 1] = level * Math.sin(i * i * 1.7);
+    });
+    wave = ctx.createPeriodicWave(real, imag, { disableNormalization: true });
+    known.set(key, wave);
+  }
+  return wave;
+}
+
 export interface Tone extends Placement {
   hz: number;
   /** Glide: reach this frequency by `glideS`. */
@@ -21,6 +48,8 @@ export interface Tone extends Placement {
   glideS?: number;
   /** Harmonics as [multiple, level]; each doubles the die-away speed of the one below it a little. */
   partials?: ReadonlyArray<readonly [number, number]>;
+  /** Instead of `partials`: harmonics that rise and fall together, for the price of one oscillator. */
+  colour?: readonly number[];
   attack: number;
   /** Held at full level this long before dying away. */
   hold?: number;
@@ -116,6 +145,7 @@ export function playTone(engine: AudioEngine, t: Tone): void {
   }
   for (const [multiple, level] of t.partials ?? [[1, 1]]) {
     const osc = ctx.createOscillator();
+    if (t.colour) osc.setPeriodicWave(waveOf(ctx, t.colour));
     osc.frequency.setValueAtTime(t.hz * multiple, at);
     if (t.toHz)
       osc.frequency.exponentialRampToValueAtTime(t.toHz * multiple, at + (t.glideS ?? 0.1));

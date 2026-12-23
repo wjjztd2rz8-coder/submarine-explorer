@@ -5,7 +5,6 @@
  */
 import { AudioEngine } from '../../src/audio/AudioEngine.js';
 import { SoundWorld } from '../../src/audio/SoundWorld.js';
-import { SPACES } from '../../src/audio/sites.js';
 import { CaptionBus, type AudioFrameInput } from '../../src/audio/events.js';
 import { DEFAULT_CONFIG } from '../../src/core/Config.js';
 import { EventBus } from '../../src/core/EventBus.js';
@@ -316,10 +315,11 @@ async function render(name: string, seed: number) {
   const built = performance.now();
   world.bank.buildAll();
   const bankMs = performance.now() - built;
-  engine.setSpace(SPACES.abyss);
+  world.bank.space('abyss', (buffer) => engine.setSpace(buffer));
   const stage: Stage = { bus, world };
   let scriptMs = 0;
   let maxStepMs = 0;
+  let maxStepAt = 0;
   let maxVoices = 0;
   let steps = 0;
   const pending = [...(scene.at ?? [])].sort((a, b) => a[0] - b[0]);
@@ -330,7 +330,10 @@ async function render(name: string, seed: number) {
     const ms = performance.now() - begun;
     scriptMs += ms;
     steps++;
-    maxStepMs = Math.max(maxStepMs, ms);
+    if (ms > maxStepMs) {
+      maxStepMs = ms;
+      maxStepAt = t;
+    }
     maxVoices = Math.max(maxVoices, engine.voices);
   };
   for (let t = STEP; t < scene.seconds - 0.05; t += STEP)
@@ -361,6 +364,7 @@ async function render(name: string, seed: number) {
       audioShare: (wallMs - scriptMs) / (scene.seconds * 1000),
       stepMs: scriptMs / Math.max(1, steps),
       maxStepMs,
+      maxStepAt,
       maxVoices,
     },
   };

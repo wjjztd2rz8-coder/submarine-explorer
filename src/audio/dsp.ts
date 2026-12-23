@@ -103,7 +103,7 @@ export function bubbles(
     const gl = amp * Math.cos((pan * Math.PI) / 2);
     const gr = amp * Math.sin((pan * Math.PI) / 2);
     const start = Math.floor(t * rate);
-    const count = Math.min(left.length - start, Math.floor((rate * 6) / damping));
+    const count = Math.min(left.length - start, Math.floor((rate * 4.8) / damping));
     let phase = 0;
     for (let i = 0; i < count; i++) {
       const s = i / rate;

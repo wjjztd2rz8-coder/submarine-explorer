@@ -1,7 +1,7 @@
 /** One-off sounds: the find, the boat's machinery, contact, and the camera. */
 import type { AudioEngine } from './AudioEngine.js';
 import type { Bank, SoundName } from './Bank.js';
-import { playTake, playTone } from './voices.js';
+import { LOW, playTake, playTone, SOFT } from './voices.js';
 
 /** Notes used throughout. Everything tonal in the game sits in D, so nothing can clash. */
 export const NOTE = {
@@ -21,23 +21,6 @@ export const NOTE = {
   E6: 1318.5,
 } as const;
 
-/** Soft-edged harmonics: between a bowed string and a voice. */
-const WARM = [
-  [1, 1],
-  [2, 0.34],
-  [3, 0.2],
-  [4, 0.08],
-  [5, 0.05],
-] as const;
-/** Low notes that a phone speaker can only suggest: more of their weight sits in the overtones. */
-const LOW = [
-  [1, 1],
-  [2, 0.6],
-  [3, 0.55],
-  [4, 0.4],
-  [5, 0.3],
-  [6, 0.16],
-] as const;
 const PURE = [
   [1, 1],
   [2, 0.08],
@@ -63,7 +46,7 @@ export function playFind(engine: AudioEngine, bank: Bank, quiet: boolean): void 
       playTone(engine, {
         bus: 'ui',
         hz,
-        partials: LOW,
+        colour: LOW,
         attack: 1.3,
         hold: 0.5,
         decay: 5.5,
@@ -97,7 +80,7 @@ export function playFind(engine: AudioEngine, bank: Bank, quiet: boolean): void 
       playTone(engine, {
         bus: 'ui',
         hz: hz * (1 + side * 0.0016),
-        partials: WARM,
+        colour: SOFT,
         attack: 0.55 + i * 0.06,
         hold: 0.5,
         decay: 5,
@@ -196,7 +179,7 @@ export function playContact(engine: AudioEngine, bank: Bank, speed: number): voi
   // Silt: a soft rush that hangs about after the blow.
   playTake(engine, bank.get('white'), {
     bus: 'sub',
-    gain: 0.05 + 0.1 * force,
+    gain: 0.12 + 0.24 * force,
     attack: 0.03,
     seconds: 0.25 + 0.4 * force,
     lowpass: 700 + 900 * force,

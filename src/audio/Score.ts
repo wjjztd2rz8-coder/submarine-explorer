@@ -7,7 +7,7 @@ import type { AudioEngine } from './AudioEngine.js';
 import { NOTE } from './Cues.js';
 import { Drone } from './Drone.js';
 import type { Random } from './dsp.js';
-import { playTone } from './voices.js';
+import { playTone, SOFT } from './voices.js';
 import { clamp01, lerp } from '../util/math.js';
 
 interface Band {
@@ -105,16 +105,11 @@ export class Score {
         playTone(this.engine, {
           bus: 'music',
           hz,
-          partials: [
-            [1, 1],
-            [2, 0.4],
-            [3, 0.24],
-            [4, 0.1],
-          ],
+          colour: SOFT,
           attack: 2.4 + this.random(),
           hold: 0.8,
           decay: 5.5,
-          gain: lerp(0.07, 0.032, depth),
+          gain: lerp(0.05, 0.032, depth),
           pan,
           send: 0.8,
           delay: delayS * 1.8,
@@ -134,7 +129,7 @@ export class Score {
           ],
           attack: 0.014,
           decay: lerp(3.4, 5.5, depth),
-          gain: lerp(0.15, 0.07, depth) * (i ? 0.8 : 1),
+          gain: lerp(0.1, 0.07, depth) * (i ? 0.8 : 1),
           pan,
           send: 0.9,
           delay: delayS,
@@ -188,12 +183,7 @@ export class Score {
         playTone(this.engine, {
           bus: 'music',
           hz: hz * (1 + side * 0.0018),
-          partials: [
-            [1, 1],
-            [2, 0.38],
-            [3, 0.22],
-            [4, 0.1],
-          ],
+          colour: SOFT,
           attack: 1.8 + i * 0.22,
           hold: 1.2,
           decay: 8,

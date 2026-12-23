@@ -1,6 +1,6 @@
 /** A held chord of soft voices behind one filter, each voice steered on its own. */
 import type { AudioEngine, BusName } from './AudioEngine.js';
-import { Steered } from './voices.js';
+import { SOFT, Steered, waveOf } from './voices.js';
 
 export interface DroneVoice {
   hz: number;
@@ -10,8 +10,6 @@ export interface DroneVoice {
   /** Harmonic levels, first is the fundamental. */
   colour?: readonly number[];
 }
-
-const SOFT = [1, 0.42, 0.27, 0.13, 0.08, 0.05, 0.03] as const;
 
 export class Drone {
   readonly level: Steered;
@@ -42,23 +40,10 @@ export class Drone {
       out.connect(send).connect(engine.send(o.bus));
       nodes.push(send);
     }
-    const waves = new Map<readonly number[], PeriodicWave>();
     const sources: OscillatorNode[] = [];
     this.pitch = [];
     this.voices = voices.map((v) => {
-      const colour = v.colour ?? SOFT;
-      let wave = waves.get(colour);
-      if (!wave) {
-        // Scattered phases: aligned ones pile up into a buzz.
-        const real = new Float32Array(colour.length + 1);
-        const imag = new Float32Array(colour.length + 1);
-        colour.forEach((level, i) => {
-          real[i + 1] = level * Math.cos(i * i * 1.7);
-          imag[i + 1] = level * Math.sin(i * i * 1.7);
-        });
-        wave = ctx.createPeriodicWave(real, imag, { disableNormalization: true });
-        waves.set(colour, wave);
-      }
+      const wave = waveOf(engine.ctx, v.colour ?? SOFT);
       const gain = ctx.createGain();
       gain.gain.value = 0;
       const pair: Steered[] = [];
