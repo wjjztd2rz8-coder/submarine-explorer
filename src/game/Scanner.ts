@@ -358,7 +358,10 @@ export class Scanner {
     // Nearest target (for hints) and best scannable candidate.
     let candidate: ScanTarget | null;
     const eligible: { target: ScanTarget; geometry: Geometry; rank: number }[] = [];
+    const opening = !held && v.objectiveId !== null && this.scannedThisDive.size === 0;
     const collect = (target: ScanTarget, geometry: Geometry, rank: number): void => {
+      // The site's own first find opens the dive: passing animals wait for it, unless G is held.
+      if (opening && this.extra.includes(target)) return;
       if (geometry.inRange && geometry.facing && target.arrivalRadiusM === undefined)
         eligible.push({ target, geometry, rank: target.id === v.objectiveId ? 0 : rank });
     };
