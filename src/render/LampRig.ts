@@ -2,7 +2,7 @@
  * The submarine's lamps. Below a couple of hundred metres they are the only
  * light in the world, so they carry the whole picture:
  *
- *   - a warm key lamp (about 3200 K) with real falloff, casting shadows on the
+ *   - a key lamp just warmer than daylight (about 5000 K) with real falloff, casting shadows on the
  *     tiers that can afford a shadow map;
  *   - a wide, dim flood without shadows, so the edge of the pool is a gradient;
  *   - a small glow around the hull, so sand under the boat is never a hole.

@@ -239,9 +239,9 @@ export const DEFAULT_TERRAIN: TerrainConfig = {
    * is what turned the shallow tiles neon.
    */
   colorRamp: [
-    { depth: -6000, color: 0x6f6a62 },
-    { depth: -3000, color: 0x756d60 },
-    { depth: -400, color: 0x7a6e5c },
+    { depth: -6000, color: 0x676a6b },
+    { depth: -3000, color: 0x696a69 },
+    { depth: -400, color: 0x6e6c66 },
     { depth: -260, color: 0x8f8068 },
     { depth: -120, color: 0xbfab83 },
     { depth: 0, color: 0xc9b489 },

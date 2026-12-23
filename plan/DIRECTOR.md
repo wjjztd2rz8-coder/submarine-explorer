@@ -60,7 +60,8 @@ One idea carries the whole game: **a line from the surface to the bottom of the 
 6. **The Moment.** One signature event per site with its own verb (table below).
 7. **The Return.** A short closing screen with a shareable card; the site is now lit on the Line.
 
-**Look.** Chiaroscuro. Near-black blue water, warm lamps (about 3200 K), cold bioluminescence.
+**Look.** Chiaroscuro. Near-black blue water, lamps just warmer than daylight (about 5000 K; 3200 K turned every
+site into desert), cold bioluminescence.
 Real contrast: most of the frame may be dark if the lit part is beautiful. Bloom on true
 emitters only. References: BBC Blue Planet II "The Deep", Schmidt Ocean Institute ROV footage,
 the films The Abyss and Underwater.
@@ -153,3 +154,7 @@ Status is kept in the State section.
   dive's first find. W3 (small) launched so it ships in milestone 1; W5 still working. Then: merge
   both, gate, push, test path page. Known: Blue Hole stalls 0.3 to 0.5 s in its fall (stalactite
   build); fall into Titanic peaks at 790k triangles; quiet stretch 2,100 to 3,000 m.
+- 18:20: W5 merged (all 66 finds have a subject; Titanic High 683k triangles). Lamps cooled and
+  deep sediment greyed. W4 (five moments) launched; it merges after milestone 1. Still weak: Blue
+  Hole eastern gallery light patch, tubeworms at Beebe that do not belong there, Hudson, Monterey
+  and Axial over 700k at Medium, Blake 280 draws.
