@@ -109,7 +109,12 @@ Status is kept in the State section.
   edits it; merge W6b's branch, not W6's. W7 (Opus) launched.
 - 13:35: W6b merged (source-checked; about 40 claims corrected). Claude window at 13%, resets
   17:20; a one-off task at 17:24 resumes any package that stalled.
-- Next: merge in the order W5, W2, W1, W7; then W3 and W4 in parallel; then W8, W9.
+- 13:41: W7 merged. To wire when W1 and W2 land: `createHomeAudioSystem()` into the home system
+  list (dispose of home only after the dive has initialised); `sonar:return` events with `kind`.
+  For W8: the site reverb is built on the main thread (49 to 135 ms under load); move it off or
+  hide it in the fall. Echo speed is slowed about 5x on purpose: say so in the Journal. Copy must
+  not call the trench silent. The Journal and store text still say "GMRT": put it in plain words.
+- Next: merge in the order W5, W2, W1; then W3 and W4 in parallel; then W8, W9.
 - Test debt to clear once W2 lands: the slowest unit files pin the old opening views
   (`missionComposition`, `portraitOpening`, `missionApproach`, `heroReadability`,
   `marineSnowReadability`, `montereyOpening`, `firstMove`, `lowTierFollowups`). They cost most of
