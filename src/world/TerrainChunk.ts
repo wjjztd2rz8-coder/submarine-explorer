@@ -92,7 +92,18 @@ export class TerrainChunk {
   private readonly lodIndex: THREE.BufferAttribute[] = [];
   private lod = 0;
 
-  constructor(opts: ChunkOptions) {
+  /** The surface heights, one row per step, for a mesh built in slices. */
+  static *sample(opts: ChunkOptions): Generator<void, Float64Array, void> {
+    const { field, nx, nz, x0, z0, stepX, stepZ } = opts;
+    const ys = new Float64Array(nx * nz);
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) ys[j * nx + i] = field.surfaceY(x0 + i * stepX, z0 + j * stepZ);
+      if (j % 8 === 7) yield;
+    }
+    return ys;
+  }
+
+  constructor(opts: ChunkOptions, sampled?: Float64Array) {
     const { field, nx, nz, x0, z0, stepX, stepZ, skirtDepthM } = opts;
 
     const surfaceCount = nx * nz;
@@ -104,7 +115,7 @@ export class TerrainChunk {
 
     const positions = new Float32Array(total * 3);
     const normals = new Float32Array(total * 3);
-    const ys = new Float64Array(surfaceCount);
+    const ys = sampled ?? new Float64Array(surfaceCount);
     const cavity = new Uint8Array(total).fill(128);
     const baseNormalX = opts.normalStepX ?? stepX;
     const baseNormalZ = opts.normalStepZ ?? stepZ;
@@ -115,7 +126,7 @@ export class TerrainChunk {
       for (let i = 0; i < nx; i++) {
         const x = x0 + i * stepX;
         const k = j * nx + i;
-        const y = field.surfaceY(x, z);
+        const y = sampled ? ys[k]! : field.surfaceY(x, z);
         ys[k] = y;
         positions[k * 3] = x;
         positions[k * 3 + 1] = y;

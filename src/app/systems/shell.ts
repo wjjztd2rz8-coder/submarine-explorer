@@ -1,17 +1,12 @@
 /**
- * The app shell (D-SHELL, ): home screen, pause menu, site lists, the two
- * globes (overlay and home), app state (home / dive / pause) and the Escape
- * key. Selecting a site navigates to its URL; the page reloads into the dive.
+ * The shell around a dive: the pause menu, app state (dive / pause), the Escape key and the way back
+ * to the Line. Home has its own system (`systems/line.ts`).
  */
 
 import { contentUrl, fetchContentJson } from '../../game/ContentPath.js';
-import { loadMissionSummaries } from '../../game/Mission.js';
 import { loadSpecies } from '../../game/Species.js';
 import { buildDataCredits } from '../../ui/DataCredits.js';
 import { onUnhandledKeyDown } from '../../ui/FocusTrap.js';
-import { Globe } from '../../ui/Globe.js';
-import { Home } from '../../ui/Home.js';
-import { MissionSelect, missionUrl, tileUrl } from '../../ui/MissionSelect.js';
 import { PauseMenu } from '../../ui/PauseMenu.js';
 import { SubScreen } from '../../ui/SubScreen.js';
 import type { AppState, ShellContext } from '../context.js';
@@ -19,17 +14,14 @@ import type { GameSystem } from '../System.js';
 import { Disposables } from '../Disposables.js';
 
 const cleanup = new Disposables();
-const globeCleanup = new Disposables();
 const keysCleanup = new Disposables();
 
-/** The mission a first-time player dives into from Home. */
-const FIRST_MISSION_ID = 'titanic';
-/** Before the first dive the opening site is the suggested one; afterwards nothing is. */
-const recommendedSite = (app: { lastSite?: string | null }): string | undefined =>
-  app.lastSite ? undefined : FIRST_MISSION_ID;
-
-/** localStorage key for the last mission dived (Home's Dive button continues it). */
+/** localStorage key for the last mission dived. */
 export const LAST_SITE_KEY = 'subexplorer.lastSite.v1';
+/** sessionStorage key: the site just left, so the Line opens beside it. */
+const RETURN_KEY = 'bathyline.return';
+/** How long the picture takes to go dark on the way out of a dive (ms). */
+const LEAVE_MS = 450;
 
 /** The saved last mission id, or null when absent or malformed. */
 export function readLastSite(): string | null {
@@ -43,19 +35,42 @@ export function readLastSite(): string | null {
   }
 }
 
+/** The site a dive has just come back from, once. */
+export function takeReturn(): string | null {
+  try {
+    const id = sessionStorage.getItem(RETURN_KEY);
+    sessionStorage.removeItem(RETURN_KEY);
+    return id;
+  } catch {
+    return null;
+  }
+}
+
+/** Let the picture go dark, then open another page of the game. Each dive gets a clean one. */
+export function leaveTo(href: string, fromSite: string | null = null): void {
+  if (document.body.dataset.leaving) return;
+  document.body.dataset.leaving = 'true';
+  try {
+    if (fromSite) sessionStorage.setItem(RETURN_KEY, fromSite);
+  } catch {
+    /* optional */
+  }
+  window.setTimeout(() => window.location.assign(href), LEAVE_MS);
+}
+
 export const shellSystem: GameSystem = {
   name: 'shell',
   dispose: () => cleanup.dispose(),
   init: initializeShell,
   frame: {
-    // Modals and the shell freeze the dive without queuing input.
+    // Modals, the shell and the fall freeze the dive without queuing input.
     'gate.shell': (f, ctx) => {
-      const { app, missionRouter, globe, settingsScreen, discovery } = ctx;
+      const { app, missionRouter, settingsScreen, discovery } = ctx;
       f.shellFrozen =
         !!globalThis.document?.hidden ||
         app.state !== 'dive' ||
+        ctx.descent.active ||
         (missionRouter?.frozen ?? false) ||
-        globe.isOpen ||
         settingsScreen.isOpen ||
         discovery.guide.isOpen;
       f.blocked =
@@ -65,83 +80,24 @@ export const shellSystem: GameSystem = {
   },
 };
 
-/** Shared menu construction; no tile or dive simulation is required. */
 export function initializeShell(ctx: ShellContext): void {
-  const { index, meta, route, bus, save, journal, discoveries, app } = ctx;
-  let disposed = false;
-  // Returning Home disposes the mission. History traversal must boot the
-  // selected URL again rather than leave that discarded runtime behind it.
+  const { meta, route, bus, app, contentLandmark } = ctx;
+  // Going back in history from a dive boots the page that was there.
   cleanup.listen(window, 'popstate', () => window.location.reload());
-  const missionSelect = new MissionSelect(index, {
-    currentTileId: meta?.id,
-    currentMissionId: route?.missionId,
-    collapsed: route !== null,
-  });
-  ctx.missionSelect = missionSelect;
-  ctx.missionSummaries = [];
-  // A saved mission that the catalogue no longer lists falls back to the opening one.
-  const diveSite = (): string => {
-    const known = ctx.missionSummaries.some((entry) => entry.id === app.lastSite);
-    return app.lastSite && known ? app.lastSite : FIRST_MISSION_ID;
-  };
+  // A page restored by the browser's Back button must not come back dark.
+  cleanup.listen(window, 'pageshow', () => delete document.body.dataset.leaving);
   const subScreen = new SubScreen(() => ctx.progress);
-  const home = new Home(
-    {
-      dive: () => selectMission(diveSite()),
-      journal: () => journal.open(),
-      subScreen: () => subScreen.open(),
-      settings: () => ctx.settingsScreen.open(),
-      controls: () => ctx.controlsCard.open(),
-    },
-    // The game mode selector on the home screen.
-    document.body,
-    save,
-  );
-  ctx.home = home;
-  const updateDiveSite = (): void => {
-    const site = ctx.missionSummaries.find((entry) => entry.id === diveSite());
-    home.setDiveSite(site?.title ?? null, site?.depthM ?? null, !app.lastSite);
-    if (ctx.progress) home.setTour(ctx.progress, discoveries, app.lastSite, selectMission);
-  };
-  // Progress text only for sites where something has been logged.
-  const completion = (id: string, pois: string[]): string => {
-    const n = pois.filter((poi) => discoveries.isDiscovered(id, poi)).length;
-    return n > 0 ? `${n}/${pois.length} logged` : '';
-  };
-  const summaries = loadMissionSummaries();
-  const selectMission = (id: string): void => {
-    const m = ctx.missionSummaries.find((entry) => entry.id === id);
-    bus.emit('app:siteSelected', { missionId: id, tileId: m?.tile ?? id });
-    window.location.href = missionUrl(ctx.shellBaseHref(), id);
-  };
-  const selectTile = (id: string): void => {
-    bus.emit('app:siteSelected', { missionId: null, tileId: id });
-    window.location.href = tileUrl(ctx.shellBaseHref(), id);
-  };
-  const homeSites = new MissionSelect(index, {
-    parent: home.sitesSlot,
-    presentation: 'shell',
-    onSelect: selectTile,
-    onSelectMission: selectMission,
-    completion,
-    recommendedId: recommendedSite(app),
-    onSiteFocus: (id) => ctx.homeGlobe.previewSite(id),
-  });
-  ctx.homeSites = homeSites;
   const objectiveHints = new Map<string, string>();
   const pause = meta
     ? new PauseMenu({
         resume: () => ctx.setAppState('dive'),
-        journal: () => journal.open(),
+        journal: () => ctx.journal.open(),
         subScreen: () => subScreen.open(),
         settings: () => ctx.settingsScreen.open(),
         controls: () => ctx.controlsCard?.open(),
         controlsLabel: () => (ctx.controlsCard?.device === 'touch' ? 'How to play' : 'Controls'),
         credits: () => buildDataCredits(meta),
-        quit: () => {
-          history.pushState({}, '', ctx.shellBaseHref());
-          ctx.setAppState('home');
-        },
+        quit: () => ctx.setAppState('home'),
         objectives: () =>
           ctx.missionRouter?.mission.objectives.map((objective) => ({
             title: objective.title,
@@ -153,12 +109,8 @@ export function initializeShell(ctx: ShellContext): void {
     : undefined;
   ctx.pause = pause;
   cleanup.add(() => {
-    disposed = true;
     pause?.dispose();
     subScreen.dispose();
-    homeSites.dispose();
-    home.dispose();
-    missionSelect.dispose();
   });
   if (route)
     void fetchContentJson(contentUrl(route.missionId, 'mission.json')).then((raw) => {
@@ -170,17 +122,11 @@ export function initializeShell(ctx: ShellContext): void {
           objectiveHints.set(entry.id, entry.hint);
       }
     });
-  void summaries.then((list) => {
-    if (disposed) return;
-    ctx.missionSummaries = list;
-    missionSelect.setMissions(list);
-    homeSites.setMissions(list);
-    updateDiveSite();
-  });
+  if (contentLandmark)
+    void loadSpecies(contentLandmark).then((doc) => ctx.journal.setSpecies(doc));
   cleanup.add(
     bus.on('mission:started', ({ missionId }) => {
       app.lastSite = missionId;
-      updateDiveSite();
       try {
         localStorage.setItem(LAST_SITE_KEY, JSON.stringify({ missionId }));
       } catch {
@@ -192,93 +138,21 @@ export function initializeShell(ctx: ShellContext): void {
     subScreen.close();
     app.state = state;
     document.body.dataset.appState = state;
-    // The embedded globe is open only in the home sites subview.
-    if (state === 'home') {
-      pause?.close();
-      home.show();
-    } else {
-      home.hide();
-      if (state === 'pause') {
-        document.exitPointerLock?.();
-        pause?.open();
-      } else pause?.close();
-    }
-    reconcileHomeGlobe();
+    if (state === 'pause') {
+      document.exitPointerLock?.();
+      pause?.open();
+    } else pause?.close();
     bus.emit('app:state', { state });
+    // The dive is over: everything has heard so, and the Line opens where it ended.
+    if (state === 'home') leaveTo(ctx.shellBaseHref(), contentLandmark ?? null);
   };
-  const reconcileHomeGlobe = (): void => {
-    if (!ctx.homeGlobe) return;
-    if (app.state === 'home' && home.isOpen && home.sitesOpen) ctx.homeGlobe.open('api');
-    else ctx.homeGlobe.close();
-  };
-  cleanup.listen(home.root, 'home:sites', reconcileHomeGlobe);
-  // D-INPUT-HUD: the in-dive list is reached through the pause menu now.
-  missionSelect.root.hidden = true;
   ctx.expose({
-    missionSelect,
-    home,
     pause,
     get appState() {
       return app.state;
     },
   });
 }
-
-/**
- * Globe mission select (docs/globe.md): `?globe=1` and shell site pins.
- * While open it freezes the game like the briefing. Also loads the site's
- * species list for the Journal.
- */
-export const globeSystem: GameSystem<ShellContext, { dt: number }> = {
-  name: 'globe',
-  dispose: () => globeCleanup.dispose(),
-  init(ctx) {
-    const { config, bus, index, contentLandmark, home, homeSites, missionSelect } = ctx;
-    const siteSelected = (site: { id: string; state: string }): void =>
-      bus.emit('app:siteSelected', {
-        missionId: site.state === 'mission' ? site.id : null,
-        tileId: ctx.missionSummaries.find((m) => m.id === site.id)?.tile ?? site.id,
-      });
-    const globe = new Globe({
-      config: config.globe,
-      bus,
-      tileIds: index.map((t) => t.id),
-      currentId: contentLandmark,
-      onSiteSelected: siteSelected,
-    });
-    ctx.globe = globe;
-    const homeGlobe = new Globe({
-      config: config.globe,
-      bus,
-      tileIds: index.map((t) => t.id),
-      currentId: contentLandmark,
-      parent: home.globeSlot,
-      embedded: true,
-      recommendedId: recommendedSite(ctx.app),
-      onSiteFocus: (id) => homeSites.highlightSite(id),
-      onSiteSelected: siteSelected,
-    });
-    ctx.homeGlobe = homeGlobe;
-    globeCleanup.add(() => {
-      homeGlobe.dispose();
-      globe.dispose();
-    });
-    void homeGlobe.catalog.then((c) => homeSites.setPending(c.pending));
-    if (ctx.app.state === 'home') ctx.setAppState('home');
-    missionSelect.setGlobeHandler(() => globe.open('button'));
-    void globe.catalog.then((c) => missionSelect.setPending(c.pending));
-    if (contentLandmark)
-      void loadSpecies(contentLandmark).then((doc) => ctx.journal.setSpecies(doc));
-    if (ctx.params.get('globe') === '1') globe.open('url');
-    ctx.expose({ globe, homeGlobe });
-  },
-  frame: {
-    'play.globe': (f, ctx) => {
-      ctx.globe.update(f.dt);
-      ctx.homeGlobe.update(f.dt);
-    },
-  },
-};
 
 /** Escape pauses a dive only after the overlay stack leaves it unhandled. */
 export const shellKeysSystem: GameSystem<ShellContext, unknown> = {

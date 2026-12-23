@@ -11,6 +11,7 @@ import {
   siteHook,
   siteLandmarkEntries,
   tourJournal,
+  siteName,
 } from '../game/Tour.js';
 import type { DiscoveryReader, JournalSite } from '../game/JournalData.js';
 import { PhotoStore, type Photo } from '../game/PhotoStore.js';
@@ -18,7 +19,7 @@ import { el } from './dom.js';
 import { revealExcerpt } from '../game/Reveal.js';
 
 import { Progress, type DiveRating } from '../game/Progress.js';
-import { missionUrl } from './MissionSelect.js';
+import { missionUrl } from '../util/navigation.js';
 import type { DebriefStats } from '../game/Objectives.js';
 import { FocusTrap } from './FocusTrap.js';
 
@@ -236,7 +237,7 @@ export class Debrief {
             {
               id: 'next-dive',
               siteId: next,
-              label: `Next dive: ${next.replaceAll('-', ' ')}`,
+              label: `Next dive: ${siteName(next)}`,
               primary: true,
               run: () => {
                 window.location.href = missionUrl(window.location.href, next);

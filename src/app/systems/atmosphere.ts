@@ -6,6 +6,7 @@
  */
 
 import { Atmosphere, atmosphereTier } from '../../render/Atmosphere.js';
+import { prepareCausticFrames } from '../../render/caustics.js';
 import { Headlights } from '../../render/Headlights.js';
 import { MarineSnow } from '../../render/MarineSnow.js';
 import { Water } from '../../world/Water.js';
@@ -21,6 +22,8 @@ const cleanup = new Disposables();
 export const atmosphereSystem: GameSystem = {
   name: 'atmosphere',
   dispose: () => cleanup.dispose(),
+  prepare: (ctx, pause) =>
+    prepareCausticFrames(atmosphereTier(ctx.config.water, ctx.tier).causticsSize, pause),
   init(ctx) {
     const { config, tier, scene, bus, terrain } = ctx;
     const atmoTier = atmosphereTier(config.water, tier);

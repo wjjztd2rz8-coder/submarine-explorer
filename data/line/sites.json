@@ -1,0 +1,191 @@
+{
+  "cols": 72,
+  "rows": 48,
+  "sites": [
+    {
+      "id": "great-blue-hole",
+      "depthM": 125,
+      "widthM": 620,
+      "reliefM": 123,
+      "opensM": [
+        44,
+        56
+      ],
+      "ratedM": [
+        125,
+        3643
+      ]
+    },
+    {
+      "id": "hunga-tonga-caldera",
+      "depthM": 469,
+      "widthM": 7000,
+      "reliefM": 1112,
+      "opensM": [
+        444,
+        450
+      ],
+      "ratedM": [
+        469,
+        1951
+      ]
+    },
+    {
+      "id": "blake-plateau-corals",
+      "depthM": 750,
+      "widthM": 3200,
+      "reliefM": 112,
+      "opensM": [
+        723,
+        736
+      ],
+      "ratedM": [
+        750,
+        960
+      ]
+    },
+    {
+      "id": "lost-city",
+      "depthM": 780,
+      "widthM": 3200,
+      "reliefM": 928,
+      "opensM": [
+        753,
+        782
+      ],
+      "ratedM": [
+        780,
+        5002
+      ]
+    },
+    {
+      "id": "kamaehuakanaloa",
+      "depthM": 1300,
+      "widthM": 3600,
+      "reliefM": 1431,
+      "opensM": [
+        1283,
+        1287
+      ],
+      "ratedM": [
+        1300,
+        5027
+      ]
+    },
+    {
+      "id": "axial-seamount-ashes",
+      "depthM": 1540,
+      "widthM": 7000,
+      "reliefM": 324,
+      "opensM": [
+        1514,
+        1519
+      ],
+      "ratedM": [
+        1540,
+        2853
+      ]
+    },
+    {
+      "id": "hudson-canyon",
+      "depthM": 938,
+      "widthM": 9000,
+      "reliefM": 1221,
+      "opensM": [
+        919,
+        924
+      ],
+      "ratedM": [
+        1682.6,
+        1683
+      ]
+    },
+    {
+      "id": "monterey-canyon",
+      "depthM": 747,
+      "widthM": 9000,
+      "reliefM": 1077,
+      "opensM": [
+        717,
+        722
+      ],
+      "ratedM": [
+        2000,
+        2333
+      ]
+    },
+    {
+      "id": "endurance",
+      "depthM": 3008,
+      "widthM": 5000,
+      "reliefM": 33,
+      "opensM": [
+        2973,
+        2971
+      ],
+      "ratedM": [
+        3008,
+        3096
+      ],
+      "memorial": "Endurance is a protected Antarctic historic site. All 28 crew survived. Observe, photograph and leave the ship undisturbed."
+    },
+    {
+      "id": "titanic",
+      "depthM": 3800,
+      "widthM": 5000,
+      "reliefM": 59,
+      "opensM": [
+        3768,
+        3779
+      ],
+      "ratedM": [
+        3800,
+        3978
+      ],
+      "memorial": "Titanic is the final resting place of about 1,500 people who died on 15 April 1912. Observe, photograph and leave the wreck undisturbed."
+    },
+    {
+      "id": "bismarck",
+      "depthM": 4219,
+      "widthM": 9000,
+      "reliefM": 803,
+      "opensM": [
+        4191,
+        4205
+      ],
+      "ratedM": [
+        4219,
+        5009
+      ],
+      "memorial": "Bismarck is a war grave. About 2,100 crew died when she sank. Explore with care: observe, photograph and leave the wreck undisturbed."
+    },
+    {
+      "id": "beebe-vent-field",
+      "depthM": 4988,
+      "widthM": 4500,
+      "reliefM": 631,
+      "opensM": [
+        4967,
+        4968
+      ],
+      "ratedM": [
+        4987.9,
+        6575
+      ]
+    },
+    {
+      "id": "challenger-deep",
+      "depthM": 10931,
+      "widthM": 16000,
+      "reliefM": 1510,
+      "opensM": [
+        10902,
+        10903
+      ],
+      "ratedM": [
+        10931,
+        10931
+      ]
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 /** Resolve route, saved preferences, renderer and quality before starting Home or a selected dive. */
 
 import { DailySave } from '../game/DailySave.js';
-import { dailyDive, dailyMission, utcDate } from '../game/Daily.js';
+import { dailyDive, dailyMission, utcDate, type DailyDive } from '../game/Daily.js';
 import { loadMissionSummaries } from '../game/Mission.js';
 import { unlockedDailySites } from './systems/daily.js';
 import { loadSavedProgress } from './systems/progress.js';
@@ -15,6 +15,7 @@ import { reserveGlowLights } from '../world/presets/shared.js';
 import { TileLoader } from '../world/TileLoader.js';
 import { makeExposer, type AppState, type BootContext } from './context.js';
 import { resolveEffective } from '../game/EffectiveSettings.js';
+import { NO_DESCENT } from './systems/descent.js';
 import { readLastSite } from './systems/shell.js';
 import { shellUrl } from '../util/navigation.js';
 
@@ -41,12 +42,50 @@ const BYPASS_HOME_PARAMS = [
   'at',
   'depth',
   'debrief',
-  'globe',
   'landmark',
   'preset',
   'debugTerrain',
   'debugProps',
 ];
+
+/** The dive an address asks for: mission, daily or free, its tile and the settings it runs with. */
+export async function resolveDive(
+  params: URLSearchParams,
+  { index, config, save }: Pick<BootContext, 'index' | 'config' | 'save'>,
+  bootDate = utcDate(),
+) {
+  const settings = save.get();
+  // `?mission=<id>` (docs/missions.md) names the tile and the content
+  // folder; without it (or if its mission.json is missing) this is the free dive.
+  let route = await resolveMissionRoute(params);
+  let daily: DailyDive | null = null;
+  if (params.get('daily') === bootDate) {
+    const summaries = await loadMissionSummaries();
+    daily = dailyDive(bootDate, unlockedDailySites(summaries, index));
+    if (daily) {
+      route = await resolveMissionRoute(new URLSearchParams({ mission: daily.site }));
+      if (route) route.def = dailyMission(route.def, daily);
+      else daily = null;
+    }
+  }
+  const requested = route?.tileId ?? params.get('tile');
+  // `?depth=300` spawns the boat 300 m down (clamped above the seabed),
+  // for the depth-band screenshots in docs/atmosphere.md.
+  const depthParam = Number(params.get('depth'));
+  return {
+    params,
+    route,
+    daily,
+    tileId: chooseTileId(requested, index, config.defaultTileId),
+    settings,
+    // Saved settings (docs/settings.md). The saved graphics tier applies
+    // unless `?tier=` is given; terrain detail is read once, when the terrain is built.
+    effective: resolveEffective(settings, settings.gameplayMode, daily, config),
+    postFx: settings.postFx,
+    debugTerrain: params.get('debugTerrain') === '1',
+    spawnDepth: Number.isFinite(depthParam) && depthParam > 0 ? depthParam : null,
+  };
+}
 
 /** Build the boot context, or return null after showing a fatal error. */
 export async function boot(): Promise<BootContext | null> {
@@ -65,34 +104,8 @@ export async function boot(): Promise<BootContext | null> {
   const lastSite = readLastSite();
   const shellBaseHref = (): string => shellUrl(window.location.href, params);
   const loader = new TileLoader();
-  // `?mission=<id>` (docs/missions.md) names the tile and the content
-  // folder; without it (or if its mission.json is missing) this is the free dive.
-  const [index, initialRoute, progress] = await Promise.all([
-    loader.loadIndex(),
-    resolveMissionRoute(params),
-    loadSavedProgress(),
-  ]);
-  let route = initialRoute;
-  let daily = null;
-  if (params.get('daily') === bootDate) {
-    const summaries = await loadMissionSummaries();
-    daily = dailyDive(bootDate, unlockedDailySites(summaries, index));
-    if (daily) {
-      route = await resolveMissionRoute(new URLSearchParams({ mission: daily.site }));
-      if (route) route.def = dailyMission(route.def, daily);
-      else daily = null;
-    }
-  }
-  const requested = route?.tileId ?? params.get('tile');
-  const tileId = chooseTileId(requested, index, config.defaultTileId);
-  // Saved settings (docs/settings.md). The saved graphics tier applies
-  // unless `?tier=` is given; terrain detail is read once, when the terrain is built.
-  const effective = resolveEffective(settings, settings.gameplayMode, daily, config);
-  const debugTerrain = params.get('debugTerrain') === '1';
-  // `?depth=300` spawns the boat 300 m down (clamped above the seabed),
-  // for the depth-band screenshots in docs/atmosphere.md.
-  const depthParam = Number(params.get('depth'));
-  const spawnDepth = Number.isFinite(depthParam) && depthParam > 0 ? depthParam : null;
+  const [index, progress] = await Promise.all([loader.loadIndex(), loadSavedProgress()]);
+  const dive = await resolveDive(params, { index, config, save }, bootDate);
 
   // ---------------------------------------------------------------- renderer
   const canvas = document.getElementById('viewport') as HTMLCanvasElement;
@@ -107,6 +120,8 @@ export async function boot(): Promise<BootContext | null> {
   const quality = resolveQuality(params.get('tier'), settings.graphicsTier, caps);
   const tier = quality.tier;
   console.info(`[quality] ${tier} (${quality.source}: ${quality.reason})`);
+  // Reading back every program's log stalls the first use of each shader; players do not need it.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV || params.has('debugShaders');
   renderer.setPixelRatio(qualityPixelRatio(tier, caps, config.quality));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -119,8 +134,7 @@ export async function boot(): Promise<BootContext | null> {
   reserveGlowLights(scene);
 
   return {
-    params,
-    daily,
+    ...dive,
     dailySave: new DailySave(),
     config,
     bus,
@@ -128,20 +142,17 @@ export async function boot(): Promise<BootContext | null> {
     shellBaseHref,
     loader,
     index,
-    route,
-    tileId,
     save,
     progress,
-    settings,
-    effective,
     tier,
     quality,
-    postFx: settings.postFx,
-    debugTerrain,
-    spawnDepth,
     canvas,
     renderer,
     scene,
+    ocean: null,
+    fall: null,
+    descent: NO_DESCENT,
+    launch: (href) => window.location.assign(href),
     ...makeExposer(),
   };
 }

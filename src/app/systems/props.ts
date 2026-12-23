@@ -12,6 +12,7 @@ import { PlacementDebug } from '../../world/props/PlacementDebug.js';
 import { PropContact, atSpawnPose, parseAtParam } from '../../world/props/Wiring.js';
 import type { GameSystem } from '../System.js';
 import { siteManifest } from '../../core/SiteManifest.js';
+import { pacer } from '../../util/pace.js';
 import { Disposables } from '../Disposables.js';
 
 const cleanup = new Disposables();
@@ -39,7 +40,12 @@ export const propsSystem: GameSystem = {
     const propsLandmark = route ? contentLandmark : landmarkIdFor(params, meta.id);
     const initialPosition = sub.position.clone();
     ctx.propsReady = props
-      .load(contentUrl(propsLandmark, 'props.json'), propsLandmark)
+      .load(
+        contentUrl(propsLandmark, 'props.json'),
+        propsLandmark,
+        undefined,
+        ctx.fall ? pacer(1) : undefined,
+      )
       .then((st) => {
         if (disposed) return;
         if (props.placed.some((p) => p.def.clearsGround))

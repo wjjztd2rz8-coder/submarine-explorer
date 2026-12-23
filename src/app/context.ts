@@ -16,8 +16,10 @@ import type { EffectiveSettings } from '../game/EffectiveSettings.js';
 import type { DailySave } from '../game/DailySave.js';
 import type { DailyDive } from '../game/Daily.js';
 import type { Progress } from '../game/Progress.js';
-import type { TitleBridge } from './systems/title.js';
 import type * as THREE from 'three';
+import type { Fall } from '../descent/Fall.js';
+import type { OceanStage } from '../descent/OceanStage.js';
+import type { DescentState } from './systems/descent.js';
 import type { AudioSystem } from '../audio/AudioSystem.js';
 import type { AtmosphereTier, GameConfig, GraphicsTier } from '../core/Config.js';
 import type { EventBus } from '../core/EventBus.js';
@@ -25,7 +27,6 @@ import type { Input } from '../core/Input.js';
 import type { QualityResolution } from '../core/Quality.js';
 import type { Save, SettingsData } from '../core/Save.js';
 import type { Discovery } from '../game/Discovery.js';
-import type { MissionSummary } from '../game/Mission.js';
 import type { MissionRoute, MissionRouter, MissionStartPosition } from '../game/MissionRouter.js';
 import type { PhotoStore } from '../game/PhotoStore.js';
 import type { Power } from '../game/Power.js';
@@ -39,12 +40,10 @@ import type { SubMesh } from '../sub/SubMesh.js';
 import type { Submarine } from '../sub/Submarine.js';
 import type { ControlsCard } from '../ui/ControlsCard.js';
 import type { Captions } from '../ui/Captions.js';
-import type { Globe } from '../ui/Globe.js';
-import type { Home } from '../ui/Home.js';
 import type { GuidanceSlot } from '../ui/GuidanceSlot.js';
 import type { HUD } from '../ui/HUD.js';
 import type { Journal } from '../ui/Journal.js';
-import type { MissionSelect } from '../ui/MissionSelect.js';
+import type { Line } from '../ui/Line.js';
 import type { PauseMenu } from '../ui/PauseMenu.js';
 import type { PhotoMode } from '../ui/PhotoMode.js';
 import type { SettingsScreen } from '../ui/Settings.js';
@@ -65,6 +64,14 @@ import type { Terrain } from '../world/Terrain.js';
 export type AppState = 'home' | 'dive' | 'pause';
 
 export interface BootContext {
+  /** Water, sub and animals shared by the Line and the Fall. */
+  ocean: OceanStage | null;
+  /** The fall this dive opens with, until the player has the controls. */
+  fall: Fall | null;
+  /** `ctx.descent.active` is true while falling. */
+  descent: DescentState;
+  /** Leave the Line for the dive at this address. */
+  launch(href: string): void;
   daily: DailyDive | null;
   dailySave: DailySave;
   params: URLSearchParams;
@@ -145,15 +152,10 @@ export interface GameContext extends BootContext {
   /** Marine life; null until `data/life/life.json` has loaded (or with `?life=0`). */
   life: Life | null;
   // shell
-  missionSelect: MissionSelect;
-  home: Home;
-  homeSites: MissionSelect;
+  /** Home. Only the shell context has one. */
+  line: Line;
   pause: PauseMenu;
-  /** Mission summaries once loaded (empty until then). */
-  missionSummaries: MissionSummary[];
   setAppState(state: AppState): void;
-  globe: Globe;
-  homeGlobe: Globe;
   input: Input;
   /** True once the pilot has made the first deliberate move or turn of the dive. */
   cameraTips: { moved: boolean };
@@ -178,8 +180,6 @@ export interface GameContext extends BootContext {
   resize(): void;
   /** Draw calls and triangles of the last frame, post pass included. */
   renderStats: { calls: number; triangles: number };
-  /** F-TITLE-E: the home backdrop (diagnostics and draw entry). */
-  titleScene: TitleBridge;
 }
 
 /** Add `expose` bookkeeping to a boot context. */
@@ -197,26 +197,20 @@ export function makeExposer(): Pick<BootContext, 'exposed' | 'expose'> {
 export type ShellContext = BootContext &
   Pick<
     GameContext,
-    | 'home'
-    | 'homeSites'
-    | 'missionSelect'
-    | 'missionSummaries'
     | 'setAppState'
-    | 'globe'
-    | 'homeGlobe'
     | 'input'
     | 'settingsScreen'
     | 'controlsCard'
     | 'journal'
     | 'discoveries'
     | 'photos'
-    | 'titleScene'
     | 'renderStats'
     | 'resize'
   > &
   Partial<
     Pick<
       GameContext,
+      | 'line'
       | 'pause'
       | 'tile'
       | 'meta'

@@ -23,6 +23,7 @@ import type { InputState } from '../core/Input.js';
 import type { Mission } from '../game/Mission.js';
 import type { AtmosphereSample } from '../render/Atmosphere.js';
 import type { SubmarineState } from '../sub/Submarine.js';
+import type { Pause } from '../util/pace.js';
 import type { GameContext } from './context.js';
 
 /**
@@ -30,7 +31,7 @@ import type { GameContext } from './context.js';
  * today; the order is the original `main.ts` frame order, step for step.
  */
 export const FRAME_STAGES = [
-  'gate.shell', // shell: frozen by the app state, briefing, globe, settings, journal
+  'gate.shell', // shell: frozen by the app state, fall, settings, journal
   'gate.photo', // photo: enter / leave photo mode, final `frozen`
   'gate.pointer', // pointer: drop pointer lock when frozen, pointer-look hint, keyboard lock
   'gate.input', // loop: the input the sim sees and the fixed steps to run
@@ -58,7 +59,7 @@ export const FRAME_STAGES = [
   'play.mission', // mission: objectives, timers, debrief
   'play.props', // props: LOD
   'play.audio', // audio
-  'play.globe', // globe: both globes
+  'play.line', // line: home, the ocean to scale
   'render.prepare', // terrain: chunk LOD before drawing
   'render.draw', // render: scene (+ post pass) to the canvas
   'render.capture', // photo: read the canvas in the same task as the draw
@@ -132,6 +133,11 @@ export interface GameSystem<Context = GameContext, Frame = FrameState> {
   start?(ctx: Context): void;
   frame?: Partial<Record<FrameStage, (f: Frame, ctx: Context) => void>>;
   dispose?(): void;
+  /**
+   * Long work `init` would otherwise do in one go, during a fall only: await `pause` between pieces.
+   * Every system is prepared before the first `init`.
+   */
+  prepare?(ctx: Context, pause: Pause): Promise<void>;
 }
 
 /** Runs systems: init/start in list order, frame hooks by stage then list order. */
@@ -147,11 +153,17 @@ export class SystemRunner<Context = GameContext, Frame = FrameState> {
 
   /** Initialise each system in order, then run every `start`, then build the frame schedule. */
   init(systems: readonly GameSystem<Context, Frame>[]): void {
-    for (const system of systems) {
-      // Include a partially initialized system in startup rollback.
-      this.systems.push(system);
-      system.init?.(this.ctx);
-    }
+    for (const system of systems) this.add(system);
+    this.begin();
+  }
+
+  private add(system: GameSystem<Context, Frame>): void {
+    // Include a partially initialized system in startup rollback.
+    this.systems.push(system);
+    system.init?.(this.ctx);
+  }
+
+  private begin(): void {
     for (const system of this.systems) system.start?.(this.ctx);
     this.schedule = [];
     for (const stage of FRAME_STAGES) {
@@ -160,6 +172,25 @@ export class SystemRunner<Context = GameContext, Frame = FrameState> {
         if (hook) this.schedule.push({ system: system.name, stage, hook });
       }
     }
+  }
+
+  /** The same, with the long work spread over frames first. */
+  async initBetweenFrames(
+    systems: readonly GameSystem<Context, Frame>[],
+    pause: Pause,
+    cancelled: () => boolean,
+  ): Promise<void> {
+    for (const system of systems) {
+      await system.prepare?.(this.ctx, pause);
+      await pause();
+      if (cancelled()) return;
+    }
+    for (const system of systems) {
+      this.add(system);
+      await pause();
+      if (cancelled()) return;
+    }
+    this.begin();
   }
 
   /** Run one frame's hooks in stage order. */

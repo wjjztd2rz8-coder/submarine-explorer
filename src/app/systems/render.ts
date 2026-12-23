@@ -56,11 +56,9 @@ export const renderSystem: GameSystem = {
   frame: {
     'render.draw': (f, ctx) => {
       const { renderer, scene, rig, post, atmoTier, renderStats, config } = ctx;
-      // F-TITLE-E: the home menu owns the canvas; skip the gameplay draw/post path.
-      if (ctx.titleScene.ownsCanvas) {
-        ctx.titleScene.present(renderer);
-        renderStats.calls = ctx.titleScene.calls;
-        renderStats.triangles = ctx.titleScene.triangles;
+      // The fall's ocean hides the site completely; the descent system draws it.
+      if (ctx.descent.covers) {
+        renderStats.calls = renderStats.triangles = 0;
         return;
       }
       // Post-processing can be switched off in Settings.

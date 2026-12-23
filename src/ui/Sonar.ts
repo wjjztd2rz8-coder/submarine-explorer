@@ -276,6 +276,8 @@ export class Sonar {
   private readonly ctx: CanvasRenderingContext2D;
   private base: HTMLCanvasElement;
   private reliefDirty = true;
+  /** Set during a fall, while the map is not on screen. */
+  hidden = false;
   /** A relief rebuild spread over several frames (see `startReliefJob`). */
   private reliefJob: Generator<void, void, void> | null = null;
   private sliceDeadline = Infinity;
@@ -934,7 +936,11 @@ export class Sonar {
     const scale = this.zoom === 'tile' ? 0 : Math.max(w, h) / this.zoom;
     const centerX = s.position.x * (1 - this.tileCenterFraction);
     const centerZ = s.position.z * (1 - this.tileCenterFraction);
-    if (this.reliefDirty) this.renderBathymetry(centerX, centerZ);
+    if (this.reliefDirty && this.hidden) {
+      // Nobody is looking yet: draw the first relief a slice at a time.
+      this.reliefDirty = false;
+      this.reliefJob = this.bathymetryJob(centerX, centerZ);
+    } else if (this.reliefDirty) this.renderBathymetry(centerX, centerZ);
     else if (
       !this.reliefJob &&
       this.zoom !== 'tile' &&
@@ -945,6 +951,7 @@ export class Sonar {
     )
       this.reliefJob = this.bathymetryJob(centerX, centerZ);
     this.advanceReliefJob();
+    if (this.hidden) return;
     // After any swap, so the new raster is placed against its own centre.
     const shiftX = (this.reliefCenter.x - centerX) * scale;
     const shiftY = (this.reliefCenter.z - centerZ) * scale;

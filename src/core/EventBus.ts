@@ -14,7 +14,13 @@ import type { Landmark, TileMeta } from '../util/types.js';
 
 export interface GameEvents {
   'app:state': { state: 'home' | 'dive' | 'pause' };
-  'app:siteSelected': { missionId: string | null; tileId: string };
+  /** The fall from the surface to a site (`src/descent`). */
+  'descent:start': { site: string; toDepthM: number };
+  /** Ten times a second while falling; `speed01` is the fall's own speed, 1 at its fastest. */
+  'descent:depth': { depthM: number; speed01: number };
+  'descent:milestone': { id: string; depthM: number };
+  /** The player has the controls. */
+  'descent:arrive': { site: string };
   'tile:loaded': { meta: TileMeta };
   'tile:error': { id: string; error: string };
   'terrain:built': { chunks: number; vertices: number };

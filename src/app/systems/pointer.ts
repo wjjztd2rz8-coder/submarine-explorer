@@ -25,6 +25,7 @@ export function createPointerSystem(): GameSystem {
     },
     init(ctx) {
       const { canvas, input, app } = ctx;
+      let keyboardLocked = false;
       const lockKeyboard = async (): Promise<void> => {
         const keyboard = (
           navigator as Navigator & {
@@ -34,13 +35,17 @@ export function createPointerSystem(): GameSystem {
         if (disposed || !document.fullscreenElement || !keyboard?.lock) return;
         try {
           await keyboard.lock(['ControlLeft', 'ControlRight', 'KeyW']);
+          keyboardLocked = true;
           // A gesture may finish after the page's runtime has been torn down.
           if (disposed) keyboard.unlock?.();
         } catch {
           keyboard.unlock?.();
         }
       };
+      // Asked for on every frozen frame, and the browser call is not free.
       const unlockKeyboard = (): void => {
+        if (!keyboardLocked) return;
+        keyboardLocked = false;
         (navigator as Navigator & { keyboard?: { unlock?: () => void } }).keyboard?.unlock?.();
       };
       ctx.keyboard = { lock: lockKeyboard, unlock: unlockKeyboard };
@@ -70,7 +75,7 @@ export function createPointerSystem(): GameSystem {
         app.state !== 'dive' ||
         ctx.pause.isOpen ||
         ctx.settingsScreen.isOpen ||
-        ctx.globe.isOpen ||
+        ctx.descent.active ||
         ctx.discovery.guide.isOpen ||
         ctx.discovery.debrief.isOpen ||
         (ctx.discovery.reveal?.active ?? false) ||
@@ -229,7 +234,7 @@ export function createPointerSystem(): GameSystem {
         frozen ||
         c.pause.isOpen ||
         c.settingsScreen.isOpen ||
-        c.globe.isOpen ||
+        c.descent.active ||
         c.discovery.guide.isOpen ||
         c.discovery.debrief.isOpen ||
         (c.discovery.reveal?.active ?? false) ||

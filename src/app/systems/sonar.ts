@@ -49,6 +49,7 @@ export const sonarSystem: GameSystem = {
     },
     'guide.sonar': (f, ctx) => {
       ctx.sonar.setObjective(f.nextScanObjective?.poiId ?? null);
+      ctx.sonar.hidden = ctx.descent.active;
       ctx.sonar.update(f.sub);
     },
   },
@@ -68,7 +69,7 @@ export const sonarControlsSystem: GameSystem = {
       ctx.app.state === 'dive' &&
       !settingsScreen.isOpen &&
       !ctx.controlsCard?.isOpen &&
-      !ctx.globe.isOpen &&
+      !ctx.descent.active &&
       !ctx.discovery.guide.isOpen &&
       !ctx.discovery.debrief.isOpen &&
       !ctx.photoMode.active &&
