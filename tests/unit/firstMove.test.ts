@@ -353,6 +353,8 @@ it.each([
       sub,
       daily: null,
       descent: NO_DESCENT,
+      // A fall holds the mission until its end names the start; without one it starts at once.
+      fall: explicit === null ? undefined : { blackout: 0 },
       app: { state: 'dive' },
       route: {
         landmarkId: 'titanic',
@@ -406,7 +408,7 @@ it.each([
           MISSION_APPROACH_M.titanic,
           2,
         );
-      expect(ctx.reanchorFirstMove).toHaveBeenCalledTimes(explicit ? 2 : 1);
+      expect(ctx.reanchorFirstMove).toHaveBeenCalledOnce();
       expect(def.hull_class).toBe('B');
       const placed = pose(ctx);
       // A later settings change must not move a settled dive, even when props arrive.
@@ -456,6 +458,7 @@ it.each(placements)(
     for (let dive = 0; dive < (lifecycle ? 2 : 1); dive++) {
       vi.stubGlobal('document', {
         hidden: false,
+        body: { dataset: {} },
         createElement: () => ({ getContext: () => null }),
       });
       vi.stubGlobal(
@@ -560,8 +563,11 @@ it.each(placements)(
           stats: { snapshot: (extra: object) => extra },
         },
       } as unknown as GameContext;
-      const reload = vi.fn();
-      vi.stubGlobal('window', { location: { reload } });
+      const assign = vi.fn();
+      vi.stubGlobal('window', {
+        location: { href: 'http://localhost/?mission=x', assign },
+        setTimeout: (run: () => void) => run(),
+      });
       const vehicle = createSubmarineSystem();
       try {
         vehicle.init!(ctx);
@@ -748,7 +754,7 @@ it.each(placements)(
           expect(again).toBeDefined();
           again!.run();
           expect(router.mission.emitted.at(-1)?.name).toBe('mission:restart');
-          expect(reload).toHaveBeenCalledExactlyOnceWith();
+          expect(assign).toHaveBeenCalledExactlyOnceWith('http://localhost/?mission=x');
         }
       } finally {
         missionSystem.dispose!();

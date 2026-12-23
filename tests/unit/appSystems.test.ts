@@ -351,7 +351,9 @@ describe('createSystems', () => {
     const runner = new SystemRunner({} as GameContext);
     runner.init(systems.map((s) => ({ name: s.name, frame: s.frame })));
     const stages = runner.order.map((e) => e.split(':')[0]);
-    expect(new Set(stages)).toEqual(new Set(FRAME_STAGES));
+    // The Line is home's own stage; a dive has every other one.
+    expect(new Set([...stages, 'play.line'])).toEqual(new Set(FRAME_STAGES));
+    expect(stages).not.toContain('play.line');
     expect(runner.order).toContain('gate.input: inputGate');
     expect(runner.order).toContain('sim.vehicles: submarine');
     expect(runner.order.filter((hook) => hook.startsWith('sim.vehicles:'))).toEqual([
@@ -440,20 +442,17 @@ describe('Journal gamepad input through the freeze gate', () => {
 });
 
 describe('Home startup capabilities', () => {
-  it('keeps menus, Daily, Journal input, performance diagnostics and title rendering without simulation stages', () => {
+  it('keeps menus, Daily, Journal input, performance diagnostics and the Line without simulation stages', () => {
     const home = createHomeSystems();
     const names = home.map((system) => system.name);
     expect(names).toEqual(
       expect.arrayContaining([
-        'shell',
-        'globe',
         'settings',
         'controls',
         'daily',
         'menuProgress',
-        'shellKeys',
-        'title',
-        'titleRender',
+        'line',
+        'homeSize',
         'quality',
       ]),
     );

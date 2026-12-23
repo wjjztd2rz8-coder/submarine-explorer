@@ -53,7 +53,7 @@ vi.mock('../../src/game/MissionRouter.js', () => ({
 vi.mock('three', async (original) => ({
   ...(await original<typeof import('three')>()),
   WebGLRenderer: vi.fn(function () {
-    return { getContext: () => null, setPixelRatio() {}, setSize() {} };
+    return { debug: {}, getContext: () => null, setPixelRatio() {}, setSize() {} };
   }),
 }));
 vi.mock('../../src/world/TileLoader.js', () => ({

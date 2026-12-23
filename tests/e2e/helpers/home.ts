@@ -2,12 +2,13 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { clockFramesUntil } from './clock.js';
 
 /** The Line is home: it shows the ocean without loading discovery, props or a dive. */
-export async function homeReady(page: Page, pausedClock = false): Promise<void> {
-  const ready = () => window.__gameReady === true && window.__game?.appState === 'home';
+export async function homeReady(page: Page, pausedClock = false, menu = true): Promise<void> {
+  const ready = () => window.__gameReady === true && document.body.dataset.appState === 'home';
   if (pausedClock) await clockFramesUntil(page, ready);
   else await page.waitForFunction(ready, undefined, { timeout: 45_000 });
   await expect(page.locator('.line')).toBeVisible();
   // Phones fold the menu away; open it, so callers can reach every entry the same way.
+  if (!menu) return;
   const toggle = page.locator('.line-menu-toggle');
   if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) !== 'true')
     await toggle.click();
@@ -29,8 +30,17 @@ export async function skipFall(page: Page, pausedClock = false): Promise<void> {
     pausedClock
       ? clockFramesUntil(page, ready)
       : page.waitForFunction(ready, undefined, { timeout: 45_000 });
-  const falling = () => document.body.dataset.descent === 'true';
-  await until(() => document.body.dataset.descent === 'true' || window.__game?.appState === 'dive');
-  if (await page.evaluate(falling)) await page.locator('.fall-skip').click();
-  await until(() => window.__gameReady === true && document.body.dataset.descent !== 'true');
+  await until(
+    () =>
+      document.body.dataset.descent === 'true' ||
+      (window.__gameReady === true && !!window.__game?.sub),
+  );
+  if (await page.evaluate(() => document.body.dataset.descent === 'true'))
+    await page.locator('.fall-skip').click();
+  await until(
+    () =>
+      window.__gameReady === true &&
+      !!window.__game?.sub &&
+      document.body.dataset.descent !== 'true',
+  );
 }

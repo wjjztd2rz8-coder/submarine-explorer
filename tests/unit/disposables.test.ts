@@ -91,6 +91,7 @@ describe('dive scene ownership', () => {
   for (const tier of ['low', 'high'] as const) {
     it(`${tier}: terrain teardown releases chunks and removes its scene root`, () => {
       const ctx = context(tier);
+      Object.assign(ctx, { terrain: undefined });
       terrainSystem.init!(ctx);
       const dispose = vi.spyOn(ctx.terrain, 'dispose');
       const material = vi.spyOn(

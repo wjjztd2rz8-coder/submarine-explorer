@@ -18,7 +18,7 @@ for (const viewport of [
 
     test('says what it is, offers the Titanic, and carries every place', async ({ page }) => {
       await page.goto('/?tier=low');
-      await homeReady(page);
+      await homeReady(page, false, false);
       await expect(page.getByRole('heading', { level: 1, name: 'Bathyline' })).toBeVisible();
       await expect(page.locator('.line-dive')).toHaveText('Dive to the Titanic');
       await expect(page.locator('.line-dive')).toBeInViewport({ ratio: 1 });
@@ -33,14 +33,20 @@ for (const viewport of [
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));
       await page.goto('/?tier=low');
-      await homeReady(page);
+      await homeReady(page, false, false);
       await page.evaluate(() => ((window as { __samePage?: boolean }).__samePage = true));
       const dive = page.locator('.line-dive');
       if (viewport.touch) await dive.tap();
       else await dive.click();
       await page.waitForFunction(falling);
       await expect(page).toHaveURL(/mission=titanic/);
-      await expect(page.locator('.hud, .tc-root, .briefing, #startup-loading')).not.toBeVisible();
+      expect(
+        await page.evaluate(() =>
+          [...document.querySelectorAll('.hud, .tc-root, .sonar, #startup-loading')].some((el) =>
+            el.checkVisibility({ visibilityProperty: true }),
+          ),
+        ),
+      ).toBe(false);
       await skipFall(page);
       await expect(page.locator('.fall')).toHaveCount(0);
       expect(await page.evaluate(() => (window as { __samePage?: boolean }).__samePage)).toBe(true);

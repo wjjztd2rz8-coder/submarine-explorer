@@ -28,7 +28,6 @@ function setup() {
   const game = {
     appState: 'dive',
     photoMode: { active: false },
-    globe: { isOpen: false },
     settings: { isOpen: false },
     missionRouter: null,
     input: { sample: () => state },
@@ -156,9 +155,9 @@ it('preserves freeze gates and releases the keyboard on failure', async () => {
   expect(up).toHaveBeenCalledExactlyOnceWith('g');
 });
 
-it('does not advance scans under Settings, the globe, or the Journal', async () => {
+it('does not advance scans under Settings or the Journal', async () => {
   const { game, page, scanner } = setup();
-  for (const modal of [game.settings, game.globe, game.discovery.guide]) {
+  for (const modal of [game.settings, game.discovery.guide]) {
     modal.isOpen = true;
     await expect(completeScan(page, 'bow')).rejects.toThrow('dive is frozen');
     modal.isOpen = false;

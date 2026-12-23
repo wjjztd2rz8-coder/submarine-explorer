@@ -166,25 +166,3 @@ it.each([
   expect(sub.getState()).toEqual(hull);
   expect(ctx.rig.snap).toHaveBeenCalledOnce();
 });
-
-it.each(['near-site', 'surface'] as const)(
-  'late props refresh the open %s briefing preview, then leave a pending Begin alone',
-  (choice) => {
-    const { ctx, sub } = fixture('realistic', 30);
-    ctx.applyMissionStart!(choice);
-    Object.assign(ctx.missionRouter!.mission, { state: 'briefing' });
-    const briefing = { isOpen: true, startChoice: choice };
-    Object.assign(ctx.missionRouter!, { briefing });
-    const preview = sub.position.clone();
-    sub.position.x += 1;
-    ctx.bus.emit('props:loaded', { landmarkId: 'titanic', count: 1, models: 1, procedural: 0 });
-    expect(sub.position).toEqual(preview);
-    expect(ctx.rig.snap).toHaveBeenCalledTimes(2);
-    briefing.isOpen = false;
-    sub.position.x += 1;
-    const pending = sub.position.clone();
-    ctx.bus.emit('props:loaded', { landmarkId: 'titanic', count: 1, models: 1, procedural: 0 });
-    expect(sub.position).toEqual(pending);
-    expect(ctx.rig.snap).toHaveBeenCalledTimes(2);
-  },
-);
