@@ -16,7 +16,7 @@ export interface CurrentsConfig {
 }
 
 export interface GameplayOptions {
-  /** In-world waypoint marker, edge arrow and in-range cue ("Visual waypoints"). */
+  /** Edge ticks and directions in words ("Direction hints"). */
   visualHints: boolean;
   startPosition: 'near-site' | 'surface';
   batteryOxygen: boolean;

@@ -24,7 +24,7 @@ export const GAME_MODES: ReadonlyArray<{ id: GameplayMode; label: string; descri
   {
     id: 'realistic',
     label: 'Realistic',
-    description: 'Harder. Real speed; battery, oxygen and currents; no waypoints.',
+    description: 'Harder. Real speed; battery, oxygen and currents; no direction hints.',
   },
 ];
 

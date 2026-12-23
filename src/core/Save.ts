@@ -33,7 +33,6 @@ const HULL_WARNING_STYLES: readonly HullWarningStyle[] = ['vignette', 'gauge', '
 export interface SettingsValues {
   /** `auto` (the default for new players) or a fixed tier. Saved tiers are kept. */
   graphicsTier: GraphicsTierSetting;
-  postFx: boolean;
   detailStrength: number;
   reduceMotion: boolean;
   captions: boolean;
@@ -66,7 +65,6 @@ type SettingsConfigSource = Pick<GameConfig, 'graphicsTier' | 'settings' | 'sona
 const TIERS: readonly GraphicsTierSetting[] = ['auto', 'low', 'medium', 'high'];
 const DISPLAY_KEYS = [
   'graphicsTier',
-  'postFx',
   'detailStrength',
   'reduceMotion',
   'captions',
@@ -99,7 +97,6 @@ export function defaultSettings(config: SettingsConfigSource): SettingsData {
   return {
     version: 3,
     graphicsTier: config.graphicsTier,
-    postFx: d.postFx,
     detailStrength: config.terrain.detailStrength,
     reduceMotion: d.reduceMotion,
     captions: d.captions,
@@ -134,7 +131,6 @@ function sanitizeDisplay(
         ? Math.min(1, Math.max(0, value))
         : fallback;
     case 'muted':
-    case 'postFx':
     case 'reduceMotion':
     case 'captions':
       return typeof value === 'boolean' ? value : fallback;

@@ -127,10 +127,6 @@ export function sonarPoiVisible(
   return distanceM <= sensorRangeM && px >= 5 && px <= w - 5 && py >= 5 && py <= h - 5;
 }
 
-export function sonarPoiIcon(scannedThisDive: boolean, currentObjective: boolean): string {
-  return scannedThisDive ? '✓' : currentObjective ? '◇' : '·';
-}
-
 /** Choose a readable contour step without amplifying sub-metre survey noise. */
 export function sonarContourInterval(
   baseM: number,
@@ -207,7 +203,6 @@ interface SonarMarker {
   px: number;
   py: number;
   distanceM: number;
-  icon: string;
   scanned: boolean;
   current: boolean;
   visible: boolean;
@@ -1014,7 +1009,6 @@ export class Sonar {
         distanceM,
         scanned,
         current,
-        icon: sonarPoiIcon(scanned, current),
         // Contacts outside the current view are hidden, including those in
         // sensor range; zoom out or move the boat to reveal them.
         visible: this.showMarkers && sonarPoiVisible(distanceM, this.sensorRangeM, px, py, w, h),

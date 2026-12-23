@@ -31,6 +31,7 @@ export function createRevealSystem(): GameSystem {
   let captureNow = false;
   let gestures: RevealGestures | null = null;
   let subject: Object3D | null = null;
+  const lookAt = new Vector3();
   let clearRect: RevealViewRect | null = null;
   let frameScale = 1;
   let frameWidth = 0;
@@ -60,9 +61,9 @@ export function createRevealSystem(): GameSystem {
           return queue.active;
         },
         skip,
-        /** The find on show: the lamps are turned onto it. */
+        /** What the camera looks at, so the lamps can too. */
         get subject() {
-          return queue.current?.position ?? null;
+          return queue.current ? lookAt : null;
         },
         /**
          * Debug/QA: the reveal subject's on-screen bounds as canvas fractions
@@ -236,6 +237,7 @@ export function createRevealSystem(): GameSystem {
                 frameScale = frame.scale;
                 frameWidth = width;
                 frameHeight = height;
+                lookAt.copy(frame.target);
                 if (opening) ctx.rig.beginReveal(frame);
                 else ctx.rig.reframeReveal(frame);
               };

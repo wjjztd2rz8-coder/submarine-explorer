@@ -65,8 +65,7 @@ export const renderSystem: GameSystem = {
         renderStats.triangles = ctx.titleScene.triangles;
         return;
       }
-      // Post-processing can be switched off in Settings.
-      if (atmoTier.post && ctx.postFx) {
+      if (atmoTier.post) {
         renderer.setRenderTarget(post.target);
         renderer.clear();
         drawWithReducedMotion(scene, rig.reduceMotion, () => renderer.render(scene, rig.camera));

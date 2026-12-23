@@ -47,13 +47,11 @@ export class CanyonPreset implements EnvPreset {
   private readonly rnd = mulberry(0xca9e);
   private readonly normal = new THREE.Vector3();
   private readonly tmpN = new THREE.Vector3();
-  private readonly fillTint = new THREE.Color();
   /** Horizontal current at the sub from the last terrain sample (m/s). */
   readonly flow = new THREE.Vector3();
 
   enter(ctx: PresetEnterContext): void {
     const p = (this.params = ctx.params);
-    this.fillTint.setHex(num(p.ambientFillColor, 0x4f7480));
     this.scene = ctx.scene;
     if (!ctx.visuals) return;
     this.plumes = Math.min(MAX_PLUMES, Math.max(0, Math.round(num(p.plumes, 6))));

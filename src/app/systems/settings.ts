@@ -105,7 +105,6 @@ export const settingsSystem: GameSystem<ShellContext, unknown> = {
         if (changed.includes('reduceMotion')) syncMotion();
         if (changed.includes('captions')) ctx.captions?.setEnabled(next.captions);
         if (changed.includes('sonarPalette')) ctx.sonar?.setPalette(next.sonarPalette);
-        if (changed.includes('postFx')) ctx.postFx = next.postFx;
         // D-INPUT-HUD
         if (changed.includes('uiScale'))
           document.documentElement.style.setProperty('--ui-user-scale', String(next.uiScale / 100));

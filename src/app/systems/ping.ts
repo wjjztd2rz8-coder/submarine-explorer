@@ -61,7 +61,6 @@ export const pingSystem: GameSystem = {
     marks = ctx.findMarks = new FindMarks();
     glints = new Glints();
     scene.add(glints.points);
-    marks.setHints(ctx.effective.gameplay.visualHints);
     cleanup.add(() => {
       marks.dispose();
       glints.dispose();
@@ -171,6 +170,7 @@ export const pingSystem: GameSystem = {
       rig.camera.updateMatrixWorld();
       const active = subject(ctx);
       const view = discovery.scanner.view;
+      marks.setHints(ctx.effective.gameplay.visualHints);
       marks.update(rig.camera, f.dt, {
         visible:
           ctx.app.state === 'dive' && !ctx.photoMode.active && !ctx.missionRouter?.debriefOpen,

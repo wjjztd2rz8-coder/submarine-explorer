@@ -228,7 +228,7 @@ export class RevealQueue {
 
 export interface RevealController {
   readonly active: boolean;
-  /** Where the find on show is, for the lamps; null between reveals. */
+  /** What the reveal looks at, for the lamps; null between reveals. */
   readonly subject?: Vector3 | null;
   skip(): void;
 }

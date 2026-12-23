@@ -92,8 +92,6 @@ export interface BootContext {
   /** The graphics tier this dive runs at, and how it was chosen. */
   tier: GraphicsTier;
   quality: QualityResolution;
-  /** Current post-processing switch (settings can change it live). */
-  postFx: boolean;
   /** `?debugTerrain=1`. */
   debugTerrain: boolean;
   /** `?depth=` in metres, or null. */

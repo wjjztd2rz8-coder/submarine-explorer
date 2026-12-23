@@ -9,8 +9,6 @@ export const PROGRESS_CONFIG = {
 
 /** Former fully equipped values, shared by every save and mode. */
 export const EQUIPMENT = {
-  lightRange: 1.3,
-  beamDegrees: 8,
   sonarRange: 1.45,
   scanDetail: 1.2,
   battery: 1.36,

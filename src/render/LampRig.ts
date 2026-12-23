@@ -72,6 +72,8 @@ export class LampRig {
   private staged = false;
   private stageMix = 0;
   private stageSide = 1;
+  private readonly fillAt = new THREE.Vector3();
+  private fillLevel = 1;
   private stageLevel = 1;
   private readonly stageAt = new THREE.Vector3();
   private readonly scratch = new THREE.Vector3();
@@ -161,6 +163,15 @@ export class LampRig {
       this.stageAt.y = Math.max(this.stageAt.y, groundAt(this.stageAt.x, this.stageAt.z) + 8);
     this.stageLevel =
       (this.config.stageLight * this.stageAt.distanceTo(subject)) / this.config.intensity;
+    // The flood stays by the lens, on the other shoulder: the shaded side keeps its form.
+    const other = Math.atan2(away.x, away.z) - rad(18) * this.stageSide;
+    this.fillAt.set(
+      subject.x + Math.sin(other) * d,
+      Math.max(camera.y, subject.y) + d * 0.12,
+      subject.z + Math.cos(other) * d,
+    );
+    this.fillLevel =
+      (this.config.stageFill * this.fillAt.distanceTo(subject)) / this.config.floodIntensity;
   }
 
   /** Swing the lamps onto a world point; null lets them rest on the heading. */
@@ -210,9 +221,17 @@ export class LampRig {
         base *
         level *
         (1 - 0.5 * daylight) *
-        THREE.MathUtils.lerp(1, this.stageLevel, this.stageMix);
+        THREE.MathUtils.lerp(
+          1,
+          light === this.flood ? this.fillLevel : this.stageLevel,
+          this.stageMix,
+        );
       light.position.copy(this.origin);
       light.target.position.copy(this.origin).addScaledVector(this.direction, 50);
+      if (light === this.flood && this.stageMix > 0.002) {
+        light.position.lerp(this.fillAt, this.stageMix);
+        light.target.position.lerp(this.subject, this.stageMix);
+      }
       light.target.updateMatrixWorld();
     }
     this.glow.intensity = c.glowIntensity * level;

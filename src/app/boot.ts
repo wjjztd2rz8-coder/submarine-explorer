@@ -139,7 +139,6 @@ export async function boot(): Promise<BootContext | null> {
     effective,
     tier,
     quality,
-    postFx: settings.postFx,
     debugTerrain,
     spawnDepth,
     canvas,
