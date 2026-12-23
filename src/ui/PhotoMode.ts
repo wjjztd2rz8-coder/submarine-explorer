@@ -82,7 +82,7 @@ export class PhotoMode {
     top.className = 'photo-mode-top';
     const kicker = document.createElement('span');
     kicker.className = 'photo-mode-kicker';
-    kicker.textContent = 'PHOTO MODE';
+    kicker.textContent = 'Photo mode';
     this.caption = document.createElement('p');
     this.caption.className = 'photo-mode-caption';
     this.caption.setAttribute('aria-live', 'polite');

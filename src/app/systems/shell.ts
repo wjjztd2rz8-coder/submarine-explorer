@@ -93,6 +93,10 @@ export function initializeShell(ctx: ShellContext): void {
         resume: () => ctx.setAppState('dive'),
         journal: () => ctx.journal.open(),
         subScreen: () => subScreen.open(),
+        resetCamera: () => {
+          ctx.rig?.resetView();
+          ctx.setAppState('dive');
+        },
         settings: () => ctx.settingsScreen.open(),
         controls: () => ctx.controlsCard?.open(),
         controlsLabel: () => (ctx.controlsCard?.device === 'touch' ? 'How to play' : 'Controls'),

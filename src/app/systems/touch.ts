@@ -11,7 +11,6 @@ import type { GameSystem } from '../System.js';
 
 export function createTouchSystem(): GameSystem {
   let touch: TouchControls | null = null;
-  let removeJournal: (() => void) | undefined;
   return {
     name: 'touch',
     init(ctx) {
@@ -28,12 +27,6 @@ export function createTouchSystem(): GameSystem {
       ctx.expose({ touch });
       registerServiceWorker();
     },
-    start(ctx) {
-      const journal = ctx.hud.journalEl;
-      const open = (): void => ctx.input.touchEdge('toggleJournal');
-      journal.addEventListener('click', open);
-      removeJournal = () => journal.removeEventListener('click', open);
-    },
     frame: {
       'late.input': (f, ctx) => {
         touch?.update(
@@ -44,7 +37,6 @@ export function createTouchSystem(): GameSystem {
       },
     },
     dispose() {
-      removeJournal?.();
       touch?.dispose();
       touch = null;
     },

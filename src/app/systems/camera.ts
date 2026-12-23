@@ -48,7 +48,7 @@ export const cameraControlsSystem: GameSystem = {
   name: 'cameraControls',
   dispose: () => cleanup.dispose(),
   init(ctx) {
-    const { bus, rig, hud, canvas } = ctx;
+    const { bus, rig, canvas } = ctx;
     const tips = { moved: false };
     ctx.cameraTips = tips;
     ctx.expose({ cameraTips: tips });
@@ -82,13 +82,6 @@ export const cameraControlsSystem: GameSystem = {
     cleanup.add(() => {
       noteControlUse = () => {};
     });
-    cleanup.add(
-      hud.onResetCamera(() => {
-        if (ctx.app.state === 'dive' && !ctx.photoMode.active && !ctx.discovery?.reveal?.active) {
-          rig.resetView();
-        }
-      }),
-    );
     cleanup.listen(canvas, 'dblclick', () => {
       if (
         ctx.app.state === 'dive' &&

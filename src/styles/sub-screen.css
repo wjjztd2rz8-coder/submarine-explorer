@@ -12,9 +12,9 @@
   box-sizing: border-box;
   padding: 16px 20px;
   pointer-events: auto;
-  background: #071b28;
+  background: var(--b1-panel-solid);
   border: 1px solid var(--b1-hair);
-  border-radius: 3px;
+  border-radius: 8px;
 }
 .ss-header {
   display: flex;
@@ -66,9 +66,7 @@
 }
 .ss-group h3 {
   margin: 8px 0 6px;
-  font-size: 0.8em;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 1.15em;
   color: var(--b1-cyan);
 }
 .ss-row {

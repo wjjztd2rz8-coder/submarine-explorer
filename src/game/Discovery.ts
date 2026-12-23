@@ -280,7 +280,7 @@ export class Discovery {
     this.scanner.update(simDt, position, forward, input.scan);
     this.stats.update(clockDt, position);
 
-    this.guide.setFooter(`${this.keys().guide} OR ESC TO CLOSE`);
+    this.guide.setFooter(`${this.keys().guide} or Esc to close`);
     this.overlay.update(this.scanner.view, this.keys(), realDt, !this.scanner.lit);
   }
 

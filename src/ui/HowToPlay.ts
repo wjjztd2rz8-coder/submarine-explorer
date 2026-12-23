@@ -81,7 +81,7 @@ const HOW_TO_PLAY: readonly HowToGroup[] = [
       },
       {
         id: 'sonar',
-        label: 'Sonar',
+        label: 'Map',
         words: 'Open the sonar map',
         art:
           '<circle cx="32" cy="32" r="25"/><circle cx="32" cy="32" r="13"/>' +

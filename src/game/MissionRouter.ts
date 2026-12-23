@@ -262,7 +262,7 @@ interface MissionHullState {
 }
 
 /** Banner shown on the objectives panel while the emergency blow runs. */
-const HULL_FAILURE_ALERT = 'HULL FAILURE — EMERGENCY ASCENT';
+const HULL_FAILURE_ALERT = 'Hull failure. Emergency ascent.';
 
 /** Debrief heading and abort cause; the metric row owns objective counts. */
 export function debriefText(
@@ -492,8 +492,8 @@ export class MissionRouter {
     const left = total - completed;
     this.panel.showBanner({
       stars: this.opts.stars?.(),
-      title: 'Primary objectives complete',
-      detail: `${left} more to find here`,
+      title: `${left} more to find here`,
+      detail: 'Stay, or go up when you like.',
       onKeepExploring: () => this.keepExploring(),
       onSurface: () => this.endDive(),
     });
@@ -516,7 +516,7 @@ export class MissionRouter {
   get alert(): string | null {
     if (!this.blow) return null;
     return this.blow.cause === 'power'
-      ? 'SUPPLIES EXHAUSTED — EMERGENCY ASCENT'
+      ? 'Supplies exhausted. Emergency ascent.'
       : HULL_FAILURE_ALERT;
   }
 
@@ -573,7 +573,7 @@ export class MissionRouter {
           }
         : {
             id: 'dive-sites',
-            label: 'Choose a dive site',
+            label: 'Back to the Line',
             primary: true,
             run: () => this.leave(this.opts.onHome),
           },
@@ -588,7 +588,7 @@ export class MissionRouter {
     actions.push(
       { id: 'dive-again', label: 'Dive again', run: () => this.diveAgain() },
       ...(next
-        ? [{ id: 'dive-sites', label: 'Dive sites', run: () => this.leave(this.opts.onHome) }]
+        ? [{ id: 'dive-sites', label: 'Back to the Line', run: () => this.leave(this.opts.onHome) }]
         : []),
       { id: 'journal', label: 'Journal', run: () => discovery.guide.open() },
     );

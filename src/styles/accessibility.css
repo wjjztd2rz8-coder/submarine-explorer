@@ -1,15 +1,7 @@
 /* F-A11Y: focus and contrast only; keep the existing HUD geometry. */
-:root {
-  --hud-bg: rgba(6, 18, 28, 0.92);
-}
-
 :is(button, summary, a[href], input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid #ffffff !important;
   outline-offset: 3px;
-}
-
-.hud-label {
-  opacity: 1;
 }
 
 .jr-nav li.is-locked > .jr-nav-item,

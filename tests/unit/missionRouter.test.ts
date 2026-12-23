@@ -550,7 +550,7 @@ describe('MissionRouter completion timing', () => {
       for (let round = 0; round < 2; round++) {
         expect(router.endDive()).toBe(true);
         const debrief = router.debrief!;
-        expect(control(debrief.root, 'debrief-title').textContent).toBe(heading);
+        expect(control(debrief.root, 'debrief-count').textContent).toBe(heading);
         // One open primary is named in the debrief's Next line; none left open names nothing.
         expect(debrief.last?.objectives).toEqual({
           completed: Number(completed),
@@ -745,10 +745,8 @@ describe('MissionRouter completion timing', () => {
         pauseAndResume(router);
       } else {
         advance(router, 3);
-        expect(title()).toBe('Primary objectives complete');
-        expect(control(router.panel.root, 'obj-banner-detail').textContent).toBe(
-          '1 more to find here',
-        );
+        expect(title()).toBe('1 more to find here');
+        expect(control(router.panel.root, 'obj-banner-detail').textContent).toContain('Stay');
         advance(router, 1);
         expect(router.panel.bannerOpen).toBe(true);
         if (phase === 'dismissed') click(control(router.panel.root, 'is-keep'));
@@ -858,7 +856,7 @@ describe('MissionRouter completion timing', () => {
           bus.emit('sub:emergencyBlow', { depth: 200, lockSeconds: 8, cause });
           expect(router.panel.bannerOpen).toBe(false);
           expect(router.canEndDive).toBe(false);
-          expect(router.alert).toContain('EMERGENCY ASCENT');
+          expect(router.alert).toContain('Emergency ascent');
           click(staleSurface);
           click(staleKeep);
           expect(router.endDive()).toBe(false);

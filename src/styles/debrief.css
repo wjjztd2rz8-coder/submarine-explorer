@@ -1,0 +1,149 @@
+/* The end of a dive: the place, what was seen there, one fact, one way on. */
+.debrief {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(5vh + env(safe-area-inset-top, 0px)) 24px
+    calc(4vh + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(rgba(1, 7, 14, 0.78), rgba(1, 7, 14, 0.94) 45%);
+  color: var(--foam);
+  font-size: clamp(15px, calc(17px * var(--ui-scale)), 24px);
+  animation: debrief-in 0.8s ease-out both;
+}
+.debrief[hidden] {
+  display: none;
+}
+@keyframes debrief-in {
+  from {
+    opacity: 0;
+  }
+}
+.debrief-panel {
+  width: min(1080px, 100%);
+  margin: auto;
+}
+.debrief-title {
+  margin: 0;
+  font-size: calc(clamp(40px, 6vw, 84px) * var(--ui-user-scale));
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.debrief-found,
+.debrief-cause {
+  margin: 10px 0 0;
+  color: rgba(234, 246, 244, 0.76);
+}
+.debrief-depth {
+  margin-right: 1.4em;
+}
+.debrief-finds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 14px;
+  margin: 30px 0;
+}
+.debrief-find {
+  flex: 0 1 164px;
+}
+.debrief-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 3px;
+  margin-bottom: 8px;
+}
+.debrief-find-name {
+  font: 600 1.02em/1.25 var(--serif);
+}
+.debrief-also {
+  margin: -8px 0 26px;
+  color: rgba(234, 246, 244, 0.76);
+}
+.debrief-fact {
+  max-width: 34em;
+  margin: 0 0 32px;
+  font: 600 1.3em/1.4 var(--serif);
+  text-wrap: pretty;
+}
+.debrief-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+}
+.debrief-hook {
+  flex: 1 1 260px;
+  max-width: 30em;
+  margin: 0;
+  color: rgba(234, 246, 244, 0.86);
+}
+.debrief-btn {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(234, 246, 244, 0.8);
+  font: inherit;
+  cursor: pointer;
+}
+.debrief-btn:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+}
+.debrief-btn.is-primary {
+  padding: 14px 32px 15px;
+  border-radius: 999px;
+  background: var(--lamp);
+  color: #1c1206;
+  font-size: 1.1em;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 10px 50px rgba(255, 190, 120, 0.3);
+}
+.debrief-quiet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  margin-top: 16px;
+}
+
+@media (max-width: 719px) {
+  .debrief-finds {
+    flex-wrap: nowrap;
+    margin: 22px -24px;
+    padding: 0 24px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .debrief-find {
+    flex: 0 0 142px;
+  }
+  .debrief-fact {
+    font-size: 1.16em;
+    margin-bottom: 24px;
+  }
+  .debrief-hook {
+    flex-basis: 100%;
+  }
+  .debrief-btn.is-primary {
+    width: 100%;
+  }
+}
+@media (max-height: 480px) {
+  .debrief-finds {
+    margin: 14px 0;
+  }
+  .debrief-find {
+    flex-basis: 120px;
+  }
+  .debrief-fact {
+    margin-bottom: 14px;
+    font-size: 1.1em;
+  }
+}

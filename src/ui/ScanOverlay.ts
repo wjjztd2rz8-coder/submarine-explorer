@@ -35,7 +35,7 @@ export const depthCue = (
 ): string | null => {
   const dy = distance * Math.sin((vertDeg * Math.PI) / 180);
   if (Math.abs(dy) < 40 || Math.abs(vertDeg) < 12) return null;
-  // Touch players have the labelled RISE/SINK slider; keys are named only off touch.
+  // Touch players have the labelled Rise/Sink slider; keys are named only off touch.
   const key = isTouch() ? undefined : dy > 0 ? keys?.rise : keys?.sink;
   return `${dy > 0 ? 'Go up' : 'Go down'} ${metres(Math.abs(dy))}${key ? ` (hold ${key})` : ''}`;
 };
@@ -177,7 +177,7 @@ export class ScanOverlay {
       this.approachObstacle ??
       depth ??
       (view.objectiveInRange && lampsOff
-        ? `Too dark to record. ${isTouch() ? 'LIGHTS on' : `Lamps: ${keys.lights ?? 'L'}`}`
+        ? `Too dark to record. ${isTouch() ? 'Turn the lights on' : `Lamps: ${keys.lights ?? 'L'}`}`
         : lost && !facing
           ? `You lost it, ${bearingWords(turn)}`
           : this.pointing

@@ -30,7 +30,7 @@ export class HullGauge {
     this.gauge.hidden = true;
     this.gauge.innerHTML =
       '<div class="hull-gauge-label"></div><div class="hull-gauge-track"><i></i></div>';
-    hud.querySelector('.hud-readouts')!.appendChild(this.gauge);
+    hud.querySelector('.hud-notes')!.appendChild(this.gauge);
     this.vignette = document.createElement('div');
     this.vignette.className = 'hull-vignette';
     this.vignette.setAttribute('aria-hidden', 'true');
@@ -48,10 +48,7 @@ export class HullGauge {
     const rated = -state.ratedDepth;
     const ratio = depth / rated;
     this.gauge.querySelector('.hull-gauge-label')!.textContent =
-      `HULL · ${Math.round(depth).toLocaleString('en-US')} / ${Math.round(rated).toLocaleString('en-US')} m rated`;
-    const label = this.gauge.querySelector<HTMLElement>('.hull-gauge-label')!;
-    const compact = `HULL ${Math.round(ratio * 100)}%`;
-    if (label.dataset.compact !== compact) label.dataset.compact = compact;
+      `Hull rated to ${Math.round(rated).toLocaleString('en-US')} m`;
     this.near = hullGaugeVisible(ratio, this.near);
     this.gauge.hidden = this.style === 'vignette' || !this.near;
     (this.gauge.querySelector('.hull-gauge-track i') as HTMLElement).style.width =

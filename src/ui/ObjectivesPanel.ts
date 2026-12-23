@@ -75,7 +75,7 @@ export class ObjectivesPanel {
     this.root.setAttribute('aria-label', 'Mission objectives');
     this.root.hidden = true;
     const head = el('div', 'obj-head');
-    this.titleEl = el('span', 'obj-title', 'MISSION');
+    this.titleEl = el('span', 'obj-title', 'Mission');
     head.append(this.titleEl);
     this.listEl = el('div', 'obj-list');
     this.progressEl = el('div', 'obj-progress');
@@ -114,7 +114,7 @@ export class ObjectivesPanel {
   }
 
   setTitle(title: string): void {
-    this.titleEl.textContent = `MISSION · ${title.toUpperCase()}`;
+    this.titleEl.textContent = title;
     // Long titles are truncated by CSS; the full text stays on hover.
     this.titleEl.title = this.titleEl.textContent;
   }

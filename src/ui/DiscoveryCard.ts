@@ -28,6 +28,10 @@ export class DiscoveryCard {
       actions.append(button);
     }
     panel.append(this.kicker, this.title, this.text, actions);
+    // A click or tap anywhere on the words goes on.
+    panel.addEventListener('click', (event) => {
+      if (!(event.target as Element).closest('button')) onContinue();
+    });
     this.hint.className = 'discovery-reveal-hint';
     this.hint.textContent = 'Drag to look around';
     this.hint.hidden = true;
@@ -39,12 +43,11 @@ export class DiscoveryCard {
     id: string,
     name: string,
     excerpt: string,
-    count: number,
-    total: number,
-    site: string,
+    /** Which find of the dive's route this is; null for one off the route. */
+    count: { found: number; total: number } | null,
   ): void {
     this.root.dataset.poi = id;
-    this.kicker.textContent = `DISCOVERY · ${count} of ${total} at ${site}`;
+    this.kicker.textContent = count ? `${count.found} of ${count.total}` : '';
     this.title.textContent = name;
     this.text.textContent = excerpt;
     this.root.hidden = false;

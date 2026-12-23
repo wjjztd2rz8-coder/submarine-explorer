@@ -1,7 +1,21 @@
 /* D-FLOW: the Journal.
    Split out of src/styles.css; the @import order there is the cascade order. */
 
-/* The Journal. */
+/* The Journal and "Your sub" share this full-screen frame. */
+.field-guide {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  color: var(--b1-text);
+}
+.field-guide[hidden] {
+  display: none;
+}
+
 .journal {
   z-index: 95;
   background: rgba(2, 6, 10, 0.92);
@@ -15,9 +29,9 @@
   height: min(760px, 92vh);
   pointer-events: auto;
   /* Opaque: the HUD and menus beneath must not ghost through the reader. */
-  background: #060e12;
+  background: var(--b1-panel-solid);
   border: 1px solid var(--b1-hair);
-  border-radius: 3px;
+  border-radius: 8px;
 }
 .jr-header {
   display: grid;
@@ -37,7 +51,6 @@
 }
 .jr-kicker {
   color: var(--b1-cyan);
-  letter-spacing: 0.2em;
   font-size: 0.85em;
 }
 .jr-crumb {
@@ -56,7 +69,7 @@
   cursor: pointer;
   background: transparent;
   border: 1px solid var(--b1-hair-dim);
-  border-radius: 3px;
+  border-radius: 8px;
 }
 .jr-close,
 .jr-back {
@@ -111,7 +124,7 @@
   margin: 0;
   border: 1px solid var(--b1-hair);
   border-radius: 12px;
-  background: rgba(205, 224, 229, 0.12);
+  background: rgba(214, 235, 238, 0.12);
   cursor: pointer;
 }
 .jr-spoilers input::before {
@@ -138,7 +151,6 @@
 }
 .jr-count {
   font-size: 0.8em;
-  letter-spacing: 0.1em;
   opacity: 0.75;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -194,7 +206,7 @@
 }
 .jr-nav-item.is-selected {
   border-color: var(--b1-hair);
-  background: rgba(46, 217, 217, 0.08);
+  background: rgba(214, 235, 238, 0.08);
 }
 .jr-nav-item.is-site .jr-nav-title {
   font-weight: 600;
@@ -230,8 +242,6 @@
   cursor: pointer;
   font-size: 0.9em;
   font-weight: 400;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--b1-cyan);
   opacity: 0.85;
 }
@@ -284,10 +294,8 @@
 .jr-tag {
   padding: 1px 7px;
   border: 1px solid var(--b1-hair);
-  border-radius: 2px;
+  border-radius: 8px;
   font-size: 0.75em;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--b1-cyan);
 }
 .jr-tag.is-undiscovered {
@@ -300,7 +308,7 @@
   max-width: 76ch;
   border: 1px solid var(--b1-hair);
   border-left: 3px solid var(--b1-cyan);
-  background: rgba(46, 217, 217, 0.07);
+  background: rgba(214, 235, 238, 0.07);
   font-size: 1.05em;
 }
 .jr-meta {
@@ -353,8 +361,6 @@
 }
 .jr-card-tag {
   font-size: 0.7em;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--b1-amber);
 }
 .jr-badge {
@@ -374,7 +380,7 @@
   display: block;
   height: 4px;
   margin-top: 4px;
-  background: rgba(205, 224, 229, 0.12);
+  background: rgba(214, 235, 238, 0.12);
 }
 .jr-card-fill {
   display: block;
@@ -456,8 +462,6 @@
   margin: 16px 0 8px;
   font-size: 0.85em;
   font-weight: 400;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--b1-cyan);
 }
 .jr-rows {
@@ -477,7 +481,7 @@
   min-height: 48px;
   padding: 8px 14px;
   text-align: left;
-  background: rgba(205, 224, 229, 0.04);
+  background: rgba(214, 235, 238, 0.04);
 }
 .jr-row.is-photos {
   margin-top: 8px;
@@ -524,7 +528,6 @@
   margin: 18px 0 6px;
   font-size: 0.8em;
   font-weight: 400;
-  letter-spacing: 0.16em;
   color: var(--b1-cyan);
 }
 .jr-sources {
@@ -545,7 +548,6 @@
   padding: 8px 18px;
   border-top: 1px solid var(--b1-hair-dim);
   font-size: 0.8em;
-  letter-spacing: 0.1em;
   opacity: 0.6;
 }
 .jr-footer:empty {

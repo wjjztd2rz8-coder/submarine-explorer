@@ -152,7 +152,7 @@ export function tutorialText(id: TutorialStepId, device: InputDevice, k: Tutoria
         : `${k.rise} to rise, ${k.sink} to sink`;
     case 'ping':
       return device === 'touch'
-        ? 'Tap PING. Something will answer'
+        ? 'Tap Ping. Something will answer'
         : `${k.ping} to ping. Something will answer`;
     case 'record':
       return 'Go to the light that answered. Hold your lamps on it';

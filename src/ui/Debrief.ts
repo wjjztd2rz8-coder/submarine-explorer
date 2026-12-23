@@ -1,7 +1,6 @@
 /**
- * End-of-dive log: scanned subjects, a Journal fact and the next tour destination. The mission
- * router (D-FLOW) opens it when the player surfaces and passes its own
- * actions (Keep exploring, Dive again, Dive sites, Home, Journal);
+ * The end of a dive: the place, what was seen there with its pictures, one fact and the next dive.
+ * The mission router (D-FLOW) opens it when the player surfaces and passes its own actions;
  * `?debrief=1` opens the free-dive variant for screenshots.
  */
 
@@ -22,6 +21,7 @@ import { Progress, type DiveRating } from '../game/Progress.js';
 import { missionUrl } from '../util/navigation.js';
 import type { DebriefStats } from '../game/Objectives.js';
 import { FocusTrap } from './FocusTrap.js';
+import { shareDive } from './shareCard.js';
 
 /** One debrief button. `id` becomes `data-action` (stable for tests and CSS). */
 export interface DebriefAction {
@@ -107,11 +107,6 @@ export function debriefModel(
     title: counts ? `You found ${counts.found} of ${counts.total}` : 'Dive ended',
     finds: orderedFinds,
     fact: fact ?? null,
-    progress: counts
-      ? counts.found === counts.total
-        ? 'You found everything here'
-        : `${counts.total - counts.found} more to find here`
-      : null,
   };
 }
 
@@ -192,44 +187,43 @@ export class Debrief {
     const p = this.panel;
     p.replaceChildren();
 
-    const head = el('div', 'debrief-head');
-    head.append(
-      el(
-        'div',
-        'debrief-kicker',
-        stats.landmarkName ? stats.landmarkName.toUpperCase() : 'DIVE LOG',
-      ),
+    const place = context ? siteName(context.siteId) : (stats.landmarkName ?? 'The dive');
+    p.append(el('h1', 'debrief-title', place));
+    const summary = el('p', 'debrief-found');
+    summary.append(
+      el('span', 'debrief-depth', `${Math.round(stats.maxDepthM).toLocaleString('en-US')} m down`),
     );
-    head.append(el('h1', 'debrief-title', model.title));
-    p.append(head);
-
-    const score = el('div', 'debrief-rating debrief-score');
-    if (model.progress) score.append(el('span', 'debrief-found', model.progress));
-    p.append(score);
-    const finds = el('div', 'debrief-finds');
-    finds.setAttribute('aria-label', 'Scanned this dive');
-    for (const find of model.finds) {
-      const tile = el('div', 'debrief-find');
-      if (find.image) {
-        const img = el('img', 'debrief-thumb');
-        img.src = find.image;
-        img.alt = '';
-        tile.append(img);
-      }
-      tile.append(el('span', 'debrief-find-name', find.name));
-      if (!find.image) {
-        tile.className += ' debrief-find-text';
-        if (find.kind) tile.append(el('span', 'debrief-find-kind', find.kind));
-      }
-      finds.append(tile);
-    }
-    if (!model.finds.length)
-      finds.append(el('p', 'debrief-empty', 'No scans this dive. There is more to discover.'));
-    p.append(finds);
+    // Nobody keeps count at a grave.
+    if (!site?.memorialNote) summary.append(el('span', 'debrief-count', model.title));
+    p.append(summary);
     if (stats.subtitle) p.append(el('p', 'debrief-cause', stats.subtitle));
-    if (model.fact) p.append(el('p', 'debrief-fact', `Did you know? ${model.fact}`));
 
-    const row = el('div', 'debrief-actions');
+    const pictured = model.finds.filter((find) => find.image);
+    const others = model.finds.filter((find) => !find.image);
+    if (pictured.length) {
+      const finds = el('div', 'debrief-finds');
+      finds.setAttribute('role', 'group');
+      finds.setAttribute('aria-label', 'Seen on this dive');
+      for (const find of pictured) {
+        const tile = el('div', 'debrief-find');
+        const img = el('img', 'debrief-thumb');
+        img.src = find.image!;
+        img.alt = '';
+        tile.append(img, el('span', 'debrief-find-name', find.name));
+        finds.append(tile);
+      }
+      p.append(finds);
+    }
+    if (others.length)
+      p.append(
+        el(
+          'p',
+          'debrief-also',
+          `${pictured.length ? 'Also seen' : 'Seen'}: ${others.map((o) => o.name).join(', ')}`,
+        ),
+      );
+    if (model.fact) p.append(el('p', 'debrief-fact', model.fact));
+
     const next = context ? nextSiteAfter(context.siteId, new Progress()) : null;
     const list = actions ?? [
       ...(next
@@ -247,7 +241,7 @@ export class Debrief {
         : [
             {
               id: 'dive-sites',
-              label: 'Choose a dive site',
+              label: 'Back to the Line',
               primary: true,
               run: () => {
                 window.location.href = './';
@@ -266,52 +260,40 @@ export class Debrief {
       { id: 'journal', label: 'Journal', run: () => this.options.onFieldGuide?.() },
     ];
     const primary = primaryDebriefAction(list);
-    if (primary?.id === 'next-dive') {
-      const next = this.sites.find((s) => s.id === primary.siteId);
-      if (next) primary.label = `Next dive: ${next.name}`;
-    }
-    const navigation = el('div', 'debrief-navigation');
-    const secondary = el('div', 'debrief-secondary');
-    const more = el('div', 'debrief-more');
-    const toggle = el('button', 'debrief-more-toggle', 'More options');
-    toggle.type = 'button';
-    toggle.setAttribute('aria-expanded', 'false');
-    const moreBox = el('div', 'debrief-more-items');
-    moreBox.hidden = true;
-    toggle.addEventListener('click', () => {
-      moreBox.hidden = !moreBox.hidden;
-      toggle.setAttribute('aria-expanded', String(!moreBox.hidden));
-    });
-    more.append(toggle, moreBox);
-    const rest = list.filter((a) => a !== primary);
-    const quiet = [
-      rest.find((a) => a.id === 'keep-exploring'),
-      rest.find((a) => a.id === 'journal'),
-    ];
-    const mk = (a: DebriefAction, cls: string): HTMLButtonElement => {
-      const b = el('button', cls, a.label);
+    const mk = (label: string, cls: string, run: () => void, id: string): HTMLButtonElement => {
+      const b = el('button', cls, label);
       b.type = 'button';
-      b.dataset.action = a.id;
-      b.addEventListener('click', () => a.run());
+      b.dataset.action = id;
+      b.addEventListener('click', run);
       return b;
     };
-    const primaryButton = primary ? mk(primary, 'debrief-btn is-primary') : null;
+    const onward = el('div', 'debrief-next');
+    const primaryButton = primary
+      ? mk(primary.label, 'debrief-btn is-primary', () => primary.run(), primary.id)
+      : null;
+    if (primaryButton) onward.append(primaryButton);
     const hook = primary?.id === 'next-dive' ? siteHook(primary.siteId) : null;
-    if (hook) {
-      navigation.className += ' has-hook';
-      navigation.append(el('p', 'debrief-hook', hook));
-    }
-    if (primaryButton) navigation.append(primaryButton);
-    for (const a of quiet) if (a) secondary.append(mk(a, 'debrief-btn'));
-    for (const a of rest) if (!quiet.includes(a)) moreBox.append(mk(a, 'debrief-btn'));
-    if (moreBox.childElementCount) secondary.append(more);
-    row.append(navigation, secondary);
-    p.append(row);
+    if (hook) onward.append(el('p', 'debrief-hook', hook));
+    const quiet = el('div', 'debrief-quiet');
+    if (context)
+      quiet.append(
+        mk(
+          'Share',
+          'debrief-btn',
+          () => void shareDive(context.siteId, place, stats.maxDepthM),
+          'share',
+        ),
+      );
+    const order = ['dive-sites', 'keep-exploring', 'dive-again', 'journal'];
+    const rest = list.filter((a) => a !== primary);
+    rest.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    for (const a of rest) quiet.append(mk(a.label, 'debrief-btn', () => a.run(), a.id));
+    p.append(onward, quiet);
 
     this.trap.show();
     primaryButton?.focus?.();
     // Returning from Keep exploring creates a new summary in the same panel.
-    p.scrollTop = 0;
+    this.root.scrollTop = 0;
   }
 
   hide(): void {

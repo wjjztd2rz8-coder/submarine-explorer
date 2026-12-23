@@ -36,7 +36,7 @@ interface TouchControlsOptions {
   /** Sonar state for the pinch gesture: while expanded, pinch zooms the map. */
   sonar: { readonly expanded: boolean; zoomWheel(direction: number): unknown };
   parent?: HTMLElement;
-  /** Where the Pause button goes (the HUD bar beside Journal); defaults to the controls root. */
+  /** Where the Pause button goes (the HUD bar); defaults to the controls root. */
   bar?: HTMLElement;
 }
 
@@ -91,20 +91,20 @@ export class TouchControls {
     this.sliderTrack.setAttribute('aria-label', 'Rise and sink slider');
     this.sliderThumb = el('div', 'tc-slider-thumb');
     this.sliderTrack.append(
-      el('span', 'tc-slider-tag tc-slider-up', 'RISE'),
-      el('span', 'tc-slider-tag tc-slider-down', 'SINK'),
+      el('span', 'tc-slider-tag tc-slider-up', 'Rise'),
+      el('span', 'tc-slider-tag tc-slider-down', 'Sink'),
       this.sliderThumb,
     );
     this.bindSlider();
 
     // Buttons.
     const buttons = el('div', 'tc-buttons');
-    this.pingButton = this.tapButton('ping', 'PING', 'tc-btn-ping');
+    this.pingButton = this.tapButton('ping', 'Ping', 'tc-btn-ping');
     buttons.append(
       this.pingButton,
-      this.tapButton('toggleLights', 'LIGHTS', 'tc-btn-lights'),
-      this.tapButton('toggleSonar', 'SONAR', 'tc-btn-sonar'),
-      this.tapButton('togglePhotoMode', 'PHOTO', 'tc-btn-photo'),
+      this.tapButton('toggleLights', 'Lights', 'tc-btn-lights'),
+      this.tapButton('toggleSonar', 'Map', 'tc-btn-sonar'),
+      this.tapButton('togglePhotoMode', 'Photo', 'tc-btn-photo'),
     );
     const pause = (this.pauseButton = el('button', 'tc-btn tc-btn-pause'));
     pause.hidden = true;
@@ -118,7 +118,7 @@ export class TouchControls {
 
     this.root.append(this.stickBase, this.sliderTrack, buttons, this.rotateHint);
     (opts.parent ?? document.body).append(this.root);
-    // Pause sits in the HUD bar beside Journal; it follows the controls' visibility.
+    // Pause sits in the HUD bar; it follows the controls' visibility.
     (opts.bar ?? this.root).append(pause);
     this.bindCamera();
     this.bindModeSwitch();

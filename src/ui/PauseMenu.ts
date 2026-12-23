@@ -11,6 +11,7 @@ interface PauseActions {
   resume(): void;
   journal(): void;
   subScreen(): void;
+  resetCamera(): void;
   settings(): void;
   controls(): void;
   /** The Controls entry's label: "How to play" on touch. */
@@ -46,11 +47,8 @@ export class PauseMenu {
     this.root.setAttribute('aria-label', 'Pause menu');
     const panel = document.createElement('div');
     panel.className = 'pause-panel';
-    const kicker = document.createElement('p');
-    kicker.className = 'pause-kicker';
-    kicker.textContent = 'DIVE PAUSED';
     const heading = document.createElement('h1');
-    heading.textContent = 'Pause menu';
+    heading.textContent = 'Paused';
     this.menu = document.createElement('nav');
     this.menu.className = 'pause-actions';
     this.menu.setAttribute('aria-label', 'Pause actions');
@@ -66,6 +64,7 @@ export class PauseMenu {
     entry('Objectives', () => this.showView('objectives'));
     entry('Journal', actions.journal);
     entry('Your sub', actions.subScreen);
+    entry('Reset camera', actions.resetCamera);
     entry('Settings', actions.settings);
     this.controlsButton = entry('Controls', actions.controls);
     entry('Data credits', () => this.showView('credits'));
@@ -84,7 +83,7 @@ export class PauseMenu {
     this.creditsSlot = document.createElement('div');
     this.creditsSlot.className = 'pause-credits';
     this.detail.append(back, this.title, this.list, this.creditsSlot);
-    panel.append(kicker, heading, this.menu, this.detail);
+    panel.append(heading, this.menu, this.detail);
     this.root.append(panel);
     parent.append(this.root);
     this.trap = new FocusTrap(this.root, { onEscape: () => this.escape() });

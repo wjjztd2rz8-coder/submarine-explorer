@@ -1,22 +1,18 @@
 import type { CurrentMode } from '../core/config/modes.js';
 /**
- * DOM overlay HUD: readouts, supplies and the urgent-warning text. Warnings are
- * shown by the guidance slot. Plain DOM on purpose -- no framework, and it never touches
+ * DOM overlay HUD: the depth line, the depth, supplies when they matter and the
+ * urgent-warning text. Warnings are shown by the guidance slot. Plain DOM on purpose -- no framework, and it never touches
  * the WebGL canvas, so it costs nothing per frame beyond a few textContent
  * writes (which we skip when the value has not changed).
  */
 
-import type { TileMeta } from '../util/types.js';
 import type { SubmarineState } from '../sub/Submarine.js';
 import type { PowerState } from '../game/Power.js';
 import type { CurrentStatus } from '../world/Currents.js';
 import type { HullWarningStyle } from '../core/Save.js';
 import { HullGauge } from './HullGauge.js';
 import { el } from './dom.js';
-import { hudBar, hudRegions } from './hudRegions.js';
-
-const FIELDS = ['depth', 'heading', 'speed', 'tile'] as const;
-type Field = (typeof FIELDS)[number];
+import { hudRegions } from './hudRegions.js';
 
 /** Numeric scale factors; CSS clamps individual text sizes for legibility. */
 export function uiScaleFactors(width: number, percent: number): { auto: number; user: number } {
@@ -56,20 +52,14 @@ interface HudContext {
   nearScanTarget?: boolean;
   /** Frame seconds, for the warning's minimum hold. */
   dt?: number;
-  /** What the pilot does to rise, in the current input device's words (e.g. "RISE · SLIDER UP"). */
+  /** What the pilot does to rise, in the current input device's words (e.g. "Slide up to rise"). */
   riseCue?: string;
   simSpeed?: number;
 }
 
-/**
- * The depth readout. Engine depth is negative below sea level; a
- * boat at the surface ceiling (-hullRadius) or above it reads SURFACED, and
- * never as a positive depth. Keeps a leading number so "N m" parsers work.
- */
-export function formatDepth(depthY: number, hullRadius: number): string {
-  const m = Math.max(0, -depthY);
-  if (depthY >= -(hullRadius + 0.5)) return `${m.toFixed(0)} m · SURFACED`;
-  return `${m.toFixed(0)} m`;
+/** The depth in the fall's words: "3,768 m". Engine depth is negative below sea level. */
+export function formatDepth(depthY: number): string {
+  return `${Math.round(Math.max(0, -depthY)).toLocaleString('en-US')} m`;
 }
 
 /**
@@ -119,94 +109,59 @@ export class SeabedWarningLatch {
   }
 }
 
-/** The tile line: tile id + fitted hull class and rating. */
-export function formatTileLine(
-  meta: Pick<TileMeta, 'id' | 'cols' | 'rows'>,
-  hullClass: string,
-  ratedDepth: number,
-  note = '',
-): string {
-  const rating = Math.round(Math.abs(ratedDepth)).toLocaleString('en-US');
-  return `${meta.id} · hull ${hullClass} ${rating} m${note ? ` · ${note}` : ''}`;
-}
-
 export class HUD {
   readonly root: HTMLDivElement;
-  private readonly values = new Map<Field, HTMLSpanElement>();
-  private readonly cache = new Map<Field, string>();
+  private readonly depthEl: HTMLElement;
+  private readonly tick: HTMLElement;
+  private depthText = '';
+  private tickAt = '';
+  /** Depth of the foot of the line (m). */
+  private floorM = 1;
   private readonly hullGauge: HullGauge;
   private readonly speedEl: HTMLDivElement;
-  private readonly resetCameraEl: HTMLButtonElement;
-  readonly journalEl: HTMLButtonElement;
   private readonly powerEl: HTMLDivElement;
   private readonly currentEl: HTMLDivElement;
   private currentMode: CurrentMode = 'off';
   private currentStatus: CurrentStatus = 'loading';
   private current = { dirDeg: 0, speedMps: 0 };
   private powerState: PowerState | undefined;
-  private hullNote = '';
   /** The urgent message for the guidance slot (hull, supplies, seabed), or null. */
   warning: string | null = null;
   private readonly seabed: SeabedWarningLatch;
 
   constructor(
-    private readonly meta: TileMeta,
     parent: HTMLElement = hudRegions(),
-    private readonly warn: HudWarnConfig = DEFAULT_WARN,
+    warn: HudWarnConfig = DEFAULT_WARN,
     private readonly currentMinMps = 0.01,
   ) {
     this.seabed = new SeabedWarningLatch(warn);
     this.root = document.createElement('div');
     this.root.className = 'hud';
     this.root.innerHTML = `
-      <div class="hud-panel hud-readouts">
-        ${FIELDS.map(
-          (f) =>
-            `<div class="hud-row"><span class="hud-label">${labelOf(f)}</span>` +
-            `<span class="hud-value" data-field="${f}">--</span></div>`,
-        ).join('')}
+      <div class="hud-line" aria-hidden="true"><i class="hud-tick"></i></div>
+      <div class="hud-notes">
         <div class="hud-power" hidden aria-label="Dive supplies">
-          <div class="hud-power-line" data-supply="battery"><span>BATTERY</span><meter aria-label="Battery remaining" min="0" max="1" value="1"></meter><strong>100%</strong></div>
-          <div class="hud-power-line" data-supply="oxygen"><span>OXYGEN</span><meter aria-label="Oxygen remaining" min="0" max="1" value="1"></meter><strong>100%</strong></div>
+          <div class="hud-power-line" data-supply="battery"><span>Battery</span><meter aria-label="Battery remaining" min="0" max="1" value="1"></meter><strong>100%</strong></div>
+          <div class="hud-power-line" data-supply="oxygen"><span>Oxygen</span><meter aria-label="Oxygen remaining" min="0" max="1" value="1"></meter><strong>100%</strong></div>
         </div>
         <div class="hud-current" hidden aria-label="Current direction and speed"><span class="hud-current-arrow">↑</span><span class="hud-current-text"></span></div>
         <div class="hud-sim-speed" hidden></div>
       </div>
     `;
-    this.journalEl = el('button', 'hud-journal', 'JOURNAL');
-    this.journalEl.type = 'button';
-    this.journalEl.title = 'Journal (J)';
-    this.journalEl.setAttribute('aria-label', 'Journal (J)');
-    this.resetCameraEl = el('button', 'hud-reset-camera', 'Reset camera');
-    this.resetCameraEl.type = 'button';
-    this.resetCameraEl.setAttribute('aria-label', 'Reset camera');
-
-    for (const el of this.root.querySelectorAll<HTMLSpanElement>('[data-field]')) {
-      this.values.set(el.dataset.field as Field, el);
-    }
+    this.depthEl = el('p', 'hud-depth');
+    this.root.append(this.depthEl);
+    this.tick = this.root.querySelector('.hud-tick') as HTMLElement;
     this.hullGauge = new HullGauge(this.root);
     this.speedEl = this.root.querySelector('.hud-sim-speed') as HTMLDivElement;
     this.powerEl = this.root.querySelector('.hud-power') as HTMLDivElement;
     this.currentEl = this.root.querySelector('.hud-current') as HTMLDivElement;
     parent.append(this.root);
-    hudBar().append(this.journalEl, this.resetCameraEl);
-    this.set('tile', `${meta.id} (${meta.cols}×${meta.rows})`);
-  }
-
-  onResetCamera(handler: () => void): () => void {
-    this.resetCameraEl.addEventListener('click', handler);
-    return () => this.resetCameraEl.removeEventListener('click', handler);
   }
 
   private showContext(el: HTMLDivElement, text: string | null | undefined): void {
     const value = text ?? '';
     if (el.textContent !== value) el.textContent = value;
     el.hidden = value.length === 0;
-  }
-
-  /** A short note after the hull rating on the tile line, e.g. "thin margin". */
-  setHullNote(note: string): void {
-    this.hullNote = note;
   }
 
   setHullWarningStyle(style: HullWarningStyle): void {
@@ -249,57 +204,49 @@ export class HUD {
     const label = this.currentEl.querySelector<HTMLElement>('.hud-current-text')!;
     arrow.hidden = missing;
     if (missing) {
-      label.textContent = 'CURRENT · offline data unavailable';
+      label.textContent = 'Current data unavailable';
     } else {
       arrow.style.transform = `rotate(${Number.isFinite(this.current.dirDeg) ? this.current.dirDeg : 0}deg)`;
-      label.textContent = `CURRENT · ${(speed * 1.94384).toFixed(2)} kn · ${speed.toFixed(2)} m/s · ${Math.round(this.current.dirDeg)}°`;
+      label.textContent = `Current ${(speed * 1.94384).toFixed(1)} kn`;
     }
-  }
-
-  private set(field: Field, text: string): void {
-    if (this.cache.get(field) === text) return;
-    this.cache.set(field, text);
-    const el = this.values.get(field);
-    if (el) el.textContent = text;
   }
 
   /** Update from a physics snapshot. Safe to call every rendered frame. */
   update(s: SubmarineState, ctx: HudContext = {}): void {
-    this.set('depth', formatDepth(s.depth, this.warn.hullRadius));
-    const compactDepth =
-      s.depth >= -(this.warn.hullRadius + 0.5)
-        ? 'SURFACED'
-        : `${Math.max(0, -s.depth).toFixed(0)} m`;
-    const depthEl = this.values.get('depth')!;
-    if (depthEl.dataset.meters !== compactDepth) depthEl.dataset.meters = compactDepth;
+    const depth = formatDepth(s.depth);
+    if (depth !== this.depthText) this.depthEl.textContent = this.depthText = depth;
+    // The line is the water column here: the surface at its top, the ground at its foot. The foot
+    // follows the ground down at once and up slowly, so a ledge does not jolt the tick.
+    const ground = Math.max(1, s.altitude - s.depth);
+    this.floorM = Math.max(
+      ground,
+      this.floorM + (ground - this.floorM) * Math.min(1, (ctx.dt ?? 0) * 0.3),
+    );
+    const share = Math.max(0, Math.min(1, -s.depth / this.floorM));
+    const at = `${(share * 100).toFixed(1)}%`;
+    if (at !== this.tickAt) this.tick.style.top = this.tickAt = at;
+    this.root.classList.toggle('is-dark', s.depth < -200);
     this.hullGauge.update(s);
-    this.set('tile', formatTileLine(this.meta, s.hullClass, s.ratedDepth, this.hullNote));
-    this.set('heading', `${s.headingDeg.toFixed(0)}° ${compass(s.headingDeg)}`);
-    // Knots are the natural unit for a boat; 1 m/s = 1.94384 kn.
-    this.set('speed', `${(s.speed * 1.94384).toFixed(1)} kn  (${s.speed.toFixed(1)} m/s)`);
-    const compactSpeed = `${(s.speed * 1.94384).toFixed(1)} kn`;
-    const speedEl = this.values.get('speed')!;
-    if (speedEl.dataset.knots !== compactSpeed) speedEl.dataset.knots = compactSpeed;
     this.updatePower(this.powerState);
     this.showContext(
       this.speedEl,
-      ctx.simSpeed && ctx.simSpeed !== 1 ? `${ctx.simSpeed}× SIM SPEED` : null,
+      ctx.simSpeed && ctx.simSpeed !== 1 ? `${ctx.simSpeed}× speed` : null,
     );
 
     if (s.hullBreached) {
-      this.showWarning('HULL BREACH — CRUSH DEPTH EXCEEDED');
+      this.showWarning('Hull breach. Crush depth exceeded.');
     } else if (s.crushWarning) {
-      this.showWarning(`HULL RATING EXCEEDED — ASCEND`);
+      this.showWarning(`Below the hull rating. Go up.`);
     } else if (this.powerState?.enabled && s.emergencyCause === 'power' && s.emergencyBlow) {
-      this.showWarning('SUPPLIES EXHAUSTED — EMERGENCY ASCENT');
+      this.showWarning('Supplies exhausted. Emergency ascent.');
     } else if (this.powerState?.enabled && this.powerState.critical.length) {
-      this.showWarning(`${this.powerState.critical.join(' & ').toUpperCase()} CRITICAL — ASCEND`);
+      this.showWarning(`${sentence(this.powerState.critical)} critical. Go up.`);
     } else if (this.powerState?.enabled && this.powerState.low.length) {
-      this.showWarning(`${this.powerState.low.join(' & ').toUpperCase()} LOW — PLAN ASCENT`);
+      this.showWarning(`${sentence(this.powerState.low)} low. Plan your ascent.`);
     } else if (
       this.seabed.update(s.altitude, s.velocity.y, ctx.nearScanTarget ?? false, ctx.dt ?? 0)
     ) {
-      this.showWarning(ctx.riseCue ? `SEABED CLOSE · ${ctx.riseCue}` : 'SEABED CLOSE · RISE');
+      this.showWarning(`Seabed close. ${ctx.riseCue ?? 'Go up'}.`);
     } else {
       this.hideWarning();
     }
@@ -332,16 +279,10 @@ export class HUD {
 
   dispose(): void {
     this.root.remove();
-    this.journalEl.remove();
-    this.resetCameraEl.remove();
   }
 }
 
-function labelOf(f: Field): string {
-  return f.toUpperCase();
-}
-
-const POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-function compass(deg: number): string {
-  return POINTS[Math.round(deg / 45) % 8] as string;
+function sentence(names: readonly string[]): string {
+  const text = names.join(' and ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }

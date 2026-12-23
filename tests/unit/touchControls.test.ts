@@ -1,5 +1,4 @@
 import { el, elWithClass } from '../../src/ui/dom.js';
-import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { GameContext } from '../../src/app/context.js';
 import { createTouchSystem } from '../../src/app/systems/touch.js';
@@ -186,41 +185,6 @@ it('shows on PING how far the next one has charged', () => {
   const set = vi.spyOn(ping.style as unknown as CSSStyleDeclaration, 'setProperty');
   touch.update(true, false, 0.4);
   expect(set).toHaveBeenLastCalledWith('--charge', expect.stringMatching(/^0?\.40?$/));
-});
-
-it('wires Journal through the action map', () => {
-  const { opts, input } = setup(true);
-  const system = createTouchSystem();
-  let touch: TouchControls;
-  const journal = new Element();
-  input.touchEdge = vi.fn();
-  const ctx = {
-    ...opts,
-    descent: NO_DESCENT,
-    app: { state: 'dive' },
-    params: new URLSearchParams('touch=1'),
-    photoMode: { active: false },
-    hud: { journalEl: journal },
-    expose: (exposed: { touch: TouchControls }) => {
-      touch = exposed.touch;
-    },
-  } as unknown as GameContext;
-  system.init?.(ctx);
-  controls.push(touch!);
-  system.start?.(ctx);
-  const root = touch!.root as unknown as Element;
-  expect(root.children.map((child) => child.className)).not.toContain('tc-btn tc-btn-boost');
-  expect(root.children[2].children.map((child) => child.className)).toEqual([
-    'tc-btn tc-btn-ping',
-    'tc-btn tc-btn-lights',
-    'tc-btn tc-btn-sonar',
-    'tc-btn tc-btn-photo',
-  ]);
-  journal.dispatchEvent(new Event('click'));
-  expect(input.touchEdge).toHaveBeenCalledExactlyOnceWith('toggleJournal');
-  system.dispose?.();
-  journal.dispatchEvent(new Event('click'));
-  expect(input.touchEdge).toHaveBeenCalledOnce();
 });
 
 it('couples stick thrust to pitch only while ballast is flooding', () => {
