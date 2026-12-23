@@ -106,6 +106,7 @@ async function worker() {
         await page
           .locator(`.discovery-reveal[data-poi="${id}"]`)
           .waitFor({ state: 'hidden', timeout: 15000 });
+        fs.writeFileSync(statsPath, JSON.stringify(stats, null, 1));
         console.log(site, id, JSON.stringify(stats[`${site}/${id}`]));
       }
     } catch (e) {

@@ -95,7 +95,8 @@ function thicket(
   const { rnd, seed } = c;
   const live = alive(c, H, reach);
   const kinds = c.detail > 0.6 ? 4 : 2;
-  const depth = 3;
+  // Each fork doubles a bush; only High can afford the last one everywhere.
+  const depth = c.detail > 0.9 ? 3 : 2;
   const bushes = Array.from({ length: kinds }, (_, i) =>
     stonyCoral(1, seed + i, depth, rnd).geometry()!,
   );
@@ -331,7 +332,7 @@ function fallenBlocks(c: FindContext): void {
   const g = sculpt(o, {
     min: [-5.4, y0 - 2.6, -3],
     max: [6.4, y0 + 3.8, 4],
-    cell: c.detail > 0.6 ? 0.115 : 0.19,
+    cell: c.detail > 0.8 ? 0.115 : 0.152,
     displace: (x, y, z) =>
       0.3 * (noise2(x / 1.1, y / 0.7, z / 1.1, seed) - 0.5) +
       0.16 * (noise2(x / 0.35, y / 0.16, z / 0.35, seed ^ 2) - 0.5),
@@ -534,7 +535,7 @@ function xenophyophores(c: FindContext): void {
     const g = sculpt([blob([0, 0.32, 0], 0.42, 0.38, 0.42, 0.1)], {
       min: [-0.7, -0.2, -0.7],
       max: [0.7, 0.95, 0.7],
-      cell: c.detail > 0.6 ? 0.045 : 0.07,
+      cell: c.detail > 0.8 ? 0.07 : 0.095,
       // Folded plates: ridges of a warped noise, cut deep.
       displace: (x, y, z) => {
         const n = noise2(x * 3 + k * 7, y * 3, z * 3, seed);
@@ -578,7 +579,7 @@ function wormBush(c: FindContext): void {
     {
       min: [-2.4, y0 - 0.9, -1.7],
       max: [2.4, y0 + 2, 1.4],
-      cell: c.detail > 0.6 ? 0.07 : 0.11,
+      cell: c.detail > 0.8 ? 0.07 : 0.09,
       displace: (x, y, z) =>
         0.6 * (noise2(x * 1.9, y * 1.7, z * 1.9, seed) - 0.5) +
         0.3 * (noise2(x * 6, y * 5, z * 6, seed) - 0.5),
@@ -620,7 +621,7 @@ function pumiceField(c: FindContext): void {
     const g = sculpt([blob([0, 0, 0], 0.5, 0.36, 0.42, 0.1)], {
       min: [-0.75, -0.65, -0.75],
       max: [0.75, 0.65, 0.75],
-      cell: 0.06,
+      cell: c.detail > 0.8 ? 0.085 : 0.115,
       displace: (x, y, z) =>
         0.3 * (noise2(x * 2 + k * 9, y * 2, z * 2, seed) - 0.5) -
         0.13 * Math.max(0, noise2(x * 7 + k, y * 7, z * 7, seed) - 0.5) * 2,
@@ -710,7 +711,7 @@ function ploughedScar(c: FindContext): void {
     sculpt(o, {
       min: [-W * 0.75, lo - 1, -L * 0.56],
       max: [W * 0.75, hi + H * 1.7, L * 0.56],
-      cell: c.detail > 0.6 ? 0.24 : 0.4,
+      cell: c.detail > 0.8 ? 0.24 : 0.32,
       displace: (x, y, z) =>
         0.55 * (noise2(x / 1.3, y / 1.3, z / 1.3, seed) - 0.5) +
         0.3 * (noise2(x / 0.5, y / 0.5, z / 0.5, seed ^ 6) - 0.5),

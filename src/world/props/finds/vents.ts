@@ -333,7 +333,7 @@ export function buildVent(input: GeoBuildInput, lone = false): BuiltProp {
   const u = form === 'anhydrite' ? 0.035 : squat ? 0.2 + H * 0.012 : 0.1 + H * 0.018;
   const cell =
     (form === 'anhydrite' ? 0.022 : 0.055 + H * 0.0125) *
-    (tier === 'low' ? 1.8 : tier === 'medium' ? 1.25 : 1);
+    (tier === 'low' ? 1.8 : tier === 'medium' ? 1.5 : 1);
   const shape = (cl: number) =>
     sculpt([...o.prims, ...o.cuts], {
       min,
@@ -451,7 +451,7 @@ function shrimpWall(c: FindContext): void {
   const g = sculpt([...o.prims, ...o.cuts], {
     min,
     max,
-    cell: c.detail > 0.6 ? 0.06 : 0.1,
+    cell: c.detail > 0.8 ? 0.06 : 0.08,
     displace: crust(u, seed),
     amp: u * 0.8,
     floor: (x, z) => ground(x, z) - 0.3,
@@ -628,7 +628,7 @@ function fallenChimneys(c: FindContext): void {
     sculpt([...o.prims, ...o.cuts], {
       min,
       max,
-      cell: c.detail > 0.6 ? 0.1 : 0.17,
+      cell: c.detail > 0.8 ? 0.1 : 0.135,
       displace: crust(u, seed),
       amp: u * 0.8,
       floor: (x, z) => ground(x, z) - 0.4,
@@ -705,7 +705,7 @@ function splitRidge(c: FindContext): void {
   const g = sculpt(o, {
     min: [-L * 0.56, ground(0, 0) - 2.4, -wide * 1.6],
     max: [L * 0.56, ground(0, 0) + H + 1.6, wide * 1.6],
-    cell: c.detail > 0.6 ? 0.16 : 0.26,
+    cell: c.detail > 0.8 ? 0.16 : 0.21,
     displace: (x, y, z) => 0.09 * (noise2(x * 1.4, y * 1.4, z * 1.4, seed) - 0.5) * 2,
     amp: 0.1,
     floor: (x, z) => ground(x, z) - 0.5,

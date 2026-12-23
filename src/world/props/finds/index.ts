@@ -62,7 +62,8 @@ export function buildFindSet(input: GeoBuildInput): BuiltProp {
   }
   if (fine) {
     // A ledge's worth of coral branches costs more to shadow than the shadows are worth.
-    if (fine.geometry.getAttribute('position').count > 30000) fine.userData.noShadow = true;
+    if (fine.geometry.getAttribute('position').count > (c.detail > 0.8 ? 30000 : 9000))
+      fine.userData.noShadow = true;
     full.add(fine);
   }
   for (const o of c.extra) full.add(o);

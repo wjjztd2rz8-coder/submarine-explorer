@@ -169,7 +169,7 @@ export function rockFace(c: FindContext, st: FaceStyle): Face {
   }
   const lo = Math.min(ground(-W / 2, D * 0.6), ground(W / 2, D * 0.6), ground(0, D * 0.7), y0);
   const cell =
-    Math.max(0.12, Math.cbrt(W * D * H) / 58) * (c.detail > 0.8 ? 1 : c.detail > 0.6 ? 1.2 : 1.8);
+    Math.max(0.12, Math.cbrt(W * D * H) / 58) * (c.detail > 0.8 ? 1 : c.detail > 0.6 ? 1.35 : 1.8);
   const r1 = st.scale;
   const geometry = sculpt([...o, ...cuts], {
     min: [-W * 0.56, lo - 1.5, -D - H],
@@ -347,7 +347,7 @@ function reefBlock(c: FindContext): void {
   const geometry = sculpt(o, {
     min: [-W * 0.75, y0 - 2.5, -D * 0.7],
     max: [W * 0.75, y0 + H * 1.15, D * 0.75],
-    cell: Math.cbrt(W * D * H) / (c.detail > 0.6 ? 48 : 28),
+    cell: Math.cbrt(W * D * H) / (c.detail > 0.8 ? 48 : 34),
     displace: (x, y, z) =>
       0.8 * (noise2(x / 1.7, y / 1.7, z / 1.7, seed) - 0.5) +
       0.45 * (noise2(x / 0.6, y / 0.6, z / 0.6, seed ^ 5) - 0.5),
