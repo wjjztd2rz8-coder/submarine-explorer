@@ -1,11 +1,10 @@
-import { siteIds } from '../content.js';
-import { homeReady, homeTrayButton, openHomeMore } from './helpers/home.js';
 import { clockFramesUntil, pauseClockBeforeNavigation } from './helpers/clock.js';
 import { scanWithKeyboard } from './helpers/scan.js';
 // @ts-expect-error Node types are intentionally absent from the browser tsconfig.
 import { mkdir, readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { scanAim } from './helpers/scanAim.js';
+import { homeMenuButton, homeReady } from './helpers/home.js';
 
 const shots = '.cache/codex/shots/f2-progress';
 // Reward, persistence and focus guards need presented frames, not a continuous
@@ -184,15 +183,10 @@ test('discoveries unlock Your sub cosmetics; photo bonus and best stars survive 
   if (await more.count()) await more.click();
   await debrief.locator('[data-action="dive-sites"]').click();
   await homeReady(page, true);
-  const sites = page.locator('.home-sites');
-  await expect(sites.locator('[data-mission="blake-plateau-corals"] .mission-stars')).toHaveText(
-    '★★★',
-  );
-  // Regression guard: only the site with something earned shows stars (no empty-star rows).
-  await expect(sites.locator('.mission-stars')).toHaveCount(1);
-  await expect(sites.locator('[data-mission="titanic"]')).toBeEnabled();
-  await expect(sites.locator('[data-mission="challenger-deep"]')).toBeEnabled();
-  await expect(sites.locator('.mission-lock')).toHaveCount(0);
+  // The place just explored is lit on the Line; the others stay open.
+  await expect(page.locator('.line-site[data-site="blake-plateau-corals"]')).toHaveClass(/is-lit/);
+  await expect(page.locator('.line-site.is-lit')).toHaveCount(1);
+  await expect(page.locator('.line-site[data-site="challenger-deep"]')).toBeEnabled();
   await page.goto('/?mission=blake-plateau-corals&skipBriefing=1');
   await ready(page);
   expect(
@@ -237,13 +231,11 @@ for (const [width, height] of [
     });
     await page.goto('/');
     await homeReady(page, true);
-    await openHomeMore(page);
-    await homeTrayButton(page, 'Journal').click();
+    await homeMenuButton(page, 'Journal').click();
     await expect(page.locator('.journal')).toBeVisible();
     await expect(page.locator('.journal [data-cosmetic]')).toHaveCount(0);
     await page.locator('.jr-close').click();
-    await openHomeMore(page);
-    const opener = homeTrayButton(page, 'Your sub');
+    const opener = homeMenuButton(page, 'Your sub');
     await opener.click();
     const sub = page.locator('.sub-screen');
     await expect(sub).toBeVisible();
@@ -322,7 +314,7 @@ for (const [width, height] of [
     });
     await page.keyboard.press('Escape');
     await expect(sub).toBeHidden();
-    await expect(page.locator('.home-menu')).toBeVisible();
+    await expect(page.locator('.line-menu')).toBeVisible();
     await expect(opener).toBeFocused();
     await expect
       .poll(() => previewContext.evaluate((context) => context.isContextLost()))
@@ -335,16 +327,6 @@ for (const [width, height] of [
     await expect(sub).toBeHidden();
     await expect(opener).toBeFocused();
   });
-
-test('all downloaded missions stay open in Realistic', async ({ page }) => {
-  await realistic(page);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
-  await homeReady(page, true);
-  await page.locator('.home-menu').getByRole('button', { name: 'Dive sites', exact: true }).click();
-  await expect(page.locator('.home-sites .is-mission:not(:disabled)')).toHaveCount(siteIds.length);
-  await expect(page.locator('.upgrades')).toHaveCount(0);
-});
 
 // Guards direct deep mission links retaining the mission and a pressure-safe full-depth hull.
 test('a fresh Realistic Challenger mission fits Class C without research', async ({ page }) => {

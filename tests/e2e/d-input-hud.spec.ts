@@ -56,7 +56,6 @@ test('readable contextual HUD, controls and UI scale survive reload', async ({ p
   await mkdir(shots, { recursive: true });
   await ready(page);
   await expect(page.locator('.hud-help')).toHaveCount(0);
-  await expect(page.locator('body > .mission-select')).toBeHidden();
   await expect(page.locator(`${GUIDANCE.scan} ${GUIDANCE.detail}`)).toContainText('Hold G');
   await page.screenshot({ path: `${shots}/hud-1280.png` });
   await page.screenshot({ path: `${shots}/dive.png` });

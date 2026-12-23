@@ -1,11 +1,10 @@
-import { siteIds } from '../content.js';
-import { homeReady } from './helpers/home.js';
 import { missionApproachRanges, siteData } from './helpers/site.js';
 // @ts-expect-error Node types are intentionally absent from the browser tsconfig.
 import { mkdir } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import type { Submarine } from '../../src/sub/Submarine.js';
 import type { Props } from '../../src/world/Props.js';
+import { skipFall } from './helpers/home.js';
 
 const shots = '.cache/codex/shots/f-arcade-access';
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -24,10 +23,8 @@ async function shot(page: Page, name: string): Promise<void> {
 
 test('fresh Arcade Titanic starts on an approach in its deep-ocean vehicle', async ({ page }) => {
   await page.goto('/?mission=titanic&tutorial=0');
+  await skipFall(page);
   await ready(page);
-  await expect(page.locator('.briefing input[data-gameplay="startPosition"]')).not.toBeChecked();
-  await page.locator('.briefing-begin').click();
-  await expect(page.locator('.briefing')).toBeHidden();
   const pose = await page.evaluate(() => {
     const g = window.__game as {
       sub: Submarine;
@@ -82,48 +79,6 @@ test('fresh Arcade Titanic starts on an approach in its deep-ocean vehicle', asy
   expect(pose.breached).toBe(false);
   await expect(page.locator('.progress-hull-notice')).toHaveCount(0);
   await shot(page, 'titanic-fresh-arcade');
-});
-
-test('Arcade opens every card on a phone; switching to Realistic restores locks', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/?tutorial=0');
-  await homeReady(page);
-  await page.locator('.home-menu button', { hasText: /^Dive sites$/ }).click();
-  const sites = page.locator('.home-sites');
-  await expect(sites.locator('.mission-lock')).toHaveCount(0);
-  await expect(sites.locator('.is-mission:disabled')).toHaveCount(0);
-  await expect(sites.locator('[data-mission="titanic"]')).toBeEnabled();
-  await expect(sites.locator('[data-mission="challenger-deep"]')).toBeEnabled();
-  const sizes = await sites.locator('.is-mission').evaluateAll((buttons) =>
-    buttons.map((b) => ({
-      width: b.getBoundingClientRect().width,
-      height: b.getBoundingClientRect().height,
-    })),
-  );
-  expect(sizes).toHaveLength(siteIds.length);
-  expect(sizes.every((size) => size.width >= 44 && size.height >= 44)).toBe(true);
-  await sites.locator('[data-mission="titanic"]').scrollIntoViewIfNeeded();
-  await shot(page, 'arcade-sites-phone');
-  await page.evaluate(() =>
-    (window.__game as { save: { setGameplayMode(mode: 'realistic'): void } }).save.setGameplayMode(
-      'realistic',
-    ),
-  );
-  await expect(sites.locator('[data-mission="titanic"]')).toBeEnabled();
-  await expect(sites.locator('[data-mission="challenger-deep"]')).toBeEnabled();
-  await expect(sites.locator('.mission-lock')).toHaveCount(0);
-  await expect(sites.locator('.is-mission:not(:disabled)')).toHaveCount(siteIds.length);
-  await sites.locator('[data-mission="titanic"]').scrollIntoViewIfNeeded();
-  await shot(page, 'realistic-sites-phone');
-  await page.evaluate(() =>
-    (window.__game as { save: { setGameplayMode(mode: 'arcade'): void } }).save.setGameplayMode(
-      'arcade',
-    ),
-  );
-  await expect(sites.locator('.mission-lock')).toHaveCount(0);
-  await expect(sites.locator('[data-mission="titanic"]')).toBeEnabled();
 });
 
 test('a fresh Realistic shared Titanic link keeps its mission and Class B hull', async ({

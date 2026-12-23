@@ -13,21 +13,6 @@ async function ready(page: Page, query: string): Promise<void> {
 test.describe('phone portrait', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('briefing fits with Begin and every objective, and names no Enter key', async ({ page }) => {
-    await ready(page, 'mission=titanic&tier=low&touch=1');
-    const briefing = page.getByRole('dialog', { name: 'Mission briefing' });
-    await expect(briefing).toBeVisible();
-    await expect(briefing.locator('.briefing-hint')).toBeHidden();
-    await expect(briefing.locator('.briefing-site-more > summary')).toHaveText('About this site');
-    await expect(briefing.locator('.briefing-begin')).toBeInViewport({ ratio: 1 });
-    await expect(briefing.locator('.briefing-contacts')).toBeInViewport({ ratio: 1 });
-    await expect(briefing.locator('.mode-desc')).toBeHidden();
-    await briefing.locator('.briefing-site-more > summary').tap();
-    await expect(briefing.locator('.is-hazards li')).not.toHaveCount(0);
-    await expect(briefing.locator('.is-hazards')).not.toContainText(/rated to|Class [ABC]/);
-    await expect(briefing.locator('.briefing-controls')).toHaveCount(0);
-  });
-
   test('pause menu: How to play has pictures and no key names; Data credits keeps the licence', async ({
     page,
   }) => {
@@ -108,18 +93,5 @@ test.describe('desktop', () => {
     await expect(card).toBeVisible();
     await expect(card.locator('.controls-card-tabs')).toBeVisible();
     await expect(card.locator('.how-to-tile')).toHaveCount(0);
-  });
-
-  test('briefing keeps the Enter hint and lists facts once inside About this site', async ({
-    page,
-  }) => {
-    await ready(page, 'mission=titanic&tier=low');
-    const briefing = page.getByRole('dialog', { name: 'Mission briefing' });
-    await expect(briefing.locator('.briefing-hint')).toHaveText('OR PRESS ENTER');
-    await briefing.locator('.briefing-site-more > summary').click();
-    const facts = await briefing.locator('.is-facts li').allTextContents();
-    expect(new Set(facts).size).toBe(facts.length);
-    const hazards = await briefing.locator('.is-hazards li').allTextContents();
-    expect(facts.filter((fact) => hazards.includes(fact))).toEqual([]);
   });
 });

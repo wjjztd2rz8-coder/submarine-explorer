@@ -2,6 +2,7 @@ import { scanWithKeyboard } from './helpers/scan.js';
 import { expect, test, type Page } from './helpers/unlocked.js';
 import type { Discovery } from '../../src/game/Discovery.js';
 import type { Vector3 } from 'three';
+import { skipFall } from './helpers/home.js';
 
 /**
  * Retained Phase C smoke: each shipped pack completes through real scans.
@@ -121,7 +122,7 @@ test('smoke cases match the shipped catalog', async ({ request }) => {
 });
 
 for (const id of missionIds) {
-  test(`${id}: briefing to primary scans to debrief`, async ({ page }, testInfo) => {
+  test(`${id}: fall to primary scans to debrief`, async ({ page }, testInfo) => {
     // Keep the local mission budget while respecting the configured CI budget.
     test.setTimeout(Math.max(120_000, testInfo.timeout));
     const errors: string[] = [];
@@ -148,12 +149,7 @@ for (const id of missionIds) {
       undefined,
       { timeout: 20_000 },
     );
-    await expect(page.locator('.briefing')).toBeVisible();
-    await expect(page.locator('.briefing-objectives li.is-primary')).toHaveCount(primary.length);
-    await expect(page.locator('.briefing-objectives li.is-primary .briefing-obj-title')).toHaveText(
-      primary.map((objective) => objective.title),
-    );
-    await page.locator('.briefing-begin').click();
+    await skipFall(page);
     // The checklist appears with the first completed objective, not at dive start.
     for (const objective of primary) {
       await teleportToPoi(page, objective.poi);

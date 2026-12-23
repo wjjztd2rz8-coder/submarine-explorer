@@ -19,7 +19,7 @@ const KEY = 'subexplorer.onboard.v1';
 
 async function expectHomeWithoutDive(page: Page, terrainRequests: string[]): Promise<void> {
   await expect(page.locator('body')).toHaveAttribute('data-app-state', 'home');
-  await expect(page.locator('.home-screen')).toBeVisible();
+  await expect(page.locator('.line')).toBeVisible();
   await expect(page.locator('#startup-loading, .hud, .tc-root, .briefing')).toHaveCount(0);
   expect(
     await page.evaluate(() =>
@@ -57,7 +57,7 @@ for (const device of ['keyboard', 'gamepad'] as const) {
       )
       .toBe(device);
     const opener = page
-      .locator('.home-menu')
+      .locator('.line-menu')
       .getByRole('button', { name: 'Controls', exact: true });
     const dialog = page.getByRole('dialog', { name: 'Controls guide', exact: true });
     for (let cycle = 0; cycle < 3; cycle++) {
@@ -364,7 +364,7 @@ test.describe('touch viewport', () => {
         await page.locator('.tc-btn-pause').tap();
       }
       const opener = page
-        .locator(source === 'home' ? '.home-menu' : '.pause-menu')
+        .locator(source === 'home' ? '.line-menu' : '.pause-menu')
         .getByRole('button', { name: source === 'home' ? 'Controls' : 'How to play', exact: true });
       for (let cycle = 0; cycle < 3; cycle++) {
         await opener.tap();
@@ -385,12 +385,12 @@ test.describe('touch viewport', () => {
       }
     }
     await page.locator('.pause-menu').getByRole('button', { name: 'Quit to home' }).tap();
-    await page.locator('.home-menu').getByRole('button', { name: 'Controls', exact: true }).tap();
+    await page.locator('.line-menu').getByRole('button', { name: 'Controls', exact: true }).tap();
     await expect(dialog).toBeVisible();
     await expect(page.locator('.controls-card')).toHaveCount(1);
     await dialog.getByRole('button', { name: 'Close', exact: true }).tap();
     await expect(
-      page.locator('.home-menu').getByRole('button', { name: 'Controls', exact: true }),
+      page.locator('.line-menu').getByRole('button', { name: 'Controls', exact: true }),
     ).toBeFocused();
   });
 

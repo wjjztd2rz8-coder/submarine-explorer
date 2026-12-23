@@ -2,10 +2,10 @@ import poiData from '../../data/landmarks/titanic/pois.json' with { type: 'json'
 import missionData from '../../data/landmarks/titanic/mission.json' with { type: 'json' };
 import { waitForFrames } from './helpers/frames.js';
 import { GUIDANCE } from './helpers/guidance.js';
-import { homeReady } from './helpers/home.js';
 import { scanWithKeyboard } from './helpers/scan.js';
 import { siteData } from './helpers/site.js';
 import { expect, test, type Page } from './helpers/unlocked.js';
+import { skipFall } from './helpers/home.js';
 
 /**
  * Mission flow, end to end, on real Titanic content:
@@ -23,7 +23,6 @@ import { expect, test, type Page } from './helpers/unlocked.js';
 
 const objectiveCount = poiData.pois.length;
 const primaryCount = missionData.objectives.filter((o) => o.primary).length;
-const secondaryCount = objectiveCount - primaryCount;
 
 interface MissionProbe {
   state: string;
@@ -155,36 +154,16 @@ for (const touch of [false, true]) {
 }
 
 test.describe('B3 mission flow', () => {
-  test('briefing freezes the game; Enter starts near the site with objectives', async ({
+  test('the fall holds the game still, then starts near the site with objectives', async ({
     page,
   }) => {
     const errors = collectErrors(page);
     await boot(page, '/?mission=titanic');
 
-    const briefing = page.locator('.briefing');
-    await expect(briefing).toBeVisible();
-    await expect(page.locator('.briefing-title')).toHaveText('Titanic dive');
-    await expect(page.locator('.briefing-objectives li.is-primary')).toHaveCount(primaryCount);
-    await expect(page.locator('.briefing-contacts')).toHaveText(
-      `${secondaryCount} extra things to find`,
-    );
-    await expect(page.locator('.briefing-section.is-hazards li')).not.toHaveCount(0);
-    await expect(page.locator('.briefing-section.is-hazards li:visible')).toHaveCount(0);
-    await expect(page.locator('.briefing-memorial')).toHaveCount(0);
-    await expect(page.locator('.briefing-controls')).toHaveCount(0);
-    await briefing.getByText('About this site', { exact: true }).click();
-    await expect(page.locator('.briefing-memorial')).toBeVisible();
-    await expect(page.locator('.briefing-section.is-hazards li').first()).toBeVisible();
-    await expect(briefing.getByRole('button', { name: 'View controls' })).toHaveCount(0);
-    await briefing.getByText('About this site', { exact: true }).click();
-    await expect(page.locator('.briefing-begin')).toHaveText('Begin dive');
     await expect(page.locator('.objectives-panel')).toBeHidden();
-    // The mission picker is collapsed out of the way during a mission.
-    await expect(page.locator('body > .mission-select')).toHaveClass(/is-collapsed/);
     expect((await missionProbe(page)).state).toBe('briefing');
-    await page.screenshot({ path: 'tests/e2e/screenshots/mission-briefing.png' });
 
-    // Frozen: holding thrust + flood does nothing while the card is up.
+    // Frozen: holding thrust + flood does nothing while the submarine falls.
     const before = await subPos(page);
     await page.keyboard.down('w');
     await page.keyboard.down('c');
@@ -196,10 +175,7 @@ test.describe('B3 mission flow', () => {
       0.01,
     );
 
-    // Enter on the focused disclosure toggles it; release focus so Enter is global.
-    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-    await page.keyboard.press('Enter');
-    await expect(briefing).toBeHidden();
+    await skipFall(page);
     const started = await missionProbe(page);
     expect(started.state).toBe('diving');
     expect(started.emitted).toEqual(['mission:started']);
@@ -284,7 +260,6 @@ test.describe('B3 mission flow', () => {
   test('scan bow and stern -> banner -> surface -> debrief', async ({ page }) => {
     const errors = collectErrors(page);
     await boot(page, '/?mission=titanic&poi=titanic-bow&skipBriefing=1');
-    await expect(page.locator('.briefing')).toHaveCount(0);
     await page.waitForFunction(
       () => {
         const g = window.__game as {
@@ -404,32 +379,6 @@ test.describe('B3 mission flow', () => {
       JSON.stringify([{ missionId: 'titanic' }]),
     );
 
-    expect(errors, errors.join(' | ')).toEqual([]);
-  });
-
-  test('the bare start page presents Home without a docked mission picker', async ({ page }) => {
-    const errors = collectErrors(page);
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await homeReady(page);
-    expect(await page.evaluate(() => window.__game?.discovery)).toBeUndefined();
-    await expect(page.locator('.briefing')).toHaveCount(0);
-    await expect(page.locator('.objectives-panel')).toHaveCount(0);
-    await expect(page.locator('body > .mission-select')).toBeHidden();
-    // Keep the default-Titanic guard at the point where Home actually starts a dive.
-    await Promise.all([
-      page.waitForURL((url) => url.searchParams.get('mission') === 'titanic', {
-        waitUntil: 'domcontentloaded',
-      }),
-      page
-        .locator('.home-menu')
-        .getByRole('button', { name: /^(Dive|Continue)(:|$)/ })
-        .click(),
-    ]);
-    await page.waitForFunction(() => window.__gameReady === true, undefined, { timeout: 45_000 });
-    expect(await page.evaluate(() => (window.__game as { meta: { id: string } }).meta.id)).toBe(
-      'titanic',
-    );
-    await expect(page.locator('.briefing-begin')).toBeVisible();
     expect(errors, errors.join(' | ')).toEqual([]);
   });
 });
@@ -560,30 +509,6 @@ test.describe('fix S: mission failure, framing and modals', () => {
     expect(await page.evaluate(() => sessionStorage.getItem('fixs-restart'))).toBe(
       JSON.stringify([{ missionId: 'titanic' }]),
     );
-    expect(errors, errors.join(' | ')).toEqual([]);
-  });
-
-  test('briefing traps Tab focus and Escape returns home without starting the dive', async ({
-    page,
-  }) => {
-    const errors = collectErrors(page);
-    await boot(page, '/?mission=titanic');
-    const briefing = page.locator('.briefing');
-    await expect(briefing).toBeVisible();
-    for (let i = 0; i < 4; i++) {
-      await page.keyboard.press('Tab');
-      expect(await page.evaluate(() => !!document.activeElement?.closest('.briefing'))).toBe(true);
-    }
-    await page.keyboard.press('Shift+Tab');
-    expect(await page.evaluate(() => !!document.activeElement?.closest('.briefing'))).toBe(true);
-    await page.keyboard.press('Escape');
-    await expect(briefing).toBeHidden();
-    expect((await missionProbe(page)).state).toBe('briefing');
-    await expect(page.locator('.home-screen')).toBeVisible();
-    await boot(page, '/?mission=titanic');
-    await page.keyboard.press('Enter');
-    await expect(briefing).toBeHidden();
-    expect((await missionProbe(page)).state).toBe('diving');
     expect(errors, errors.join(' | ')).toEqual([]);
   });
 

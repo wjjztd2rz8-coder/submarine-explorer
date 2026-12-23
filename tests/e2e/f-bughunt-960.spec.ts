@@ -1,6 +1,6 @@
-import { homeReady, openSiteList } from './helpers/home.js';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { Discovery } from '../../src/game/Discovery.js';
+import type { Save as GameSave } from '../../src/core/Save.js';
 import type { Submarine } from '../../src/sub/Submarine.js';
 import type { CameraRig } from '../../src/sub/CameraRig.js';
 import { clockFramesUntil, pauseClockBeforeNavigation } from './helpers/clock.js';
@@ -8,6 +8,7 @@ import { completeScan, scanWithKeyboard } from './helpers/scan.js';
 import { scanAim } from './helpers/scanAim.js';
 import { dismissTutorial, setScanCardSuppressed, tutorialStep } from './helpers/tutorial.js';
 import { expectCompactPhoneHud } from './helpers/phoneHud.js';
+import { chooseSite, homeReady, skipFall } from './helpers/home.js';
 
 type Game = {
   discovery: Discovery;
@@ -55,7 +56,7 @@ for (const layout of [
     for (const mode of ['arcade', 'realistic'] as const) {
       for (const tier of ['low', 'high']) {
         for (const site of ['titanic', 'great-blue-hole']) {
-          test(`${site} ${mode} ${tier}: briefing, assisted scan, Journal, debrief and saves`, async ({
+          test(`${site} ${mode} ${tier}: fall, assisted scan, Journal, debrief and saves`, async ({
             page,
           }, info) => {
             test.setTimeout(240_000);
@@ -86,54 +87,20 @@ for (const layout of [
               if (layout.touch) await target.tap();
               else await target.click();
             };
-            const home = page.locator('.home-screen');
-            await home
-              .getByRole('radio', { name: mode === 'arcade' ? 'Arcade' : 'Realistic', exact: true })
-              .check();
-            await act(
-              home.locator('.home-menu').getByRole('button', { name: 'Dive sites', exact: true }),
-            );
-            await openSiteList(page, layout.touch, true);
-            // The mission button replaces the document. A tap can finish
-            // before navigation commits, while the home game's ready flag is
-            // still true. Wait for the destination before pumping its clock.
-            await Promise.all([
-              page.waitForURL((url) => url.searchParams.get('mission') === site, {
-                waitUntil: 'domcontentloaded',
-              }),
-              act(home.locator(`[data-mission="${site}"]`)),
-            ]);
-            // The mission button keeps only device prefs, so `life=0` from the test URL is lost.
+            if (mode === 'realistic')
+              await page.evaluate(() =>
+                (window.__game as { save: GameSave }).save.save({ gameplayMode: 'realistic' }),
+              );
+            await chooseSite(page, site);
+            await skipFall(page, true);
+            expect(new URL(page.url()).searchParams.get('mission')).toBe(site);
+            // The Line keeps only device prefs, so `life=0` from the test URL is lost.
             // Re-enter the same mission with wildlife off: the scan target must be the site POI.
             const isolated = new URL(page.url());
             isolated.searchParams.set('life', '0');
             await page.goto(isolated.href, { waitUntil: 'domcontentloaded' });
+            await skipFall(page, true);
             await ready(page);
-            const briefing = page.locator('.briefing');
-            await expect(briefing).toBeVisible();
-            await expect(
-              // Start position sits in the collapsed Advanced panel, so it is not in the role tree.
-              briefing.locator('input[data-gameplay="startPosition"]'),
-            ).not.toBeChecked();
-            const panel = briefing.locator('.briefing-panel');
-            expect(await panel.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(
-              1,
-            );
-            if (layout.width === 390)
-              expect(
-                await panel.evaluate((e) => e.scrollHeight - e.clientHeight),
-              ).toBeLessThanOrEqual(1);
-            await page.screenshot({ path: info.outputPath('briefing.png') });
-            const more = briefing.locator('.briefing-site-more');
-            await more.locator('summary').focus();
-            await page.keyboard.press('Enter');
-            await expect(more).toHaveAttribute('open', '');
-            await expect(briefing).toBeVisible();
-            await page.keyboard.press('Space');
-            await expect(more).not.toHaveAttribute('open', '');
-            await act(briefing.locator('.briefing-begin'));
-            await page.clock.runFor(34);
-            await expect(briefing).toBeHidden();
             if (layout.touch) {
               // The objective card is up, so the tutorial waits; bring it back to read its copy.
               await setScanCardSuppressed(page, true);

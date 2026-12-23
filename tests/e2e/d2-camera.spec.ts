@@ -11,7 +11,6 @@ async function dive(page: Page, site: string): Promise<void> {
   await page.waitForFunction(
     () => (window.__game as { discovery: { loaded: boolean } }).discovery.loaded,
   );
-  await expect(page.locator('.briefing')).toBeHidden();
 }
 
 async function camera(page: Page): Promise<{ free: boolean; radius: number; mode: string }> {

@@ -13,7 +13,6 @@ import {
 } from './helpers/phoneHud.js';
 import type { Waypoints } from '../../src/ui/Waypoints.js';
 import { completeScan } from './helpers/scan.js';
-import { homeReady, homeSiteEntry, homeTrayButton, openHomeMore } from './helpers/home.js';
 import { diveReady } from './helpers/dive.js';
 import { type Discovery } from '../../src/game/Discovery.js';
 import { type Submarine } from '../../src/sub/Submarine.js';
@@ -27,8 +26,8 @@ import { type ScanOverlay } from '../../src/ui/ScanOverlay.js';
 
 import { type Journal } from '../../src/ui/Journal.js';
 import { type Props } from '../../src/world/Props.js';
-import { openBriefingAdvanced } from './helpers/briefing.js';
 import catalog from '../../data/landmarks/index.json' with { type: 'json' };
+import { homeMenuButton, homeReady, skipFall } from './helpers/home.js';
 
 /** The checklist opens after the first completed objective; layout checks open it directly. */
 async function revealChecklist(page: Page): Promise<void> {
@@ -515,82 +514,6 @@ freshTest.describe('large UI and menu reachability', () => {
       // The HUD and mission layout checks above still run at all four sizes.
       if (viewport.width === 390 || viewport.width === 667) {
         // Regression guard: large UI clipped guidance, touch targets and menu/Journal navigation.
-        test('Daily, expanded mode picker and menu exits are reachable by touch', async ({
-          page,
-        }) => {
-          await ready(page, '/?touch=1&tier=low');
-          const home = page.locator('.home-screen');
-          const menu = home.locator('.home-menu');
-          // The menu sits in the scrolling `.home-body` ; the scroller stays on screen.
-          expect((await home.locator('.home-body').boundingBox())!.height).toBeGreaterThan(300);
-          await separate(page, ['.home-copy', '.home-body']);
-          await expect(page.locator('.globe.is-embedded')).toBeHidden();
-          expect(
-            await menu
-              .locator(':scope > button:not(.home-more-toggle)')
-              .evaluateAll((elements) =>
-                elements.map((element) => element.textContent?.replace(/^Dive: .*/, 'Dive')),
-              ),
-          ).toEqual(['Dive', 'Dive sites']);
-          await openHomeMore(page);
-          const more = home.locator('.home-more');
-          expect(
-            await more
-              .locator(':scope > *')
-              .evaluateAll((elements) =>
-                elements.map((element) =>
-                  element.classList.contains('daily-card')
-                    ? 'Daily dive'
-                    : element.classList.contains('mode-selector')
-                      ? 'Mode'
-                      : element.textContent?.replace(/^Dive: .*/, 'Dive'),
-                ),
-              ),
-          ).toEqual([
-            'Free dive',
-            'Daily dive',
-            'Mode',
-            'Journal',
-            'Your sub',
-            'Settings',
-            'Controls',
-          ]);
-          for (const name of ['Dive sites', 'Free dive'] as const) {
-            const origin = await homeSiteEntry(page, name);
-            await reachable(origin);
-            await origin.tap();
-            await expect(home.locator('.home-sites h2')).toHaveText(name);
-            await expect(page.locator('.globe.is-embedded')).toBeVisible();
-            // The list is a half-height sheet over the globe: its header must clear the globe.
-            await separate(page, ['.home-globe-wrap', '.home-sites-head']);
-            const back = home.getByRole('button', { name: 'Back to menu' });
-            await reachable(back);
-            await back.tap();
-            await expect(page.locator('.globe.is-embedded')).toBeHidden();
-            await expect(origin).toBeFocused();
-          }
-          const mode = more.locator('.mode-selector');
-          for (const radio of await mode.getByRole('radio').all()) await reachable(radio);
-          await mode.getByRole('radio', { name: 'Realistic' }).tap();
-          await expect(mode.getByRole('radio', { name: 'Realistic' })).toBeChecked();
-          const advanced = mode.getByRole('button', { name: 'Advanced' });
-          await advanced.tap();
-          // The Advanced switches are text-sized checkboxes on a labelled line, by design.
-          for (const select of await mode.getByRole('switch').all()) await reachable(select, 16);
-          await mode.getByLabel('Currents', { exact: true }).uncheck();
-          await expect(mode.locator('.mode-custom-tag')).toBeVisible();
-          for (const name of ['Daily dive', 'Controls', 'Journal'])
-            await reachable(more.getByRole('button', { name: new RegExp(name) }));
-          // Daily must launch even while the expanded picker is scrolled out of view.
-          await more.locator('.daily-card').tap();
-          await expect(page.locator('.briefing')).toBeVisible();
-          const briefing = page.locator('.briefing');
-          await briefing.getByRole('button', { name: 'Advanced' }).tap();
-          for (const select of await briefing.getByRole('switch').all())
-            await reachable(select, 16);
-          await reachable(briefing.locator('.briefing-begin'));
-          await reachable(briefing.getByRole('link', { name: 'Free dive', exact: true }));
-        });
 
         // Regression guard: large UI clipped guidance, touch targets and menu/Journal navigation.
 
@@ -598,8 +521,7 @@ freshTest.describe('large UI and menu reachability', () => {
           page,
         }) => {
           await ready(page, '/?touch=1&tier=low');
-          await openHomeMore(page);
-          await homeTrayButton(page, 'Journal').tap();
+          await homeMenuButton(page, 'Journal').tap();
           const journal = page.getByRole('dialog', { name: 'Journal', exact: true });
           await expect(journal).toBeVisible();
           // Initial async catalogue loading replaces the sheet. Measure only its settled content.
@@ -667,7 +589,7 @@ freshTest.describe('large UI and menu reachability', () => {
           await reachable(journal.locator('.jr-close'));
           await journal.locator('.jr-close').tap();
           await expect(journal).toBeHidden();
-          await expect(page.locator('.home-screen')).toBeVisible();
+          await expect(page.locator('.line')).toBeVisible();
         });
       }
     });
@@ -1069,8 +991,7 @@ freshTest.describe('portrait telemetry and small controls', () => {
         page.locator('.daily-card').click(),
       ]);
       await diveReady(page, {});
-      await page.locator('.briefing-begin').click();
-      await expect(page.locator('.briefing')).toBeHidden();
+      await skipFall(page);
       // The daily route reboots without ?touch=1; a real touch restores touch mode.
       await page.touchscreen.tap(195, 420);
       await expect(page.locator('html.is-touch')).toHaveCount(1);
@@ -1809,12 +1730,21 @@ freshTest.describe('surface mode HUD', () => {
           await page.addInitScript((gameplayMode) => {
             localStorage.setItem(
               'subexplorer.settings.v3',
-              JSON.stringify({ version: 2, gameplayMode, reduceMotion: true }),
+              JSON.stringify({
+                version: 3,
+                gameplayMode: 'custom',
+                gameplayBaseMode: gameplayMode,
+                gameplay: { startPosition: 'surface' },
+                reduceMotion: true,
+              }),
             );
           }, mode);
-          await page.goto('/?mission=great-blue-hole&tier=low&dynres=0&tutorial=0&lifeSeed=42', {
-            waitUntil: 'domcontentloaded',
-          });
+          await page.goto(
+            '/?mission=great-blue-hole&skipBriefing=1&tier=low&dynres=0&tutorial=0&lifeSeed=42',
+            {
+              waitUntil: 'domcontentloaded',
+            },
+          );
           await clockFramesUntil(page, () => {
             const g = window.__game as unknown as Game | undefined;
             return !!(
@@ -1826,12 +1756,7 @@ freshTest.describe('surface mode HUD', () => {
           });
           expect(
             await page.evaluate(() => (window.__game as unknown as Game).save.get().gameplayMode),
-          ).toBe(mode);
-          await openBriefingAdvanced(page);
-          await page.locator('.briefing input[data-gameplay="startPosition"]').check();
-          if (layout.touch) await page.locator('.briefing-begin').tap();
-          else await page.locator('.briefing-begin').click();
-          await expect(page.locator('.briefing')).toBeHidden();
+          ).toBe('custom');
           await page.evaluate(() => document.fonts.ready.then(() => {}));
           // Render a stable Surface state; timers cannot expire a toast during capture.
           await page.clock.runFor(100);
@@ -1934,10 +1859,6 @@ freshTest.describe('surface mode HUD', () => {
               g.explore.ready
             );
           });
-          await openBriefingAdvanced(page);
-          await page.locator('.briefing input[data-gameplay="startPosition"]').check();
-          if (layout.touch) await page.locator('.briefing-begin').tap();
-          else await page.locator('.briefing-begin').click();
           await page.clock.runFor(100);
           await dismissTutorial(page, layout.touch, true);
           await page.evaluate(() => {

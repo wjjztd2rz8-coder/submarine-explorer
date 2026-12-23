@@ -1,6 +1,7 @@
 // Scripted player: follows on-screen guidance, scans, watches reveals, reports timings.
 // Usage: node tools/playtest/tour.mjs <outDir> <site|''> [maxSeconds] [width] [height] [baseUrl] [--no-finish]
 import { createRequire } from 'node:module';
+import { DIVE_BUTTON, lineReady, rideFall } from './enter-dive.mjs';
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('@playwright/test');
 
@@ -44,17 +45,16 @@ const shot = async (name) => {
   await page.screenshot({ path: `${OUT}/${tag}-${String(n).padStart(2, '0')}-${name}.png` });
 };
 await page.goto(SITE ? `${BASE}?mission=${SITE}${process.env.TOUR_QUERY ?? ''}` : BASE);
-await page.waitForTimeout(3500);
 if (!SITE) {
+  await lineReady(page);
+  await page.waitForTimeout(1500);
   await shot('home');
-  await page.getByRole('button', { name: /^Dive:/ }).click();
-  await page.waitForTimeout(3000);
+  await page.locator(DIVE_BUTTON).click();
 }
-const begin = page.getByRole('button', { name: /Begin dive/ });
-await begin.waitFor({ timeout: 30000 });
-await shot('briefing');
-await begin.click();
-await page.waitForTimeout(2500);
+// TOUR_SKIP_FALL=1 skips to the bottom.
+const fallS = await rideFall(page, { shot, skip: process.env.TOUR_SKIP_FALL === '1' });
+console.error(`[tour] fall ${fallS.toFixed(1)} s`);
+await page.waitForTimeout(700);
 await shot('start');
 const read = () =>
   page.evaluate(() => {

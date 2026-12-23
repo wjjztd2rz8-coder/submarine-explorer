@@ -1,5 +1,6 @@
 // Naive player: does only what the on-screen guidance says. Logs every guidance change.
 import { createRequire } from 'node:module';
+import { DIVE_BUTTON, lineReady, rideFall } from './enter-dive.mjs';
 const require = createRequire('/home/vijay/submarine-explorer/package.json');
 const { chromium } = require('@playwright/test');
 
@@ -29,16 +30,12 @@ const shot = async (name) => {
 };
 
 await page.goto(SITE ? `http://127.0.0.1:4787/?mission=${SITE}` : 'http://127.0.0.1:4787/');
-await page.waitForTimeout(3500);
 if (!SITE) {
-  await page.getByRole('button', { name: /^Dive:/ }).click();
-  await page.waitForTimeout(3000);
+  await lineReady(page);
+  await page.locator(DIVE_BUTTON).click();
 }
-const begin = page.getByRole('button', { name: /Begin dive/ });
-await begin.waitFor({ timeout: 30000 });
-await shot('briefing');
-await begin.click();
-await page.waitForTimeout(2500);
+await rideFall(page, { shot });
+await page.waitForTimeout(700);
 await shot('start');
 
 const read = () =>

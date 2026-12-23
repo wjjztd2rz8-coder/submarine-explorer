@@ -4,7 +4,6 @@ import fixtureGuide from '../../data/landmarks/_test/guide.json' with { type: 'j
 import { reviewScreenshot } from './helpers/render.js';
 import { expect, test as freshTest, type Page, type Locator } from '@playwright/test';
 import { test as experiencedTest } from './helpers/unlocked.js';
-import { homeReady, openSiteList } from './helpers/home.js';
 import { diveReady, loadDive } from './helpers/dive.js';
 import { completeScan, scanWithKeyboard } from './helpers/scan.js';
 
@@ -41,6 +40,7 @@ import spentKit from '../fixtures/legacy-save-spent-kit.json' with { type: 'json
 import secretSample from '../fixtures/legacy-save-secret-sample.json' with { type: 'json' };
 import heroStars from '../fixtures/legacy-save-hero-stars.json' with { type: 'json' };
 import type { Progress } from '../../src/game/Progress.js';
+import { chooseSite, homeReady, skipFall } from './helpers/home.js';
 
 for (const viewport of [
   { width: 1280, height: 720 },
@@ -151,7 +151,7 @@ freshTest.describe('Journal reading', () => {
           for (let round = 0; round < 2; round++) {
             await homeReady(page);
             const opener = page
-              .locator('.home-menu')
+              .locator('.line-menu')
               .getByRole('button', { name: 'Journal', exact: true });
             await opener.click();
             await expect(journal.locator('.jr-site-card')).toHaveCount(catalog.landmarks.length);
@@ -215,7 +215,7 @@ freshTest.describe('Journal reading', () => {
       await page.goto('/?tier=low', { waitUntil: 'domcontentloaded' });
       await homeReady(page);
       const opener = page
-        .locator('.home-menu')
+        .locator('.line-menu')
         .getByRole('button', { name: 'Journal', exact: true });
       await opener.focus();
       await page.keyboard.press('Enter');
@@ -589,9 +589,7 @@ freshTest.describe('mission progression and Home Journal', () => {
       // dispatchEvent skips Playwright's input-ack wait, which stalls behind the dive's frames on software GL.
       await debrief.locator('[data-action="dive-sites"]').dispatchEvent('click');
       await expect(debrief).toBeHidden({ timeout: 60_000 });
-      await expect(page.locator('.home-screen')).toBeVisible({ timeout: 30_000 });
-      await expect(page.locator('.home-sites')).toBeVisible();
-      await expect(page.locator('.home-sites h2')).toHaveText('Dive sites');
+      await expect(page.locator('.line')).toBeVisible({ timeout: 30_000 });
       expect(new URL(page.url()).searchParams.get('mission')).toBeNull();
       expect(
         await page.evaluate(() => (window as unknown as { __samePage?: boolean }).__samePage),
@@ -630,9 +628,7 @@ freshTest.describe('mission progression and Home Journal', () => {
 
       await debrief.locator('.debrief-more-toggle').click();
       await debrief.locator('[data-action="home"]').click();
-      await expect(page.locator('.home-screen')).toBeVisible();
-      await expect(page.locator('.home-sites')).toBeHidden();
-      await expect(page.locator('.home-menu')).toBeVisible();
+      await expect(page.locator('.line')).toBeVisible();
       // Back to the dive for Dive again (the page itself is still the mission dive).
       await loadDive(page, DIVE);
       await teleport(page, 'titanic-bow');
@@ -722,7 +718,7 @@ freshTest.describe('mission progression and Home Journal', () => {
       await homeReady(page);
       const raw = await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY);
 
-      await expect(page.locator('.home-screen')).toBeVisible();
+      await expect(page.locator('.line')).toBeVisible();
       await page.locator('.home-menu button', { hasText: 'Journal' }).click();
       const journal = page.locator('.journal');
       await expect(journal).toBeVisible();
@@ -1181,9 +1177,7 @@ freshTest.describe('frozen debrief and resume', () => {
           await act('.pause-surface');
           await act('.mission-debrief .debrief-more-toggle');
           await act('.mission-debrief [data-action="dive-sites"]');
-          await expect(page.locator('.home-sites')).toBeVisible();
-          await page.getByRole('button', { name: 'Back to menu', exact: true }).click();
-          await expect(page.locator('.home-menu')).toBeVisible();
+          await expect(page.locator('.line')).toBeVisible();
           expect(errors).toEqual([]);
         });
       }
@@ -1480,9 +1474,7 @@ freshTest.describe('summary, disclosures and provenance', () => {
           await page.locator('.pause-surface').click();
           await page.locator('.mission-debrief .debrief-more-toggle').click();
           await page.locator('.mission-debrief [data-action="dive-sites"]').click();
-          await expect(page.locator('.home-sites')).toBeVisible();
-          await page.getByRole('button', { name: 'Back to menu', exact: true }).click();
-          await expect(page.locator('.home-menu')).toBeVisible();
+          await expect(page.locator('.line')).toBeVisible();
           expect(errors).toEqual([]);
         });
       }
@@ -1858,50 +1850,14 @@ freshTest.describe('Home to scan and return journey', () => {
           const touch = viewport.touch;
           await page.goto('/', { waitUntil: 'domcontentloaded' });
           await homeReady(page, true);
-          const home = page.locator('.home-screen');
+          const home = page.locator('.line');
           await expect(home).toBeVisible();
-          await expect(home.getByRole('button', { name: /^(Dive|Continue)(:|$)/ })).toBeEnabled();
-          await expect(home.getByRole('button', { name: 'Continue', exact: true })).toHaveCount(0);
+          await expect(home.locator('.line-dive')).toBeEnabled();
           await shot('01-home');
-          await act(home.getByRole('button', { name: 'Dive sites', exact: true }), touch);
-          const back = home.getByRole('button', { name: 'Back to menu', exact: true });
-          await act(back, touch);
-          await expect(home.locator('.home-sites')).toBeHidden();
-          await act(home.getByRole('button', { name: 'Dive sites', exact: true }), touch);
-          await openSiteList(page, touch, true);
-          const choice = home.locator(`.mission-item[data-mission="${site}"]`);
-          await expect(choice).toBeEnabled();
-          await choice.scrollIntoViewIfNeeded();
-          await contained(choice);
-          await shot('02-pick-site');
-          // Site selection navigates; tap/click can resolve before the new
-          // document commits. Do not pump/evaluate the outgoing game.
-          await Promise.all([
-            page.waitForURL((url) => url.searchParams.get('mission') === site, {
-              waitUntil: 'domcontentloaded',
-            }),
-            act(choice, touch),
-          ]);
+          await chooseSite(page, site);
+          await skipFall(page, true);
+          expect(new URL(page.url()).searchParams.get('mission')).toBe(site);
           await ready(page);
-          await expect(page.locator('.briefing')).toBeVisible();
-          await shot('03-briefing');
-          const cancel = page.getByRole('button', { name: 'Back to menu', exact: true });
-          await cancel.scrollIntoViewIfNeeded();
-          await act(cancel, touch);
-          await expect(home).toBeVisible();
-          await act(home.getByRole('button', { name: 'Dive sites', exact: true }), touch);
-          await openSiteList(page, touch, true);
-          await Promise.all([
-            page.waitForURL((url) => url.searchParams.get('mission') === site, {
-              waitUntil: 'domcontentloaded',
-            }),
-            act(home.locator(`.mission-item[data-mission="${site}"]`), touch),
-          ]);
-          await ready(page);
-          const begin = page.locator('.briefing-begin');
-          await begin.scrollIntoViewIfNeeded();
-          await shot('04-briefing-actions');
-          await act(begin, touch);
           // The clock is paused: render frames so the first tutorial step is shown.
           await page.clock.runFor(34);
           // The objective card is up from the start, so the tutorial waits at its first step.
@@ -2055,7 +2011,7 @@ freshTest.describe('Home to scan and return journey', () => {
           await act(debrief.locator('.debrief-more-toggle'), touch);
           await act(debrief.locator('[data-action="home"]'), touch);
           await expect(home).toBeVisible();
-          await expect(home.locator('.home-menu')).toBeVisible();
+          await expect(home.locator('.line-menu')).toBeVisible();
           await shot('13-return-home');
           expect(errors).toEqual([]);
         });
@@ -2090,7 +2046,7 @@ freshTest.describe('catalog Journal additions', () => {
         await page.goto('/?tier=low', { waitUntil: 'domcontentloaded' });
         await homeReady(page);
         const homeJournal = page
-          .locator('.home-menu')
+          .locator('.line-menu')
           .getByRole('button', { name: 'Journal', exact: true });
         if (layout.touch) await homeJournal.tap();
         else await homeJournal.click();

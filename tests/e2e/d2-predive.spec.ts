@@ -2,7 +2,6 @@
 import { mkdir } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from './helpers/unlocked.js';
-import { openBriefingAdvanced } from './helpers/briefing.js';
 
 /**
  * The game mode is visible on the home screen, in
@@ -12,12 +11,6 @@ import { openBriefingAdvanced } from './helpers/briefing.js';
  */
 
 const shots = '.cache/codex/shots/d2-predive';
-
-interface Pose {
-  x: number;
-  y: number;
-  z: number;
-}
 
 interface GameSave {
   get(): {
@@ -38,173 +31,13 @@ async function saved(page: Page): Promise<ReturnType<GameSave['get']>> {
   return page.evaluate(() => (window.__game as { save: GameSave }).save.get());
 }
 
-async function pose(page: Page): Promise<Pose> {
-  return page.evaluate(() => {
-    const p = (window.__game as { sub: { position: Pose } }).sub.position;
-    return { x: p.x, y: p.y, z: p.z };
-  });
-}
-
-const dist = (a: Pose, b: Pose): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-
-test('home screen shows the game mode and changes it', async ({ page }) => {
-  await mkdir(shots, { recursive: true });
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await boot(page, '/');
-  const mode = page.locator('.home-screen .mode-selector');
-  await expect(mode).toBeVisible();
-  await expect(mode.getByRole('radiogroup', { name: 'Game mode' })).toBeVisible();
-  await expect(mode.getByRole('radio', { name: 'Arcade' })).toBeChecked();
-  await expect(mode.locator('.mode-desc')).toContainText(/fast travel/i);
-  // The selector must not run into the tagline above it.
-  const tagline = await page.locator('.home-tagline').boundingBox();
-  const box = await mode.boundingBox();
-  expect(box!.y).toBeGreaterThan(tagline!.y + tagline!.height);
-  await page.screenshot({ path: `${shots}/home-mode.png` });
-
-  await mode.getByRole('radio', { name: 'Realistic' }).click();
-  await expect(mode.getByRole('radio', { name: 'Realistic' })).toBeChecked();
-  await expect(mode.locator('.mode-desc')).toContainText(/battery, oxygen/i);
-  expect((await saved(page)).gameplayMode).toBe('realistic');
-  expect((await saved(page)).gameplay.currents).toBe('realistic');
-
-  // Same setting in Settings: the segmented control there follows.
-  await page.locator('.home-menu').getByRole('button', { name: 'Settings' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Settings' });
-  await expect(dialog.getByRole('radio', { name: 'Realistic' })).toBeChecked();
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.keyboard.press('Escape');
-  await expect(mode).toBeVisible();
-  await page.screenshot({ path: `${shots}/home-mode-1920.png` });
-});
-
-test('briefing Dive settings: mode, start and Advanced persist to settings', async ({ page }) => {
-  await mkdir(shots, { recursive: true });
-  await boot(page, '/?mission=titanic');
-  const briefing = page.locator('.briefing');
-  await expect(briefing).toBeVisible();
-  const dive = briefing.locator('.briefing-dive');
-  await expect(dive).toHaveAttribute('aria-label', 'Dive settings');
-  await expect(dive.getByRole('radio', { name: 'Arcade' })).toBeChecked();
-  await expect(dive.getByLabel('Start at surface')).not.toBeChecked();
-  // One start choice only: the old footer radiogroup merged into Dive settings.
-  await expect(briefing.getByLabel('Start at surface')).toHaveCount(1);
-  const more = dive.locator('.mode-advanced');
-  const toggle = briefing.getByRole('button', { name: 'Advanced' });
-  await expect(more).toBeHidden();
-  // Start position is tucked inside Advanced, not on the card face.
-  await expect(dive.getByLabel('Start at surface')).toBeHidden();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(briefing.locator('.briefing-begin')).toBeInViewport();
-  await page.screenshot({ path: `${shots}/briefing-collapsed.png` });
-
-  // Keyboard: Enter on the disclosure opens it and does not start the dive.
-  await toggle.focus();
-  await page.keyboard.press('Enter');
-  await expect(more).toBeVisible();
-  await expect(dive.getByLabel('Start at surface')).toBeVisible();
-  await expect(briefing).toBeVisible();
-  await expect(briefing.getByRole('button', { name: 'Advanced' })).toHaveAttribute(
-    'aria-expanded',
-    'true',
-  );
-  for (const label of ['Visual waypoints', 'Battery and oxygen', 'Currents', 'Start at surface']) {
-    await expect(more.getByLabel(label, { exact: true })).toBeVisible();
-  }
-  await expect(briefing.locator('.briefing-begin')).toBeInViewport();
-  await page.screenshot({ path: `${shots}/briefing-expanded.png` });
-
-  // Mouse: an option edit persists and flips the mode to Custom.
-  await more.getByLabel('Visual waypoints', { exact: true }).uncheck();
-  await expect(dive.locator('.mode-custom-tag')).toBeVisible();
-  let s = await saved(page);
-  expect(s.gameplayMode).toBe('custom');
-  expect(s.gameplay.visualHints).toBe(false);
-  expect(s.gameplay.visualHints).toBe(false);
-  await more.getByLabel('Currents', { exact: true }).check();
-  expect((await saved(page)).gameplay.currents).toBe('realistic');
-
-  // Keyboard: arrows on the mode radios apply a preset; options re-sync.
-  await dive.getByRole('radio', { name: 'Arcade' }).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(dive.getByRole('radio', { name: 'Realistic' })).toBeChecked();
-  await expect(briefing).toBeVisible();
-  s = await saved(page);
-  expect(s.gameplayMode).toBe('realistic');
-  await expect(more.getByLabel('Visual waypoints', { exact: true })).not.toBeChecked();
-  await expect(more.getByLabel('Battery and oxygen', { exact: true })).toBeChecked();
-  await dive.getByRole('radio', { name: 'Arcade' }).click();
-  await expect(more.getByLabel('Visual waypoints', { exact: true })).toBeChecked();
-
-  // Focus stays in the card; axe is clean.
-  for (let i = 0; i < 25; i++) await page.keyboard.press('Tab');
-  expect(await page.evaluate(() => !!document.activeElement?.closest('.briefing'))).toBe(true);
-  const axe = await new AxeBuilder({ page }).include('.briefing-actions').analyze();
-  expect(axe.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
-
-  // Reload: the choices persisted and the briefing shows them.
-  await more.getByLabel('Visual waypoints', { exact: true }).uncheck();
-  await boot(page, '/?mission=titanic');
-  await expect(page.locator('.briefing-dive').locator('.mode-custom-tag')).toBeVisible();
-  expect((await saved(page)).gameplay.visualHints).toBe(false);
-});
-
-for (const start of ['near-site', 'surface'] as const) {
-  test(`briefing previews the ${start} start; Begin dive does not teleport`, async ({ page }) => {
-    await boot(page, '/?mission=titanic');
-    await expect(page.locator('.briefing')).toBeVisible();
-    await page.waitForFunction(
-      () => (window.__game as { discovery: { loaded: boolean } }).discovery.loaded,
-    );
-    // Arcade default: near site, deep beside the bow, already behind the card.
-    await expect.poll(async () => (await pose(page)).y, { timeout: 15_000 }).toBeLessThan(-3000);
-    // Props load after discovery and reframe a waiting pilot once; wait for it to settle.
-    await page.waitForFunction(
-      () => (window.__game as { props: { loaded: boolean } }).props.loaded,
-    );
-    let near = await pose(page);
-    await expect
-      .poll(async () => {
-        const now = await pose(page);
-        const moved = dist(now, near);
-        near = now;
-        return moved;
-      })
-      .toBeLessThan(0.01);
-    if (start === 'surface') {
-      await openBriefingAdvanced(page);
-      await page.locator('.briefing').getByLabel('Start at surface').check();
-      await expect.poll(async () => (await pose(page)).y).toBeGreaterThan(-50);
-      const surface = await pose(page);
-      expect(dist(surface, near)).toBeGreaterThan(500);
-      const s = await saved(page);
-      expect(s.gameplay.startPosition).toBe('surface');
-      expect(s.gameplayMode).toBe('custom');
-      // Back and forth: the preview follows the choice.
-      await page.locator('.briefing').getByLabel('Start at surface').uncheck();
-      // Choosing a start makes the mode Custom, which keeps the classic long approach.
-      await expect.poll(async () => (await pose(page)).y).toBeLessThan(-3000);
-      await page.locator('.briefing').getByLabel('Start at surface').check();
-      await expect.poll(async () => (await pose(page)).y).toBeGreaterThan(-50);
-    }
-    await page.waitForTimeout(300); // frozen: nothing drifts under the card
-    const previewed = await pose(page);
-    await page.locator('.briefing-begin').click();
-    await expect(page.locator('.briefing')).toBeHidden();
-    const started = await pose(page);
-    expect(dist(started, previewed)).toBeLessThan(1);
-    if (start === 'surface') expect(started.y).toBeGreaterThan(-50);
-    else expect(started.y).toBeLessThan(-3000);
-  });
-}
-
 test('Settings: mode on top of Gameplay, separate waypoint toggles, hull warning, UI scale', async ({
   page,
 }) => {
   await mkdir(shots, { recursive: true });
   await page.setViewportSize({ width: 1280, height: 720 });
   await boot(page, '/');
-  await page.locator('.home-menu').getByRole('button', { name: 'Settings' }).click();
+  await page.locator('.line-menu').getByRole('button', { name: 'Settings' }).click();
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   const gameplay = dialog.getByRole('region', { name: 'Gameplay' });
   // The mode is the first control in Gameplay, a segmented control.

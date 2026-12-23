@@ -1,6 +1,6 @@
 import { propData } from '../content.js';
 import { expect, test } from './helpers/unlocked.js';
-import { titleAudit } from './helpers/titleAudit.js';
+import { homeReady } from './helpers/home.js';
 
 const env =
   (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
@@ -8,7 +8,7 @@ const base = env.PW_BASE ?? '';
 
 test.skip(!base, 'set PW_BASE to test a build served from that path');
 
-test('project-base build loads data, models, and globe texture', async ({ page }, testInfo) => {
+test('project-base build loads data, models, and the Line', async ({ page }, testInfo) => {
   const requests: Array<{ status: number; path: string }> = [];
   const errors: string[] = [];
   page.on('response', (response) => {
@@ -22,12 +22,9 @@ test('project-base build loads data, models, and globe texture', async ({ page }
     if (message.type() === 'error') errors.push(message.text());
   });
 
-  await page.goto(`${base}?tile=titanic&globe=1`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.__gameReady === true);
-  await page.waitForFunction(
-    () => (window.__game?.globe as { textureReady?: boolean } | undefined)?.textureReady === true,
-  );
-  await page.screenshot({ path: testInfo.outputPath('project-base-globe.png') });
+  await page.goto(base!, { waitUntil: 'domcontentloaded' });
+  await homeReady(page);
+  await page.screenshot({ path: testInfo.outputPath('project-base-line.png') });
 
   await page.goto(`${base}?tile=titanic&landmark=_test&skipBriefing=1`, {
     waitUntil: 'domcontentloaded',
@@ -59,7 +56,6 @@ test('project-base build loads data, models, and globe texture', async ({ page }
     '/data/landmarks/_test/props.json',
     '/assets/models/rock_09.glb',
     '/assets/models/barrel_stove.glb',
-    '/assets/globe/earth-bmng-topo-bathy-4096.jpg',
   ]) {
     expect(requests).toContainEqual({ status: 200, path: `${base.replace(/\/$/, '')}${suffix}` });
   }
@@ -67,6 +63,3 @@ test('project-base build loads data, models, and globe texture', async ({ page }
   expect(errors).toEqual([]);
   await expect(page.locator('.fatal')).toHaveCount(0);
 });
-
-// Title acceptance uses identical assertions at the project deployment base.
-titleAudit(base || '/');

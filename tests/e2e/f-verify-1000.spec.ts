@@ -17,6 +17,7 @@ import type { Discovery } from '../../src/game/Discovery.js';
 import type { Mission } from '../../src/game/Mission.js';
 import type { Life } from '../../src/world/life/Life.js';
 import catalog from '../../data/landmarks/index.json' with { type: 'json' };
+import { skipFall } from './helpers/home.js';
 
 // Site-level guide entries also carry .is-site inside the expanded site's list.
 const journalSites = '.jr-nav-list > li > .jr-nav-item.is-site';
@@ -116,7 +117,7 @@ for (const viewport of [
             await pauseClockBeforeNavigation(page);
             await page.goto(`/?mission=${site}&tier=high&tutorial=0&dynres=0&lifeSeed=42`);
             await ready(page);
-            await page.locator('.briefing-begin').click();
+            await skipFall(page);
             await page.clock.fastForward(34);
             const state = await page.evaluate(() => {
               const g = window.__game as unknown as Game;
@@ -150,7 +151,7 @@ for (const viewport of [
             await pauseClockBeforeNavigation(page);
             await page.goto(`/?mission=${site}&tier=${tier}&tutorial=0&dynres=0&lifeSeed=42`);
             await ready(page);
-            await page.locator('.briefing-begin').click();
+            await skipFall(page);
             await page.clock.fastForward(34);
             const start = await page.evaluate(() => {
               const g = window.__game as unknown as Game;

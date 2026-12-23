@@ -8,11 +8,11 @@ import catalog from '../../data/landmarks/index.json' with { type: 'json' };
 import type { Discovery } from '../../src/game/Discovery.js';
 import type { Submarine } from '../../src/sub/Submarine.js';
 import type { Mission } from '../../src/game/Mission.js';
-import { finishAnimations, processedFrames } from './helpers/hudTips.js';
+import { processedFrames } from './helpers/hudTips.js';
 import { GUIDANCE } from './helpers/guidance.js';
-import { homeReady, openSiteList, swipeSiteList } from './helpers/home.js';
 import { diveReady } from './helpers/dive.js';
 import { readGoldenBuild } from '../../tools/golden-build.mjs';
+import { chooseSite, homeReady, skipFall } from './helpers/home.js';
 
 const env =
   (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
@@ -87,9 +87,9 @@ for (let pass = 1; pass <= rounds; pass++) {
         storageState: { cookies: [], origins: [] },
         serviceWorkers: 'block',
       });
-      for (const site of [...catalog.landmarks, 'globe']) {
+      for (const site of catalog.landmarks) {
         test(`first minute ${site}`, async ({ page }) => {
-          // Regression guard: Home has no dive runtime; both picker paths must reach coaching.
+          // Regression guard: Home has no dive runtime; the Line must reach coaching.
           test.skip(!audit, 'Opt-in real 60-second capture: FIRSTMIN_AUDIT=1.');
           test.setTimeout(900_000);
           const dir = `${shots}/round-${pass}/${layout.name}/${site}`;
@@ -106,10 +106,6 @@ for (let pass = 1; pass <= rounds; pass++) {
               ...(await page.evaluate(() => {
                 const g = window.__game as unknown as Partial<Game> & { appState: string };
                 const selectors = [
-                  '.home-panel',
-                  '.home-sites',
-                  '.home-sites-scroll',
-                  '.briefing-panel',
                   '.guidance-slot',
                   '.objectives-panel',
                   '.obj-item.is-current',
@@ -156,55 +152,11 @@ for (let pass = 1; pass <= rounds; pass++) {
           await homeReady(page);
           const build = readGoldenBuild(await page.content());
           await shot('home');
-          const sites = page
-            .locator('.home-menu')
-            .getByRole('button', { name: 'Dive sites', exact: true });
-          if (layout.touch) await sites.tap();
-          else await sites.click();
-          let selectedSite = site;
-          if (site === 'globe') {
-            await page.waitForFunction(
-              () =>
-                (window.__game as { homeGlobe: { textureReady: boolean } }).homeGlobe.textureReady,
-            );
-            const visiblePin = page
-              .locator('.globe.is-embedded .globe-pin.is-mission:not(.is-clustered):not(.is-back)')
-              .first();
-            await expect(visiblePin).toBeVisible();
-            selectedSite = (await visiblePin.getAttribute('data-landmark'))!;
-            const pin = page.locator(
-              `.globe.is-embedded .globe-pin[data-landmark="${selectedSite}"]`,
-            );
-            if (layout.touch) {
-              await pin.tap();
-              await expect(pin.locator('.globe-pin-label')).toBeVisible();
-              await expect(page.locator('.home-screen')).toBeVisible();
-              await shot('pin-preview');
-            }
-            await shot('site-picker');
-            if (layout.touch) await pin.tap();
-            else await pin.click();
-          } else {
-            if (layout.touch && (await page.locator('.home-sites-grab').isVisible())) {
-              await swipeSiteList(page);
-              await finishAnimations(page, '.home-sites');
-            } else await openSiteList(page, layout.touch);
-            const choice = page.locator(`.home-sites [data-mission="${site}"]`);
-            await expect(choice).toBeEnabled();
-            await choice.scrollIntoViewIfNeeded();
-            await shot('site-picker');
-            if (layout.touch) await choice.tap();
-            else await choice.click();
-          }
-          await page.waitForURL((url) => url.searchParams.get('mission') === selectedSite);
+          await chooseSite(page, site);
+          await shot('fall');
+          await skipFall(page);
+          expect(new URL(page.url()).searchParams.get('mission')).toBe(site);
           await diveReady(page);
-          await expect(page.locator('.briefing')).toBeVisible();
-          await shot('briefing');
-          const begin = page.locator('.briefing-begin');
-          await begin.scrollIntoViewIfNeeded();
-          if (layout.touch) await begin.tap();
-          else await begin.click();
-          await expect(page.locator('.briefing')).toBeHidden();
           await shot('00s', true);
           for (const seconds of [10, 20, 30, 40, 50, 60]) {
             await page.waitForFunction(

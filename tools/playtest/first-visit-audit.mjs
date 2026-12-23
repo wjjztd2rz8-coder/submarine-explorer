@@ -1,6 +1,7 @@
-// First-visit UX audit: home buttons, word count, HUD overlap, Finish dive placement.
+// First-visit UX audit: buttons and words on the first screen, HUD hidden in the fall, Finish dive placement.
 // Usage: node tools/playtest/first-visit-audit.mjs <out.json> [baseUrl]
 import { createRequire } from 'node:module';
+import { DIVE_BUTTON, lineReady, rideFall } from './enter-dive.mjs';
 import { writeFileSync } from 'node:fs';
 
 const require = createRequire(new URL('../../package.json', import.meta.url));
@@ -40,41 +41,39 @@ async function measureViewport(browser, { w, h, touch, label }) {
   });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__gameReady === true, null, { timeout: 120000 });
-  await page.waitForSelector('.home-screen:not([hidden])', { timeout: 60000 });
+  await lineReady(page);
 
-  const homeButtons = await page.locator('.home-menu > button:visible').count();
-  const homeWords = wordCount(await page.locator('.home-screen').innerText());
-  let taps = 1;
-  await page.getByRole('button', { name: /^Dive:/ }).click();
-  await page.locator('.briefing-panel').waitFor({ state: 'visible', timeout: 30000 });
-  await page.locator('.briefing-intro').waitFor({ state: 'visible', timeout: 15000 });
-  const briefingWords = wordCount(await page.locator('.briefing-panel').innerText());
-  const throughBriefing = homeWords + briefingWords;
-  const hudOverlapWhileBriefing = await page.evaluate(() => {
-    const panel = document.querySelector('.briefing-panel')?.getBoundingClientRect();
-    if (!panel) return true;
-    const checks = ['.sonar', '.hud-bar', '.hud', '.objectives-panel'];
-    for (const sel of checks) {
-      const el = document.querySelector(sel);
-      if (!el) continue;
+  // Only what can be read without scrolling: the menu is quiet, the dive button is not.
+  const onScreen = await page.evaluate(() => {
+    const seen = (el) => {
       const r = el.getBoundingClientRect();
-      const s = getComputedStyle(el);
-      if (s.visibility === 'hidden' || s.display === 'none' || r.width < 1) continue;
-      if (
-        r.x < panel.x + panel.width &&
-        panel.x < r.x + r.width &&
-        r.y < panel.y + panel.height &&
-        panel.y < r.y + r.height
-      )
-        return true;
-    }
-    return false;
+      return (
+        r.width > 0 &&
+        r.bottom > 0 &&
+        r.top < innerHeight &&
+        el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+      );
+    };
+    return {
+      dive: [...document.querySelectorAll('.line-dive')].filter(seen).length,
+      text: [...document.querySelectorAll('.line h1, .line p, .line-dive')]
+        .filter(seen)
+        .map((el) => el.innerText)
+        .join(' '),
+    };
   });
-  await page.getByRole('button', { name: 'Begin dive' }).click();
-  await page.waitForFunction(() => document.body.getAttribute('data-app-state') === 'dive', null, {
-    timeout: 30000,
-  });
-  taps += 1;
+  const diveButtons = onScreen.dive;
+  const homeWords = wordCount(onScreen.text);
+  const taps = 1;
+  await page.locator(DIVE_BUTTON).click();
+  await page.waitForFunction(() => document.body.dataset.descent === 'true');
+  await page.waitForTimeout(1500);
+  const hudInFall = await page.evaluate(() =>
+    ['.sonar', '.hud-bar', '.hud', '.objectives-panel', '.tc-root'].some((sel) =>
+      document.querySelector(sel)?.checkVisibility({ visibilityProperty: true }),
+    ),
+  );
+  await rideFall(page, { skip: true });
 
   // Finish dive overlaps (same session after the direct path dive)
   await page.waitForFunction(() => !!window.__game?.missionRouter?.finishButton, null, {
@@ -115,11 +114,10 @@ async function measureViewport(browser, { w, h, touch, label }) {
   await ctx.close();
   return {
     viewport: label,
-    homeButtons,
+    diveButtons,
     homeWords,
-    wordsThroughBriefing: throughBriefing,
     tapsDirectPath: taps,
-    hudOverlapWhileBriefing,
+    hudInFall,
     finishOverlap,
   };
 }
@@ -133,11 +131,7 @@ if (outFile) writeFileSync(outFile, JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2));
 process.exit(
   results.every(
-    (r) =>
-      r.homeButtons <= 3 &&
-      r.wordsThroughBriefing <= 85 &&
-      !r.hudOverlapWhileBriefing &&
-      r.finishOverlap.ok,
+    (r) => r.diveButtons === 1 && r.homeWords <= 60 && !r.hudInFall && r.finishOverlap.ok,
   )
     ? 0
     : 1,

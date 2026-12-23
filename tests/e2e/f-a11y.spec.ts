@@ -3,7 +3,7 @@ import type * as THREE from 'three';
 import { clockFramesUntil, pauseClockBeforeNavigation, withClockFrames } from './helpers/clock.js';
 import type { Journal } from '../../src/ui/Journal.js';
 import { expect, test, type Page, type Locator } from './helpers/unlocked.js';
-import { homeSiteEntry, homeTrayButton, openHomeMore } from './helpers/home.js';
+import { homeMenuButton } from './helpers/home.js';
 
 test.beforeEach(async ({ page }) => pauseClockBeforeNavigation(page));
 
@@ -121,51 +121,12 @@ test('system and saved reduced motion apply live to camera, particles, warnings 
   await expect.poll(reduced).toBe(true);
 });
 
-test('home menus and nested dialogs cycle visibly, close with Escape, and restore their opener', async ({
-  page,
-}) => {
-  await boot(page, '/?tier=low');
-  // A tier-only URL is the home screen.
-  const home = page.locator('.home-screen');
-  await expect(home).toBeVisible();
-  await cycle(page, home);
-  for (const [name, selector, accessibleName] of [
-    ['Journal', '.journal', 'Journal'],
-    ['Settings', '.settings', 'Settings'],
-    ['Controls', '.controls-card', 'Controls guide'],
-  ]) {
-    await openHomeMore(page);
-    const opener = homeTrayButton(page, name);
-    await opener.focus();
-    await page.keyboard.press('Enter');
-    // Regression: Home Controls must expose the named device guide to keyboard users.
-    const dialog = page.locator(selector);
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveAccessibleName(accessibleName);
-    if (name === 'Controls') await expect(page.locator('.settings')).toBeHidden();
-    await cycle(page, dialog);
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    await expect(opener).toBeFocused();
-  }
-  for (const name of ['Dive sites', 'Free dive'] as const) {
-    const entry = await homeSiteEntry(page, name);
-    await entry.focus();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('.home-sites')).toBeVisible();
-    await cycle(page, home);
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.home-sites')).toBeHidden();
-  }
-});
-
 test.describe('touch Home guidance', () => {
   test.use({ hasTouch: true });
   test('Controls exposes the touch guide and restores focus on close', async ({ page }) => {
     // Regression: touch Home opened keyboard rebinding instead of the accessible touch guide.
     await boot(page, '/?tier=low');
-    await openHomeMore(page);
-    const opener = homeTrayButton(page, 'Controls');
+    const opener = homeMenuButton(page, 'Controls');
     const guide = page.getByRole('dialog', { name: 'How to play', exact: true });
     for (let opening = 0; opening < 2; opening++) {
       await opener.focus();
@@ -192,28 +153,6 @@ test.describe('touch Home guidance', () => {
       await expect(page.locator('body')).toHaveAttribute('data-app-state', 'home');
     }
   });
-});
-
-test('standalone globe is keyboard reachable', async ({ page }) => {
-  await boot(page, '/?mission=titanic&tier=low&skipBriefing=1&globe=1');
-  await expect(page.locator('.globe:not(.is-embedded)')).toBeVisible();
-  await cycle(page, page.locator('.globe:not(.is-embedded)'));
-});
-
-test('briefing controls and cancellation remain keyboard reachable', async ({ page }) => {
-  await boot(page, '/?mission=titanic&tier=low');
-  const briefing = page.locator('.briefing');
-  await cycle(page, briefing);
-  const contrast = await withClockFrames(page, () =>
-    new AxeBuilder({ page })
-      .include('.briefing')
-      .withRules(['color-contrast', 'button-name'])
-      .analyze(),
-  );
-  expect(contrast.violations).toEqual([]);
-  await page.keyboard.press('Escape');
-  await expect(briefing).toBeHidden();
-  await expect(page.locator('.home-screen')).toBeVisible();
 });
 
 // Keep the complete Tab walks, but give each panel family an independent

@@ -11,7 +11,6 @@ async function stepScan(page: Page, seconds: number | null, id?: string): Promis
         input: { sample(): { scan: boolean } };
         sub: { position: Vector3; getForward(): Vector3 };
         photoMode: { active: boolean };
-        globe: { isOpen: boolean };
         settings: { isOpen: boolean };
         missionRouter: { frozen: boolean; debriefOpen: boolean } | null;
         discovery: Discovery;
@@ -19,7 +18,6 @@ async function stepScan(page: Page, seconds: number | null, id?: string): Promis
       if (
         g.appState !== 'dive' ||
         g.photoMode.active ||
-        g.globe.isOpen ||
         g.settings.isOpen ||
         g.missionRouter?.frozen ||
         g.missionRouter?.debriefOpen ||

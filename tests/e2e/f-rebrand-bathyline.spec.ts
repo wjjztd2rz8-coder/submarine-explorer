@@ -1,6 +1,7 @@
 // @ts-expect-error Node types are intentionally absent from the browser tsconfig.
 import { mkdir } from 'node:fs/promises';
 import { expect, test } from './helpers/unlocked.js';
+import { homeReady } from './helpers/home.js';
 
 const shots = '.cache/codex/shots/f-rebrand-bathyline';
 test.use({ hasTouch: true, deviceScaleFactor: 1 });
@@ -17,24 +18,14 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/?tier=low', { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.__gameReady === true);
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            (window.__game as { titleScene: { terrainReady: boolean } }).titleScene.terrainReady,
-        ),
-      )
-      .toBe(true);
-    await expect(page.locator('.home-screen')).toHaveClass(/has-title-scene/);
+    await homeReady(page);
     await expect(page).toHaveTitle('Bathyline');
-    await expect(page.locator('.home-screen h1')).toHaveText('Bathyline');
-    await expect(page.locator('.home-mark')).toHaveAttribute('aria-hidden', 'true');
-    await expect(page.locator('.home-screen')).not.toContainText(
+    await expect(page.getByRole('heading', { level: 1, name: 'Bathyline' })).toBeVisible();
+    await expect(page.locator('.line')).not.toContainText(
       /Submarine Explorer|illustrative|reconstructed/i,
     );
     await page.evaluate(() => document.fonts.ready);
-    const heading = await page.locator('.home-brand').boundingBox();
+    const heading = await page.locator('.line-title').boundingBox();
     expect(heading).not.toBeNull();
     expect(heading!.x).toBeGreaterThanOrEqual(0);
     expect(heading!.x + heading!.width).toBeLessThanOrEqual(viewport.width);

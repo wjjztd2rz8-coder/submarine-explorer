@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page, type Locator } from './helpers/unlocked.js';
 import { clockFramesUntil, pauseClockBeforeNavigation } from './helpers/clock.js';
 import { reviewScreenshot, reviewShot } from './helpers/render.js';
+import { skipFall } from './helpers/home.js';
 
 /**
  * Settings screen (docs/settings.md), end to end:
@@ -11,7 +12,6 @@ import { reviewScreenshot, reviewShot } from './helpers/render.js';
  *      after a reload settings and the displaced binding persist, and
  *      controls are in their own view.
  *  (b) the HUD hint opens it; Tab stays inside; axe finds no violations.
- *  (c) over the mission briefing it swallows Enter (the dive does not start).
  */
 
 function collectErrors(page: Page): string[] {
@@ -29,8 +29,8 @@ async function boot(page: Page, url: string): Promise<void> {
 }
 
 async function openSettings(page: Page): Promise<void> {
-  if (await page.locator('.home-screen').isVisible()) {
-    await page.locator('.home-menu').getByRole('button', { name: 'Settings' }).click();
+  if (await page.locator('.line').isVisible()) {
+    await page.locator('.line-menu').getByRole('button', { name: 'Settings' }).click();
   } else {
     await page.keyboard.press('Escape');
     await page.locator('.pause-menu').getByRole('button', { name: 'Settings' }).click();
@@ -103,7 +103,7 @@ test.describe('settings screen', () => {
           };
           const open = async (): Promise<void> => {
             if (surface === 'home') {
-              await act(page.locator('.home-menu').getByRole('button', { name: 'Settings' }));
+              await act(page.locator('.line-menu').getByRole('button', { name: 'Settings' }));
             } else {
               if (viewport.touch) await page.locator('.tc-btn-pause').tap();
               else await page.keyboard.press('Escape');
@@ -113,7 +113,7 @@ test.describe('settings screen', () => {
           const layout = () =>
             page.evaluate((surface) => {
               const root = document.querySelector<HTMLElement>(
-                surface === 'home' ? '.home-menu' : '.hud-regions',
+                surface === 'home' ? '.line-menu' : '.hud-regions',
               )!;
               const canvas = document.querySelector('canvas')!;
               return {
@@ -429,18 +429,9 @@ test.describe('settings screen', () => {
     await expect(dialog).toBeHidden();
   });
 
-  test('briefing returns home on Escape; Settings opens from pause after the dive begins', async ({
-    page,
-  }) => {
+  test('Settings opens from pause after the fall', async ({ page }) => {
     await boot(page, '/?mission=titanic');
-    await expect(page.locator('.briefing')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('.briefing')).toBeHidden();
-    await expect(page.locator('.home-screen')).toBeVisible();
-    await expect(page.locator('.pause-menu')).toBeHidden();
-    await boot(page, '/?mission=titanic');
-    await page.keyboard.press('Enter');
-    await expect(page.locator('.briefing')).toBeHidden();
+    await skipFall(page);
     await openSettings(page);
     const dialog = page.getByRole('dialog', { name: 'Settings' });
     await expect(dialog).toBeVisible();

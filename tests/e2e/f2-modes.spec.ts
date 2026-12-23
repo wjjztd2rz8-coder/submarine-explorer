@@ -1,104 +1,22 @@
 // @ts-expect-error Node types are intentionally absent from the browser tsconfig.
 import { mkdir } from 'node:fs/promises';
 import { expect, test, type Page } from './helpers/unlocked.js';
+import { homeMenuButton, homeReady, skipFall } from './helpers/home.js';
 
 const shots = '.cache/codex/shots/f2-modes';
 async function boot(page: Page, url = '/?tier=low') {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__gameReady === true);
 }
-for (const viewport of [
-  { width: 1280, height: 720 },
-  { width: 390, height: 844 },
-]) {
-  test(`two modes, Advanced and Daily at ${viewport.width}x${viewport.height}`, async ({
-    page,
-  }) => {
-    await mkdir(shots, { recursive: true });
-    await page.setViewportSize(viewport);
-    await boot(page);
-    const mode = page.locator('.home-screen .mode-selector');
-    await expect(mode.getByRole('radio')).toHaveCount(2);
-    await expect(mode.getByRole('radio', { name: 'Arcade' })).toBeChecked();
-    const toggle = mode.getByRole('button', { name: 'Advanced' });
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await expect(mode.locator('.mode-advanced')).toBeHidden();
-    const daily = page.locator('.daily-card');
-    await expect(daily).toBeVisible();
-    await expect(daily).toContainText('Daily dive');
-    await expect(daily.locator('.daily-card-stars')).toHaveAttribute(
-      'aria-label',
-      'Best today: 0 of 3 stars',
-    );
-    await expect(daily).toBeInViewport();
-    await page.screenshot({ path: `${shots}/home-${viewport.width}-closed.png` });
-    await toggle.focus();
-    await page.keyboard.press('Enter');
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    const currents = mode.getByLabel('Currents', { exact: true });
-    await expect(mode.getByRole('switch')).toHaveCount(4);
-    await currents.check();
-    await expect(mode.locator('.mode-custom-tag')).toBeVisible();
-    await expect(mode.getByRole('radio', { checked: true })).toHaveCount(0);
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            (window.__game as { save: { get(): { gameplayMode: string } } }).save.get()
-              .gameplayMode,
-        ),
-      )
-      .toBe('custom');
-    // The Advanced options are text-sized switches on a labelled line (by design).
-    for (const target of [toggle, mode.locator('.mode-seg').first()]) {
-      const box = await target.boundingBox();
-      expect(box!.width).toBeGreaterThanOrEqual(44);
-      expect(box!.height).toBeGreaterThanOrEqual(44);
-    }
-    await page.screenshot({ path: `${shots}/home-${viewport.width}-advanced.png` });
-    await mode.getByRole('radio', { name: 'Realistic' }).check();
-    await expect(currents).toBeChecked();
-    await expect(mode.locator('.mode-custom-tag')).toBeHidden();
-    await mode.getByRole('radio', { name: 'Arcade' }).check();
-    await expect(currents).not.toBeChecked();
-    await toggle.click();
-    await expect(mode.locator('.mode-advanced')).toBeHidden();
-
-    await daily.click();
-    await page.waitForFunction(
-      () => window.__gameReady === true && Boolean((window.__game as { daily?: unknown }).daily),
-    );
-    const briefing = page.locator('.briefing');
-    await expect(briefing).toBeVisible();
-    await expect(briefing.locator('.briefing-title')).toContainText('Daily ·');
-    const diveMode = briefing.locator('.mode-selector');
-    await expect(diveMode.getByRole('radio')).toHaveCount(2);
-    await expect(diveMode.locator('.mode-advanced')).toBeHidden();
-    await expect(briefing.getByRole('link', { name: 'Free dive', exact: true })).toBeVisible();
-    await briefing.locator('.briefing-begin').scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `${shots}/daily-briefing-${viewport.width}.png` });
-    await diveMode.getByRole('button', { name: 'Advanced' }).click();
-    await expect(diveMode.locator('.mode-advanced')).toBeVisible();
-    await page.screenshot({ path: `${shots}/daily-briefing-${viewport.width}-advanced.png` });
-    await briefing.getByRole('link', { name: 'Free dive', exact: true }).click();
-    await page.waitForFunction(
-      () => window.__gameReady === true && (window.__game as { mission: unknown }).mission === null,
-    );
-    await expect(page.locator('.objectives-panel')).toHaveCount(0);
-    await expect(page.locator('.briefing')).toHaveCount(0);
-  });
-}
-
 test('Daily completion stores today stars and streak separately from settings', async ({
   page,
 }) => {
   await boot(page);
-  await page.locator('.daily-card').click();
+  await page.locator('.line-daily').click();
   await page.waitForFunction(
     () => window.__gameReady === true && Boolean((window.__game as { daily?: unknown }).daily),
   );
-  await page.locator('.briefing-begin').click();
-  await expect(page.locator('.briefing')).toBeHidden();
+  await skipFall(page);
   const data = await page.evaluate(() => {
     const game = window.__game as {
       daily: { date: string; site: string };
@@ -136,10 +54,7 @@ test('Daily completion stores today stars and streak separately from settings', 
   );
   expect(streak).toEqual({ version: 1, lastCompletedDate: data.date, streak: 1 });
   await boot(page);
-  await expect(page.locator('.daily-card-stars')).toHaveAttribute(
-    'aria-label',
-    'Best today: 3 of 3 stars · 1 day streak',
-  );
+  await expect(page.locator('.line-daily')).toBeVisible();
 });
 
 for (const mode of ['arcade', 'realistic'] as const) {
@@ -161,14 +76,12 @@ for (const mode of ['arcade', 'realistic'] as const) {
       ),
     );
     await boot(page);
-    await page
-      .locator('.home-screen .mode-selector')
-      .getByRole('radio', {
-        name: mode === 'arcade' ? 'Arcade' : 'Realistic',
-      })
-      .check();
-    await expect(page.locator('.daily-card')).toBeVisible();
-    await page.locator('.daily-card').click();
+    await homeMenuButton(page, 'Settings').click();
+    const settings = page.getByRole('dialog', { name: 'Settings' });
+    await settings.getByRole('radio', { name: mode === 'arcade' ? 'Arcade' : 'Realistic' }).check();
+    await settings.getByRole('button', { name: 'Close (Esc)' }).click();
+    await expect(page.locator('.line-daily')).toBeVisible();
+    await page.locator('.line-daily').click();
     await page.waitForFunction(
       () => window.__gameReady === true && Boolean((window.__game as { daily?: unknown }).daily),
     );
@@ -201,7 +114,9 @@ test.describe('phone touch', () => {
   test('opens Advanced with a tap and shows the Custom tag', async ({ page }) => {
     await mkdir(shots, { recursive: true });
     await boot(page);
-    const mode = page.locator('.home-screen .mode-selector');
+    await homeReady(page);
+    await homeMenuButton(page, 'Settings').tap();
+    const mode = page.getByRole('dialog', { name: 'Settings' }).locator('.mode-selector');
     await mode.getByRole('button', { name: 'Advanced' }).tap();
     await expect(mode.locator('.mode-advanced')).toBeVisible();
     await mode.getByLabel('Currents', { exact: true }).check();
@@ -210,6 +125,5 @@ test.describe('phone touch', () => {
     await page.screenshot({ path: `${shots}/phone-touch-advanced.png` });
     await mode.getByRole('button', { name: 'Advanced' }).tap();
     await expect(mode.locator('.mode-advanced')).toBeHidden();
-    await expect(page.locator('.daily-card')).toBeInViewport();
   });
 });

@@ -33,6 +33,7 @@ import type * as THREE from 'three';
 import catalog from '../../data/landmarks/index.json' with { type: 'json' };
 // @ts-expect-error The existing golden URL builder is JavaScript.
 import { goldenUrl } from '../../tools/golden-options.mjs';
+import { skipFall } from './helpers/home.js';
 
 freshTest.describe('catalog mission spawn Low portrait capture', () => {
   freshTest.use({
@@ -75,7 +76,6 @@ freshTest.describe('catalog mission spawn Low portrait capture', () => {
         });
         await page.clock.runFor(34);
         await page.evaluate(() => document.fonts.ready.then(() => {}));
-        await expect(page.locator('.briefing')).toBeHidden();
         await missionSpawnShot(page, site, info.outputPath('golden'));
         expect(errors).toEqual([]);
       },
@@ -313,11 +313,7 @@ freshTest.describe('route and mode camera poses', () => {
           return window.__gameReady === true && g?.props.loaded && g.presets.entered;
         });
         if (route === 'mission') {
-          await page
-            .locator('.briefing')
-            .getByRole('button', { name: 'Begin dive', exact: true })
-            .click();
-          await expect(page.locator('.briefing')).toBeHidden();
+          await skipFall(page);
         }
         await page.keyboard.press('Escape');
         await expect(page.locator('.pause-menu')).toBeVisible();
@@ -522,7 +518,7 @@ freshTest.describe('mission preview and approach', () => {
         await page.evaluate(() => {
           (window.__game as unknown as Game).sub.step = () => {};
         });
-        if (!skipBriefing) await page.locator('.briefing-begin').click();
+        if (!skipBriefing) await skipFall(page);
         await page.clock.runFor(100);
         expect(
           await page.evaluate(() => {
@@ -577,11 +573,9 @@ freshTest.describe('mission preview and approach', () => {
 
         await page.goto(`/?${params}&mission=${site}`, { waitUntil: 'domcontentloaded' });
         await ready(page);
-        await expect(page.locator('.briefing')).toBeVisible();
         const preview = await pose(page);
-        await page.locator('.briefing-begin').click();
+        await skipFall(page);
         await page.clock.runFor(34);
-        await expect(page.locator('.briefing')).toBeHidden();
         const mission = await pose(page);
         const distance = Math.hypot(...mission.position.map((p, i) => p - free.position[i]));
         const yawDegrees =
@@ -2002,8 +1996,7 @@ freshTest.describe('closer mission scan and camera safety', () => {
                   g.sub.step = () => {};
                   return { position: g.sub.position.toArray(), yaw: g.sub.yaw };
                 });
-                await page.locator('.briefing-begin').click();
-                await expect(page.locator('.briefing')).toBeHidden();
+                await skipFall(page);
                 await page.clock.fastForward(50);
                 const probe = await page.evaluate(() => {
                   const g = window.__game as unknown as Game;

@@ -1,6 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { clockFramesUntil, pauseClockBeforeNavigation } from './helpers/clock.js';
-import { homeReady, homeTrayButton, openHomeMore, openSiteList } from './helpers/home.js';
 import { expectHudClear, expectObjectiveGuidance } from './helpers/phoneHud.js';
 
 import type { Submarine } from '../../src/sub/Submarine.js';
@@ -11,6 +10,7 @@ import type { Save } from '../../src/core/Save.js';
 import type { AnchoredEvents, EventContact } from '../../src/game/Events.js';
 import type { Scene, WebGLRenderer } from 'three';
 import catalog from '../../data/landmarks/index.json' with { type: 'json' };
+import { chooseSite, homeMenuButton, homeReady, skipFall } from './helpers/home.js';
 
 type Game = {
   sub: Submarine;
@@ -104,27 +104,9 @@ for (const [viewportIndex, viewport] of [
         };
         await page.goto(`/?tier=low${touch ? '&touch=1' : ''}`, { waitUntil: 'domcontentloaded' });
         await homeReady(page, true);
-        await reachable(page.locator('.home-primary'));
-        const sites = page.locator('.home-menu').getByRole('button', { name: 'Dive sites' });
-        await reachable(sites);
+        await reachable(page.locator('.line-dive'));
         await shot('home');
-        await act(sites);
-        const sheet = page.locator('.home-sites');
-        await reachable(sheet.getByRole('button', { name: 'Back to menu' }));
-        if (viewport.width < viewport.height) {
-          await expect(sheet.locator('.home-sites-grab')).toHaveAttribute('aria-expanded', 'false');
-          expect((await sheet.boundingBox())!.height, 'picker starts at half height').toBeCloseTo(
-            viewport.height / 2,
-            0,
-          );
-        }
-        await shot('site-picker');
-        await openSiteList(page, touch, true);
-        const choice = sheet.locator(`[data-mission="${site}"]`);
-        // Scrolling the list is deliberate; reachability is measured before tapping.
-        await choice.evaluate((element) => element.scrollIntoView({ block: 'nearest' }));
-        await reachable(choice);
-        await act(choice);
+        await chooseSite(page, site);
         await expect(page).toHaveURL((url) => url.searchParams.get('mission') === site);
         for (const key of ['poi', 'at', 'depth', 'skipBriefing', 'debrief'])
           expect(
@@ -135,16 +117,10 @@ for (const [viewportIndex, viewport] of [
           const g = window.__game as unknown as Game;
           return !!(window.__gameReady && g.discovery?.loaded && g.props.loaded);
         });
-        const briefing = page.getByRole('dialog', { name: 'Mission briefing' });
-        await expect(briefing).toBeVisible();
-        if (touch) await expect(briefing).not.toContainText(keyNames, { useInnerText: true });
-        for (const objective of await briefing.locator('.briefing-objectives li').all())
-          await expect(objective).toBeInViewport({ ratio: 1 });
-        await reachable(briefing.locator('.briefing-begin'));
-        await shot('briefing');
-        await act(briefing.locator('.briefing-begin'));
-        await page.clock.runFor(50);
-        await expect(briefing).toBeHidden();
+        if (touch)
+          await expect(page.locator('.fall')).not.toContainText(keyNames, { useInnerText: true });
+        await shot('fall');
+        await skipFall(page, true);
 
         const settings = await page.evaluate(() => {
           const g = window.__game as unknown as Game;
@@ -220,7 +196,7 @@ for (const [viewportIndex, viewport] of [
         await home.evaluate((element) => element.scrollIntoView({ block: 'nearest' }));
         await act(home);
         await homeReady(page, true);
-        await reachable(page.locator('.home-primary'));
+        await reachable(page.locator('.line-dive'));
         expect(errors).toEqual([]);
       });
     }
@@ -480,8 +456,8 @@ for (const viewport of [
     test('Home names the next site and launches that destination', async ({ page }) => {
       await page.goto('/?tier=low&touch=1');
       await homeReady(page, true);
-      const primary = page.locator('.home-primary');
-      await expect(primary).toHaveAccessibleName('Dive: RMS Titanic');
+      const primary = page.locator('.line-dive');
+      await expect(primary).toHaveAccessibleName('Dive to the Titanic');
       await reachable(primary);
       await page.evaluate(() =>
         localStorage.setItem(
@@ -491,10 +467,7 @@ for (const viewport of [
       );
       await page.reload();
       await homeReady(page, true);
-      await expect(primary).toHaveAccessibleName('Continue: Lighthouse Reef / Great Blue Hole');
-      await expect(page.locator('.home-scene-caption')).toHaveText(
-        'Lighthouse Reef / Great Blue Hole, 125 m',
-      );
+      await expect(primary).toHaveAccessibleName('Dive to Great Blue Hole');
       await reachable(primary);
       await primary.tap();
       await expect(page).toHaveURL((url) => url.searchParams.get('mission') === 'great-blue-hole');
@@ -505,7 +478,7 @@ for (const viewport of [
     }) => {
       await page.goto('/?tier=low&touch=1');
       await homeReady(page, true);
-      const opener = page.locator('.home-menu').getByRole('button', { name: 'Settings' });
+      const opener = page.locator('.line-menu').getByRole('button', { name: 'Settings' });
       await reachable(opener);
       await opener.tap();
       const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
@@ -522,7 +495,7 @@ for (const viewport of [
       await close.tap();
       await page.reload();
       await homeReady(page, true);
-      await reachable(page.locator('.home-primary'));
+      await reachable(page.locator('.line-dive'));
       await reachable(opener);
       await opener.tap();
       await expect(settings.locator('.settings-scale-value')).toHaveText('150%');
@@ -533,9 +506,7 @@ for (const viewport of [
       await expect(settings).toBeHidden();
     });
 
-    test('briefing and opening HUD fit at large scale with no boost or key names', async ({
-      page,
-    }, info) => {
+    test('fall and opening HUD fit at large scale with no boost or key names', async ({ page }) => {
       await page.addInitScript(() => {
         const key = 'subexplorer.settings.v3';
         localStorage.setItem(
@@ -544,14 +515,9 @@ for (const viewport of [
         );
       });
       await boot(page, 'mission=titanic');
-      const briefing = page.getByRole('dialog', { name: 'Mission briefing' });
-      await expect(briefing).toBeVisible();
-      await expect(briefing).not.toContainText(keyNames, { useInnerText: true });
-      for (const objective of await briefing.locator('.briefing-objectives li').all())
-        await expect(objective).toBeInViewport({ ratio: 1 });
-      await reachable(briefing.locator('.briefing-begin'));
-      await page.screenshot({ path: info.outputPath('briefing.png') });
-      await briefing.locator('.briefing-begin').tap();
+      if (await page.locator('.fall').isVisible())
+        await expect(page.locator('.fall')).not.toContainText(keyNames, { useInnerText: true });
+      await skipFall(page, true);
       await page.clock.fastForward(50);
       await expect(page.locator('.tc-root')).toBeVisible();
       await expect(page.locator('.tc-btn-boost')).toHaveCount(0);
@@ -585,8 +551,7 @@ for (const viewport of [
       );
       await page.goto('/?tier=low&touch=1');
       await homeReady(page, true);
-      await openHomeMore(page);
-      const opener = homeTrayButton(page, 'Your sub');
+      const opener = homeMenuButton(page, 'Your sub');
       await reachable(opener);
       await opener.tap();
       const sub = page.getByRole('dialog', { name: 'Your sub', exact: true });
@@ -622,7 +587,7 @@ for (const viewport of [
       await expect(red).toHaveAttribute('aria-pressed', 'true');
       await reachable(back);
       await back.tap();
-      await page.locator('.home-menu').getByRole('button', { name: 'Journal', exact: true }).tap();
+      await page.locator('.line-menu').getByRole('button', { name: 'Journal', exact: true }).tap();
       await expect(page.locator('.journal [data-cosmetic]')).toHaveCount(0);
     });
 

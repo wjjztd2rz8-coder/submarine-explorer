@@ -7,6 +7,7 @@ import type { SubMesh } from '../../src/sub/SubMesh.js';
 import type { Scene, WebGLRenderer, PerspectiveCamera } from 'three';
 import { clockFramesUntil, pauseClockBeforeNavigation, withClockFrames } from './helpers/clock.js';
 import { waitForFrames } from './helpers/frames.js';
+import { skipFall } from './helpers/home.js';
 
 interface Game {
   perf: PerfStats;
@@ -44,7 +45,6 @@ async function ready(page: Page): Promise<void> {
   // Loaded content and bound textures precede the renderer's GPU uploads.
   // Observe two presented frames before comparing exact boot allocations.
   await withClockFrames(page, () => waitForFrames(page, 2));
-  await expect(page.locator('.briefing')).toBeVisible();
   await warmSceneAllocations(page);
 }
 
@@ -183,8 +183,7 @@ test('four dives, mode switches, restarts and reloads preserve saves without sce
         expect(boot.textures).toBe(baseline.textures);
       } else baselines.set(expectedMode, boot);
 
-      await page.locator('.briefing-begin').click();
-      await expect(page.locator('.briefing')).toBeHidden();
+      await skipFall(page);
       const before = await page.evaluate(() => ({
         ...(window.__game as unknown as Game).sub.position,
       }));

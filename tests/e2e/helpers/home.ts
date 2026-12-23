@@ -1,61 +1,36 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { clockFramesUntil } from './clock.js';
 
-export async function openHomeMore(page: Page): Promise<void> {
-  const toggle = page.locator('.home-more-toggle');
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-  await expect(page.locator('.home-more')).toBeVisible();
-}
-
-export function homeTrayButton(page: Page, name: string | RegExp) {
-  return page.locator('.home-more').getByRole('button', { name });
-}
-
-export async function homeSiteEntry(page: Page, name: 'Dive sites' | 'Free dive') {
-  if (name === 'Free dive') await openHomeMore(page);
-  const root = name === 'Free dive' ? page.locator('.home-more') : page.locator('.home-menu');
-  return root.getByRole('button', { name, exact: true });
-}
-
-/** Home presents the shell/title without loading discovery, props or a vehicle. */
+/** The Line is home: it shows the ocean without loading discovery, props or a dive. */
 export async function homeReady(page: Page, pausedClock = false): Promise<void> {
   const ready = () => window.__gameReady === true && window.__game?.appState === 'home';
   if (pausedClock) await clockFramesUntil(page, ready);
   else await page.waitForFunction(ready, undefined, { timeout: 45_000 });
-  await expect(page.locator('.home-screen')).toBeVisible();
+  await expect(page.locator('.line')).toBeVisible();
+  // Phones fold the menu away; open it, so callers can reach every entry the same way.
+  const toggle = page.locator('.line-menu-toggle');
+  if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) !== 'true')
+    await toggle.click();
 }
 
-/** Expand the portrait site sheet through its public control before selecting a mission. */
-export async function openSiteList(page: Page, touch = false, pausedClock = false): Promise<void> {
-  const expand = page.getByRole('button', { name: 'Show all sites', exact: true });
-  if (await expand.isVisible()) {
-    if (touch) await expand.tap();
-    else await expand.click();
-    if (pausedClock) await page.clock.fastForward(300);
-    await expect(page.locator('.home-sites-grab')).toHaveAttribute('aria-expanded', 'true');
-  }
+export function homeMenuButton(page: Page, name: string | RegExp): Locator {
+  return page.locator('.line-menu').getByRole('button', { name });
 }
 
-/** Exercise the sheet's touch gesture rather than substituting a mouse drag. */
-export async function swipeSiteList(page: Page): Promise<void> {
-  const grab = page.locator('.home-sites-grab');
-  const box = (await grab.boundingBox())!;
-  const cdp = await page.context().newCDPSession(page);
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
-  try {
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchStart',
-      touchPoints: [{ x, y }],
-    });
-    for (const dy of [20, 40, 60, 80])
-      await cdp.send('Input.dispatchTouchEvent', {
-        type: 'touchMove',
-        touchPoints: [{ x, y: y - dy }],
-      });
-  } finally {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await cdp.detach();
-  }
-  await expect(grab).toHaveAttribute('aria-expanded', 'true');
+/** Choose a place on the Line. Focus brings it into view, as Tab does; Enter falls to it. */
+export async function chooseSite(page: Page, id: string): Promise<void> {
+  await page.locator(`.line-site[data-site="${id}"]`).focus();
+  await page.keyboard.press('Enter');
+}
+
+/** Mission links open on the fall. Skip it and wait for the pilot to have control. */
+export async function skipFall(page: Page, pausedClock = false): Promise<void> {
+  const until = (ready: () => boolean): Promise<unknown> =>
+    pausedClock
+      ? clockFramesUntil(page, ready)
+      : page.waitForFunction(ready, undefined, { timeout: 45_000 });
+  const falling = () => document.body.dataset.descent === 'true';
+  await until(() => document.body.dataset.descent === 'true' || window.__game?.appState === 'dive');
+  if (await page.evaluate(falling)) await page.locator('.fall-skip').click();
+  await until(() => window.__gameReady === true && document.body.dataset.descent !== 'true');
 }

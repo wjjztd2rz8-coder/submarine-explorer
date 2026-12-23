@@ -7,7 +7,7 @@ import type { Terrain } from '../../src/world/Terrain.js';
 import type { Props } from '../../src/world/Props.js';
 import type { Save } from '../../src/core/Save.js';
 import { clockFramesUntil, pauseClockBeforeNavigation } from './helpers/clock.js';
-import { openBriefingAdvanced } from './helpers/briefing.js';
+import { skipFall } from './helpers/home.js';
 
 interface Game {
   rig: CameraRig;
@@ -81,11 +81,7 @@ for (const size of [
       await mkdir(shots, { recursive: true });
       await ready(page, `${route}=lost-city`);
       if (route === 'mission') {
-        await page
-          .locator('.briefing')
-          .getByRole('button', { name: 'Begin dive', exact: true })
-          .click();
-        await expect(page.locator('.briefing')).toBeHidden();
+        await skipFall(page);
       }
       await expect.poll(async () => (await camera(page)).radius).toBe(resetRadius);
       const prefix = `${shots}/${route}-${size.width}x${size.height}`;
@@ -145,33 +141,6 @@ for (const size of [
     });
   }
 }
-
-test('Lost City briefing mode changes and surface starts restore the appropriate reset distance', async ({
-  page,
-}) => {
-  await ready(page, 'mission=lost-city');
-  await expect.poll(async () => (await camera(page)).radius).toBeCloseTo(missionRadius, 6);
-  const briefing = page.locator('.briefing');
-  await briefing.getByRole('radio', { name: 'Realistic', exact: true }).check();
-  await expect.poll(async () => (await camera(page)).radius).toBeCloseTo(missionRadius, 6);
-  const preview = (await camera(page)).position;
-  await briefing.getByRole('button', { name: 'Begin dive', exact: true }).click();
-  await expect(briefing).toBeHidden();
-  await page.keyboard.press('x');
-  expect((await camera(page)).radius).toBeCloseTo(missionRadius, 6);
-  const started = (await camera(page)).position;
-  for (let i = 0; i < 3; i++) expect(started[i]).toBeCloseTo(preview[i]!, 0);
-
-  await page.evaluate(() => (window.__game as unknown as Game).save.setGameplayMode('arcade'));
-  await ready(page, 'mission=lost-city');
-  await expect.poll(async () => (await camera(page)).radius).toBeCloseTo(missionRadius, 6);
-  await openBriefingAdvanced(page);
-  await page.locator('.briefing').getByRole('switch', { name: 'Start at surface' }).check();
-  await expect.poll(async () => (await camera(page)).radius).toBeCloseTo(defaultRadius, 6);
-  await page.locator('.briefing').getByRole('button', { name: 'Begin dive', exact: true }).click();
-  await page.keyboard.press('x');
-  await expect.poll(async () => (await camera(page)).radius).toBeCloseTo(defaultRadius, 6);
-});
 
 for (const mode of ['realistic', 'custom'])
   for (const route of ['tile', 'mission']) {

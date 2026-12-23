@@ -2,7 +2,8 @@
 // Usage: node tools/playtest/touch-drive.mjs <outDir> <width> <height> [siteId] [baseUrl] [maxSeconds]
 //
 // No siteId (or TOUCH_FROM_HOME=1): start on the front page and tap its primary Dive button.
-// With a siteId: open `?mission=<site>` and begin from the briefing, as a shared link would.
+// With a siteId: open `?mission=<site>`, as a shared link would. Either way the fall plays out first
+// (TOUCH_SKIP_FALL=1 skips it).
 // The player follows the guidance text and the on-screen marker, steers with the stick,
 // changes depth with the RISE/SINK slider, holds SCAN when a scan is offered, taps Continue
 // on reveals, answers the completion banner (Keep exploring with TOUCH_FULL=1, which runs
@@ -10,6 +11,7 @@
 // debrief or at the time cap. Prints one final JSON line.
 // TOUCH_SHOTS=0 disables screenshots; TOUCH_LOG=1 logs guidance changes.
 import { createRequire } from 'node:module';
+import { DIVE_BUTTON, lineReady, rideFall } from './enter-dive.mjs';
 import { mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -130,15 +132,13 @@ const startUrl = SITE
   : new URL('./', BASE).href;
 await page.goto(startUrl);
 if (!SITE) {
-  await page.locator('.home-primary').first().waitFor({ state: 'visible', timeout: 60000 });
-  await page.waitForTimeout(800);
+  await lineReady(page);
+  await page.waitForTimeout(1500);
   await shot('home');
-  await tapEl('.home-primary');
+  await tapEl(DIVE_BUTTON);
 }
-await page.locator('.briefing-begin').first().waitFor({ state: 'visible', timeout: 60000 });
-await page.waitForTimeout(600);
-await shot('briefing');
-await tapEl('.briefing-begin');
+const fallS = await rideFall(page, { shot, skip: process.env.TOUCH_SKIP_FALL === '1' });
+console.error(`[touch] fall ${fallS.toFixed(1)} s`);
 await page.waitForFunction(() => window.__game?.scanner && window.__game?.mission, null, {
   timeout: 60000,
 });

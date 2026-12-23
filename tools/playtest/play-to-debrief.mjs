@@ -1,5 +1,6 @@
 // Bot plays to the end, then captures debrief + Journal. Works at phone sizes too (keys still drive).
 import { createRequire } from 'node:module';
+import { DIVE_BUTTON, lineReady, rideFall } from './enter-dive.mjs';
 const require = createRequire('/home/vijay/submarine-explorer/package.json');
 const { chromium } = require('@playwright/test');
 const [OUT, W, H, mode, tag, SITE] = [
@@ -43,15 +44,14 @@ const press = async (loc) => {
 const allText = () =>
   page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 2500));
 await page.goto(SITE ? `http://127.0.0.1:4787/?mission=${SITE}` : 'http://127.0.0.1:4787/');
-await page.waitForTimeout(3500);
-await shot('home');
 if (!SITE) {
-  await press(page.getByRole('button', { name: /^Dive:/ }));
-  await page.waitForTimeout(3000);
+  await lineReady(page);
+  await page.waitForTimeout(1500);
+  await shot('home');
+  await press(page.locator(DIVE_BUTTON));
 }
-await shot('briefing');
-await press(page.getByRole('button', { name: /Begin dive/ }));
-await page.waitForTimeout(3000);
+await rideFall(page, { shot });
+await page.waitForTimeout(700);
 await shot('start');
 console.log('START TEXT:', await allText());
 const held = new Set();

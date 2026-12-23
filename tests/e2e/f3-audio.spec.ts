@@ -1,7 +1,7 @@
 // @ts-expect-error Node types are intentionally absent from the browser tsconfig.
 import { mkdir } from 'node:fs/promises';
 import { expect, test, type Page, type Locator } from './helpers/unlocked.js';
-import { clockFramesUntil, pauseClockBeforeNavigation } from './helpers/clock.js';
+import { pauseClockBeforeNavigation } from './helpers/clock.js';
 
 const shots = '.cache/codex/shots/f3-audio';
 const url = '/?tile=titanic&landmark=_test&poi=test-bow&tier=low';
@@ -35,6 +35,8 @@ async function volume(page: Page, label: string, value: string) {
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }, value);
 }
+
+import { skipFall } from './helpers/home.js';
 
 test('adaptive audio starts, captions new cues, independent sliders persist', async ({ page }) => {
   const errors: string[] = [];
@@ -107,7 +109,7 @@ for (const touch of [false, true]) {
     test('modal gestures keep audio paused; tier and mix survive reload and Dive again', async ({
       page,
     }) => {
-      // Regression: gestures on a frozen briefing/debrief used to run the
+      // Regression: gestures on a frozen debrief used to run the
       // graph at full volume. Exercise native controls and the restart action.
       await page.addInitScript(() => {
         if (!localStorage.getItem('subexplorer.settings.v3'))
@@ -117,14 +119,12 @@ for (const touch of [false, true]) {
           );
       });
       await pauseClockBeforeNavigation(page);
-      const ready = () => clockFramesUntil(page, () => window.__gameReady === true);
       const act = async (target: Locator) => {
         await page.clock.fastForward(50);
         if (touch) await target.tap();
         else await target.click();
         await page.clock.fastForward(50);
       };
-      const briefing = page.locator('.briefing');
       const settings = page.locator('.settings');
       const assertPaused = async () => {
         await expect.poll(async () => (await probe(page)).state).toBe('suspended');
@@ -134,10 +134,8 @@ for (const touch of [false, true]) {
         expect((await probe(page)).contextTime).toBe(time);
       };
       await page.goto('/?mission=titanic', { waitUntil: 'domcontentloaded' });
-      await ready();
-      await act(briefing.getByRole('radio', { name: 'Arcade', exact: true }));
-      await assertPaused();
-      await act(briefing.getByRole('button', { name: 'Begin dive', exact: true }));
+      await skipFall(page, true);
+      await act(page.locator('.hud'));
       await expect.poll(async () => (await probe(page)).state).toBe('running');
       if (touch) await act(page.locator('.tc-btn-pause'));
       else {
@@ -175,7 +173,7 @@ for (const touch of [false, true]) {
         page.waitForEvent('domcontentloaded'),
         act(settings.getByRole('button', { name: 'Apply and reload' })),
       ]);
-      await ready();
+      await skipFall(page, true);
       const verifyMix = async () => {
         expect(
           await page.evaluate(() => (window.__game as { perf: { tier: string } }).perf.tier),
@@ -187,10 +185,8 @@ for (const touch of [false, true]) {
         expect(mix.musicGain).toBeCloseTo(saved.musicVolume, 5);
       };
       for (let run = 0; run < 2; run++) {
-        await act(briefing.getByRole('radio', { name: 'Arcade', exact: true }));
-        await assertPaused();
-        await verifyMix();
-        await act(briefing.getByRole('button', { name: 'Begin dive', exact: true }));
+        await skipFall(page, true);
+        await act(page.locator('.hud'));
         await expect.poll(async () => (await probe(page)).state).toBe('running');
         await verifyMix();
         if (run === 1) break;
@@ -205,7 +201,6 @@ for (const touch of [false, true]) {
           page.waitForEvent('domcontentloaded'),
           act(debrief.locator('[data-action="dive-again"]')),
         ]);
-        await ready();
       }
       expect(new URL(page.url()).search).toBe('?mission=titanic');
     });
