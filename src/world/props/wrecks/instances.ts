@@ -96,7 +96,7 @@ function cachedGeo(key: string, make: () => THREE.BufferGeometry): THREE.BufferG
  */
 export function rusticleGeometry(): THREE.BufferGeometry {
   return cachedGeo('rusticle', () => {
-    const g = new THREE.CylinderGeometry(0.5, 0.05, 1, 12, 8, true);
+    const g = new THREE.CylinderGeometry(0.5, 0.05, 1, 5, 5, true);
     g.translate(0, -0.5, 0);
     const pos = g.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
@@ -114,7 +114,7 @@ export function rusticleGeometry(): THREE.BufferGeometry {
       pos.setXYZ(i, x * k + sway, y, z * k);
     }
     g.computeVertexNormals();
-    const root = new THREE.Color(0x3e2616);
+    const root = new THREE.Color(0x4a2a15);
     const tip = new THREE.Color(0x22160c);
     const c = new THREE.Color();
     return colourise(normalise(g), (_x, y) => c.copy(root).lerp(tip, Math.pow(-y, 0.7)));

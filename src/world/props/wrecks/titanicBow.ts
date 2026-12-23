@@ -216,14 +216,65 @@ export function buildTitanicBow(
     const a = v3(hx, fcY(3.2) + 0.15, zOf(3.2));
     const b = v3(side * 2.8, fcY(12) + 0.2, zOf(12));
     const c = v3(side * 1.6, fcY(15.5) + 0.15, zOf(15.5));
-    hull.add(beam(a, b, 0.17, 0.17, 5), C.rustDark);
-    hull.add(beam(b, c, 0.17, 0.17, 5), C.rustDark);
+    cable(
+      hull,
+      [
+        a,
+        a
+          .clone()
+          .lerp(b, 0.5)
+          .setY(a.y - 0.05),
+        b,
+        c,
+      ],
+      0.52,
+    );
     dark.add(new THREE.CylinderGeometry(0.35, 0.35, 0.1, 8).translate(c.x, c.y - 0.1, c.z), 0);
     for (const s of [8, 20, 33]) {
       const p = loftPoint(spec, s, fcY(s), side, new THREE.Vector3());
       bollards(hull, p.x - side * 1.3, fcY(s), p.z, 0, fit);
     }
     cowlVent(hull, side * 5, fcY(34), zOf(34), 0.45, 1.6, side * 0.6 + Math.PI, fit);
+  }
+  // The centre anchor in its well at the stem, under the crane that once swung it out.
+  {
+    const ay = fcY(3.4) + 0.16;
+    const az = zOf(3.6);
+    hull.add(new THREE.BoxGeometry(0.42, 0.4, 3.9, 2, 1, 4).translate(0, ay + 0.35, az + 0.4), fit);
+    hull.add(
+      jitter(new THREE.BoxGeometry(2.7, 0.75, 0.8, 6, 2, 2), 0.06, 1.2, seed).translate(
+        0,
+        ay + 0.35,
+        az - 1.7,
+      ),
+      fit,
+    );
+    for (const x of [-1, 1])
+      hull.add(
+        new THREE.ConeGeometry(0.42, 2.1, 4)
+          .rotateX(Math.PI / 2)
+          .rotateY(x * 0.12)
+          .translate(x * 1.05, ay + 0.6, az - 0.6),
+        fit,
+      );
+    hull.add(
+      new THREE.TorusGeometry(0.42, 0.1, 6, 14)
+        .rotateX(Math.PI / 2)
+        .translate(0, ay + 0.4, az + 2.6),
+      fit,
+    );
+  }
+  // The windlass bedplates and warping gear between the capstans.
+  for (const x of [-2.8, 2.8]) {
+    hull.add(new THREE.BoxGeometry(2.4, 0.25, 3.2).translate(x, fcY(12) + 0.12, zOf(12.6)), fit);
+    hull.add(
+      new THREE.CylinderGeometry(0.85, 1, 0.4, 20).translate(x, fcY(12) + 0.4, zOf(12)),
+      C.rustDark,
+    );
+  }
+  for (let i = 0; i < 6; i++) {
+    const x = (i % 2 ? 1 : -1) * (1.6 + (i >> 1) * 1.9);
+    cowlVent(hull, x, fcY(22 + i * 1.6), zOf(22 + i * 1.6), 0.28, 0.9, i * 1.3, fit);
   }
   // No. 1 hatch, cover still on.
   hull.add(new THREE.BoxGeometry(4.6, 0.8, 4.6).translate(0, fcY(27) + 0.4, zOf(27)), fit);
@@ -674,6 +725,20 @@ export function buildTitanicBow(
       HEAVY_RUSTICLES,
     );
   }
+  // The rail itself: the icicles of rust everyone knows, from both bars, thickest at the stem.
+  for (const side of [-1, 1] as const)
+    for (const p of edgePath(spec, 0.4, T.forecastleEnd - 1, 0.24, fcY, side, 0.3)) {
+      const near = 1 - THREE.MathUtils.smoothstep(p.z + L / 2, 4, 34);
+      for (const h of [1.08, 0.53])
+        if (rnd() < 0.35 + 0.5 * near)
+          hangRusticle(
+            rust,
+            v3(p.x, p.y + h, p.z),
+            0.12 + rnd() ** 2 * (0.5 + 0.7 * near),
+            rnd,
+            HEAVY_RUSTICLES,
+          );
+    }
   for (let y = 1; y < T.forecastleY; y += 0.6)
     hangRusticle(rust, v3(0, y, -L / 2 - 0.05), 0.3 + rnd() * 0.9, rnd, HEAVY_RUSTICLES);
   for (const p of under)
@@ -739,6 +804,24 @@ export function buildTitanicBow(
     anchors: [entry],
   };
   return assembleWreck('titanic-bow', parts, detail);
+}
+
+/** Anchor cable: real links, alternately on edge, along a curve. */
+function cable(bin: PartBin, pts: THREE.Vector3[], link: number): void {
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.2);
+  const n = Math.round(curve.getLength() / (link * 0.72));
+  const fwd = v3(1, 0, 0);
+  const q = new THREE.Quaternion();
+  const roll = new THREE.Quaternion();
+  for (let i = 0; i <= n; i++) {
+    q.setFromUnitVectors(fwd, curve.getTangentAt(i / n));
+    q.multiply(roll.setFromAxisAngle(fwd, (i % 2) * (Math.PI / 2) + 0.35));
+    bin.add(
+      new THREE.TorusGeometry(link * 0.32, link * 0.11, 5, 9).scale(1.5, 1, 1),
+      C.rustDark,
+      new THREE.Matrix4().compose(curve.getPointAt(i / n), q, v3(1, 1, 1)),
+    );
+  }
 }
 
 /** A wall across the hull at station s from y0 to y1 (forecastle break, superstructure front). */

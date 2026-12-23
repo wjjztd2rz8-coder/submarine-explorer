@@ -19,7 +19,10 @@
  */
 
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { S, SurfaceBin, mod, type Surface } from '../finds/kit.js';
 import { assembleWreck, meshOf, type WreckBuilt, type WreckParts } from './assemble.js';
+import { hullHole } from './damage.js';
 import type { WreckDetail } from './detail.js';
 import {
   InstanceList,
@@ -68,7 +71,7 @@ import {
 import { mulberry32, valueNoise3 } from './shared.js';
 
 /** Teak gone dark brown with tar and rust; paler wood reads as a green-grey slab at depth. */
-const DECK_BROWN = 0x5a3a24;
+const DECK_BROWN = 0x33291f;
 
 /** Stations along the hull (m from the stem), from the ship's general arrangement. */
 const BISMARCK = {
@@ -90,6 +93,67 @@ const BISMARCK = {
   deckAft: 8.2,
 } as const;
 
+/**
+ * A memorial tablet was laid on the wreck in 2001. Its exact place and wording are not published, so
+ * it lies on the deck before the bridge and carries cast lines rather than invented text.
+ */
+function memorialPlaque(at: THREE.Vector3): THREE.Mesh {
+  const b = new SurfaceBin();
+  const face = trs(0, 0.62, 0, -0.95, 0, 0);
+  const put = (
+    w: number,
+    h: number,
+    t: number,
+    x: number,
+    y: number,
+    z: number,
+    m: Surface = S.bronze,
+  ) =>
+    b.add(
+      new RoundedBoxGeometry(w, h, t, 2, Math.min(w, h, t) * 0.3),
+      m,
+      face.clone().multiply(trs(x, y, z)),
+    );
+  const plate = mod(S.bronze, { color: 0x6a4d26, relief: 0.004 });
+  put(1.5, 1, 0.07, 0, 0, 0, plate);
+  for (const y of [-0.46, 0.46]) put(1.5, 0.05, 0.06, 0, y, 0.04);
+  for (const x of [-0.72, 0.72]) put(0.05, 1, 0.06, x, 0, 0.04);
+  for (const x of [-0.63, 0.63])
+    for (const y of [-0.37, 0.37])
+      b.add(
+        new THREE.SphereGeometry(0.03, 10, 6),
+        S.bronze,
+        face.clone().multiply(trs(x, y, 0.045)),
+      );
+  for (const [y, w, h] of [
+    [0.3, 0.72, 0.085],
+    [0.14, 1.02, 0.045],
+    [0.05, 0.94, 0.045],
+    [-0.04, 1.06, 0.045],
+    [-0.13, 0.6, 0.045],
+    [-0.29, 0.5, 0.06],
+  ] as const) {
+    // Lines of cast lettering, broken into words.
+    let x = -w / 2;
+    let k = 0;
+    while (x < w / 2 - 0.03) {
+      const len = Math.min(w / 2 - x, 0.09 + 0.13 * ((Math.sin(y * 91 + k++ * 2.7) + 1) / 2));
+      put(len, h, 0.02, x + len / 2, y, 0.042);
+      x += len + 0.035;
+    }
+  }
+  const iron = mod(S.rustDark, { relief: 0.01 });
+  for (const x of [-0.5, 0.5]) {
+    b.add(new THREE.BoxGeometry(0.08, 0.75, 0.08), iron, trs(x, 0.42, -0.22, 0.35, 0, 0));
+    b.add(new THREE.BoxGeometry(0.08, 0.08, 1.1), iron, trs(x, 0.04, 0.05));
+    b.add(new THREE.BoxGeometry(0.08, 0.3, 0.08), iron, trs(x, 0.16, 0.36));
+  }
+  b.add(new THREE.BoxGeometry(1.1, 0.07, 0.07), iron, trs(0, 0.09, 0.42));
+  const m = b.mesh('bismarck-memorial')!;
+  m.geometry.rotateY(1.25).translate(at.x, at.y, at.z);
+  return m;
+}
+
 /** Build Bismarck; dims = [overall length, beam, height at the bow]. */
 export function buildBismarck(
   dims: readonly [number, number, number],
@@ -102,7 +166,7 @@ export function buildBismarck(
   const hScale = dims[2] / 15;
   const rnd = mulberry32(seed);
   const halfB = B / 2;
-  const S = THREE.MathUtils.smoothstep;
+  const ss = THREE.MathUtils.smoothstep;
   const zOf = (s: number): number => s - L / 2;
   const endS = Math.min(K.tornAt, L - 1);
 
@@ -111,9 +175,9 @@ export function buildBismarck(
   const top = (s: number): number =>
     hScale *
     (K.deckMid +
-      (K.deckBow - K.deckMid) * Math.pow(1 - S(s, 0, 70), 1.6) -
-      (K.deckMid - K.deckAft) * S(s, 150, 230) -
-      1.5 * S(s, 150, 185) * (1 - S(s, 195, 225)) +
+      (K.deckBow - K.deckMid) * Math.pow(1 - ss(s, 0, 70), 1.6) -
+      (K.deckMid - K.deckAft) * ss(s, 150, 230) -
+      1.5 * ss(s, 150, 185) * (1 - ss(s, 195, 225)) +
       0.6 * (valueNoise3(s * 0.08, 0.5, 1.5, seed ^ 0x33) - 0.5));
   const half = (s: number, y: number): number => {
     const yh = THREE.MathUtils.clamp(y / 10, 0, 1);
@@ -121,17 +185,21 @@ export function buildBismarck(
     const entry = 70 + 20 * (1 - yh);
     const u = THREE.MathUtils.clamp(s / entry, 0, 1);
     const fwd = 1 - Math.pow(1 - u, 2.1);
-    const aft = 1 - 0.28 * Math.pow(S(s, 175, L), 1.4);
+    const aft = 1 - 0.28 * Math.pow(ss(s, 175, L), 1.4);
     return halfB * fwd * aft;
   };
   const tornT = (s: number): number => THREE.MathUtils.clamp((s - (endS - 14)) / 14, 0, 1);
+  const rake = (s: number, y: number): number =>
+    6.5 * Math.pow(THREE.MathUtils.clamp(y / 13, 0, 1.2), 1.5) * Math.pow(1 - ss(s, 0, 34), 1.3);
   const deform = (p: THREE.Vector3, s: number, y: number, side: -1 | 1): void => {
+    // The raked "Atlantic" stem.
+    p.z -= rake(s, y);
     const t = tornT(s);
     if (t <= 0) return;
     const n = valueNoise3(s * 0.2, y * 0.3, side * 2.2, seed ^ 0x51);
     p.x *= 1 + 0.08 * t * (0.3 + n);
     p.y -= Math.pow(t, 2) * Math.max(0, y - 2) * 0.2 * n;
-    p.z -= 7 * S(t, 0.5, 1) * valueNoise3(y * 0.4, side * 1.3, 3.3, seed ^ 0x2a);
+    p.z -= 7 * ss(t, 0.5, 1) * valueNoise3(y * 0.4, side * 1.3, 3.3, seed ^ 0x2a);
   };
 
   const d = detail.meshDensity;
@@ -157,7 +225,15 @@ export function buildBismarck(
   hull.add(loftSides(spec), grey);
   hull.add(loftCap(spec, endS, 1), C.interior);
   deck.add(
-    deckStrip(spec, 0, endS, (s) => top(s) - 0.03, 0.15, 6),
+    deckStrip(
+      spec,
+      0,
+      endS,
+      (s) => top(s) - 0.03,
+      0.15,
+      6,
+      (p, s) => (p.z -= rake(s, top(s))),
+    ),
     DECK_BROWN,
   );
   // Armour belt: a slight step down each side (the belt's top edge).
@@ -435,10 +511,30 @@ export function buildBismarck(
   };
   anchors.push(tornEntry);
 
+  // ---- torpedo and shell hits. The big one is on the port side aft, where the last attacks fell.
+  hullHole(hull, dark, spec, { s: 166, y: 3.1, side: -1, rx: 4.6, ry: 2.7 }, seed ^ 0x71, grey);
+  hullHole(hull, dark, spec, { s: 111, y: 2.6, side: 1, rx: 3.6, ry: 2.2 }, seed ^ 0x72, grey);
+  for (const [i, [s, y, side, r]] of (
+    [
+      [153, 6.1, -1, 0.75],
+      [158.5, 5.2, -1, 0.5],
+      [176, 5.7, -1, 0.95],
+      [184, 3.9, -1, 0.6],
+      [191, 5.9, -1, 0.7],
+      [142, 4.6, -1, 0.6],
+      [38, 7.2, 1, 0.8],
+      [47, 6.4, 1, 0.55],
+      [33, 5, -1, 0.7],
+      [128, 5.6, 1, 0.8],
+      [172, 5.4, 1, 0.65],
+    ] as const
+  ).entries())
+    hullHole(hull, dark, spec, { s, y, side, rx: r, ry: r * 0.9 }, seed ^ (0x80 + i), grey);
+
   // ---- merge + paint
   const hullGeom = hull.merge()!;
   const endShade = (_x: number, _y: number, z: number): number =>
-    THREE.MathUtils.lerp(1, 0.5, S(z + L / 2, endS - 12, endS - 1));
+    THREE.MathUtils.lerp(1, 0.5, ss(z + L / 2, endS - 12, endS - 1));
   paintWreck(hullGeom, {
     seed,
     rustiness: 0.5,
@@ -464,6 +560,7 @@ export function buildBismarck(
     meshOf(hullGeom, steelMaterial(detail), 'bismarck-hull')!,
     meshOf(deckGeom, woodMaterial(detail), 'bismarck-deck')!,
     meshOf(dark.merge(), voidMaterial(), 'bismarck-void')!,
+    memorialPlaque(v3(13, top(84), zOf(84))),
   ];
 
   // ---- near detail

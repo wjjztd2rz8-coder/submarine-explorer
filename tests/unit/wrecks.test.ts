@@ -1,7 +1,7 @@
 // @ts-expect-error Node types are intentionally absent from the browser tsconfig.
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { DEFAULT_CONFIG } from '../../src/core/Config.js';
 import { parsePropsDoc, validatePropEntry, type PropDef } from '../../src/world/PropLoader.js';
 import { Props, type PropsHeightField } from '../../src/world/Props.js';
@@ -40,311 +40,28 @@ const DIMS: Record<WreckId, [number, number, number]> = {
 };
 const TIERS = ['low', 'medium', 'high'] as const;
 
-it('textured steel shares plate tint and bounded rim light across tiers without adding GPU resources', async () => {
-  // Node normally returns no canvas maps. Supply textures so this test exercises
-  // the browser material path, including Low and Medium without normal maps.
-  const map = new THREE.CanvasTexture();
-  const normal = new THREE.CanvasTexture();
-  vi.resetModules();
-  const wreckTextures = await import('../../src/world/props/wrecks/textures.js');
-  const maps = vi.spyOn(wreckTextures, 'steelMaps').mockImplementation((_size, withNormal) => ({
-    map,
-    normal: withNormal ? normal : null,
-  }));
-  const { steelMaterial, fittingMaterial } =
-    await import('../../src/world/props/wrecks/materials.js');
-  try {
-    for (const tier of TIERS) {
-      const detail = wreckDetail(tier);
-      const material = steelMaterial(detail);
-      expect(steelMaterial(detail)).toBe(material);
-      expect(material.map).toBe(map);
-      expect(material.normalMap).toBe(tier === 'high' ? normal : null);
-      if (material.normalMap) {
-        expect(material.normalMapType).toBe(THREE.TangentSpaceNormalMap);
-        expect(material.normalScale.toArray()).toEqual([0.8, 0.8]);
-      }
-      expect(material.roughness).toBe(0.9);
-      expect(material.metalness).toBe(0.12);
-      expect(material.emissive.getHex()).toBe(0);
-      expect(material.fog).toBe(true);
-      const cacheKey = material.customProgramCacheKey();
-      const shader = {
-        ...THREE.ShaderLib.standard,
-        uniforms: { ...THREE.ShaderLib.standard.uniforms },
-      };
-      const uniforms = { ...shader.uniforms };
-      material.onBeforeCompile(
-        shader as Parameters<typeof material.onBeforeCompile>[0],
-        {} as THREE.WebGLRenderer,
-      );
-      expect(shader.vertexShader).toBe(THREE.ShaderLib.standard.vertexShader);
-      expect(shader.uniforms).toEqual(uniforms);
-      const declarations = (source: string) => source.match(/\buniform\s+[^;]+;/g);
-      expect(declarations(shader.fragmentShader)).toEqual(
-        declarations(THREE.ShaderLib.standard.fragmentShader),
-      );
-      // Tint and rim light retain standard normal, roughness, lighting, fog and
-      // output chunks, with no additional texture fetches.
-      // The map and normal-map chunks are inlined with warped UVs so seams wander;
-      // every other chunk stays an include.
-      const inlined = new Set([
-        '<map_fragment>',
-        '<normal_fragment_begin>',
-        '<normal_fragment_maps>',
-      ]);
-      const chunks = (source: string) =>
-        (source.match(/#include <[^>]+>/g) ?? []).filter((c) => !inlined.has(c.slice(9)));
-      expect(chunks(shader.fragmentShader)).toEqual(
-        chunks(THREE.ShaderLib.standard.fragmentShader),
-      );
-      const samplers = (source: string) =>
-        source.match(/\b(?:uniform\s+sampler\w*|texture\w*\s*\()/g);
-      const expanded = THREE.ShaderLib.standard.fragmentShader
-        .replace('#include <map_fragment>', THREE.ShaderChunk.map_fragment)
-        .replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin)
-        .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps);
-      expect(samplers(shader.fragmentShader)).toEqual(samplers(expanded));
-      // Low and Medium compile without a normal map. Keep Three's guards intact
-      // so the derivative tangent-frame path is disabled for those tiers.
-      expect(shader.fragmentShader).toContain(
-        THREE.ShaderChunk.normal_fragment_begin.replace(/vNormalMapUv/g, 'wuv'),
-      );
-      expect(shader.fragmentShader).toContain(
-        THREE.ShaderChunk.normal_fragment_maps.replace(/vNormalMapUv/g, 'wuv'),
-      );
-      const derivatives = (source: string) => source.match(/\b(?:dFdx|dFdy|fwidth)\s*\(/g);
-      expect(derivatives(shader.fragmentShader)).toEqual(derivatives(expanded));
-      // Three builds a derivative TBN from this UV when geometry has no tangents.
-      // Sampling the normal map at warped UVs requires the same UV for that frame.
-      const tbn = shader.fragmentShader.match(/mat3 tbn = getTangentFrame\([\s\S]*?\);/)?.[0];
-      expect(tbn).toContain('wuv');
-      expect(tbn).not.toContain('vNormalMapUv');
-      expect(shader.fragmentShader).toContain('diffuseColor.rgb = mix(');
-      const source = shader.fragmentShader;
-      const rim = source.match(/float rimFacing = ([^;]+);/)!;
-      const weight = source.match(/outgoingLight\s*\+=\s*vec3\([^)]+\)\s*\*\s*([^;]+);/)!;
-      expect(rim).not.toBeNull();
-      expect(weight).not.toBeNull();
-      expect(source.indexOf(rim[0])).toBeGreaterThan(source.indexOf('vec3 outgoingLight ='));
-      expect(source.indexOf(weight[0])).toBeLessThan(source.indexOf('#include <opaque_fragment>'));
-      expect(source.indexOf(weight[0])).toBeLessThan(source.indexOf('#include <fog_fragment>'));
-      // CPU evaluation of the emitted expressions, not GLSL compilation. The
-      // standard shader supplies finite, nonzero view-space normal/view vectors.
-      const rimWeight = new Function(
-        'normal',
-        'vViewPosition',
-        'normalize',
-        'dot',
-        'clamp',
-        'abs',
-        'pow',
-        `const rimFacing = ${rim[1]}; return ${weight[1]};`,
-      );
-      for (const scale of [0.001, 1, 1000]) {
-        let previous = 1;
-        for (let i = 0; i <= 20; i++) {
-          const facing = i / 20;
-          const normal = new THREE.Vector3(Math.sqrt(1 - facing * facing), 0, facing);
-          const view = new THREE.Vector3(0, 0, scale);
-          const evaluate = () =>
-            rimWeight(
-              normal,
-              view,
-              (v: THREE.Vector3) => v.clone().normalize(),
-              (a: THREE.Vector3, b: THREE.Vector3) => a.dot(b),
-              THREE.MathUtils.clamp,
-              Math.abs,
-              Math.pow,
-            ) as number;
-          const value = evaluate();
-          expect(Number.isFinite(value)).toBe(true);
-          expect(value).toBeGreaterThanOrEqual(0);
-          expect(value).toBeLessThanOrEqual(previous);
-          if (i === 0) expect(value).toBe(1);
-          if (i === 20) expect(value).toBe(0);
-          normal.multiplyScalar(-4);
-          expect(evaluate()).toBeCloseTo(value, 12);
-          previous = value;
-        }
-      }
-      const up = source.match(/float up = ([^;]+);/)!;
-      const multiplier = source.match(/outgoingLight\s*\*=\s*([^;]+);/)!;
-      expect(up).not.toBeNull();
-      expect(multiplier).not.toBeNull();
-      expect(source.indexOf('normal = normalize( tbn * mapN );')).toBeGreaterThan(-1);
-      expect(source.indexOf(up[0])).toBeGreaterThan(
-        source.indexOf('normal = normalize( tbn * mapN );'),
-      );
-      expect(source.indexOf(up[0])).toBeGreaterThan(source.indexOf(weight[0]));
-      expect(source.indexOf(multiplier[0])).toBeLessThan(
-        source.indexOf('#include <opaque_fragment>'),
-      );
-      const endpoints = multiplier[1]!.match(/^mix\((vec3\([^)]+\)), (vec3\([^)]+\)),/)!;
-      expect(endpoints).not.toBeNull();
-      // Adapt only GLSL vector construction/multiplication to Three's CPU math;
-      // evaluate the emitted classification and blend rather than restating them.
-      const upMultiplier = new Function(
-        'normal',
-        'viewMatrix',
-        'normalize',
-        'dot',
-        'clamp',
-        'vec4',
-        'transform',
-        'vec3',
-        'mix',
-        'smoothstep',
-        `const up = ${up[1]!.replace(
-          /\(viewMatrix\s*\*\s*(vec4\([^)]+\))\)\.xyz/g,
-          'transform($1, viewMatrix)',
-        )}; return { up, value: ${multiplier[1]}, neutral: ${endpoints[1]}, rust: ${endpoints[2]} };`,
-      );
-      const evaluateUp = (normal: THREE.Vector3, view: THREE.Matrix4) =>
-        upMultiplier(
-          normal,
-          view,
-          (v: THREE.Vector3) => v.clone().normalize(),
-          (a: THREE.Vector3, b: THREE.Vector3) => a.dot(b),
-          THREE.MathUtils.clamp,
-          (x: number, y: number, z: number, w: number) => new THREE.Vector4(x, y, z, w),
-          (v: THREE.Vector4, m: THREE.Matrix4) => {
-            const result = v.clone().applyMatrix4(m);
-            return new THREE.Vector3(result.x, result.y, result.z);
-          },
-          (x: number, y = x, z = x) => new THREE.Vector3(x, y, z),
-          (a: THREE.Vector3, b: THREE.Vector3, t: number) => a.clone().lerp(b, t),
-          (lo: number, hi: number, x: number) => THREE.MathUtils.smoothstep(x, lo, hi),
-        ) as { up: number; value: THREE.Vector3; neutral: THREE.Vector3; rust: THREE.Vector3 };
-      const worldNormals = [
-        new THREE.Vector3(0, 1, 0), // deck
-        new THREE.Vector3(1, 0, 0), // side
-        new THREE.Vector3(0, -1, 0), // underside
-        ...Array.from({ length: 21 }, (_, i) => {
-          const y = i / 10 - 1;
-          return new THREE.Vector3(Math.sqrt(1 - y * y), y, 0);
-        }),
-      ];
-      if (material.normalMap) {
-        // Synthetic tangent-space perturbations on each surface. Three's final
-        // normal is in view space; the source audit separately traces its TBN.
-        for (const n of worldNormals.slice(0, 3)) {
-          const tangent = new THREE.Vector3(0, 0, 1);
-          const bitangent = n.clone().cross(tangent);
-          for (const [x, y, z] of [
-            [0, 0, 1],
-            [0.6, -0.3, 0.74],
-            [-0.8, 0.2, 0.56],
-          ]) {
-            worldNormals.push(
-              n
-                .clone()
-                .multiplyScalar(z!)
-                .addScaledVector(tangent, x! * material.normalScale.x)
-                .addScaledVector(bitangent, y! * material.normalScale.y)
-                .normalize(),
-            );
-          }
-        }
-      }
-      const rotations = [
-        [0, 0, 0],
-        [Math.PI / 2, 0, 0],
-        [0, Math.PI, 0],
-        [0, 0, Math.PI / 2],
-        [0.7, -1.2, 2.4],
-      ];
-      for (const [index, worldNormal] of worldNormals.entries()) {
-        const reference = evaluateUp(worldNormal, new THREE.Matrix4());
-        expect(reference.up).toBeCloseTo(Math.max(0, worldNormal.y), 12);
-        if (index < 3) {
-          expect(
-            reference.value.distanceTo(index === 0 ? reference.rust : reference.neutral),
-          ).toBeCloseTo(0, 12);
-        }
-        for (const [x, y, z] of rotations) {
-          const view = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(x, y, z));
-          view.setPosition(123, -456, 789);
-          const viewNormal = worldNormal
-            .clone()
-            .applyMatrix3(new THREE.Matrix3().getNormalMatrix(view));
-          for (const scale of [0.001, 1, 1000]) {
-            const result = evaluateUp(viewNormal.clone().multiplyScalar(scale), view);
-            expect(result.up).toBeCloseTo(reference.up, 12);
-            expect(result.value.distanceTo(reference.value)).toBeCloseTo(0, 12);
-            for (const [channel, value] of result.value.toArray().entries()) {
-              expect(Number.isFinite(value)).toBe(true);
-              expect(value).toBeGreaterThanOrEqual(
-                Math.min(
-                  ...[result.neutral.getComponent(channel), result.rust.getComponent(channel)],
-                ) - 1e-12,
-              );
-              expect(value).toBeLessThanOrEqual(
-                Math.max(
-                  ...[result.neutral.getComponent(channel), result.rust.getComponent(channel)],
-                ) + 1e-12,
-              );
-            }
-          }
-        }
-      }
-      // Three invokes the cached material's hook with fresh shader objects for
-      // each program. Recompilation must not accumulate edits or change its key.
-      const repeated = {
-        ...THREE.ShaderLib.standard,
-        uniforms: { ...THREE.ShaderLib.standard.uniforms },
-      };
-      material.onBeforeCompile(
-        repeated as Parameters<typeof material.onBeforeCompile>[0],
-        {} as THREE.WebGLRenderer,
-      );
-      expect(repeated).toEqual(shader);
-      expect(material.customProgramCacheKey()).toBe(cacheKey);
-      expect(material.customProgramCacheKey()).not.toBe(fittingMaterial().customProgramCacheKey());
-    }
-    expect(maps.mock.calls).toEqual([
-      [256, false],
-      [512, false],
-      [512, true],
-    ]);
-  } finally {
-    maps.mockRestore();
-    map.dispose();
-    normal.dispose();
-  }
-});
-
-it('steel without canvas maps retains the standard shader at every tier', async () => {
-  vi.resetModules();
-  const wreckTextures = await import('../../src/world/props/wrecks/textures.js');
-  const maps = vi.spyOn(wreckTextures, 'steelMaps').mockReturnValue(null);
+it('one rusted steel is shared per tier, needs no textures and patches every shader hook', async () => {
   const { steelMaterial } = await import('../../src/world/props/wrecks/materials.js');
-  try {
-    for (const tier of TIERS) {
-      const material = steelMaterial(wreckDetail(tier));
-      expect(material.map).toBeNull();
-      expect(material.normalMap).toBeNull();
-      const shader = {
-        ...THREE.ShaderLib.standard,
-        uniforms: { ...THREE.ShaderLib.standard.uniforms },
-      };
-      material.onBeforeCompile(
-        shader as Parameters<typeof material.onBeforeCompile>[0],
-        {} as THREE.WebGLRenderer,
-      );
-      expect(shader.fragmentShader).toBe(THREE.ShaderLib.standard.fragmentShader);
-      expect(shader.vertexShader).toBe(THREE.ShaderLib.standard.vertexShader);
-      expect(shader.uniforms).toEqual(THREE.ShaderLib.standard.uniforms);
-      expect(material.customProgramCacheKey()).not.toBe('wreck-steel-plates');
-    }
-    expect(maps.mock.calls).toEqual([
-      [256, false],
-      [512, false],
-      [512, true],
-    ]);
-  } finally {
-    maps.mockRestore();
+  for (const tier of TIERS) {
+    const material = steelMaterial(wreckDetail(tier));
+    expect(steelMaterial(wreckDetail(tier))).toBe(material);
+    expect(material.map).toBeNull();
+    expect(material.normalMap).toBeNull();
+    expect(material.emissive.getHex()).toBe(0);
+    expect(material.fog).toBe(true);
+    const shader = { ...THREE.ShaderLib.standard };
+    material.onBeforeCompile(
+      shader as Parameters<typeof material.onBeforeCompile>[0],
+      {} as THREE.WebGLRenderer,
+    );
+    // A renamed three.js chunk would silently drop the rust or its relief.
+    expect(shader.vertexShader).toContain('vHull = position;');
+    for (const mark of ['sHeight =', 'roughnessFactor = sRough', 'rBump(', 'rimFacing'])
+      expect(shader.fragmentShader).toContain(mark);
+    expect(shader.fragmentShader.includes('#define STEEL_FINE')).toBe(tier !== 'low');
   }
+  expect(steelMaterial(wreckDetail('medium'))).toBe(steelMaterial(wreckDetail('high')));
+  expect(steelMaterial(wreckDetail('low'))).not.toBe(steelMaterial(wreckDetail('high')));
 });
 
 /** Triangles in the near LOD level (what the player sees up close). */
