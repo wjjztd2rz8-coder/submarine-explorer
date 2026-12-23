@@ -49,7 +49,8 @@ import type { PauseMenu } from '../ui/PauseMenu.js';
 import type { PhotoMode } from '../ui/PhotoMode.js';
 import type { SettingsScreen } from '../ui/Settings.js';
 import type { Sonar } from '../ui/Sonar.js';
-import type { Waypoints } from '../ui/Waypoints.js';
+import type { FindMarks } from '../ui/FindMarks.js';
+import type { Ping } from '../game/Ping.js';
 import type { Tile, TileIndexEntry, TileMeta } from '../util/types.js';
 import type { Currents } from '../world/Currents.js';
 import type { Landmarks } from '../world/Landmarks.js';
@@ -132,7 +133,8 @@ export interface GameContext extends BootContext {
   /** The single guidance card; sources offer messages to it. */
   guidance: GuidanceSlot;
   power: Power;
-  waypoints: Waypoints;
+  ping: Ping;
+  findMarks: FindMarks;
   /** POI scan radii before the sensor preset multiplier. */
   baseScanRadii: Map<string, number>;
   props: Props;
@@ -224,7 +226,8 @@ export type ShellContext = BootContext &
       | 'discovery'
       | 'guidance'
       | 'rig'
-      | 'waypoints'
+      | 'ping'
+      | 'findMarks'
       | 'sonar'
       | 'captions'
       | 'keyboard'

@@ -38,6 +38,16 @@ export interface GameEvents {
     previous: DepthBandName | null;
     depth: number;
   };
+  // --- the ping ----------------------------------------------------------
+  /** A sonar pulse left the boat. `auto` = sent by the game, not the player. */
+  'sonar:ping': { origin: { x: number; y: number; z: number }; auto: boolean };
+  /** The pulse reached something worth a look and it answered. */
+  'sonar:return': {
+    id: string;
+    position: { x: number; y: number; z: number };
+    distanceM: number;
+    objective: boolean;
+  };
   // --- scan & discovery --------------------------------------------------
   'scan:started': { poiId: string };
   /** 0..1, emitted at most ~10 Hz. */

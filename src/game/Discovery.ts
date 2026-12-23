@@ -8,13 +8,13 @@
  * `teleport` callback) and `?debrief=1` (open the debrief after a delay).
  */
 
-import { Vector3, type Camera } from 'three';
+import type { Vector3 } from 'three';
 import type { GameConfig } from '../core/Config.js';
 import type { EventBus } from '../core/EventBus.js';
 import type { TileMeta } from '../util/types.js';
 import { Debrief } from '../ui/Debrief.js';
 import { FieldGuide } from '../ui/FieldGuide.js';
-import { ScanOverlay, type ScanOverlayKeys, type ScreenPoint } from '../ui/ScanOverlay.js';
+import { ScanOverlay, type ScanOverlayKeys } from '../ui/ScanOverlay.js';
 import { DiscoveryStore, type StorageLike } from './DiscoveryStore.js';
 import {
   buildGuideEntries,
@@ -45,7 +45,9 @@ interface DiscoveryOptions {
   landmarkId: string;
   params?: URLSearchParams;
   /** Primary key label for an action, e.g. `input.primaryKeyLabel('scan')`. Read lazily. */
-  keyLabel?: (action: 'scan' | 'toggleGuide' | 'ballastBlow' | 'ballastFlood') => string;
+  keyLabel?: (
+    action: 'scan' | 'toggleGuide' | 'ballastBlow' | 'ballastFlood' | 'toggleLights',
+  ) => string;
   /** Moves the sub (and snaps the camera) for the `?poi=` spawn. */
   teleport?: (pose: SpawnPose) => void;
   /** undefined = localStorage; null = in-memory only. */
@@ -83,7 +85,6 @@ export class Discovery {
   private disposed = false;
   private landmarkName: string;
   private unlocked = new Set<string>();
-  private readonly projected = new Vector3();
   private readonly disposers: Array<() => void> = [];
 
   constructor(private readonly opts: DiscoveryOptions) {
@@ -181,6 +182,7 @@ export class Discovery {
       guide: label ? label('toggleGuide') : 'J',
       rise: label ? label('ballastBlow') : 'Space',
       sink: label ? label('ballastFlood') : 'C',
+      lights: label ? label('toggleLights') : 'L',
     };
   }
 
@@ -227,8 +229,6 @@ export class Discovery {
     this.overlay.showComplete(
       title,
       firstTime,
-      this.keys(),
-      this.scanner.view.lastCompleteSideFind,
       this.lifeFacts[entryId.replace(/^life\//, '')]?.fact ??
         revealExcerpt(
           this.lifeFacts[entryId.replace(/^life\//, '')]?.text ?? 'Logged in the Journal.',
@@ -264,7 +264,6 @@ export class Discovery {
     position: Vector3,
     forward: Vector3,
     input: DiscoveryFrameInput,
-    camera?: Camera,
     clockDt: number = simDt,
     blocked = false,
   ): void {
@@ -281,26 +280,8 @@ export class Discovery {
     this.scanner.update(simDt, position, forward, input.scan);
     this.stats.update(clockDt, position);
 
-    const keys = this.keys();
-    this.guide.setFooter(`${keys.guide} OR ESC TO CLOSE · HOLD ${keys.scan} NEAR A TARGET TO SCAN`);
-    let screen: ScreenPoint | null = null;
-    const nearest = this.scanner.view.nearestId;
-    if (camera && nearest) {
-      const poi =
-        this.pois.find((p) => p.id === nearest) ??
-        this.scanner.getExtraTargets().find((t) => t.id === nearest) ??
-        this.scanner.getSupplementalTargets().find((t) => t.id === nearest);
-      if (poi) {
-        const v = this.projected.copy(poi.position).project(camera);
-        if (v.z > -1 && v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1) {
-          screen = {
-            x: ((v.x + 1) / 2) * window.innerWidth,
-            y: ((1 - v.y) / 2) * window.innerHeight,
-          };
-        }
-      }
-    }
-    this.overlay.update(this.scanner.view, keys, screen, realDt);
+    this.guide.setFooter(`${this.keys().guide} OR ESC TO CLOSE`);
+    this.overlay.update(this.scanner.view, this.keys(), realDt, !this.scanner.lit);
   }
 
   /** Open the debrief with this session's stats and an optional mission title/subtitle. */

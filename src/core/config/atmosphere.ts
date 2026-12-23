@@ -71,6 +71,9 @@ export interface LampConfig {
   /** How far and how fast the lamps swing off the heading onto a subject. */
   gimbalDeg: number;
   gimbalRate: number;
+  /** Reveals: how far round from the lens the lamps rake the find, and how brightly. */
+  stageDeg: number;
+  stageLight: number;
   /** Brightness of motes and haze inside the beam. */
   beamGain: number;
   /** Shadow map edge in pixels per tier (0 = no shadows) and how far it reaches. */
@@ -151,6 +154,8 @@ export const DEFAULT_WATER: WaterConfig = {
     restPitch: 0.1,
     gimbalDeg: 55,
     gimbalRate: 2.2,
+    stageDeg: 44,
+    stageLight: 100,
     beamGain: 2.6,
     shadowSize: { low: 0, medium: 1024, high: 2048 },
     shadowRangeM: 260,

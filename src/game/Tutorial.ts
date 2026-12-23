@@ -1,15 +1,14 @@
 /**
- * First-dive tutorial: three short steps that advance when the
- * player does the thing. Pure logic. The onboarding system feeds it the input
- * the sim sees each frame plus a few events; it never touches input handling.
+ * First-dive tutorial: three or four short lines that advance when the player
+ * does the thing: move, change depth (only when the first find lies well above
+ * or below), ping, record. Pure logic. The onboarding system feeds it the
+ * input the sim sees each frame plus a few events; it never touches input.
  */
 
 import type { InputDevice } from '../ui/ControlsCard.js';
 
-export type TutorialStepId = 'move' | 'depth' | 'scan';
-type TutorialEvent = 'scan:complete' | 'scan:started' | 'scan:aborted';
-/** Why a started scan stopped (the scanner's abort reason). */
-type ScanDrop = 'range' | 'facing' | 'released';
+export type TutorialStepId = 'move' | 'depth' | 'ping' | 'record';
+type TutorialEvent = 'ping' | 'scan:complete';
 
 interface TutorialStep {
   id: TutorialStepId;
@@ -19,29 +18,9 @@ interface TutorialStep {
 export const TUTORIAL_STEPS: readonly TutorialStep[] = [
   { id: 'move', title: 'Move and turn' },
   { id: 'depth', title: 'Rise and sink' },
-  { id: 'scan', title: 'Scan a target' },
+  { id: 'ping', title: 'Ping' },
+  { id: 'record', title: 'Record a find' },
 ];
-
-/**
- * Steps the player will see this dive. The depth step is omitted when the next
- * scan target is already close in depth (same rule as {@link Tutorial.update}).
- */
-export function tutorialStepsShown(
-  targetGapM: number | undefined,
-  currentStepId?: TutorialStepId,
-): readonly TutorialStep[] {
-  const skipDepth =
-    currentStepId !== 'depth' && targetGapM !== undefined && targetGapM <= DEPTH_SKIP_M;
-  if (skipDepth) return TUTORIAL_STEPS.filter((s) => s.id !== 'depth');
-  return TUTORIAL_STEPS;
-}
-
-/** Desktop step card kicker; numbers count only steps that are shown. */
-export function tutorialStepKicker(stepId: TutorialStepId, targetGapM?: number): string {
-  const shown = tutorialStepsShown(targetGapM, stepId);
-  const current = shown.findIndex((s) => s.id === stepId) + 1;
-  return `STEP ${current} OF ${shown.length}`;
-}
 
 /** Seconds of held input before a movement step counts as done. */
 const MOVE_HOLD_S = 0.8;
@@ -54,8 +33,6 @@ const DEPTH_HOLD_S = 0.8;
  * The skip needs to cover that gap.
  */
 export const DEPTH_SKIP_M = 30;
-/** Seconds on the move step with no input before the text adds the marker distance. */
-export const MOVE_IDLE_S = 20;
 const AXIS_MIN = 0.25;
 
 interface TutorialSample {
@@ -71,16 +48,11 @@ interface TutorialSample {
 export class Tutorial {
   private index_ = 0;
   private active_: boolean;
-  scanning = false;
-  scanProgress = 0;
   private moveS = 0;
   private turnS = 0;
   private depthS = 0;
-  private idleS = 0;
-  /** Events seen before their step came up; that step completes on arrival. */
-  private early = new Set<TutorialEvent>();
-  /** Why the last scan was dropped; the scan step keeps that cue until the next scan starts. */
-  dropReason: ScanDrop | null = null;
+  /** Things already done; their steps complete on arrival. */
+  private readonly done = new Set<TutorialEvent>();
 
   constructor(active = true) {
     this.active_ = active;
@@ -99,11 +71,6 @@ export class Tutorial {
     return this.active_ ? (TUTORIAL_STEPS[this.index_] ?? null) : null;
   }
 
-  /** True once the move step has seen no input for MOVE_IDLE_S. */
-  get stalled(): boolean {
-    return this.step?.id === 'move' && this.idleS >= MOVE_IDLE_S;
-  }
-
   get finished(): boolean {
     return this.index_ >= TUTORIAL_STEPS.length;
   }
@@ -115,7 +82,6 @@ export class Tutorial {
     if (step.id === 'move') {
       this.moveS = Math.abs(s.throttle) >= AXIS_MIN ? this.moveS + s.dt : 0;
       this.turnS = Math.abs(s.yaw) >= AXIS_MIN ? this.turnS + s.dt : 0;
-      this.idleS = this.moveS > 0 || this.turnS > 0 ? 0 : this.idleS + s.dt;
       // Either a sustained push ahead/astern or a sustained turn counts, so a
       // player who only drives (or only turns) is not stuck on this step.
       if (this.moveS >= MOVE_HOLD_S || this.turnS >= TURN_HOLD_S) return this.advance();
@@ -127,52 +93,22 @@ export class Tutorial {
     return false;
   }
 
-  /** An event only counts for the step that is waiting for it. */
-  notify(event: TutorialEvent, drop?: ScanDrop): boolean {
-    if (event === 'scan:started') {
-      this.scanning = true;
-      this.scanProgress = 0;
-      this.dropReason = null;
-      return this.leaveDepth();
+  /** The player pinged or recorded something. Returns true when that completed the step on screen. */
+  notify(event: TutorialEvent): boolean {
+    if (!this.step) return false;
+    this.done.add(event);
+    // A find is the whole lesson: nothing is left to teach.
+    if (event === 'scan:complete') {
+      this.index_ = TUTORIAL_STEPS.length;
+      this.active_ = false;
+      return true;
     }
-    if (event === 'scan:aborted') {
-      this.scanning = false;
-      // Advance first: advancing clears the drop cue, which is recorded after it.
-      const moved = this.leaveDepth();
-      this.dropReason = drop ?? null;
-      return moved;
-    }
-    if (event === 'scan:complete') this.scanning = false;
-    const step = this.step;
-    if (!step) return false;
-    if (step.id === 'scan' && event === 'scan:complete') return this.advance();
-    return false;
-  }
-
-  /**
-   * A scan that starts or drops during the depth step shows the player is
-   * already on target: the depth card is moot and must not return after it.
-   */
-  private leaveDepth(): boolean {
-    return this.step?.id === 'depth' ? this.advance() : false;
-  }
-
-  /**
-   * Record a finished action done before its step: that step completes on
-   * arrival. Never advances the current step. Ignored if it is the current one.
-   */
-  remember(event: TutorialEvent): void {
-    if (event === 'scan:started' || event === 'scan:aborted') return;
-    const step = this.step;
-    if (step && !this.waitsFor(step.id, event)) this.early.add(event);
+    return this.step.id === 'ping' && this.advance();
   }
 
   /** Forget remembered actions (a new dive starts). */
   forgetEarly(): void {
-    this.early.clear();
-    this.scanning = false;
-    this.scanProgress = 0;
-    this.dropReason = null;
+    this.done.clear();
   }
 
   /** Skip the step on screen. */
@@ -185,21 +121,9 @@ export class Tutorial {
     this.active_ = false;
   }
 
-  private waitsFor(id: TutorialStepId, event: TutorialEvent): boolean {
-    return id === 'scan' && event === 'scan:complete';
-  }
-
   private advance(): boolean {
     this.index_ += 1;
-    this.dropReason = null;
-    // Skip any following step whose event already happened.
-    for (;;) {
-      const next = TUTORIAL_STEPS[this.index_];
-      if (!next) break;
-      const done = [...this.early].some((e) => this.waitsFor(next.id, e));
-      if (!done) break;
-      this.index_ += 1;
-    }
+    if (this.step?.id === 'ping' && this.done.has('ping')) this.index_ += 1;
     if (this.finished) this.active_ = false;
     return true;
   }
@@ -210,62 +134,27 @@ export interface TutorialKeys {
   turn: string;
   rise: string;
   sink: string;
-  scan: string;
-}
-
-/**
- * Touch hides the slider card while the sub is still on the approach: no target
- * is in reach yet, so the card would name a control the player has no use for.
- * Progress is unchanged; a slider hold made earlier still completes the step.
- */
-export function depthCardWaits(device: InputDevice, targetInReach: boolean): boolean {
-  return device === 'touch' && !targetInReach;
+  ping: string;
 }
 
 /** Instruction text for a step on the given device. */
-export function tutorialText(
-  id: TutorialStepId,
-  device: InputDevice,
-  k: TutorialKeys,
-  scanProgress: number | null = null,
-  destination?: string,
-  scanDistanceM?: number,
-  markerDistanceM?: number,
-  dropReason: ScanDrop | null = null,
-): string {
+export function tutorialText(id: TutorialStepId, device: InputDevice, k: TutorialKeys): string {
   switch (id) {
-    case 'move': {
-      if (device === 'touch') {
-        if (markerDistanceM !== undefined && destination)
-          return `Marker ${Math.max(5, Math.round(markerDistanceM / 5) * 5)} m ahead`;
-        return destination
-          ? `Steer with the left pad toward ${destination}.`
-          : 'Drag the left pad to move and turn.';
-      }
-      const guidance = destination ? `Follow the marker toward ${destination}. ` : '';
-      return (
-        guidance +
-        (device === 'gamepad'
-          ? 'Use the left stick: up to move, sideways to turn.'
-          : `Hold ${k.move} to move, then ${k.turn} to turn.`)
-      );
-    }
+    case 'move':
+      return device === 'touch'
+        ? 'Drag the left pad to move and turn'
+        : device === 'gamepad'
+          ? 'Left stick to move and turn'
+          : `${k.move} to move, ${k.turn} to turn`;
     case 'depth':
       return device === 'touch'
-        ? 'Right slider: up to rise, down to sink.'
-        : device === 'gamepad'
-          ? `Press ${k.rise} to rise or ${k.sink} to sink.`
-          : `Hold ${k.rise} to rise or ${k.sink} to sink.`;
-    case 'scan':
-      if (scanProgress !== null)
-        return `Scanning… ${Math.round(Math.max(0, Math.min(1, scanProgress)) * 100)}% · keep holding ${device === 'touch' ? 'SCAN' : k.scan}.`;
-      // A dropped beam says why, in the scan card's words, instead of the generic hold line.
-      if (dropReason === 'facing') return 'Turn toward the marker';
-      if (dropReason === 'released')
-        return `HOLD ${device === 'touch' ? 'SCAN' : k.scan} TO RESUME`;
-      if (scanDistanceM !== undefined) return `Get closer to scan · ${scanDistanceM.toFixed(0)} m`;
+        ? 'Right slider to rise and sink'
+        : `${k.rise} to rise, ${k.sink} to sink`;
+    case 'ping':
       return device === 'touch'
-        ? 'Hold SCAN on a glowing target.'
-        : `Hold ${k.scan} on a glowing target.`;
+        ? 'Tap PING. Something will answer'
+        : `${k.ping} to ping. Something will answer`;
+    case 'record':
+      return 'Go to the light that answered. Hold your lamps on it';
   }
 }

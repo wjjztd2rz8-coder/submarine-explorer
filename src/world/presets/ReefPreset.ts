@@ -137,7 +137,7 @@ uniform vec3 uCentre;
 uniform float uRadius;
 void main() {
   // Soft outer edge so the disc never shows a rim where it meets the wall.
-  float vEdge = 1.0 - smoothstep(0.35, 0.95, distance(vWorld.xz, uCentre.xz) / uRadius);
+  float vEdge = 1.0 - smoothstep(0.3, 0.8, distance(vWorld.xz, uCentre.xz) / uRadius);
   // Slow wisps: two drifting sine fields stand in for noise.
   vec2 q = vWorld.xz * 0.045;
   float w = 0.5 + 0.25 * sin(q.x * 2.3 + uTime * 0.05 + sin(q.y * 1.7))

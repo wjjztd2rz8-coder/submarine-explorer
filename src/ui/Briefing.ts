@@ -61,7 +61,7 @@ export function briefingIntroText(summary: string, title: string): string {
   const source = summary.trim() || title.trim();
   const first = source.split(/(?<=[.!?])\s+/)[0]?.trim() ?? source;
   const clipped = first.length > 160 ? `${first.slice(0, 157).trimEnd()}…` : first;
-  return `${clipped} Follow the contacts and scan what you find.`;
+  return `${clipped} Ping, then bring your lamps to what answers.`;
 }
 
 /** The lines in order, without blanks or repeats (case and spacing ignored). */

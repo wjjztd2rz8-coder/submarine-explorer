@@ -64,19 +64,20 @@ vec3 pingInk(vec3 rel, float y, vec3 n, float edge, float px, float age, vec4 sh
   if (since < 0.0 || d > shape.w) return vec3(0.0);
   float reach = 1.0 - smoothstep(shape.w * 0.55, shape.w, d);
   float hold = exp(-since * since / (shape.z * shape.z));
-  float front = exp(-since * 9.0);
+  // A hairline crest with a short glow behind it.
+  float front = exp(-since * 26.0) + 0.22 * exp(-since * 5.0);
   // Echo strength: surfaces facing the ping answer loudest.
   float face = max(dot(n, -rel / max(d, 0.01)), 0.0);
   float relief = 0.10 + 0.90 * face * face;
   // Depth contours: every 4 m, a heavier one every 20 m. Fade each set before it moires.
-  float steep = max(length(n.xz), 0.02) * px;
+  float steep = max(length(n.xz), 0.004) * px;
   float fine = pingLine(y / 4.0, steep / 4.0) * (1.0 - smoothstep(0.10, 0.34, steep / 4.0));
   float bold = pingLine(y / 20.0, steep / 20.0) * (1.0 - smoothstep(0.12, 0.40, steep / 20.0));
   // A little speckle: the return is made of soundings, not paint.
   float grain = 0.65 + 0.7 * pingHash(floor(rel.xz * 2.2) + floor(y * 2.2));
   float ink = relief * grain * 0.16 + fine * 0.30 + bold * 0.85 + edge * 1.5;
   vec3 cold = mix(vec3(0.05, 0.36, 0.62), vec3(0.42, 0.86, 1.0), clamp(ink * 0.8 + front, 0.0, 1.0));
-  return cold * (ink * hold + front * (0.35 + 1.3 * relief)) * reach * shape.x;
+  return cold * (ink * hold + front * (0.30 + 1.0 * relief)) * reach * shape.x;
 }
 `;
 

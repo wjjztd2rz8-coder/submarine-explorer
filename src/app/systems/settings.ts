@@ -93,7 +93,7 @@ export const settingsSystem: GameSystem<ShellContext, unknown> = {
     const syncMotion = (): void => {
       const reduced = save.get().reduceMotion || motionPreference.matches;
       if (ctx.rig) ctx.rig.reduceMotion = reduced;
-      ctx.waypoints?.setReducedMotion(reduced);
+      ctx.findMarks?.setReducedMotion(reduced);
       document.documentElement.dataset.reduceMotion = String(reduced);
     };
     syncMotion();

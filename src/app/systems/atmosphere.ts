@@ -91,8 +91,9 @@ export const atmosphereSystem: GameSystem = {
       hull.uKeyColor.value.copy(keyColor.setRGB(0.3, 0.42, 0.46)).multiplyScalar(0.12 + 0.88 * day);
       hull.uRimColor.value.copy(rimColor.setRGB(0.05, 0.13, 0.19)).multiplyScalar(0.75 + 0.6 * day);
       const shown = ctx.discovery?.reveal?.subject ?? null;
-      ctx.headlights.track(shown ?? lampSubject(ctx, f.renderPosition ?? sub.position), !!shown);
-      ctx.headlights.update(f.renderPosition ?? sub.position, f.forward, f.dt);
+      ctx.headlights.stage(shown, rig.camera.position, ctx.terrain.sampleHeight.bind(ctx.terrain));
+      ctx.headlights.track(lampSubject(ctx, f.renderPosition ?? sub.position));
+      ctx.headlights.update(f.renderPosition ?? sub.position, f.forward, f.dt, day);
       ctx.snow.update(rig.camera, f.atmo, f.dt, renderer.domElement.height, ctx.presets.current);
       ctx.water.update(rig.camera.position.y, sub.position, f.elapsed, f.fog, rig.camera.position);
       if (ctx.headlights.shadows && (sweepIn -= f.dt) <= 0) {

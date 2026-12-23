@@ -1,8 +1,6 @@
 body.is-revealing .hud-regions,
 body.is-revealing .tc-root,
 body.is-revealing .scan-overlay,
-body.is-revealing .d-scan-waypoints,
-body.is-revealing .d-scan-edge,
 body.is-revealing .tutorial,
 body.is-revealing .photo-mode {
   visibility: hidden !important;

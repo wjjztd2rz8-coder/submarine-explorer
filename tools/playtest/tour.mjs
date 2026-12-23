@@ -1,8 +1,9 @@
-// Scripted player: follows on-screen guidance, scans, watches reveals, reports timings.
+// Scripted player: pings, flies to what answers, holds the lamps on it, watches reveals, reports timings.
 // Usage: node tools/playtest/tour.mjs <outDir> <site|''> [maxSeconds] [width] [height] [baseUrl] [--no-finish]
 import { createRequire } from 'node:module';
 const require = createRequire(new URL('../../package.json', import.meta.url));
 const { chromium } = require('@playwright/test');
+import { playerEyes, wordTurn } from './eyes.mjs';
 
 const raw = process.argv.slice(2);
 const noFinish = process.env.TOUR_NO_FINISH === '1' || raw.includes('--no-finish');
@@ -56,7 +57,8 @@ await shot('briefing');
 await begin.click();
 await page.waitForTimeout(2500);
 await shot('start');
-const read = () =>
+const read = async () => ({ ...(await page.evaluate(playerEyes)), ...(await readPage()) });
+const readPage = () =>
   page.evaluate(() => {
     const vis = (el) => {
       if (!el) return false;
@@ -66,27 +68,6 @@ const read = () =>
         r.width > 0 && s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) > 0.05
       );
     };
-    const markers = [...document.querySelectorAll('.d-scan-world-marker')];
-    const mk =
-      markers.find(
-        (m) => vis(m) && m.classList.contains('is-current') && !m.classList.contains('is-scanned'),
-      ) ||
-      markers.find(
-        (m) =>
-          vis(m) && !m.classList.contains('is-scanned') && !m.classList.contains('is-secondary'),
-      );
-    let mx = null;
-    let my = null;
-    if (mk) {
-      const r = mk.getBoundingClientRect();
-      mx = r.x + r.width / 2;
-      my = r.y + r.height / 2;
-    }
-    const edge = document.querySelector('.d-scan-edge');
-    const edgeAngle =
-      edge && vis(edge) && !edge.hidden
-        ? parseFloat(edge.style.getPropertyValue('--direction'))
-        : null;
     const rv = document.querySelector('.discovery-reveal');
     const debrief = [...document.querySelectorAll('.debrief-panel, .debrief')].find(vis);
     const g = window.__game;
@@ -99,14 +80,9 @@ const read = () =>
     const pos = g?.sub?.position;
     const slot = document.querySelector('.guidance-slot');
     const guide = (slot?.innerText ?? '').replace(/\s+/g, ' ');
-    const reticle = document.querySelector('.scan-reticle');
-    const reticleOn = vis(reticle) && !reticle?.hidden;
     return {
-      mx,
-      my,
       w: innerWidth,
       h: innerHeight,
-      edgeAngle: Number.isFinite(edgeAngle) ? edgeAngle : null,
       reveal: vis(rv) ? rv.getAttribute('data-poi') : null,
       revealText: vis(rv) ? rv.innerText.replace(/\s+/g, ' ') : '',
       debrief: !!debrief,
@@ -117,7 +93,6 @@ const read = () =>
       finds,
       total,
       primariesComplete: g?.mission?.primaryComplete ?? false,
-      reticleOn,
       px: pos?.x ?? null,
       py: pos?.y ?? null,
       pz: pos?.z ?? null,
@@ -149,57 +124,32 @@ let antiStuckFired = false;
 let unstuckUntil = 0;
 let anchorPos = null;
 let anchorT = 0;
+/** Last bearing seen (-1 port .. 1 starboard), kept while the glint is out. */
+let lastDx = 0;
 const steer = (s) => {
-  const c = s.w / 2;
-  const vc = s.h / 2;
-  const raw = s.guide;
-  const g = raw.toLowerCase();
-  const scanningText = /SCANNING|INTERRUPTED/i.test(raw);
-  let port = false;
-  let stbd = false;
-  let dx = null;
-  let dy = null;
-  const steerTol = scanningText ? 0.03 : 0.06;
-  if (s.mx !== null && s.my !== null) {
-    dx = (s.mx - c) / s.w;
-    dy = (s.my - vc) / s.h;
-    if (dx < -steerTol) port = true;
-    else if (dx > steerTol) stbd = true;
-  } else if (s.edgeAngle !== null) {
-    dx = Math.cos(s.edgeAngle);
-    if (dx < -0.12) port = true;
-    else if (dx > 0.12) stbd = true;
-  }
-  if (!port && !stbd) {
-    if (/turn around|turn left|left ←/i.test(raw)) port = true;
-    else if (/turn right|right →/i.test(raw)) stbd = true;
-    else if (/turn toward the marker/i.test(raw)) {
-      if (/left/i.test(raw)) port = true;
-      else if (/right/i.test(raw)) stbd = true;
-    }
-  }
-  const aligned =
-    s.mx !== null && s.my !== null && Math.abs(s.mx - c) < 170 && Math.abs(s.my - vc) < 200;
-  const inReticle =
-    s.mx !== null &&
-    s.my !== null &&
-    dx !== null &&
-    dy !== null &&
-    Math.abs(dx) < 0.25 &&
-    Math.abs(dy) < 0.32;
-  const holdScan =
-    (scanningText && (s.reticleOn || inReticle)) ||
-    (/hold g|hold scan|scan target/i.test(raw) &&
-      !/get closer|turn toward/i.test(raw) &&
-      (aligned || s.reticleOn));
-  const forward = !scanningText && !holdScan && !/hold g|hold scan/i.test(raw);
-  let rise = /go up|rise toward|hold space/i.test(g);
-  let sink = /go down|sink toward|dive deeper|hold ctrl/i.test(g);
-  if (!rise && !sink && s.my !== null && dy !== null && Math.abs(dy) > 0.18 && !scanningText) {
+  const g = s.guide.toLowerCase();
+  let dy = 0;
+  if (s.mx !== null) {
+    lastDx = (s.mx - s.w / 2) / s.w;
+    dy = (s.my - s.h / 2) / s.h;
+  } else if (s.tick !== null) lastDx = Math.cos(s.tick) >= 0 ? 0.5 : -0.5;
+  else if (wordTurn(g)) lastDx = wordTurn(g) * 0.5;
+  else lastDx = 0;
+  const tol = s.recording ? 0.04 : 0.06;
+  let rise = /go up/.test(g);
+  let sink = /go down/.test(g);
+  if (!rise && !sink && !s.recording && Math.abs(dy) > 0.2) {
     if (dy < 0) rise = true;
     else sink = true;
   }
-  return { port, stbd, holdScan, forward, rise, sink, scanningText };
+  return {
+    port: lastDx < -tol,
+    stbd: lastDx > tol,
+    ping: s.pingReady && s.mx === null && s.tick === null && !s.recording,
+    forward: !s.recording,
+    rise,
+    sink,
+  };
 };
 while (el() < +MAX) {
   const s = await read();
@@ -261,13 +211,7 @@ while (el() < +MAX) {
 
   const now = el();
   const st = steer(s);
-  if (
-    !s.completionBanner &&
-    !s.reveal &&
-    !(st.scanningText || st.holdScan) &&
-    s.px !== null &&
-    s.pz !== null
-  ) {
+  if (!s.completionBanner && !s.reveal && !s.recording && s.px !== null && s.pz !== null) {
     if (anchorPos === null) {
       anchorPos = { x: s.px, z: s.pz };
       anchorT = now;
@@ -284,7 +228,7 @@ while (el() < +MAX) {
         anchorT = now;
       }
     }
-  } else if (st.scanningText || st.holdScan) {
+  } else if (s.recording) {
     anchorPos = null;
     anchorT = now;
   }
@@ -297,19 +241,10 @@ while (el() < +MAX) {
     continue;
   }
 
-  const skip = page.getByRole('button', { name: 'Skip', exact: true });
-  if ((await page.locator('.guidance-slot').getAttribute('data-step')) === 'scan') {
-    if ((await skip.count()) && (await skip.first().isVisible())) {
-      await skip.first().click();
-      await page.waitForTimeout(200);
-      continue;
-    }
-  }
-
-  const { port, stbd, holdScan, forward, rise, sink } = st;
+  const { port, stbd, ping, forward, rise, sink } = st;
+  if (ping) await page.keyboard.press('e');
   await hold('a', port);
   await hold('d', stbd);
-  await hold('g', holdScan);
   await hold('w', forward);
   await hold('Control', sink);
   await hold('Space', rise);

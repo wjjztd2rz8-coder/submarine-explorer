@@ -49,6 +49,8 @@ export interface PostFrame {
   murk: number;
   camera: THREE.PerspectiveCamera;
   lamps: LampRig;
+  /** The boat itself, which a ping does not outline. */
+  boat: THREE.Vector3;
 }
 
 /** Camera basis and depth reconstruction shared by the light pass and the composite. */
@@ -247,6 +249,7 @@ uniform float uDaylight;
 uniform vec3  uFogColor;
 uniform float uFogDensity;
 uniform float uRayStrength;
+uniform vec3  uBoat;
 varying vec2 vUv;
 
 const vec3 SUN = vec3(0.2306, 0.9226, 0.1384);
@@ -285,7 +288,10 @@ vec3 ping(float z, vec3 ray) {
   float px = 2.0 * uTanHalf.y * uTexel.y * z;
   // Grazing ground covers more height per pixel than its slope alone suggests.
   px *= 1.0 / max(abs(dot(n, normalize(ray))), 0.12);
-  return pingInk(world - uOptics[1].xyz, world.y, n, edge, px, uOptics[1].w, uOptics[2]);
+  // The boat does not draw itself, nor its outline on what lies behind it.
+  float front = min(z, min(min(zl, zr), min(zd, zu)));
+  float own = smoothstep(12.0, 20.0, distance(uCamPos + ray * front, uBoat));
+  return pingInk(world - uOptics[1].xyz, world.y, n, edge, px, uOptics[1].w, uOptics[2]) * own;
 }
 
 void main() {
@@ -481,6 +487,7 @@ export class UnderwaterPass {
         uDaylight: { value: 1 },
         uFogColor: { value: new THREE.Color() },
         uRayStrength: { value: 0 },
+        uBoat: { value: new THREE.Vector3() },
       },
       {
         RAY_OCTAVES: tier.rayOctaves,
@@ -599,6 +606,7 @@ export class UnderwaterPass {
     u.uDaylight!.value = f.daylight;
     (u.uFogColor!.value as THREE.Color).copy(f.fogColor);
     u.uRayStrength!.value = f.rayStrength;
+    (u.uBoat!.value as THREE.Vector3).copy(f.boat);
     this.run(renderer, this.material, null);
   }
 

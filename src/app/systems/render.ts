@@ -80,6 +80,7 @@ export const renderSystem: GameSystem = {
           murk: (0.35 + 0.65 * a.snowDensity) * (1 - 0.7 * a.daylight),
           camera: rig.camera,
           lamps: ctx.headlights,
+          boat: f.renderPosition ?? ctx.sub.position,
         };
         post.render(renderer, frame);
         // The post quad's own render() auto-resets info; add the scene's share.

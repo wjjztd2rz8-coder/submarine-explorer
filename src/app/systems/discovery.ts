@@ -1,5 +1,5 @@
 /**
- * Discovery: POIs, scan beam, discoveries, the Journal (J) and the
+ * Discovery: POIs, recording, discoveries, the Journal (J) and the
  * free-dive debrief. `?landmark=` picks the content folder, `?poi=` spawns next
  * to a POI, `?debrief=1` opens the debrief after a few seconds.
  * See docs/discovery.md.
@@ -71,24 +71,14 @@ export const discoverySystem: GameSystem = {
         f.sampled.toggleGuide
           ? { ...f.state, toggleGuide: true }
           : f.state;
-      if (ctx.input && ctx.discovery.overlay)
-        ctx.discovery.overlay.setCycleKey(ctx.input.primaryKeyLabel('cycleScanTarget'));
-      if (
-        input.cycleScanTarget &&
-        !f.frozen &&
-        !f.blocked &&
-        ctx.app.state === 'dive' &&
-        !ctx.missionRouter?.debriefOpen &&
-        !ctx.discovery.guide.isOpen
-      )
-        ctx.discovery.scanner.cycleCandidate();
+      // By day the water itself lights the subject; in the dark only the lamps do.
+      ctx.discovery.scanner.lit = ctx.headlights.on || f.atmo.daylight > 0.25;
       ctx.discovery.update(
         f.steps * f.fixedDt,
         f.dt,
         f.pilotPosition,
         f.pilotForward,
         ctx.missionRouter?.debriefOpen ? { ...input, scan: false } : input, // No beam under the debrief
-        ctx.rig.camera,
         f.clockDt,
         f.frozen || f.blocked || ctx.app.state !== 'dive' || !!ctx.missionRouter?.debriefOpen,
       );

@@ -69,7 +69,12 @@ export class LampRig {
   private readonly want = new THREE.Vector3();
   private readonly subject = new THREE.Vector3();
   private tracking = false;
-  private free = false;
+  private staged = false;
+  private stageMix = 0;
+  private stageSide = 1;
+  private stageLevel = 1;
+  private readonly stageAt = new THREE.Vector3();
+  private readonly scratch = new THREE.Vector3();
   private started = false;
   private frame = 0;
   private readonly cone: THREE.Mesh | null;
@@ -127,14 +132,46 @@ export class LampRig {
     this.intensity = preset.lampScale;
   }
 
-  /** Swing the lamps onto a world point; null lets them rest on the heading. `free` lifts the gimbal stop. */
-  track(point: THREE.Vector3 | null, free = false): void {
+  /**
+   * Light a find for the camera: the lamps glide round to rake across it from
+   * the side the boat is on, at an even strength whatever the framing. Null
+   * sends them home.
+   */
+  stage(
+    subject: THREE.Vector3 | null,
+    camera?: THREE.Vector3,
+    groundAt?: (x: number, z: number) => number,
+  ): void {
+    this.staged = subject !== null && camera !== undefined;
+    if (!subject || !camera) return;
+    this.subject.copy(subject);
+    const away = this.scratch.copy(camera).sub(subject);
+    const d = THREE.MathUtils.clamp(away.length(), 24, 130);
+    const boat = this.origin;
+    const side = (boat.x - subject.x) * away.z - (boat.z - subject.z) * away.x >= 0 ? 1 : -1;
+    // Settle the side once: a drifting camera must not flip the light.
+    if (this.stageMix < 0.05) this.stageSide = side;
+    const turn = Math.atan2(away.x, away.z) + rad(this.config.stageDeg) * this.stageSide;
+    this.stageAt.set(
+      subject.x + Math.sin(turn) * d,
+      subject.y + d * 0.5,
+      subject.z + Math.cos(turn) * d,
+    );
+    if (groundAt)
+      this.stageAt.y = Math.max(this.stageAt.y, groundAt(this.stageAt.x, this.stageAt.z) + 8);
+    this.stageLevel =
+      (this.config.stageLight * this.stageAt.distanceTo(subject)) / this.config.intensity;
+  }
+
+  /** Swing the lamps onto a world point; null lets them rest on the heading. */
+  track(point: THREE.Vector3 | null): void {
     this.tracking = point !== null;
-    this.free = free;
+    if (this.staged) return;
     if (point) this.subject.copy(point);
   }
 
-  update(position: THREE.Vector3, forward: THREE.Vector3, dt: number): void {
+  /** @param daylight 0..1: the sun outshines the lamps and hides their beams */
+  update(position: THREE.Vector3, forward: THREE.Vector3, dt: number, daylight = 0): void {
     const c = this.config;
     this.power += ((this.enabled ? 1 : 0) - this.power) * Math.min(1, dt * 7);
     if (this.power < 0.004 && !this.enabled) this.power = 0;
@@ -145,14 +182,23 @@ export class LampRig {
     if (this.tracking) {
       const to = this.subject.clone().sub(this.origin).normalize();
       const off = Math.acos(Math.min(1, Math.max(-1, to.dot(forward))));
-      const reach = this.free ? Math.PI : rad(c.gimbalDeg);
+      const reach = rad(c.gimbalDeg);
       this.want
         .copy(forward)
         .lerp(to, off <= reach ? 1 : reach / off)
         .normalize();
     }
+    this.stageMix += ((this.staged ? 1 : 0) - this.stageMix) * Math.min(1, dt * 3.2);
+    if (this.stageMix > 0.002) {
+      const k = THREE.MathUtils.smoothstep(this.stageMix, 0, 1);
+      this.origin.lerp(this.stageAt, k);
+      this.want.lerp(this.scratch.copy(this.subject).sub(this.origin).normalize(), k).normalize();
+    }
     if (!this.started) this.direction.copy(this.want);
-    else this.direction.lerp(this.want, 1 - Math.exp(-dt * c.gimbalRate)).normalize();
+    else
+      this.direction
+        .lerp(this.want, 1 - Math.exp(-dt * (c.gimbalRate + 6 * this.stageMix)))
+        .normalize();
     this.started = true;
 
     const level = this.power * this.intensity;
@@ -160,7 +206,11 @@ export class LampRig {
       [this.key, c.intensity],
       [this.flood, c.floodIntensity],
     ] as const) {
-      light.intensity = base * level;
+      light.intensity =
+        base *
+        level *
+        (1 - 0.5 * daylight) *
+        THREE.MathUtils.lerp(1, this.stageLevel, this.stageMix);
       light.position.copy(this.origin);
       light.target.position.copy(this.origin).addScaledVector(this.direction, 50);
       light.target.updateMatrixWorld();
@@ -173,13 +223,15 @@ export class LampRig {
 
     LAMP_UNIFORMS.uLampPos.value.copy(this.origin);
     LAMP_UNIFORMS.uLampDir.value.copy(this.direction);
-    LAMP_UNIFORMS.uLampColor.value.copy(this.color).multiplyScalar(level * c.beamGain);
+    LAMP_UNIFORMS.uLampColor.value
+      .copy(this.color)
+      .multiplyScalar(level * c.beamGain * (1 - 0.88 * daylight));
     const half = this.key.angle;
     LAMP_UNIFORMS.uLampCone.value.set(Math.cos(half), Math.cos(half * 0.3));
     if (this.cone) {
       this.cone.position.copy(this.origin);
       this.cone.lookAt(this.key.target.position);
-      this.cone.visible = this.power > 0.01;
+      this.cone.visible = this.power > 0.01 && this.stageMix < 0.1;
     }
   }
 
@@ -230,7 +282,7 @@ void main() {
   // Facing term: thick through the middle of the cone, nothing at its rim.
   float f = abs(dot(normalize(vN), normalize(cameraPosition - vWorld)));
   float k = f * f * smoothstep(2.0, 14.0, d) * (1.0 - smoothstep(40.0, 108.0, d));
-  gl_FragColor = vec4(uLampColor * exp(-d * LAMP_ABSORB) * k * 0.075, 1.0);
+  gl_FragColor = vec4(uLampColor * exp(-d * LAMP_ABSORB) * k * 0.032, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,
