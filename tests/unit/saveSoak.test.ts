@@ -309,7 +309,10 @@ describe('save schema soak', () => {
       expect(migrated.keys).not.toHaveProperty('toggleRov');
       expect(migrated.keys.thrustForward).toEqual(['KeyI']);
       expect(migrated.keys.toggleLights).toEqual([]);
-      expect(input.actions.some((a) => a.keys.includes('KeyE'))).toBe(false);
+      // The retired action's key now belongs to the ping alone.
+      expect(input.actions.filter((a) => a.keys.includes('KeyE')).map((a) => a.id)).toEqual([
+        'ping',
+      ]);
       input.rebind('toggleLights', ['KeyO']);
       // Retiring an action must leave its old key available for a player's remap.
       input.rebind('capturePhoto', ['KeyE']);

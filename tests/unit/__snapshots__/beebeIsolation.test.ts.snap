@@ -98,7 +98,7 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
     },
   },
   "challenger-deep": {
-    "biome": "172e9db90fca9316fd7cca024ce67731dbf02d4241973954b0bc7ec7ced2edd3",
+    "biome": "fb1174ccbb10bff104a6ea4275a2cb32b04e9e93dcf4ac25167e25f24cbfb120",
     "tiers": {
       "high": {
         "buffers": [
@@ -112,7 +112,7 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
         ],
         "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP",
         "shader": "090ab5ee801e1fc32a462d4f304d531cbd8a174ec4c2860e8a007c08fd2c9356",
-        "uniforms": "c586f0decf73a85357e9656f8867cf136a3b6bd2b2d3e4f7c42e031064bf9e6c",
+        "uniforms": "fc16a0639ff0b4c66a43fb75e943470d1afaf8263602e2431982797d72b0eeab",
       },
       "low": {
         "buffers": [
@@ -126,7 +126,7 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
         ],
         "cache": "seabed-",
         "shader": "218815e7e0d86ba1349669c5c61b95e366d2da6e2d519750497642b3fd9f19c0",
-        "uniforms": "c586f0decf73a85357e9656f8867cf136a3b6bd2b2d3e4f7c42e031064bf9e6c",
+        "uniforms": "fc16a0639ff0b4c66a43fb75e943470d1afaf8263602e2431982797d72b0eeab",
       },
     },
   },

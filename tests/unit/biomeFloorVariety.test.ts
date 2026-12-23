@@ -96,9 +96,6 @@ describe('open sediment floor variety', () => {
     expect(biome.ripple).toBeGreaterThan(1);
     expect(biome.rippleReach ?? 0).toBeGreaterThan(0);
     expect(biome.rippleReach ?? 0).toBeLessThanOrEqual(0.4);
-    // The fade begins beyond the global detail fade so ripples read from the opening height.
-    expect(biome.rippleFadeM?.[0]).toBeGreaterThan(DEFAULT_CONFIG.terrain.detailFadeRippleM[0]);
-    expect(biome.rippleFadeM?.[1]).toBeGreaterThan(biome.rippleFadeM![0]);
   });
 
   it.each(['low', 'medium', 'high'] as const)(
@@ -260,12 +257,8 @@ describe('site floor material bindings', () => {
           expect(uniforms.uRippleReach.value).toBe(
             site === 'challenger-deep' ? biome.rippleReach : 0,
           );
-          if (site === 'challenger-deep') expect(biome.rippleFadeM).toEqual(trench.rippleFadeM);
-          else expect(biome.rippleFadeM).toBeUndefined();
-          const expectedFade =
-            site === 'challenger-deep' ? trench.rippleFadeM : config.detailFadeRippleM;
           expect(uniforms.uFadeRipple.value).toBeInstanceOf(THREE.Vector2);
-          expect(uniforms.uFadeRipple.value.toArray()).toEqual(expectedFade);
+          expect(uniforms.uFadeRipple.value.toArray()).toEqual(config.detailFadeRippleM);
           expect(uniforms.uFadeRipple.value.toArray().every(Number.isFinite)).toBe(true);
           expect(uniforms.uFadeRipple.value.x).toBeLessThan(uniforms.uFadeRipple.value.y);
           expect(uniforms.uRipple.value).toBe(biome.ripple);
@@ -308,7 +301,7 @@ describe('site floor material bindings', () => {
   );
 
   it.each(['low', 'medium', 'high'] as const)(
-    '%s: horizon fades bind authored endpoints without leaking across material owners',
+    '%s: site colours bind without leaking across material owners',
     (tier) => {
       vi.stubGlobal('document', undefined);
       const config = makeConfig().terrain;
@@ -324,7 +317,6 @@ describe('site floor material bindings', () => {
       const retained = new Map<ReturnType<typeof createTerrainMaterial>, string>();
       const state = (result: ReturnType<typeof createTerrainMaterial>) =>
         JSON.stringify(result.material.userData.uniforms);
-      const keys = new Map<string, string>();
       try {
         // Keep the first order alive while reversing it, using the same registry and config.
         for (const site of [...sites, ...sites.slice().reverse()]) {
@@ -353,7 +345,6 @@ describe('site floor material bindings', () => {
             tier !== 'low',
           );
           expect(shader.fragmentShader.includes('#define TERRAIN_BREAKUP')).toBe(tier !== 'low');
-          keys.set(site, result.material.customProgramCacheKey());
           for (const previous of built.slice(0, -1)) {
             expect(state(previous)).toBe(retained.get(previous));
             expect(result.material).not.toBe(previous.material);
@@ -366,8 +357,6 @@ describe('site floor material bindings', () => {
           retained.set(result, state(result));
           expect(JSON.stringify({ config, biomes: BIOMES })).toBe(before);
         }
-        // Different endpoint values can share a program; the absent fade needs a different one.
-        for (const site of sites.slice(0, -1)) expect(keys.get(site)).not.toBe(keys.get('titanic'));
       } finally {
         for (const result of built) {
           result.material.dispose();

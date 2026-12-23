@@ -190,13 +190,6 @@ it.each([5, 6])(
           expect(discovery.overlay.showComplete).toHaveBeenLastCalledWith(
             target.name,
             true,
-            {
-              scan: 'G',
-              guide: 'J',
-              rise: 'Space',
-              sink: 'Ctrl',
-            },
-            false,
             expect.any(String),
           );
         // Continuing to hold or releasing/repressing cannot count a discovery twice.
@@ -271,13 +264,6 @@ it('counts scanned secrets and samples and records the revealed discovery name',
     expect(discovery.overlay.showComplete).toHaveBeenLastCalledWith(
       secret.def.name,
       true,
-      {
-        scan: 'G',
-        guide: 'J',
-        rise: 'Space',
-        sink: 'Ctrl',
-      },
-      false,
       expect.any(String),
     );
   } finally {

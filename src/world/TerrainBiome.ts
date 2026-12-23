@@ -88,8 +88,6 @@ export interface Biome {
   rippleDir: number;
   /** Lowers the macro-noise threshold so ripples cover more of the flat bed, 0..0.4 (default 0). */
   rippleReach?: number;
-  /** Near/far metres over which ripples fade out; defaults to the global detail fade. */
-  rippleFadeM?: [number, number];
   /** Bioturbation mounds/tracks strength, 0..1. */
   burrow: number;
   /** Fresh lava-flow lobes (ropey, glossy pillows) on gentle ground, 0..1; PBR tiers only. */
@@ -233,9 +231,7 @@ export const BIOMES: Record<string, Biome> = {
     patch: 0.45,
     burrow: 0.9,
     ripple: 1.8,
-    // Ripples soften within the lander light pool and fade out, leaving a pale plain with isolated rocks and trails.
     rippleReach: 0.2,
-    rippleFadeM: [30, 110],
     // Separate the crests from the fine silt texture in the approach view.
     rippleLenM: 1.6,
     rippleDir: 0.5,
