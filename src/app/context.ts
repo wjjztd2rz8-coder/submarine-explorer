@@ -31,7 +31,7 @@ import type { PhotoStore } from '../game/PhotoStore.js';
 import type { Power } from '../game/Power.js';
 import type { applyFreeDiveHull } from '../game/Spawn.js';
 import type { Atmosphere } from '../render/Atmosphere.js';
-import type { Headlights } from '../render/Headlights.js';
+import type { LampRig } from '../render/LampRig.js';
 import type { MarineSnow } from '../render/MarineSnow.js';
 import type { UnderwaterPass } from '../shaders/underwater.js';
 import type { CameraRig } from '../sub/CameraRig.js';
@@ -49,7 +49,8 @@ import type { PauseMenu } from '../ui/PauseMenu.js';
 import type { PhotoMode } from '../ui/PhotoMode.js';
 import type { SettingsScreen } from '../ui/Settings.js';
 import type { Sonar } from '../ui/Sonar.js';
-import type { Waypoints } from '../ui/Waypoints.js';
+import type { FindMarks } from '../ui/FindMarks.js';
+import type { Ping } from '../game/Ping.js';
 import type { Tile, TileIndexEntry, TileMeta } from '../util/types.js';
 import type { Currents } from '../world/Currents.js';
 import type { Landmarks } from '../world/Landmarks.js';
@@ -91,8 +92,6 @@ export interface BootContext {
   /** The graphics tier this dive runs at, and how it was chosen. */
   tier: GraphicsTier;
   quality: QualityResolution;
-  /** Current post-processing switch (settings can change it live). */
-  postFx: boolean;
   /** `?debugTerrain=1`. */
   debugTerrain: boolean;
   /** `?depth=` in metres, or null. */
@@ -114,7 +113,7 @@ export interface GameContext extends BootContext {
   terrain: Terrain;
   atmoTier: AtmosphereTier;
   atmosphere: Atmosphere;
-  headlights: Headlights;
+  headlights: LampRig;
   snow: MarineSnow;
   water: Water;
   landmarks: Landmarks;
@@ -132,7 +131,8 @@ export interface GameContext extends BootContext {
   /** The single guidance card; sources offer messages to it. */
   guidance: GuidanceSlot;
   power: Power;
-  waypoints: Waypoints;
+  ping: Ping;
+  findMarks: FindMarks;
   /** POI scan radii before the sensor preset multiplier. */
   baseScanRadii: Map<string, number>;
   props: Props;
@@ -224,7 +224,8 @@ export type ShellContext = BootContext &
       | 'discovery'
       | 'guidance'
       | 'rig'
-      | 'waypoints'
+      | 'ping'
+      | 'findMarks'
       | 'sonar'
       | 'captions'
       | 'keyboard'

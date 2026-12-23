@@ -51,7 +51,7 @@ export const FRAME_STAGES = [
   'env.lighting', // atmosphere: headlights, marine snow, water surface
   'world.life', // life: step and draw the marine life, refresh its scan targets
   'scan.discovery', // discovery: scan beam, POIs, journal
-  'guide.waypoints', // waypoints: next objective marker
+  'guide.waypoints', // ping: next objective, the pulse and its answers
   'guide.sonar', // sonar: objective and redraw
   'hud.feeds', // power, currents: HUD inputs
   'hud.draw', // hud: readouts and prompts

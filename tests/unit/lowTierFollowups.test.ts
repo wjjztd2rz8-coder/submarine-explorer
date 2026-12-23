@@ -12,7 +12,6 @@ import { spawnSettings } from '../../src/game/Spawn.js';
 import { CameraRig } from '../../src/sub/CameraRig.js';
 import { SubMesh } from '../../src/sub/SubMesh.js';
 import { partitionedRaycast } from './helpers/partitionedRaycast.js';
-import { reticleClearOfControls } from '../../src/ui/ScanReticleLayout.js';
 import type { TileMeta } from '../../src/util/types.js';
 import { Props } from '../../src/world/Props.js';
 import { Terrain } from '../../src/world/Terrain.js';
@@ -21,11 +20,8 @@ import blueHolePoses from '../../tools/blue-hole-poses.json';
 // @ts-expect-error CPU diagnostic projection is shared with Node tools.
 import { projectCoverage } from '../../tools/lib/pose-projection.mjs';
 import titanicPoses from '../../tools/titanic-poses.json';
-import { withArcadeReach } from './helpers.js';
 import { siteManifest } from '../../src/core/SiteManifest.js';
 import { parseMission } from '../../src/game/Mission.js';
-import { siteLightWater } from '../../src/core/config/atmosphere.js';
-import { sampleAtmosphere } from '../../src/render/Atmosphere.js';
 import { solidMeshes, subjectVisibility } from './helpers/subjectVisibility.js';
 
 const json = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
@@ -44,15 +40,6 @@ async function scene(site: string, tier: GraphicsTier = 'low', content?: unknown
   terrain.group.updateMatrixWorld(true);
   return { config, meta, terrain, props };
 }
-
-test('Blake portrait: the 44 px reticle corner cannot overlap SCAN or another control', () => {
-  const scan = { left: 210, right: 311, top: 786, bottom: 832 };
-  // The original centre is outside SCAN, but its bottom-right corner crosses it.
-  expect(reticleClearOfControls({ x: 217, y: 794 }, 44, [scan])).toBe(false);
-  expect(reticleClearOfControls({ x: 217, y: 760 }, 44, [scan])).toBe(true);
-  expect(reticleClearOfControls({ x: 217, y: 794 }, 44, [])).toBe(true);
-  expect(reticleClearOfControls({ x: 188, y: 808 }, 44, [scan])).toBe(true);
-});
 
 test('d-scan Titanic fixture: extended sensors keep the logged bow ahead of the remote debris hint', () => {
   const config = makeConfig();
@@ -215,12 +202,6 @@ for (const tier of ['low', 'medium', 'high'] as const) {
               rig.camera.position.y -
                 terrain.sampleHeight(rig.camera.position.x, rig.camera.position.z),
             ).toBeGreaterThanOrEqual(config.camera.terrainClearance - 1e-6);
-            const light = sampleAtmosphere(siteLightWater(site, tier, config.water), position.y);
-            const c = light.ambientColor;
-            expect(
-              light.ambientIntensity * (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b),
-              'readable subject fill at the opening depth',
-            ).toBeGreaterThan(0.8);
             // An opaque foreground obstruction must still fail the capability pin.
             const blocker = new Mesh(new BoxGeometry(1000, 1000, 1), new MeshBasicMaterial());
             blocker.position
@@ -303,47 +284,6 @@ test('Hunga Tonga Low: the detail pose centres the cliff rather than the sedimen
     }
     console.log('HUNGA actual wall top NDC', top);
     expect(top).toBeLessThan(0.48);
-  } finally {
-    terrain.dispose();
-  }
-});
-
-test('Blue Hole Low: both east poses guide to their local unscanned gallery before and after the west scan', async () => {
-  const site = 'great-blue-hole';
-  const { config, meta, terrain, props } = await scene(site);
-  try {
-    const pois = withArcadeReach(
-      placePois(
-        parsePois(json(`data/landmarks/${site}/pois.json`)),
-        meta,
-        terrain,
-        config.scan,
-        site,
-      ),
-    );
-    const hero = props.placed.find((p) => p.def.id === 'karst-grotto-east')!;
-    const fixed = blueHolePoses.east;
-    const target = hero.root.localToWorld(new Vector3().fromArray(fixed.target));
-    for (const westScanned of [false, true]) {
-      const scanner = new Scanner(config.scan, new EventBus());
-      scanner.setTargets(pois);
-      if (westScanned) scanner.scannedThisDive.add(`${site}/great-blue-hole-stalactites`);
-      for (const range of [fixed.approachRange, fixed.close.range]) {
-        const close = range === fixed.close.range ? fixed.close : null;
-        const position = target
-          .clone()
-          .addScaledVector(new Vector3().fromArray(fixed.direction), range);
-        position.x -= fixed.direction[2] * (close?.lateral ?? 0);
-        position.z += fixed.direction[0] * (close?.lateral ?? 0);
-        position.y = hero.root.position.y + (close?.above ?? fixed.above);
-        scanner.update(0, position, target.clone().sub(position).normalize(), false);
-        expect(scanner.view.nearestId).toBe('great-blue-hole-stalactites-east');
-        expect(scanner.view.candidateId).toBe(scanner.view.nearestId);
-        expect(scanner.view.nearestScanned).toBe(false);
-        expect(scanner.view.nearestDistance).toBeLessThan(100);
-        expect(Math.abs(scanner.view.nearestTurnDeg)).toBeLessThan(20);
-      }
-    }
   } finally {
     terrain.dispose();
   }

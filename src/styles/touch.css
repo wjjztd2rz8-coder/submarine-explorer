@@ -128,7 +128,7 @@
   bottom: 9%;
 }
 
-/* Scan and utility actions stay left of the ballast dock. */
+/* The ping and utility actions stay left of the ballast dock. */
 .tc-buttons {
   position: absolute;
   right: calc(
@@ -170,30 +170,24 @@
   grid-column: 1;
   grid-row: 1;
 }
-.tc-btn-scan {
+.tc-btn-ping {
   grid-column: 2 / span 2;
   grid-row: 2 / span 2;
   font-size: calc(14 * var(--tc-s));
+  letter-spacing: 0.14em;
+  color: #d9f4ff;
+  border-color: transparent;
+  /* The rim fills as the pulse recharges. */
+  background:
+    linear-gradient(rgba(10, 38, 54, 0.96), rgba(10, 38, 54, 0.96)) padding-box,
+    conic-gradient(
+        rgba(150, 225, 255, 0.95) calc(var(--charge, 1) * 1turn),
+        rgba(150, 225, 255, 0.22) 0
+      )
+      border-box;
 }
-.tc-btn-scan.is-ready:not(.is-held) {
-  border-color: rgba(214, 246, 248, 0.92);
-  background: rgba(24, 116, 122, 0.62);
-  box-shadow:
-    0 0 0 3px rgba(46, 217, 217, 0.2),
-    0 0 18px rgba(46, 217, 217, 0.5);
-  animation: tc-scan-ready 1.4s ease-in-out infinite;
-}
-@keyframes tc-scan-ready {
-  50% {
-    box-shadow:
-      0 0 0 6px rgba(46, 217, 217, 0.08),
-      0 0 24px rgba(46, 217, 217, 0.7);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tc-btn-scan.is-ready {
-    animation: none;
-  }
+.tc-btn-ping.is-held {
+  background: rgba(120, 210, 255, 0.4);
 }
 
 /* Pause lives in the HUD bar beside Journal (placed by hud-layout.css). */
@@ -280,9 +274,10 @@
     grid-column: 1;
     grid-row: 2;
   }
-  .tc-btn-scan {
+  .tc-btn-ping {
     grid-column: 1 / span 2;
     grid-row: 3;
+    border-radius: 999px;
   }
 }
 

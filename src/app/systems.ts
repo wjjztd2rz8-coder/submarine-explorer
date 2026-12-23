@@ -40,7 +40,7 @@ import { globeSystem, shellKeysSystem, shellSystem } from './systems/shell.js';
 import { sonarControlsSystem, sonarSystem } from './systems/sonar.js';
 import { createTouchSystem } from './systems/touch.js';
 import { createSubmarineSystem } from './systems/submarine.js';
-import { waypointsSystem } from './systems/waypoints.js';
+import { pingSystem } from './systems/ping.js';
 import { landmarksSystem, terrainSystem } from './systems/world.js';
 
 /** A fresh list (systems with per-dive state are built by factories). */
@@ -59,7 +59,7 @@ export function createSystems(): GameSystem[] {
     sonarSystem,
     discoverySystem,
     createPowerSystem(),
-    waypointsSystem,
+    pingSystem,
     modesSystem,
     propsSystem,
     currentsSystem,

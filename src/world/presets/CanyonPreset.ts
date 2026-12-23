@@ -28,7 +28,6 @@ import {
   makePoints,
   num,
   updateCommonUniforms,
-  type ParticleLook,
 } from './shared.js';
 import type { EnvPreset, PresetEnterContext, PresetFrameContext, PresetParams } from './types.js';
 
@@ -48,15 +47,11 @@ export class CanyonPreset implements EnvPreset {
   private readonly rnd = mulberry(0xca9e);
   private readonly normal = new THREE.Vector3();
   private readonly tmpN = new THREE.Vector3();
-  private readonly fillTint = new THREE.Color();
   /** Horizontal current at the sub from the last terrain sample (m/s). */
   readonly flow = new THREE.Vector3();
 
-  constructor(private readonly look: ParticleLook) {}
-
   enter(ctx: PresetEnterContext): void {
     const p = (this.params = ctx.params);
-    this.fillTint.setHex(num(p.ambientFillColor, 0x4f7480));
     this.scene = ctx.scene;
     if (!ctx.visuals) return;
     this.plumes = Math.min(MAX_PLUMES, Math.max(0, Math.round(num(p.plumes, 6))));
@@ -85,7 +80,7 @@ export class CanyonPreset implements EnvPreset {
     for (let i = 0; i < MAX_PLUMES; i++) plumes.push(new THREE.Vector4(0, 0, 0, -1e6));
     this.material = new THREE.ShaderMaterial({
       uniforms: {
-        ...commonUniforms(this.look),
+        ...commonUniforms(),
         uPlumes: { value: plumes },
         uFlow: { value: new THREE.Vector3() },
         uLife: { value: life },
@@ -155,11 +150,6 @@ export class CanyonPreset implements EnvPreset {
   }
 
   update(dt: number, ctx: PresetFrameContext): void {
-    const fill = num(this.params.ambientFill, 0);
-    if (fill > 0) {
-      ctx.atmo.ambientIntensity += fill;
-      ctx.atmo.ambientColor.lerp(this.fillTint, 0.75);
-    }
     ctx.atmo.snowDensity *= num(this.params.snowScale, 1);
     this.sampleClock += dt;
     if (ctx.baseCurrent.lengthSq() === 0) {
@@ -177,7 +167,7 @@ export class CanyonPreset implements EnvPreset {
     ctx.current.add(this.flow);
 
     if (!this.material) return;
-    updateCommonUniforms(this.material, ctx, this.look);
+    updateCommonUniforms(this.material, ctx);
     const u = this.material.uniforms;
     (u.uFlow!.value as THREE.Vector3).copy(this.flow);
     const life = u.uLife!.value as number;

@@ -626,10 +626,6 @@ describe('Lost City transparent effect fill budget', () => {
             expect(measurements[1][i].pixels).toBeLessThan(uncappedPixels * 0.9);
           }
         }
-        // Permanent marine snow is separate from site effects; preserve its
-        // existing Low count and size ceiling as well as High's bounded pool.
-        expect(DEFAULT_CONFIG.water.tiers[tier].snowCount).toBe(tier === 'low' ? 300 : 3000);
-        expect(DEFAULT_CONFIG.water.snowMaxSizePx).toBe(3);
       } finally {
         presets?.dispose();
         props?.dispose();

@@ -31,6 +31,7 @@ export function createRevealSystem(): GameSystem {
   let captureNow = false;
   let gestures: RevealGestures | null = null;
   let subject: Object3D | null = null;
+  const lookAt = new Vector3();
   let clearRect: RevealViewRect | null = null;
   let frameScale = 1;
   let frameWidth = 0;
@@ -60,6 +61,14 @@ export function createRevealSystem(): GameSystem {
           return queue.active;
         },
         skip,
+        /** What the camera looks at, so the lamps can too. */
+        get subject() {
+          return queue.current ? lookAt : null;
+        },
+        /** The find is the lie of the land itself: no set piece stands there. */
+        get landscape() {
+          return !!queue.current && !subject;
+        },
         /**
          * Debug/QA: the reveal subject's on-screen bounds as canvas fractions
          * (y down), or null without a matched prop. Precise; call sparingly.
@@ -232,6 +241,7 @@ export function createRevealSystem(): GameSystem {
                 frameScale = frame.scale;
                 frameWidth = width;
                 frameHeight = height;
+                lookAt.copy(frame.target);
                 if (opening) ctx.rig.beginReveal(frame);
                 else ctx.rig.reframeReveal(frame);
               };

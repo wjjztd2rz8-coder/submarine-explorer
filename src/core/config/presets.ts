@@ -15,8 +15,6 @@ export type PresetParamValue = number | string | boolean | null;
 
 /** Vent field: chimney smoke, shimmer, warm glow, upwelling. */
 export interface VentPresetConfig {
-  /** 0..1 strength of a faint far-ridge haze bank on the water backdrop; 0 off. */
-  horizonRidge: number;
   /** `sulfide` (black smoker, dark grey smoke) or `carbonate` (Lost City: pale, faint). */
   fluid: string;
   /** 0..1 scales particle count per chimney and smoke opacity. */
@@ -48,13 +46,6 @@ export interface VentPresetConfig {
   glowStandoffM: number;
   /** Carbonate (Lost City) fluid is ~40-90 C, far cooler than a black smoker: glow x this. */
   glowCarbonateScale: number;
-  /** Extra ambient light intensity added near the field (0 = none): keeps the seabed readable. */
-  ambientFill: number;
-  /** Vehicle brightness multiplier (1 = unchanged): ambientFill lights the white hull as much as the seabed. */
-  hullLight: number;
-  /** Distance fog density multiplier (1 = unchanged) and lift toward a pale haze (0 = none). */
-  hazeScale: number;
-  hazeLift: number;
   /** Optional warm orifice haze (0 = disabled); adds one draw for the field. */
   hazeGlow: number;
   hazeGlowSizeM: number;
@@ -119,25 +110,12 @@ export interface CanyonPresetConfig {
   plumeSizeM: number;
   plumeOpacity: number;
   plumeColor: number;
-  /** Extra ambient light intensity (0 = none) so the wall and floor near the sub never read black. */
-  ambientFill: number;
-  /** Tint for the optional canyon ambient fill. */
-  ambientFillColor: number;
   /** Marine-snow density multiplier (1 = unchanged). */
   snowScale: number;
 }
 
-/** Shallow reef: light shafts, warmer brighter ambient, stronger caustics. */
+/** Shallow reef: warmer brighter ambient, stronger caustics. */
 export interface ReefPresetConfig {
-  shafts: number;
-  /** Shafts only draw while the camera is shallower than this (positive m). */
-  shaftMaxDepthM: number;
-  shaftLengthM: number;
-  shaftWidthM: number;
-  /** Shafts are scattered in a box of this edge around the camera (m). */
-  shaftFieldM: number;
-  shaftOpacity: number;
-  shaftColor: number;
   ambientScale: number;
   /** 0..1 lerp of the ambient colour toward `warmColor`. */
   ambientWarmth: number;
@@ -160,7 +138,6 @@ export interface TrenchPresetConfig {
   fogDarken: number;
   ambientScale: number;
   snowScale: number;
-  vignetteAdd: number;
   /** `env:trench` interval (s) at the shallowest / deepest end of the trench. */
   creakMaxGapS: number;
   creakMinGapS: number;
@@ -170,10 +147,6 @@ export interface TrenchPresetConfig {
 
 /** Wreck site: seabed sediment haze, rust motes near hulls, a touch more vignette. */
 export interface WreckPresetConfig {
-  /** Titanic-only dim upper-water backdrop and far-field fog lift; opt-in. */
-  titanicHorizon: boolean;
-  /** 0..1 strength of a faint far-ridge haze bank on the water backdrop; 0 off. */
-  horizonRidge: number;
   hazeParticles: number;
   /** Haze box edge around the camera (m) and band height above the seabed (m). */
   hazeBoxM: number;
@@ -187,9 +160,6 @@ export interface WreckPresetConfig {
   moteSizeM: number;
   moteOpacity: number;
   moteColor: number;
-  vignetteAdd: number;
-  /** Extra ambient light intensity (0 = none) so the seabed near the wreck never reads black. */
-  ambientFill: number;
   /** Multiplier on marine snow near the wreck (1 = unchanged). */
   snowScale: number;
 }
@@ -219,10 +189,6 @@ export interface PresetsConfig {
   tierParticleScale: Record<GraphicsTier, number>;
   /** Hard per-preset particle cap. */
   maxParticles: number;
-  /** Particles are lit ~ ambient + headlightGain x exp(-distance to sub / headlightFalloffM). */
-  particleAmbient: number;
-  particleHeadlightGain: number;
-  particleHeadlightFalloffM: number;
   vent: VentPresetConfig;
   brine: BrinePresetConfig;
   canyon: CanyonPresetConfig;
@@ -242,11 +208,7 @@ export const DEFAULT_PRESETS: PresetsConfig = {
   lowTierCurrents: true,
   tierParticleScale: { low: 0, medium: 0.5, high: 1 },
   maxParticles: 20000,
-  particleAmbient: 0.12,
-  particleHeadlightGain: 1.6,
-  particleHeadlightFalloffM: 90,
   vent: {
-    horizonRidge: 0,
     fluid: 'sulfide',
     smokeIntensity: 1,
     smokeParticles: 12000,
@@ -267,10 +229,6 @@ export const DEFAULT_PRESETS: PresetsConfig = {
     glowDropM: 4,
     glowStandoffM: 0,
     glowCarbonateScale: 0.35,
-    ambientFill: 0,
-    hullLight: 1,
-    hazeScale: 1,
-    hazeLift: 0,
     hazeGlow: 0,
     hazeGlowSizeM: 7,
     shimmerStrength: 0.08,
@@ -316,18 +274,9 @@ export const DEFAULT_PRESETS: PresetsConfig = {
     plumeSizeM: 3.2,
     plumeOpacity: 0.3,
     plumeColor: 0x8a7d68,
-    ambientFill: 0,
     snowScale: 1,
-    ambientFillColor: 0x4f7480,
   },
   reef: {
-    shafts: 14,
-    shaftMaxDepthM: 60,
-    shaftLengthM: 90,
-    shaftWidthM: 9,
-    shaftFieldM: 320,
-    shaftOpacity: 0.07,
-    shaftColor: 0xfff1cc,
     ambientScale: 1.25,
     ambientWarmth: 0.18,
     warmColor: 0xffe9b8,
@@ -344,14 +293,11 @@ export const DEFAULT_PRESETS: PresetsConfig = {
     fogDarken: 0.45,
     ambientScale: 0.55,
     snowScale: 0.4,
-    vignetteAdd: 0.1,
     creakMaxGapS: 14,
     creakMinGapS: 5,
     creakFullDepthM: 10900,
   },
   wreck: {
-    titanicHorizon: false,
-    horizonRidge: 0,
     hazeParticles: 9000,
     hazeBoxM: 220,
     hazeBandM: 30,
@@ -364,8 +310,6 @@ export const DEFAULT_PRESETS: PresetsConfig = {
     moteSizeM: 0.35,
     moteOpacity: 0.5,
     moteColor: 0x8a4a2c,
-    vignetteAdd: 0.06,
-    ambientFill: 0,
     snowScale: 1,
   },
   seamount: {

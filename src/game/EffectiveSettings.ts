@@ -62,11 +62,7 @@ export function resolveEffective(
         base.scan.hintRangeFactor * sensor.hintRangeMultiplier * EQUIPMENT.scanDetail,
     },
     power,
-    light: {
-      ...light,
-      distance: light.distance * EQUIPMENT.lightRange,
-      angleDeg: light.angleDeg + EQUIPMENT.beamDegrees,
-    },
+    light,
     sensor: {
       ...sensor,
       sonarPoiRange: sensor.sonarPoiRange * EQUIPMENT.sonarRange,

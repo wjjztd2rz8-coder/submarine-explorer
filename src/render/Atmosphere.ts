@@ -1,17 +1,12 @@
 /**
  * The depth-driven light model: what the water column looks like at a given
- * camera depth.
+ * camera depth. Fog, ambient light, filtered sun, caustics, snow and how much
+ * of the boat's hull the open water lights are all continuous functions of
+ * depth, decided here and nowhere else, so a fall from the surface to the
+ * seabed is one unbroken gradient from turquoise to black.
  *
- * Everything visual that is a *function of depth* is decided here and nowhere
- * else -- fog colour and density, ambient and filtered-sun light, the caustic
- * projector, the colour grade handed to the post stack, and the marine-snow
- * density. `Water`, `MarineSnow` and `PostStack` all read the sampled
- * {@link AtmosphereSample} rather than re-deriving depth behaviour.
- *
- * The four stops come from docs/art-direction.md §0 and live in
- * `Config.water.bands`. They are interpolated with a smoothstep, never
- * hard-cut, so the 180 m -> 220 m transition has no visible seam; the *band
- * name* still flips at a stop's depth, and that flip is what
+ * The stops live in `Config.water.bands` (a site may override some of them in
+ * its manifest). The *band name* flips at a stop's depth; that flip is what
  * `env:depthBand` reports to audio and UI.
  *
  * See docs/atmosphere.md.
@@ -39,21 +34,17 @@ export interface AtmosphereSample {
   /** 0 at the surface stop, 1 at the deepest stop. Drives generic murk. */
   depth01: number;
   fogColor: THREE.Color;
-  waterColor: THREE.Color;
   fogDensity: number;
   ambientColor: THREE.Color;
   ambientIntensity: number;
+  sunColor: THREE.Color;
   sunIntensity: number;
-  gradeTint: THREE.Color;
-  gradeGain: number;
-  gradeSaturation: number;
-  vignette: number;
   snowDensity: number;
   snowDriftMps: number;
   /** 1 above `causticsStartM`, easing to 0 at `causticsEndM`. */
   causticsStrength: number;
-  /** Multiplier on the player vehicle's lit result; a site preset lowers it where the hull outshines the scene. */
-  hullLight: number;
+  /** 1 in open sunlight, 0 where the lamps are all there is. Drives the grade and the hull's own shading. */
+  daylight: number;
 }
 
 /**
@@ -103,18 +94,20 @@ export function sampleAtmosphere(
   out.depth01 = deepest === 0 ? 0 : Math.min(1, Math.max(0, depth / deepest));
 
   out.fogColor.setHex(a.fogColor).lerp(TMP_A.setHex(b.fogColor), t);
-  out.waterColor.setHex(a.waterColor).lerp(TMP_A.setHex(b.waterColor), t);
-  out.fogDensity = mix(a.fogDensity, b.fogDensity) * config.fogDensityScale;
+  out.fogDensity = mix(a.fogDensity, b.fogDensity);
   out.ambientColor.setHex(a.ambientColor).lerp(TMP_A.setHex(b.ambientColor), t);
   out.ambientIntensity = mix(a.ambientIntensity, b.ambientIntensity);
   out.sunIntensity = mix(a.sunIntensity, b.sunIntensity);
-  out.gradeTint.setHex(a.grade.tint).lerp(TMP_A.setHex(b.grade.tint), t);
-  out.gradeGain = mix(a.grade.gain, b.grade.gain);
-  out.gradeSaturation = mix(a.grade.saturation, b.grade.saturation);
-  out.vignette = mix(a.grade.vignette, b.grade.vignette);
   out.snowDensity = mix(a.snowDensity, b.snowDensity);
   out.snowDriftMps = mix(a.snowDriftMps, b.snowDriftMps);
-  out.hullLight = 1;
+  // The sun's own colour goes the way of all light: red first, then green.
+  const down = Math.max(0, -depth) / (config.clarity ?? 1);
+  out.sunColor.setRGB(
+    Math.exp(-down * 0.045),
+    0.82 * Math.exp(-down * 0.011),
+    0.5 + 0.5 * (1 - Math.exp(-down * 0.05)),
+  );
+  out.daylight = 1 - smoothstep((down - 25) / 215);
 
   // Caustics ease out between the two config depths rather than cutting off.
   const span = config.causticsStartM - config.causticsEndM;
@@ -130,19 +123,15 @@ function makeSample(): AtmosphereSample {
     band: 'surface',
     depth01: 0,
     fogColor: new THREE.Color(),
-    waterColor: new THREE.Color(),
     fogDensity: 0,
     ambientColor: new THREE.Color(),
     ambientIntensity: 0,
+    sunColor: new THREE.Color(),
     sunIntensity: 0,
-    gradeTint: new THREE.Color(1, 1, 1),
-    gradeGain: 1,
-    gradeSaturation: 1,
-    vignette: 0,
     snowDensity: 0,
     snowDriftMps: 0,
     causticsStrength: 0,
-    hullLight: 1,
+    daylight: 1,
   };
 }
 
@@ -172,7 +161,7 @@ export class Atmosphere {
     private readonly bus?: EventBus,
   ) {
     const first = config.bands[0]!;
-    this.fog = new THREE.FogExp2(first.fogColor, first.fogDensity * config.fogDensityScale);
+    this.fog = new THREE.FogExp2(first.fogColor, first.fogDensity);
     scene.fog = this.fog;
     scene.background = new THREE.Color(first.fogColor);
 
@@ -219,6 +208,7 @@ export class Atmosphere {
 
     this.ambient.color.copy(s.ambientColor);
     this.ambient.intensity = s.ambientIntensity;
+    this.sunlight.color.copy(s.sunColor);
     this.sunlight.intensity = s.sunIntensity;
     // The directional light is infinitely far away, but its *target* must track
     // the boat or shadow/attenuation maths drifts off the tile.

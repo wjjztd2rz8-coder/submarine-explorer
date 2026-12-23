@@ -5,7 +5,6 @@ import { Vector3 } from 'three';
 import { DEFAULT_CONFIG } from '../../src/core/Config.js';
 import type { InputState } from '../../src/core/Input.js';
 import { Power, startingReserves } from '../../src/game/Power.js';
-import { snowFlowStep } from '../../src/render/MarineSnow.js';
 import { Submarine } from '../../src/sub/Submarine.js';
 
 const config = DEFAULT_CONFIG;
@@ -201,10 +200,4 @@ describe('dive supply boundaries', () => {
       });
     }
   });
-});
-
-it('advects snow in the sampled current direction and holds position when off', () => {
-  const moved = snowFlowStep({ x: 2, z: -3 }, { x: -0.2, z: 0.1 }, 5);
-  expect(moved).toEqual({ x: 1, z: -2.5 });
-  expect(snowFlowStep(moved, { x: 0, z: 0 }, 5)).toEqual(moved);
 });

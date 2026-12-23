@@ -470,7 +470,6 @@ test.describe('settings screen', () => {
         JSON.stringify({
           version: 1,
           graphicsTier: 'medium',
-          postFx: true,
           detailStrength: 1,
           simSpeedDefault: 0,
           reduceMotion: true,

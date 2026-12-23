@@ -1,6 +1,6 @@
 /**
  * Rendering helpers shared by the presets: the GLSL for "lit by the sub's
- * headlights, fogged like the scene" particles, point-size attenuation, and a
+ * lamps, fogged like the scene" particles, point-size attenuation, and a
  * warm-glow point-light helper. Every preset particle system is one
  * `THREE.Points` draw with all animation in the vertex shader, so the CPU
  * never touches per-particle data after `enter()`.
@@ -8,26 +8,19 @@
 
 import * as THREE from 'three';
 import type { PresetFrameContext } from './types.js';
-
-/** Lighting and fog knobs common to every particle material. */
-export interface ParticleLook {
-  ambient: number;
-  headlightGain: number;
-  headlightFalloffM: number;
-}
+import { LAMP_GLSL, LAMP_UNIFORMS } from '../../render/LampRig.js';
 
 /**
  * Uniform names every particle shader gets. `fogDensity`/`fogColor` use the
  * scene's FogExp2 formula so particles fade exactly like the terrain.
  */
-export function commonUniforms(look: ParticleLook): Record<string, THREE.IUniform> {
+export function commonUniforms(): Record<string, THREE.IUniform> {
   return {
+    ...LAMP_UNIFORMS,
     uTime: { value: 0 },
     uCam: { value: new THREE.Vector3() },
     uSubPos: { value: new THREE.Vector3() },
-    uAmbient: { value: look.ambient },
-    uHeadGain: { value: look.headlightGain },
-    uHeadFall: { value: look.headlightFalloffM },
+    uAmbient: { value: new THREE.Color() },
     uScale: { value: 500 },
     fogDensity: { value: 0 },
     fogColor: { value: new THREE.Color() },
@@ -38,16 +31,14 @@ export function commonUniforms(look: ParticleLook): Record<string, THREE.IUnifor
 export function updateCommonUniforms(
   material: THREE.ShaderMaterial,
   ctx: PresetFrameContext,
-  look: ParticleLook,
 ): void {
   const u = material.uniforms;
   u.uTime!.value = ctx.elapsed;
   (u.uCam!.value as THREE.Vector3).copy(ctx.camera.position);
   (u.uSubPos!.value as THREE.Vector3).copy(ctx.subPosition);
-  // The ambient floor tracks the band a little so shallow particles are not
-  // darker than the water around them.
-  u.uAmbient!.value = look.ambient + 0.5 * ctx.atmo.ambientIntensity;
-  u.uHeadGain!.value = ctx.headlightsOn ? look.headlightGain : 0;
+  (u.uAmbient!.value as THREE.Color)
+    .copy(ctx.atmo.ambientColor)
+    .multiplyScalar(0.6 * ctx.atmo.ambientIntensity);
   u.uScale!.value = ctx.viewportH / (2 * Math.tan((ctx.camera.fov * Math.PI) / 360));
   u.fogDensity!.value = ctx.atmo.fogDensity;
   (u.fogColor!.value as THREE.Color).copy(ctx.atmo.fogColor);
@@ -58,17 +49,13 @@ export const COMMON_VERT = /* glsl */ `
 uniform float uTime;
 uniform vec3  uCam;
 uniform vec3  uSubPos;
-uniform float uAmbient;
-uniform float uHeadGain;
-uniform float uHeadFall;
+uniform vec3  uAmbient;
+${LAMP_GLSL}
 uniform float uScale;
 uniform float fogDensity;
 
-// Headlights approximated as an omni falloff around the boat: particles only
-// need "brighter near the sub", not the exact cone.
-float presetLight(vec3 w) {
-  return uAmbient + uHeadGain * exp(-distance(w, uSubPos) / uHeadFall);
-}
+// What reaches a particle: the open water's own light, and the lamp beam.
+vec3 presetLight(vec3 w) { return uAmbient + lampLight(w) * 1.4; }
 float presetFog(float dist) {
   return clamp(1.0 - exp(-fogDensity * fogDensity * dist * dist), 0.0, 1.0);
 }

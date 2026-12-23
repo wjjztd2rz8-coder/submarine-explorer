@@ -8,15 +8,20 @@
 
 import { smoothstep as smooth } from '../util/math.js';
 
-import { DEEP_OPENINGS } from '../core/config/deepOpenings.js';
-
 /** Depth (m, negative) of the lander floor; the gradient starts a few metres above it. */
 const FLOOR_Y = -10935;
 /** Lander position (world m) used to keep its lit pool unchanged. */
 const LANDER_X = -468;
 const LANDER_Z = 510;
 const WALL_RISE_M = 260;
-const SHOULDER_SHADOW = DEEP_OPENINGS['challenger-deep'].slopeShadow;
+/** Baked lower-rise shade; leaves the near lander floor and the upper wall alone. */
+const SHOULDER_SHADOW = {
+  startY: -10926,
+  fullY: -10920,
+  fadeY: -10885,
+  endY: -10815,
+  strength: 0.12,
+};
 
 export function challengerSlopeTint(
   x: number,

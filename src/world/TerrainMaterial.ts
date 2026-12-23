@@ -83,7 +83,7 @@ export function createTerrainMaterial(opts: TerrainMaterialOptions): TerrainMate
     uMacroScale: { value: config.materialMacroScaleM },
     uNormalStrength: { value: config.materialNormalStrength * (biome.detail ?? 1) },
     uFadeNormal: { value: new THREE.Vector2(...config.detailFadeNormalM) },
-    uFadeRipple: { value: new THREE.Vector2(...(biome.rippleFadeM ?? config.detailFadeRippleM)) },
+    uFadeRipple: { value: new THREE.Vector2(...config.detailFadeRippleM) },
     uFadeBurrow: { value: new THREE.Vector2(...config.detailFadeBurrowM) },
     uContrast: {
       value: new THREE.Vector3(
@@ -152,12 +152,6 @@ export function createTerrainMaterial(opts: TerrainMaterialOptions): TerrainMate
   const defines: string[] = [];
   if (tierCfg.pbrNormals) defines.push('#define TERRAIN_PBR_NORMALS');
   if (tierCfg.textureBreakup) defines.push('#define TERRAIN_BREAKUP');
-  if (biome.abyssFadeM) {
-    uniforms.uAbyssFadeM = { value: new THREE.Vector2(...biome.abyssFadeM) };
-  }
-  if (biome.horizonFadeM) {
-    uniforms.uHorizonFadeM = { value: new THREE.Vector2(...biome.horizonFadeM) };
-  }
   if (biome.flow) uniforms.uFlow = { value: biome.flow };
   if (tierCfg.pbrNormals && biome.flow) defines.push('#define TERRAIN_FLOW');
   if (opts.rockDetailStrength) defines.push('#define TERRAIN_ROCK_DETAIL');
@@ -170,8 +164,7 @@ export function createTerrainMaterial(opts: TerrainMaterialOptions): TerrainMate
   });
   material.name = 'seabed';
   material.userData.uniforms = uniforms;
-  material.customProgramCacheKey = () =>
-    `seabed-${defines.join('')}${biome.abyssFadeM ? '-abyss-fade' : ''}${biome.horizonFadeM ? '-horizon-fade' : ''}`;
+  material.customProgramCacheKey = () => `seabed-${defines.join('')}`;
 
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -183,37 +176,6 @@ export function createTerrainMaterial(opts: TerrainMaterialOptions): TerrainMate
     let frg = after(shader.fragmentShader, 'map_fragment', frag.sections[0] as string);
     frg = after(frg, 'roughnessmap_fragment', frag.sections[1] as string);
     frg = after(frg, 'normal_fragment_begin', frag.sections[2] as string);
-    if (biome.abyssFadeM) {
-      // The lit plain can still contrast with open water long before Exp2
-      // reaches its asymptote. Ease ONLY the distant seabed to the same fog
-      // colour, after Three's fog/output conversion (also correct on Low).
-      frg =
-        'uniform vec2 uAbyssFadeM;\n' +
-        after(
-          frg,
-          'fog_fragment',
-          /* glsl */ `
-#ifdef USE_FOG
-  float abyssFade = smoothstep(uAbyssFadeM.x, uAbyssFadeM.y, vFogDepth)
-    * smoothstep(700.0, 1200.0, -cameraPosition.y);
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, abyssFade);
-#endif
-`,
-        );
-    }
-    if (biome.horizonFadeM) {
-      frg =
-        'uniform vec2 uHorizonFadeM;\n' +
-        after(
-          frg,
-          'fog_fragment',
-          /* glsl */ `
-#ifdef USE_FOG
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(uHorizonFadeM.x, uHorizonFadeM.y, vFogDepth));
-#endif
-`,
-        );
-    }
     shader.fragmentShader = defines.join('\n') + '\n' + frag.head + '\n' + frg;
   };
 
@@ -236,7 +198,7 @@ function loadSeabedTexture(file: string, srgb: boolean): THREE.Texture {
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
   tex.generateMipmaps = true;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.userData.ready = new Promise<THREE.Texture | null>((resolve) => {
     const img = new Image();

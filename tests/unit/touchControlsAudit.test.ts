@@ -5,7 +5,6 @@ import { Home } from '../../src/ui/Home.js';
 import { FocusTrap } from '../../src/ui/FocusTrap.js';
 import { Globe } from '../../src/ui/Globe.js';
 import { ScanOverlay } from '../../src/ui/ScanOverlay.js';
-import type { ScanView } from '../../src/game/Scanner.js';
 import { Scanner } from '../../src/game/Scanner.js';
 import { makeConfig } from '../../src/core/Config.js';
 import { EventBus } from '../../src/core/EventBus.js';
@@ -148,7 +147,7 @@ function fixture(canvasTouchAction = '', realInput?: Input) {
   controls.update(true, false);
   const root = controls.root as unknown as TouchElement;
   const [stick, slider, buttons] = root.children;
-  return { controls, input, doc, win, stick, slider, scan: buttons.children[0], canvas, sonar };
+  return { controls, input, doc, win, stick, slider, ping: buttons.children[0], canvas, sonar };
 }
 
 afterEach(() => {
@@ -156,7 +155,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it.each(['keyboard', 'touch', 'gamepad'] as const)(
+it.each(['keyboard', 'gamepad'] as const)(
   '%s holds, releases and completes the same selected scan through real input',
   (device) => {
     const input = new Input({ storage: null });
@@ -169,7 +168,7 @@ it.each(['keyboard', 'touch', 'gamepad'] as const)(
     const bus = new EventBus();
     const complete = vi.fn();
     bus.on('scan:complete', complete);
-    const scanner = new Scanner(makeConfig().scan, bus);
+    const scanner = new Scanner({ ...makeConfig().scan, aim: undefined }, bus);
     scanner.setTargets([
       {
         id: 'side',
@@ -193,22 +192,20 @@ it.each(['keyboard', 'touch', 'gamepad'] as const)(
     const card = (overlay.slot.root as unknown as TouchElement).children[1];
     const keys = { scan: 'G', guide: 'J' };
     const held = (down: boolean) => {
-      if (device === 'touch') pointer(f.scan, down ? 'pointerdown' : 'pointerup', 1);
-      else if (device === 'keyboard') input.injectKey('KeyG', down);
+      if (device === 'keyboard') input.injectKey('KeyG', down);
       else buttons[5] = { value: down ? 1 : 0, pressed: down };
     };
     const tick = (dt: number) => {
       const state = input.sample();
       scanner.update(dt, new Vector3(0, -100, 0), new Vector3(0, 0, -1), state.scan);
-      overlay.update(scanner.view, keys, null, dt);
+      overlay.update(scanner.view, keys, dt);
       input.endFrame();
     };
     try {
-      f.controls.setTouchMode(device === 'touch');
+      f.controls.setTouchMode(false);
       tick(0);
       expect(card.children[1].textContent).toBe('Objective');
-      expect(card.children[2].textContent).toBe(device === 'touch' ? 'Hold SCAN' : 'Hold G');
-      expect(overlay.slot.kind).toBe('scan');
+      expect(overlay.slot.kind).toBe('objective');
       held(true);
       tick(0.5);
       tick(0.5);
@@ -243,73 +240,6 @@ it.each(['keyboard', 'touch', 'gamepad'] as const)(
   },
 );
 
-it.each(['keyboard', 'touch', 'gamepad'] as const)(
-  '%s scans the farther objective before nearer samples and wildlife while held',
-  (device) => {
-    const input = new Input({ storage: null });
-    const f = fixture('', input);
-    const buttons = Array.from({ length: 6 }, () => ({ value: 0, pressed: false }));
-    vi.stubGlobal('navigator', {
-      getGamepads: () =>
-        device === 'gamepad' ? [{ connected: true, index: 0, axes: [0, 0, 0, 0], buttons }] : [],
-    });
-    const bus = new EventBus();
-    const complete = vi.fn();
-    bus.on('scan:complete', complete);
-    const scanner = new Scanner(makeConfig().scan, bus);
-    const contact = (id: string, distance: number) => ({
-      id,
-      name: id,
-      landmarkId: 'site',
-      position: new Vector3(0, -100, -distance),
-      radius: 150,
-      scanSeconds: 2,
-    });
-    scanner.setTargets([contact('objective', 100)]);
-    scanner.setSupplementalTargets([contact('sample:rock', 40)]);
-    scanner.setExtraTargets([contact('life:fish', 20)]);
-    scanner.setObjective('objective');
-    const overlay = new ScanOverlay(makeConfig().scan);
-    const card = (overlay.slot.root as unknown as TouchElement).children[1];
-    const tick = (dt: number) => {
-      scanner.update(dt, new Vector3(0, -100, 0), new Vector3(0, 0, -1), input.sample().scan);
-      overlay.update(scanner.view, { scan: 'G', guide: 'J' }, null, dt);
-      input.endFrame();
-    };
-    try {
-      f.controls.setTouchMode(device === 'touch');
-      if (device === 'touch') pointer(f.scan, 'pointerdown', 1);
-      else if (device === 'keyboard') input.injectKey('KeyG', true);
-      else buttons[5] = { value: 1, pressed: true };
-      for (const id of ['objective', 'life:fish', 'sample:rock']) {
-        tick(0.5);
-        expect(scanner.view.activeId).toBe(id);
-        expect(scanner.view.candidateId).toBe(id);
-        expect(scanner.view.promptId).toBe(id === 'objective' ? id : null);
-        expect(card.children[1].textContent).toBe(id);
-        expect(scanner.view.progress).toBe(0.25);
-        expect(overlay.slot.kind).toBe('scan');
-        if (id !== 'objective') expect(scanner.view.objectiveId).toBeNull();
-        tick(1.5);
-        expect(scanner.isScanned('site', id)).toBe(true);
-      }
-      tick(2);
-      expect(scanner.view.candidateId).toBeNull();
-      expect(scanner.view.objectiveId).toBeNull();
-      expect(card.children[0].textContent).not.toBe('OBJECTIVE');
-      expect(complete.mock.calls).toEqual(
-        ['objective', 'life:fish', 'sample:rock'].map((poiId) => [
-          { poiId, landmarkId: 'site', firstTime: true },
-        ]),
-      );
-    } finally {
-      overlay.dispose();
-      f.controls.dispose();
-      input.dispose();
-    }
-  },
-);
-
 describe('touch control interruptions', () => {
   it.each(['pointercancel', 'lostpointercapture'])(
     'releases each held control on %s without accepting stale moves',
@@ -318,27 +248,24 @@ describe('touch control interruptions', () => {
       try {
         pointer(f.stick, 'pointerdown', 1);
         pointer(f.slider, 'pointerdown', 2, 60, 160);
-        pointer(f.scan, 'pointerdown', 3);
+        pointer(f.ping, 'pointerdown', 3);
         expect(f.input.touchAxes.throttle).toBeGreaterThan(0.8);
         expect(f.input.touchAxes.ballast).toBe(-1);
-        expect(f.input.touchHeld.has('scan')).toBe(true);
-        for (const control of [f.stick, f.slider, f.scan]) pointer(control, event, 99);
+        for (const control of [f.stick, f.slider, f.ping]) pointer(control, event, 99);
         expect(f.input.touchAxes.throttle).toBeGreaterThan(0.8);
         expect(f.input.touchAxes.ballast).toBe(-1);
-        expect(f.input.touchHeld.has('scan')).toBe(true);
         pointer(f.stick, event, 1);
         pointer(f.slider, event, 2);
-        pointer(f.scan, event, 3);
+        pointer(f.ping, event, 3);
         pointer(f.stick, 'pointermove', 1);
         pointer(f.slider, 'pointermove', 2);
         expect(f.input.touchAxes).toEqual({ throttle: 0, yaw: 0, pitch: 0, ballast: 0 });
         expect(f.input.touchHeld.size).toBe(0);
         pointer(f.stick, 'pointerdown', 4);
         pointer(f.slider, 'pointerdown', 5);
-        pointer(f.scan, 'pointerdown', 6);
+        pointer(f.ping, 'pointerdown', 6);
         expect(f.input.touchAxes.throttle).toBeGreaterThan(0.8);
         expect(f.input.touchAxes.ballast).toBe(1);
-        expect(f.input.touchHeld.has('scan')).toBe(true);
       } finally {
         f.controls.dispose();
       }
@@ -643,10 +570,9 @@ describe('touch control interruptions', () => {
       try {
         pointer(f.stick, 'pointerdown', 1);
         pointer(f.slider, 'pointerdown', 2, 60, 160);
-        pointer(f.scan, 'pointerdown', 3);
+        pointer(f.ping, 'pointerdown', 3);
         expect(f.input.touchAxes.throttle).toBeGreaterThan(0.8);
         expect(f.input.touchAxes.ballast).toBe(-1);
-        expect(f.input.touchHeld.has('scan')).toBe(true);
         if (interruption === 'visibilitychange') {
           f.doc.hidden = true;
           f.doc.dispatchEvent(new Event(interruption));
@@ -660,402 +586,13 @@ describe('touch control interruptions', () => {
         pointer(f.stick, 'pointermove', 1);
         expect(f.input.touchAxes.throttle).toBe(0);
         pointer(f.stick, 'pointerdown', 4);
-        pointer(f.scan, 'pointerdown', 5);
-        // The old captured finger can finish after the new scan starts.
-        pointer(f.scan, 'pointerup', 3);
+        pointer(f.ping, 'pointerdown', 5);
+        pointer(f.ping, 'pointerup', 3);
         expect(f.input.touchAxes.throttle).toBeGreaterThan(0.8);
-        expect(f.input.touchHeld.has('scan')).toBe(true);
       } finally {
         f.controls.dispose();
       }
     });
-  }
-
-  it('keeps scanning until both fingers on Scan have released', () => {
-    const f = fixture();
-    try {
-      pointer(f.scan, 'pointerdown', 1);
-      pointer(f.scan, 'pointerdown', 2);
-      pointer(f.scan, 'pointercancel', 2);
-      pointer(f.scan, 'lostpointercapture', 2);
-      expect(f.input.touchHeld.has('scan')).toBe(true);
-      pointer(f.scan, 'pointerup', 1);
-      expect(f.input.touchHeld.has('scan')).toBe(false);
-    } finally {
-      f.controls.dispose();
-    }
-  });
-});
-
-it('scan instructions use on-screen controls on touch and key bindings on keyboard', () => {
-  const f = fixture();
-  const overlay = new ScanOverlay({
-    ringSizePx: 64,
-    ringStrokePx: 2,
-    reticleSizePx: 44,
-    completeBannerSeconds: 3,
-  });
-  const view = {
-    phase: 'idle',
-    nearestId: 'bow',
-    nearestName: 'Bow',
-    nearestInRange: true,
-    nearestScanned: false,
-    nearestDistance: 5,
-    candidateId: 'bow',
-  } as ScanView;
-  const hint = (overlay.slot.root as unknown as TouchElement).children[1].children[2];
-  try {
-    f.controls.setTouchMode(false);
-    overlay.update(view, { scan: 'G', guide: 'J' }, null, 0);
-    expect(hint.textContent).toBe('Hold G');
-    f.controls.setTouchMode(true);
-    overlay.update(view, { scan: 'G', guide: 'J' }, null, 0);
-    expect(hint.textContent).toBe('Hold SCAN');
-    // The scanned contact is no longer a target, so the result takes the slot.
-    Object.assign(view, { candidateId: null, nearestScanned: true });
-    overlay.update(view, { scan: 'G', guide: 'J' }, null, 0);
-    overlay.showComplete('Bow', true, { scan: 'G', guide: 'J' });
-    expect(hint.textContent).toBe('OPEN JOURNAL');
-    f.controls.setTouchMode(false);
-    overlay.showComplete('Bow', true, { scan: 'G', guide: 'J' });
-    expect(hint.textContent).toBe('PRESS J · JOURNAL');
-  } finally {
-    overlay.dispose();
-    f.controls.dispose();
-  }
-});
-
-it('scan card guidance points at the mission objective, not the nearest contact', () => {
-  const f = fixture();
-  const overlay = new ScanOverlay({
-    ringSizePx: 64,
-    ringStrokePx: 2,
-    reticleSizePx: 44,
-    completeBannerSeconds: 3,
-  });
-  const view = {
-    phase: 'idle',
-    nearestId: 'debris',
-    nearestName: 'Debris field',
-    nearestInRange: true,
-    nearestRadius: 300,
-    nearestScanned: false,
-    nearestDistance: 275,
-    nearestTurnDeg: -108,
-    candidateId: null,
-    promptId: null,
-    objectiveId: 'stern',
-    objectiveName: 'Stern section',
-    objectiveDistance: 692,
-    objectiveRadius: 120,
-    objectiveInRange: false,
-    objectiveTurnDeg: 40,
-    objectiveVertDeg: -20,
-  } as ScanView;
-  const card = (overlay.slot.root as unknown as TouchElement).children[1];
-  const [kicker, name, hint] = [card.children[0], card.children[1], card.children[2]];
-  try {
-    // Range guidance occupies the shared slot on every device.
-    f.controls.setTouchMode(false);
-    overlay.update(view, { scan: 'G', guide: 'J', rise: 'Space', sink: 'C' }, null, 0);
-    expect(kicker.textContent).toBe('OBJECTIVE');
-    expect(name.textContent).toBe('Stern section');
-    expect(hint.textContent).toBe('Go down ↓ 237 m (hold C) · 692 m');
-    // In scan range the card changes to an aim cue for the same target.
-    view.objectiveInRange = true;
-    overlay.update(view, { scan: 'G', guide: 'J' }, null, 0);
-    expect(kicker.textContent).toBe('OBJECTIVE');
-    expect(name.textContent).toBe('Stern section');
-    // A steep depth cue pre-empts a held turn, even while facing away.
-    Object.assign(view, { objectiveVertDeg: -60, objectiveTurnDeg: 120 });
-    overlay.update(view, { scan: 'G', guide: 'J', rise: 'Space', sink: 'Ctrl' }, null, 0);
-    expect(hint.textContent).toBe('Go down ↓ 599 m (hold Ctrl)');
-    Object.assign(view, { objectiveVertDeg: -20, objectiveTurnDeg: 40 });
-    view.objectiveInRange = false;
-    f.controls.setTouchMode(true);
-    overlay.update(view, { scan: 'G', guide: 'J' }, null, 0);
-    expect(kicker.textContent).toBe('OBJECTIVE');
-    expect(name.textContent).toBe('Stern section');
-    expect(hint.textContent).toBe('Go down ↓ 237 m · 692 m');
-    view.objectiveTurnDeg = 3;
-    overlay.update(view, { scan: 'G', guide: 'J' }, null, 0);
-    expect(hint.textContent).toBe('Go down ↓ 237 m · 692 m');
-    view.objectiveInRange = true;
-    f.controls.setTouchMode(true);
-    overlay.update(view, { scan: 'G', guide: 'J' }, null, 1.2);
-    expect(hint.textContent).toBe('SINK TOWARD TARGET');
-    // A ready scan prompt must name the candidate it will take.
-    view.objectiveId = null;
-    view.promptId = 'debris';
-    view.candidateId = 'debris';
-    overlay.update(view, { scan: 'G', guide: 'J' }, null, 0);
-    expect(kicker.textContent).toBe('SCAN TARGET');
-    expect(name.textContent).toBe('Debris field');
-    expect(hint.textContent).toBe('Hold SCAN');
-    // No objective: nearest-contact guidance as before.
-    view.candidateId = null;
-    view.promptId = null;
-    view.objectiveId = null;
-    overlay.update(view, { scan: 'G', guide: 'J' }, null, 0);
-    expect(name.textContent).toBe('Debris field');
-    expect(hint.textContent).toBe('Turn toward the marker · left ←');
-  } finally {
-    overlay.dispose();
-    f.controls.dispose();
-  }
-});
-
-it('the standing objective yields to its ready scan and a completion card, then returns', () => {
-  const f = fixture();
-  const overlay = new ScanOverlay(makeConfig().scan);
-  const scanner = new Scanner(makeConfig().scan, new EventBus(), {
-    record: () => ({ firstTime: true }),
-  });
-  const view = scanner.view;
-  const name = (overlay.slot.root as unknown as TouchElement).children[1].children[1];
-  const keys = { scan: 'G', guide: 'J' };
-  Object.assign(view, {
-    objectiveId: 'stern',
-    objectiveName: 'Stern section',
-    objectiveDistance: 692,
-  });
-  try {
-    f.controls.setTouchMode(true);
-    overlay.update(view, keys, null, 0);
-    expect(overlay.slot.kind).toBe('objective');
-    expect(name.textContent).toBe('Stern section');
-    Object.assign(view, {
-      nearestId: 'stern',
-      nearestName: 'Stern section',
-      nearestInRange: true,
-      nearestDistance: 5,
-      candidateId: 'stern',
-      promptId: 'stern',
-    });
-    overlay.update(view, keys, null, 0);
-    expect(overlay.slot.kind).toBe('scan');
-    view.nearestInRange = false;
-    view.candidateId = null;
-    view.promptId = null;
-    overlay.update(view, keys, null, 0);
-    expect(overlay.slot.kind).toBe('objective');
-    overlay.showComplete('Stern section', true, keys);
-    expect(overlay.slot.kind).toBe('discovery');
-    overlay.update(view, keys, null, makeConfig().scan.completeBannerSeconds + 1);
-    expect(overlay.slot.kind).toBe('objective');
-    view.objectiveId = null;
-    overlay.update(view, keys, null, 0);
-    expect(overlay.slot.kind).toBe('objective');
-    expect(name.textContent).toBe('Stern section');
-    view.nearestId = null;
-    overlay.update(view, keys, null, 0);
-    expect(overlay.slot.kind).toBeNull();
-  } finally {
-    overlay.dispose();
-    f.controls.dispose();
-  }
-});
-
-it('suppresses a visible objective immediately and restores it on the next unblocked update', () => {
-  const f = fixture();
-  const overlay = new ScanOverlay(makeConfig().scan);
-  const scanner = new Scanner(makeConfig().scan, new EventBus(), {
-    record: () => ({ firstTime: true }),
-  });
-  const view = scanner.view;
-  const keys = { scan: 'G', guide: 'J' };
-  Object.assign(view, { objectiveId: 'stern', objectiveName: 'Stern section' });
-  try {
-    f.controls.setTouchMode(true);
-    overlay.update(view, keys, null, 0);
-    expect(overlay.slot.kind).toBe('objective');
-    overlay.setSuppressed(true);
-    expect(overlay.slot.kind).toBeNull();
-    overlay.update(view, keys, null, 0);
-    expect(overlay.slot.kind).toBeNull();
-    overlay.setSuppressed(false);
-    overlay.update(view, keys, null, 0);
-    expect(overlay.slot.kind).toBe('objective');
-  } finally {
-    overlay.dispose();
-    f.controls.dispose();
-  }
-});
-
-it.each(['keyboard', 'touch'] as const)(
-  '%s keeps simultaneous result/objective/hazard guidance in one slot and drops stale offers when blocked',
-  (device) => {
-    const f = fixture();
-    const overlay = new ScanOverlay(makeConfig().scan);
-    const view = new Scanner(makeConfig().scan, new EventBus()).view;
-    const keys = { scan: 'G', guide: 'J' };
-    Object.assign(view, {
-      nearestId: 'bow',
-      nearestName: 'Bow',
-      nearestInRange: true,
-      nearestDistance: 5,
-      candidateId: 'bow',
-      promptId: null,
-      objectiveId: 'stern',
-      objectiveName: 'Stern section',
-      objectiveDistance: 692,
-      candidateIds: ['bow'],
-    });
-    const name = (overlay.slot.root as unknown as TouchElement).children[1].children[1];
-    try {
-      f.controls.setTouchMode(device === 'touch');
-      overlay.update(view, keys, null, 0);
-      overlay.showComplete('Bow result', true, keys);
-      overlay.slot.offer('warning', 'urgent', { kicker: 'WARNING', text: 'Hazard', tone: 'alert' });
-      overlay.slot.notice('A hint');
-      overlay.update(view, keys, null, 0);
-      expect(overlay.slot.kind).toBe('urgent');
-      expect(name.textContent).toBe('Hazard');
-      expect(
-        Array.from(document.body.querySelectorAll('*')).filter(
-          (c) => c.className === 'guidance-slot',
-        ),
-      ).toHaveLength(1);
-      overlay.slot.offer('warning', 'urgent', null);
-      expect(overlay.slot.kind).toBe('discovery');
-      expect(name.textContent).toBe('Bow result');
-      overlay.slot.offer('warning', 'urgent', { kicker: 'WARNING', text: 'Hazard', tone: 'alert' });
-      overlay.setSuppressed(true);
-      expect(overlay.slot.visible).toBe(false);
-      overlay.slot.notice('While paused');
-      overlay.slot.offer('warning', 'urgent', {
-        kicker: 'WARNING',
-        text: 'Old hazard',
-        tone: 'alert',
-      });
-      overlay.update(view, keys, null, 0);
-      expect(overlay.slot.visible).toBe(false);
-      overlay.setSuppressed(false);
-      expect(overlay.slot.visible).toBe(false);
-      overlay.update(view, keys, null, 0);
-      expect(overlay.slot.kind).toBe('objective');
-      expect(name.textContent).toBe('Stern section');
-      view.promptId = 'bow';
-      overlay.update(view, keys, null, 0);
-      expect(overlay.slot.kind).toBe('scan');
-      expect(name.textContent).toBe('Bow');
-      view.nearestInRange = false;
-      view.candidateId = null;
-      view.promptId = null;
-      overlay.update(view, keys, null, 0);
-      expect(overlay.slot.kind).toBe('objective');
-      expect(name.textContent).toBe('Stern section');
-      expect(name.textContent).not.toBe('Bow result');
-    } finally {
-      overlay.dispose();
-      f.controls.dispose();
-    }
-  },
-);
-
-it('hides an anchored reticle behind visible touch controls and restores it after they move or hide', () => {
-  const f = fixture();
-  const overlay = new ScanOverlay({
-    ringSizePx: 64,
-    ringStrokePx: 2,
-    reticleSizePx: 44,
-    completeBannerSeconds: 3,
-  });
-  let visible = true;
-  let left = 210;
-  const bounds = vi.fn(() => ({ left, right: left + 101, top: 786, bottom: 832 }));
-  const visibility = vi.fn(() => visible);
-  const control = Object.assign(new TouchElement(), {
-    checkVisibility: visibility,
-    getBoundingClientRect: bounds,
-    getAttribute: () => '',
-  });
-  Object.assign(f.doc, { querySelectorAll: () => [control] });
-  const reticle = (overlay.root as unknown as TouchElement).children[0];
-  const view = {
-    phase: 'idle',
-    nearestId: 'channel',
-    nearestName: 'Channel',
-    nearestInRange: true,
-    candidateId: 'channel',
-    nearestDistance: 57,
-  } as ScanView;
-  try {
-    f.controls.setTouchMode(true);
-    overlay.update(view, { scan: 'G', guide: 'J' }, { x: 217, y: 794 }, 0);
-    expect(reticle.hidden).toBe(true);
-    expect(overlay.slot.visible).toBe(true);
-    expect(bounds).toHaveBeenCalledOnce();
-    for (let i = 0; i < 10; i++)
-      overlay.update(view, { scan: 'G', guide: 'J' }, { x: 217, y: 794 }, 0);
-    expect(bounds).toHaveBeenCalledOnce();
-    expect(visibility).toHaveBeenCalledOnce();
-    left = 300;
-    f.win.dispatchEvent(new Event('resize'));
-    overlay.update(view, { scan: 'G', guide: 'J' }, { x: 217, y: 794 }, 0);
-    expect(reticle.hidden).toBe(false);
-    expect(reticle.style.transform).toBe('translate(217.0px, 794.0px)');
-    left = 210;
-    visible = false;
-    control.hidden = true;
-    overlay.update(view, { scan: 'G', guide: 'J' }, { x: 217, y: 794 }, 0);
-    expect(reticle.hidden).toBe(false);
-    visible = true;
-    control.hidden = false;
-    f.win.dispatchEvent(new Event('orientationchange'));
-    overlay.update(view, { scan: 'G', guide: 'J' }, { x: 217, y: 794 }, 0);
-    expect(reticle.hidden).toBe(true);
-    expect(bounds).toHaveBeenCalledTimes(3);
-    f.controls.setTouchMode(false);
-    overlay.update(view, { scan: 'G', guide: 'J' }, { x: 217, y: 794 }, 0);
-    expect(reticle.hidden).toBe(false);
-  } finally {
-    overlay.dispose();
-    f.controls.dispose();
-  }
-});
-
-it('replaces the completion banner with the logged contact card even when a remote unscanned hint exists', () => {
-  const f = fixture();
-  const config = makeConfig();
-  const bus = new EventBus();
-  const scanner = new Scanner(config.scan, bus);
-  const overlay = new ScanOverlay(config.scan);
-  scanner.setTargets([
-    {
-      id: 'bow',
-      name: 'Bow',
-      landmarkId: 'fixture',
-      position: new Vector3(0, -100, -80),
-      radius: 150,
-      scanSeconds: 1,
-    },
-    {
-      id: 'remote',
-      name: 'Remote contact',
-      landmarkId: 'fixture',
-      position: new Vector3(0, -100, -300),
-      radius: 150,
-      scanSeconds: 1,
-    },
-  ]);
-  const keys = { scan: 'G', guide: 'J' };
-  const hint = (overlay.slot.root as unknown as TouchElement).children[1].children[2];
-  bus.on('scan:complete', () => overlay.showComplete('Bow', true, keys));
-  try {
-    f.controls.setTouchMode(false);
-    scanner.update(1, new Vector3(0, -100, 0), new Vector3(0, 0, -1), true);
-    expect(hint.textContent).toBe('PRESS J · JOURNAL');
-    expect(overlay.slot.kind).toBe('discovery');
-    scanner.update(0, new Vector3(0, -100, 0), new Vector3(0, 0, -1), false);
-    overlay.update(scanner.view, keys, null, config.scan.completeBannerSeconds);
-    expect(overlay.slot.kind).toBe('objective');
-    expect(hint.textContent).toBe('Logged · Journal');
-    expect(scanner.view.completed).toBe(1);
-  } finally {
-    overlay.dispose();
-    f.controls.dispose();
   }
 });
 
@@ -1377,7 +914,7 @@ it.each(['paused canvas', 'lostpointercapture', 'photo closes'])(
   },
 );
 
-it('releases flight, scan and camera ownership when a modal opens and closes between frames', () => {
+it('releases flight and camera ownership when a modal opens and closes between frames', () => {
   const f = fixture();
   const modal = new FocusTrap(new TouchElement() as unknown as HTMLElement);
   const send = (type: string, x: number) => {
@@ -1389,7 +926,7 @@ it('releases flight, scan and camera ownership when a modal opens and closes bet
   try {
     pointer(f.stick, 'pointerdown', 1);
     pointer(f.slider, 'pointerdown', 2);
-    pointer(f.scan, 'pointerdown', 3);
+    pointer(f.ping, 'pointerdown', 3);
     send('pointerdown', 60);
     modal.show();
     modal.hide();
@@ -1401,10 +938,9 @@ it('releases flight, scan and camera ownership when a modal opens and closes bet
     expect(f.input.touchLook).not.toHaveBeenCalled();
     expect(f.stick.hasPointerCapture(1)).toBe(false);
     expect(f.slider.hasPointerCapture(2)).toBe(false);
-    expect(f.scan.hasPointerCapture(3)).toBe(false);
-    pointer(f.scan, 'pointerdown', 5);
-    pointer(f.scan, 'pointerup', 3);
-    expect(f.input.touchHeld.has('scan')).toBe(true);
+    expect(f.ping.hasPointerCapture(3)).toBe(false);
+    pointer(f.ping, 'pointerdown', 5);
+    pointer(f.ping, 'pointerup', 3);
   } finally {
     modal.dispose();
     f.controls.dispose();

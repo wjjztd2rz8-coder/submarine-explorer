@@ -3,7 +3,7 @@
  * branches on a site id. Add a new concern as another optional section here,
  * in validateSiteManifest, and in the sites' JSON; nothing else changes.
  */
-import type { GraphicsTier } from './config/quality.js';
+import type { DepthBandSpec } from './config/atmosphere.js';
 
 /** Local approach bearing and clearance from the hero's actual footprint. */
 export interface OpeningPose {
@@ -163,20 +163,17 @@ export interface EventSpot {
 }
 
 export interface SiteManifest {
+  /** The site's own water. */
   atmosphere?: {
-    hemisphere?: { name: string; sky: number; ground: number; intensity: number };
-    /** Fixed side light; direction points from the scene toward the light. */
-    key?: { name: string; color: number; intensity: number; direction: [number, number, number] };
-    lamps?: { intensity: number; distance: number; fillIntensity: number; fillDistance: number };
-    /** Ambient floors apply to band stops at or below depthM, preserving brighter inputs. */
-    tiers?: Partial<Record<GraphicsTier, { depthM: number; color: number; intensity: number }>>;
-    /** Water and fog colour for band stops at or below depthM (negative m), for a bluer column. */
-    water?: { depthM: number; waterColor: number; fogColor: number };
+    /** How many times deeper daylight reaches than in ordinary water. */
+    clarity?: number;
+    /** Overrides for the default depth stops at the same depth (metres, negative). */
+    bands?: (Pick<DepthBandSpec, 'depth'> & Partial<DepthBandSpec>)[];
   };
   props?: Record<string, PropManifest>;
   id: string;
   wreck?: {
-    /** Hull POI gating the local atmosphere, backdrop and ice-scour relief. */
+    /** Hull POI gating the local atmosphere and ice-scour relief. */
     hullPoi: string;
     /** Colour multiplier on this site's wooden hull material (0xffffff = unchanged). */
     hullTint?: number;
@@ -190,25 +187,6 @@ export interface SiteManifest {
       maxSizePx: number;
       maxBrightness: number;
     };
-    horizon: {
-      name: string;
-      upperColor: number;
-      hazeColor: number;
-      hazePeakElevation: number;
-      fogLift: number;
-      fogHaze: number;
-    };
-  };
-  /** Graded water backdrop for a non-wreck site (upper column lighter, easing to the fog colour below). */
-  horizon?: {
-    upperColor: number;
-    hazeColor: number;
-    hazePeakElevation: number;
-    fogLift: number;
-    /** Share (0..1) of the haze colour mixed into the fog at full abyss depth. */
-    fogHaze?: number;
-    fadeStartM: number;
-    fadeEndM: number;
   };
   terrain?: {
     /** Select an analytic reconstruction where the survey grid cannot resolve the feature. */
@@ -404,10 +382,6 @@ const color: Check = (id, path, value) => {
   count(id, path, value);
   if ((value as number) > 0xffffff) fail(id, path, 'expected a color from 0 to 0xffffff');
 };
-const vector: Check = (id, path, value) => {
-  if (!Array.isArray(value) || value.length !== 3) fail(id, path, 'expected three numbers');
-  (value as unknown[]).forEach((part, i) => finite(id, `${path}[${i}]`, part));
-};
 const nonnegative: Check = (id, path, value) => {
   finite(id, path, value);
   if ((value as number) < 0) fail(id, path, 'expected a nonnegative number');
@@ -420,28 +394,27 @@ const submergedDepth: Check = (id, path, value) => {
   finite(id, path, value);
   if ((value as number) > 0) fail(id, path, 'expected a depth at or below zero');
 };
-const ambientFloorCheck = fields({ depthM: submergedDepth, color, intensity: nonnegative });
 const atmosphereCheck = fields(
   {},
   {
-    hemisphere: fields({ name: text, sky: color, ground: color, intensity: nonnegative }),
-    key: fields({
-      name: text,
-      color,
-      intensity: nonnegative,
-      direction: vector,
-    }),
-    lamps: fields({
-      intensity: nonnegative,
-      distance: nonnegative,
-      fillIntensity: nonnegative,
-      fillDistance: nonnegative,
-    }),
-    tiers: fields(
-      {},
-      { low: ambientFloorCheck, medium: ambientFloorCheck, high: ambientFloorCheck },
-    ),
-    water: fields({ depthM: submergedDepth, waterColor: color, fogColor: color }),
+    clarity: aboveZero,
+    bands: (id, path, value) => {
+      if (!Array.isArray(value)) fail(id, path, 'expected an array');
+      value.forEach((row, i) =>
+        fields(
+          { depth: submergedDepth },
+          {
+            fogColor: color,
+            fogDensity: aboveZero,
+            ambientColor: color,
+            ambientIntensity: nonnegative,
+            sunIntensity: nonnegative,
+            snowDensity: nonnegative,
+            snowDriftMps: nonnegative,
+          },
+        )(id, `${path}.${i}`, row),
+      );
+    },
   },
 );
 const positiveFraction: Check = (id, path, value) => {
@@ -544,7 +517,6 @@ export function validateSiteManifest(raw: unknown, id: string): SiteManifest {
     'sonar',
     'terrain',
     'wreck',
-    'horizon',
   ]);
   if (root.id !== id) fail(id, 'id', `expected "${id}"`);
   const out: SiteManifest = { id };
@@ -562,32 +534,10 @@ export function validateSiteManifest(raw: unknown, id: string): SiteManifest {
           maxSizePx: aboveZero,
           maxBrightness: nonnegative,
         }),
-        horizon: fields({
-          name: text,
-          upperColor: color,
-          hazeColor: color,
-          hazePeakElevation: positiveFraction,
-          fogLift: nonnegative,
-          fogHaze: fraction,
-        }),
       },
       { hullTint: color },
     )(id, 'wreck', root.wreck);
     out.wreck = root.wreck as SiteManifest['wreck'];
-  }
-  if (root.horizon !== undefined) {
-    fields(
-      {
-        upperColor: color,
-        hazeColor: color,
-        hazePeakElevation: positiveFraction,
-        fogLift: nonnegative,
-        fadeStartM: nonnegative,
-        fadeEndM: aboveZero,
-      },
-      { fogHaze: fraction },
-    )(id, 'horizon', root.horizon);
-    out.horizon = root.horizon as SiteManifest['horizon'];
   }
   if (root.terrain !== undefined) {
     fields(

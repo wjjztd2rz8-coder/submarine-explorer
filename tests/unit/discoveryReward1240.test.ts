@@ -74,6 +74,7 @@ function setup(site: string, storage: StorageLike | null = null) {
         toggleGuide: 'J',
         ballastBlow: 'Space',
         ballastFlood: 'Ctrl',
+        toggleLights: 'L',
       })[action],
   });
   return { bus, discovery, meta };
@@ -189,13 +190,6 @@ it.each([5, 6])(
           expect(discovery.overlay.showComplete).toHaveBeenLastCalledWith(
             target.name,
             true,
-            {
-              scan: 'G',
-              guide: 'J',
-              rise: 'Space',
-              sink: 'Ctrl',
-            },
-            false,
             expect.any(String),
           );
         // Continuing to hold or releasing/repressing cannot count a discovery twice.
@@ -270,13 +264,6 @@ it('counts scanned secrets and samples and records the revealed discovery name',
     expect(discovery.overlay.showComplete).toHaveBeenLastCalledWith(
       secret.def.name,
       true,
-      {
-        scan: 'G',
-        guide: 'J',
-        rise: 'Space',
-        sink: 'Ctrl',
-      },
-      false,
       expect.any(String),
     );
   } finally {
@@ -329,7 +316,7 @@ it.each([false, true])(
       const forward = new Vector3(0, 0, -1);
       const scan = (target: ScanTarget, seconds = target.scanSeconds + 0.01) => {
         discovery.scanner.setTargets([target]);
-        discovery.update(seconds, 0, target.position, forward, { scan: true }, undefined, 0);
+        discovery.update(seconds, 0, target.position, forward, { scan: true }, 0);
       };
 
       mission.start('titanic');
@@ -349,7 +336,7 @@ it.each([false, true])(
       expect(progress.snapshot().awarded).toEqual(['poi:previous-site/old-find']);
       // Held Scan cannot finish while a debrief or the Journal over it freezes play.
       for (let frame = 0; frame < 3; frame++)
-        discovery.update(0, 1, first.position, forward, { scan: true }, undefined, 0, true);
+        discovery.update(0, 1, first.position, forward, { scan: true }, 0, true);
       expect(discovery.scanner.view.completed).toBe(0);
       expect(discovery.store.isDiscovered('titanic', first.id)).toBe(false);
       discovery.debrief.hide();

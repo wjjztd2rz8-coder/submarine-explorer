@@ -243,7 +243,7 @@
 /* The debrief owns the screen: the whole dive HUD (sonar, readouts, bar) steps aside so a
    short landscape card cannot cover the minimap or crowd the Journal button. */
 body:has(.debrief:not([hidden])) .hud-regions,
-body:has(.debrief:not([hidden])) .d-scan-waypoints {
+body:has(.debrief:not([hidden])) .find-marks {
   visibility: hidden;
 }
 

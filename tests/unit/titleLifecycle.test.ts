@@ -392,7 +392,7 @@ describe('title lifecycle', () => {
     });
     const draw = () => {
       frame();
-      renderSystem.frame!['render.draw']!({ atmo: { gradeGain: 0.25 } } as FrameState, ctx);
+      renderSystem.frame!['render.draw']!({ atmo: {} } as unknown as FrameState, ctx);
     };
     draw();
     expect(r.render.mock.calls[0]![0]).toBe(gameplayScene);
@@ -401,7 +401,6 @@ describe('title lifecycle', () => {
     draw();
     expect(r.render.mock.calls.at(-1)![0]).not.toBe(gameplayScene);
     expect(ctx.titleScene.drawCount).toBe(1);
-    expect(r.toneMappingExposure).toBe(0.25);
     ctx.app.state = 'dive';
     draw();
     expect(r.render.mock.calls.at(-1)![0]).toBe(gameplayScene);
