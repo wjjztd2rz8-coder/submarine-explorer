@@ -1,18 +1,17 @@
 # Missions (B3)
 
 A mission wraps a landmark's content (POIs, guide, props) in a start-to-finish
-dive: briefing, surface start, objectives, completion, debrief. Schema:
+dive: the fall, start, objectives, completion, debrief. Schema:
 `plan/PHASE-B-CONTRACTS.md` §2.4. Open one with `/?mission=titanic`.
 
 ## Files
 
-| Module                                     | Role                                                                                                            |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `data/landmarks/index.json`                | `{ "version": 1, "landmarks": ["titanic"] }`: content folders that have a `mission.json`. Content packs append. |
-| `src/game/Mission.ts`                      | `parseMission` / `loadMission`, the manifest loader, and the `Mission` state machine. Pure TS.                  |
-| `src/game/MissionRouter.ts`                | `?mission=` routing, `chooseTileId`, spawn pose + loadout and the `MissionRouter` controller.                   |
-| `src/ui/Briefing.ts`, `ObjectivesPanel.ts` | DOM overlays (styles under `/* --- B3 --- */`).                                                                 |
-| `src/ui/MissionSelect.ts`                  | MISSIONS section above DIVE SITES; collapsed behind a toggle during a mission.                                  |
+| Module                      | Role                                                                                                            |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `data/landmarks/index.json` | `{ "version": 1, "landmarks": ["titanic"] }`: content folders that have a `mission.json`. Content packs append. |
+| `src/game/Mission.ts`       | `parseMission` / `loadMission`, the manifest loader, and the `Mission` state machine. Pure TS.                  |
+| `src/game/MissionRouter.ts` | `?mission=` routing, `chooseTileId`, spawn pose + loadout and the `MissionRouter` controller.                   |
+| `src/ui/ObjectivesPanel.ts` | DOM overlays (styles under `/* --- B3 --- */`).                                                                 |
 
 ## Flow
 
@@ -72,19 +71,10 @@ seabed + hullRadius + seabedClearance + mission.spawnClearanceM]`. The
    `src/core/SiteManifest.ts` validates the runtime schema; `npm run check:content`
    checks the optional mission framing fields in `site.json` too.
 
-3. **Briefing.** Title, target depth, hull, objectives, memorial note (italic)
-   and the dive settings. Summary, facts and hazards (amber) sit once each in
-   one collapsed "About this site" disclosure; a hazard that only repeats the
-   hull rating is dropped, and there is no controls list (the pause menu has
-   Controls, or "How to play" on touch). While it is up the game
-   is frozen: no physics steps, input replaced by `FROZEN_INPUT`, no dive time
-   counted. "Begin dive" or Enter starts it; `?skipBriefing=1` skips it (e2e).
-   Tab is trapped inside the card (`src/ui/FocusTrap.ts`; the debrief and field
-   guide trap it too), so DIVE SITES and the mission list behind it cannot be
-   reached. Escape deliberately does nothing on the briefing: there is nothing
-   behind it to return to, and starting the dive on Escape would surprise.
-   Opening a modal does not pull focus into it (Space is ballast blow; a focused
-   "Dive again" would turn a held Space into a reload); the first Tab does.
+3. **The fall.** The submarine falls to the site while the dive is built behind it; see
+   [line-and-fall.md](./line-and-fall.md). The mission state is still called `briefing`: no
+   physics steps, input replaced by `FROZEN_INPUT`, no dive time counted. Enter, Escape or
+   Skip ends it early; `?skipBriefing=1` leaves it out (e2e).
 4. **Diving** (`state: 'diving'`). The guidance slot owns the target name,
    slant range (the same 3D distance used by the scanner) and approach instruction.
    The desktop mission panel keeps the checklist and progress tally
@@ -119,7 +109,7 @@ seabed + hullRadius + seabedClearance + mission.spawnClearanceM]`. The
    entries, and freezes the game. Its buttons: **Keep exploring** (Escape too;
    back to the same state and pose), **Dive again** (`mission:restart`, then a
    reload of the same URL: a fresh dive with the briefing unless the URL skips
-   it), **Dive sites** (the home screen's site chooser, without launching a
+   it), **Dive sites** (the Line, without launching a
    dive), **Home**, and **Journal** (over the debrief; Escape closes only it).
 7. **Failure: crush depth** (plan/DECISIONS.md: emergency ascent + restart).
    On `sub:emergencyBlow` during a running mission the objectives panel shows
@@ -222,7 +212,7 @@ once the 2 km are covered.
 ## Tests
 
 `tests/unit/mission{Core,Router,Timeline,Abort}.test.ts`, `gameSpawn.test.ts`,
-`tests/e2e/mission.spec.ts` (screenshots `mission-briefing.png`,
+`tests/e2e/mission.spec.ts` (screenshots
 `mission-objectives.png`, `mission-debrief.png`, `mission-select.png`,
 `fix-s-aborted-debrief.png`, `fix-s-bow-offset.png`) and the free-dive checks
 in `tests/e2e/sub-playtest.spec.ts` (`fix-s-great-blue-hole.png`).
