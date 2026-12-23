@@ -71,6 +71,29 @@ export interface GameEvents {
     total: number;
     durationS: number;
   };
+  // --- the line and the fall (plan/DIRECTOR.md) ----------------------------
+  /** Home: the depth the Line is scrolled to. Emit while it moves. */
+  'line:depth': { depthM: number };
+  /** The fall from the surface to a site. Depths are positive metres. */
+  'descent:start': { site: string; toDepthM: number };
+  /** Every frame of the fall; `speed01` is 0 at rest, 1 at the fastest. */
+  'descent:depth': { depthM: number; speed01: number };
+  'descent:milestone': { id: string; depthM: number };
+  'descent:arrive': { site: string };
+  // --- the ping ------------------------------------------------------------
+  'sonar:ping': { origin: { x: number; y: number; z: number } };
+  /** Something answers. `distanceM` is one way; world position gives its bearing. */
+  'sonar:return': {
+    id: string;
+    position: { x: number; y: number; z: number };
+    distanceM: number;
+    kind?: 'wreck' | 'rock' | 'vent' | 'creature';
+  };
+  // --- signature moments ---------------------------------------------------
+  'moment:start': { site: string; id: string };
+  /** 0 calm .. 1 the worst of it. */
+  'moment:tension': { value: number };
+  'moment:end': { site: string; id: string };
   // --- props -------------------------------------------------------------
   'props:loaded': { landmarkId: string; count: number; models: number; procedural: number };
   // --- environment presets (docs/presets.md) -----------------------------

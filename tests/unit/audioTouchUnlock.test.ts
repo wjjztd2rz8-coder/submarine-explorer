@@ -17,6 +17,8 @@ vi.mock('../../src/audio/AudioSystem.js', () => ({
     dispose = calls.dispose;
     setSettings = vi.fn();
     setPaused = vi.fn();
+    setTerrain = vi.fn();
+    isDisposed = false;
   },
 }));
 vi.mock('../../src/ui/Captions.js', () => ({

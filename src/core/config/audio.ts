@@ -1,99 +1,40 @@
 /**
- * Procedural audio mix and cues (docs/audio.md).
+ * Volumes and the master chain (docs/audio.md). How things sound lives with the sounds in src/audio.
  * Split out of `core/Config.ts`; import from `core/Config.js`.
  */
 
+interface CompressorSettings {
+  thresholdDb: number;
+  kneeDb: number;
+  ratio: number;
+  attackS: number;
+  releaseS: number;
+}
+
 export interface AudioConfig {
-  /** Overall output gain, 0..1 (applied at the WebAudio master gain node). */
+  /** Default volume settings, 0..1. The master is applied last, after the limiter. */
   masterVolume: number;
   musicVolume: number;
   sfxVolume: number;
-  /** Final mix sample ceiling after compression, below digital full scale. */
+  /** Level into the master chain, before compression. */
+  mixGain: number;
+  /** Gentle: holds the quiet and loud parts of a dive within reach of a phone speaker. */
+  glue: CompressorSettings;
+  /** Firm: catches stacked cues. */
+  limiter: CompressorSettings;
+  /** Takes back the make-up gain browsers add to both compressors. */
+  limiterTrim: number;
+  /** No sample ever exceeds this, of digital full scale. */
   outputCeiling: number;
-  mixCompression: {
-    thresholdDb: number;
-    kneeDb: number;
-    ratio: number;
-    attackS: number;
-    releaseS: number;
-  };
-  scoreBands: Array<{ name: string; depth: number; notes: number[] }>;
-  scoreGain: number;
-  scoreFadeS: number;
-  discoveryDecayS: number;
-  tensionStartsAtRatio: number;
-  spatialRangeM: number;
-  wildlifeGapS: number;
-  /**
-   * Shared depth low-pass filter (master -> depthFilter -> destination): the
-   * whole mix gets muffled as the sub goes deeper, like sound through water
-   * and hull.
-   */
-  depthLowpassSurfaceHz: number;
-  /** Cutoff once depth reaches {@link lowpassFullAt} (heavily muffled). */
-  depthLowpassAbyssHz: number;
-  /** Depth (negative metres) at which the low-pass reaches its minimum cutoff. */
-  lowpassFullAt: number;
-  /**
-   * Ambient bed layers, shallowest first (band[0].depth should be 0). Each is
-   * a sine drone + filtered noise, crossfaded by depth -- see
-   * src/audio/DepthBands.ts and docs/audio.md.
-   */
-  ambientBands: Array<{ depth: number; droneHz: number; noiseMix: number }>;
-  /** Crossfaded bed gain before the saved SFX/master gains; not a player setting. */
-  ambientBedGain: number;
-  /** Bed noise only: soften speaker fatigue without muffling cues or music. */
-  ambientNoiseLowpassHz: number;
-  /** Thruster loop pitch at zero / full throttle, Hz. */
-  thrusterMinHz: number;
-  thrusterMaxHz: number;
-  /**
-   * Hull-creak repeat rate, driven by `sub:hullStress` (cause: "pressure").
-   * Gap shrinks from `hullCreakMaxGapS` at stress 0 to `hullCreakMinGapS` at
-   * stress 1, so creaks accelerate as the hull nears crush depth.
-   */
-  hullCreakMinGapS: number;
-  hullCreakMaxGapS: number;
-  /** Collision-thud loudness gained per m/s of impact speed (sub:collided). */
-  collisionThudGainPerMps: number;
 }
 
 export const DEFAULT_AUDIO: AudioConfig = {
   masterVolume: 0.6,
   musicVolume: 0.5,
   sfxVolume: 0.8,
+  mixGain: 1,
+  glue: { thresholdDb: -18, kneeDb: 12, ratio: 2.2, attackS: 0.02, releaseS: 0.35 },
+  limiter: { thresholdDb: -5, kneeDb: 3, ratio: 20, attackS: 0.002, releaseS: 0.12 },
+  limiterTrim: 0.63,
   outputCeiling: 0.95,
-  mixCompression: { thresholdDb: -6, kneeDb: 6, ratio: 20, attackS: 0.003, releaseS: 0.15 },
-  scoreBands: [
-    { name: 'sunlit', depth: 0, notes: [130.81, 196, 261.63] },
-    { name: 'twilight', depth: -200, notes: [98, 146.83, 220] },
-    { name: 'midnight', depth: -1000, notes: [65.41, 98, 146.83] },
-    { name: 'abyssal', depth: -4000, notes: [49, 73.42, 110] },
-    { name: 'hadal', depth: -6000, notes: [36.71, 55, 82.41] },
-  ],
-  scoreGain: 0.055,
-  scoreFadeS: 4,
-  discoveryDecayS: 9,
-  tensionStartsAtRatio: 0.8,
-  spatialRangeM: 240,
-  wildlifeGapS: 90,
-  depthLowpassSurfaceHz: 18000,
-  depthLowpassAbyssHz: 350,
-  lowpassFullAt: -1000,
-  // Mirrors the depth-band feel described in docs/atmosphere.md / the master
-  // plan (bright near-surface -> near-black by 1,000 m): lower drone pitch
-  // and more noise the deeper the band.
-  ambientBands: [
-    { depth: 0, droneHz: 90, noiseMix: 0.15 },
-    { depth: -20, droneHz: 70, noiseMix: 0.25 },
-    { depth: -200, droneHz: 55, noiseMix: 0.4 },
-    { depth: -1000, droneHz: 40, noiseMix: 0.6 },
-  ],
-  ambientBedGain: 0.025,
-  ambientNoiseLowpassHz: 220,
-  thrusterMinHz: 55,
-  thrusterMaxHz: 140,
-  hullCreakMinGapS: 0.5,
-  hullCreakMaxGapS: 2.5,
-  collisionThudGainPerMps: 0.05,
 };

@@ -11,14 +11,12 @@ type AudioProbe = {
     diagnostics: {
       state: string;
       contextTime: number;
-      sampleReady: boolean;
       musicVolume: number;
       sfxVolume: number;
       muted: boolean;
       masterGain: number;
       musicGain: number;
       sfxGain: number;
-      score: { swell: number } | null;
     };
     playManipulator(): void;
   };
@@ -47,7 +45,6 @@ test('adaptive audio starts, captions new cues, independent sliders persist', as
   await page.waitForFunction(() => window.__gameReady);
   await page.keyboard.press('KeyW');
   await expect.poll(async () => (await probe(page)).state).toBe('running');
-  await expect.poll(async () => (await probe(page)).sampleReady).toBe(true);
   await page.evaluate(() => (window.__game as unknown as AudioProbe).settings.open());
   await expect.poll(async () => (await probe(page)).state).toBe('suspended');
   await volume(page, 'Music volume', '0.37');
@@ -86,14 +83,14 @@ test('adaptive audio starts, captions new cues, independent sliders persist', as
   await page.evaluate(() =>
     (window.__game as unknown as AudioProbe).bus.emit('scan:started', { poiId: 'test-bow' }),
   );
-  await expect(page.locator('.captions')).toContainText('Scan beam hums');
+  await expect(page.locator('.captions')).toContainText('Recording');
   await page.evaluate(() => {
     const game = window.__game as unknown as AudioProbe;
     game.bus.emit('scan:complete', { poiId: 'test-bow', landmarkId: '_test', firstTime: true });
   });
-  await expect.poll(async () => (await probe(page)).score?.swell ?? 0).toBeGreaterThan(0.5);
+  await expect(page.locator('.captions')).toContainText('A chord opens');
   await page.evaluate(() => (window.__game as unknown as AudioProbe).audio.playManipulator());
-  await expect(page.locator('.captions')).toContainText('Manipulator servo');
+  await expect(page.locator('.captions')).toContainText('Manipulator arm');
   expect(errors).toEqual([]);
 });
 
