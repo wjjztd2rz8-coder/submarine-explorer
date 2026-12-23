@@ -1,26 +1,26 @@
 /**
- * The underwater post stack.
- *
- * Hand-rolled rather than pulled from three/examples/EffectComposer so the
- * dependency surface stays small and the data flow is obvious:
+ * The underwater post stack. Hand-rolled so the data flow stays obvious:
  *
  *   1. the scene renders into a half-float target that also keeps a depth
  *      texture (optionally multisampled);
- *   2. bloom: a soft-knee bright pass into a quarter-resolution target, a
- *      separable blur, and (on the top tiers) a second, eighth-resolution level;
- *   3. one full-screen pass composites everything and grades it: light
- *      scattering that follows the view direction, god-ray shafts, bloom,
- *      chromatic fringing, the depth-band colour grade with a readability
- *      floor, vignette, filmic tone mapping and a touch of dither.
+ *   2. a half-resolution light pass marches the lamp beam through the water
+ *      (shadowed by the key lamp's own shadow map, so railings cut the light
+ *      into shafts) and measures contact occlusion from depth;
+ *   3. bloom at quarter resolution. Lit surfaces roll off below 1.0
+ *      (`render/waterOptics.ts`), so only true emitters cross the threshold;
+ *   4. one full-screen composite: open-water scattering and god rays in the
+ *      sunlit zone, beam, occlusion, the sonar pulse, bloom, grade, vignette,
+ *      filmic tone mapping and a touch of dither.
  *
- * Everything is a function of the tier's {@link PostTier}: `bloomLevels` and
- * `rayOctaves` pick the shader variants, `msaa` the target's sample count. The
- * `low` tier skips this whole stack (see `app/systems/render.ts`).
+ * The `low` tier skips this stack (see `app/systems/render.ts`).
  */
 
 import * as THREE from 'three';
+import type { LampRig } from '../render/LampRig.js';
+import { LAMP_GLSL, LAMP_UNIFORMS } from '../render/LampRig.js';
+import { OPTICS, PING_GLSL } from '../render/waterOptics.js';
 
-const underwaterVertexShader = /* glsl */ `
+const VERT = /* glsl */ `
 varying vec2 vUv;
 void main() {
   vUv = uv;
@@ -33,57 +33,170 @@ interface PostTier {
   bloomLevels: 0 | 1 | 2;
   rayOctaves: 0 | 1 | 2;
   msaa: 0 | 2 | 4;
+  beamSteps: number;
 }
 
 /** Everything the composite needs for one frame. */
 export interface PostFrame {
   elapsed: number;
-  /** Camera depth in metres, negative below sea level. */
-  depthM: number;
-  /** 0 at the surface, 1 at the deepest stop. */
-  depth01: number;
-  /** 1 in the sunlit shallows, easing to 0 below the caustic zone. */
-  photic: number;
-  tint: THREE.Color;
-  gain: number;
-  saturation: number;
-  vignette: number;
+  /** 1 in open sunlight, 0 in the dark. */
+  daylight: number;
   fogColor: THREE.Color;
   fogDensity: number;
-  /** Chromatic aberration in UV units (already tier-scaled). */
-  aberration: number;
   /** God-ray strength, already faded with depth. */
   rayStrength: number;
-  /** Bloom amount added to the frame. */
-  bloomStrength: number;
+  /** How much suspended matter the beam meets, 0..1. */
+  murk: number;
   camera: THREE.PerspectiveCamera;
+  lamps: LampRig;
 }
+
+/** Camera basis and depth reconstruction shared by the light pass and the composite. */
+const VIEW_GLSL = /* glsl */ `
+uniform sampler2D tDepth;
+uniform float uNear;
+uniform float uFar;
+uniform vec3  uCamPos;
+uniform vec3  uCamRight;
+uniform vec3  uCamUp;
+uniform vec3  uCamFwd;
+uniform vec2  uTanHalf;       // tan(fov/2) * aspect, tan(fov/2)
+float viewZ(vec2 uv) {
+  float zn = texture2D(tDepth, uv).x * 2.0 - 1.0;
+  return 2.0 * uNear * uFar / (uFar + uNear - zn * (uFar - uNear));
+}
+// Unnormalised: one metre along the view axis.
+vec3 viewRay(vec2 uv) {
+  vec2 ndc = uv * 2.0 - 1.0;
+  return uCamFwd + ndc.x * uTanHalf.x * uCamRight + ndc.y * uTanHalf.y * uCamUp;
+}
+`;
+
+const LIGHT_FRAG = /* glsl */ `
+precision highp float;
+precision highp sampler2DShadow;
+${VIEW_GLSL}
+${LAMP_GLSL}
+uniform vec2 uTexel;
+uniform float uTime;
+uniform float uMurk;
+uniform float uFogDensity;
+#ifdef BEAM_SHADOWS
+uniform sampler2DShadow tShadow;
+uniform mat4 uShadowMatrix;
+#endif
+varying vec2 vUv;
+
+float drift(vec3 p) {
+  // Slow billows: suspended silt is never even.
+  vec3 q = p * 0.055;
+  float t = uTime * 0.05;
+  return 0.62 + 0.38 * sin(q.x * 1.7 + t + sin(q.z * 1.3 - t * 0.7) * 1.6)
+                     * sin(q.y * 2.3 - t * 0.8 + sin(q.x * 1.1) * 1.3);
+}
+
+vec3 beam(vec3 ray, float z) {
+  float len = length(ray);
+  vec3 dir = ray / len;
+  float hi = min(z * len, 420.0);
+  float lo = 0.0;
+  // Clip the ray to the cone of the beam (apex at the lamp, half-angle acos(uLampCone.x)).
+  vec3 o = uCamPos - uLampPos;
+  float c2 = uLampCone.x * uLampCone.x;
+  float dv = dot(dir, uLampDir);
+  float ov = dot(o, uLampDir);
+  float a = dv * dv - c2;
+  float b = 2.0 * (dv * ov - dot(dir, o) * c2);
+  float c = ov * ov - dot(o, o) * c2;
+  float disc = b * b - 4.0 * a * c;
+  bool inside = ov > 0.0 && c > 0.0;
+  if (disc <= 0.0) { if (!inside) return vec3(0.0); }
+  else {
+    float s = sqrt(disc);
+    float t0 = (-b - s) / (2.0 * a);
+    float t1 = (-b + s) / (2.0 * a);
+    if (t0 > t1) { float k = t0; t0 = t1; t1 = k; }
+    // Of the double cone keep only the half in front of the lamp.
+    bool f0 = ov + dv * t0 > 0.0;
+    bool f1 = ov + dv * t1 > 0.0;
+    if (inside) {
+      float exitT = 1e9;
+      if (t0 > 0.0 && f0) exitT = t0;
+      else if (t1 > 0.0 && f1) exitT = t1;
+      hi = min(hi, exitT);
+    } else if (f0 && f1) { lo = max(lo, t0); hi = min(hi, t1); }
+    else if (f0) { if (dv > 0.0) hi = min(hi, t0); else lo = max(lo, t0); if (dv > 0.0) return vec3(0.0); }
+    else if (f1) lo = max(lo, t1);
+    else return vec3(0.0);
+  }
+  if (hi <= lo) return vec3(0.0);
+  // Past the useful reach of the lamp there is nothing to gather.
+  float along = dot(o + dir * lo, uLampDir);
+  if (along > 190.0) return vec3(0.0);
+  if (dv > 0.01) hi = min(hi, lo + (190.0 - along) / dv);
+
+  float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  float stepM = (hi - lo) / float(BEAM_STEPS);
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < BEAM_STEPS; i++) {
+    float t = lo + (float(i) + jitter) * stepM;
+    vec3 p = uCamPos + dir * t;
+    vec3 l = lampLight(p);
+    #ifdef BEAM_SHADOWS
+      vec4 sc = uShadowMatrix * vec4(p, 1.0);
+      sc.xyz /= sc.w;
+      if (sc.z < 1.0 && sc.x > 0.0 && sc.x < 1.0 && sc.y > 0.0 && sc.y < 1.0)
+        l *= texture(tShadow, vec3(sc.xy, sc.z - 0.0008));
+    #endif
+    float path = uFogDensity * t;
+    sum += l * drift(p) * exp(-path * path * vec3(2.4, 1.0, 0.8));
+  }
+  return sum * stepM * uMurk * 0.0042;
+}
+
+// Creases and contacts: how far a point sits behind the average of opposite neighbours.
+float occlusion(float z) {
+  if (z > 260.0) return 1.0;
+  float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 1.5708;
+  float occ = 0.0;
+  for (int i = 0; i < 4; i++) {
+    float a = turn + float(i) * 0.7854;
+    float r = (i < 2 ? 1.1 : 3.4);
+    vec2 o = vec2(cos(a), sin(a)) * clamp(r / (z * uTanHalf.y * 2.0), uTexel.y * 1.5, 0.05)
+           * vec2(uTanHalf.y / uTanHalf.x, 1.0);
+    float d1 = z - viewZ(vUv + o);
+    float d2 = z - viewZ(vUv - o);
+    // A neighbour far in front is another object, not a crease: it does not count.
+    float w = (1.0 - smoothstep(r, r * 2.2, d1)) * (1.0 - smoothstep(r, r * 2.2, d2));
+    occ += smoothstep(0.04, 0.7, 0.5 * (d1 + d2) / r) * w;
+  }
+  return 1.0 - occ * 0.25 * (1.0 - smoothstep(150.0, 260.0, z));
+}
+
+void main() {
+  float z = viewZ(vUv);
+  gl_FragColor = vec4(uLampColor.r > 0.0 ? beam(viewRay(vUv), z) : vec3(0.0), occlusion(z));
+}
+`;
 
 /** Bright pass with a soft knee, into the first (quarter-resolution) target. */
 const PREFILTER_FRAG = /* glsl */ `
 precision highp float;
 uniform sampler2D tSrc;
 uniform vec2 uTexel;      // texel size of the *source*
-uniform float uThreshold;
 varying vec2 vUv;
-
 vec3 knee(vec3 c) {
-  c = min(c, vec3(12.0));               // no fireflies from a single hot texel
+  c = min(c, vec3(9.0));                // no fireflies from a single hot texel
   float br = max(c.r, max(c.g, c.b));
-  float k = 0.5;
-  float soft = clamp(br - uThreshold + k, 0.0, 2.0 * k);
-  soft = soft * soft / (4.0 * k + 1e-4);
-  float contrib = max(soft, br - uThreshold) / max(br, 1e-4);
-  return c * contrib;
+  return c * smoothstep(0.98, 1.5, br);
 }
-
 void main() {
   // Four bilinear taps cover a 4x4 source footprint: enough for a 1/4 downsample.
-  vec3 a = texture2D(tSrc, vUv + uTexel * vec2(-1.0, -1.0)).rgb;
-  vec3 b = texture2D(tSrc, vUv + uTexel * vec2( 1.0, -1.0)).rgb;
-  vec3 c = texture2D(tSrc, vUv + uTexel * vec2(-1.0,  1.0)).rgb;
-  vec3 d = texture2D(tSrc, vUv + uTexel * vec2( 1.0,  1.0)).rgb;
-  gl_FragColor = vec4(knee(a) * 0.25 + knee(b) * 0.25 + knee(c) * 0.25 + knee(d) * 0.25, 1.0);
+  gl_FragColor = vec4(0.25 * (
+    knee(texture2D(tSrc, vUv + uTexel * vec2(-1.0, -1.0)).rgb) +
+    knee(texture2D(tSrc, vUv + uTexel * vec2( 1.0, -1.0)).rgb) +
+    knee(texture2D(tSrc, vUv + uTexel * vec2(-1.0,  1.0)).rgb) +
+    knee(texture2D(tSrc, vUv + uTexel * vec2( 1.0,  1.0)).rgb)), 1.0);
 }
 `;
 
@@ -118,32 +231,22 @@ void main() {
 }
 `;
 
-const underwaterFragmentShader = /* glsl */ `
+const COMPOSITE_FRAG = /* glsl */ `
 precision highp float;
-
+${VIEW_GLSL}
+${PING_GLSL}
+uniform vec4 uOptics[3];
 uniform sampler2D tDiffuse;
-uniform sampler2D tDepth;
+uniform sampler2D tLight;
+uniform vec2 uLightTexel;
+uniform vec2 uTexel;
 uniform sampler2D tBloom1;
 uniform sampler2D tBloom2;
 uniform float uTime;
-uniform float uDepthFactor;   // 0 at the surface, 1 in the deep
-uniform float uPhotic;        // 1 in the sunlit shallows
-uniform vec3  uTint;
-uniform float uGain;
-uniform float uSaturation;
-uniform float uVignette;
+uniform float uDaylight;
 uniform vec3  uFogColor;
 uniform float uFogDensity;
-uniform float uAberration;
 uniform float uRayStrength;
-uniform float uBloomStrength;
-uniform float uNear;
-uniform float uFar;
-uniform vec3  uCamRight;
-uniform vec3  uCamUp;
-uniform vec3  uCamFwd;
-uniform vec2  uTanHalf;       // tan(fov/2) * aspect, tan(fov/2)
-
 varying vec2 vUv;
 
 const vec3 SUN = vec3(0.2306, 0.9226, 0.1384);
@@ -156,108 +259,104 @@ float ringNoise(float x, float cells) {
   float i = floor(x);
   float f = fract(x);
   f = f * f * (3.0 - 2.0 * f);
-  float a = hash11(mod(i, cells) + cells * 0.37);
-  float b = hash11(mod(i + 1.0, cells) + cells * 0.37);
-  return mix(a, b, f);
+  return mix(hash11(mod(i, cells) + cells * 0.37), hash11(mod(i + 1.0, cells) + cells * 0.37), f);
 }
 
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
+// The pulse, drawn on whatever the depth buffer holds: world position from
+// depth, the normal from its neighbours, silhouettes from the breaks between.
+vec3 ping(float z, vec3 ray) {
+  if (z > 1500.0) return vec3(0.0);
+  vec2 dx = vec2(uTexel.x, 0.0);
+  vec2 dy = vec2(0.0, uTexel.y);
+  float zl = viewZ(vUv - dx), zr = viewZ(vUv + dx);
+  float zd = viewZ(vUv - dy), zu = viewZ(vUv + dy);
+  vec3 at = ray * z;
+  // Take the flatter neighbour on each axis, so edges keep clean normals.
+  vec3 ex = abs(zl - z) < abs(zr - z) ? at - viewRay(vUv - dx) * zl : viewRay(vUv + dx) * zr - at;
+  vec3 ey = abs(zd - z) < abs(zu - z) ? at - viewRay(vUv - dy) * zd : viewRay(vUv + dy) * zu - at;
+  vec3 n = normalize(cross(ex, ey));
+  // Second difference of 1/z is zero on any plane, however oblique.
+  float iz = 1.0 / z;
+  float bend = max(abs(1.0 / zl + 1.0 / zr - 2.0 * iz), abs(1.0 / zd + 1.0 / zu - 2.0 * iz)) * z;
+  float edge = smoothstep(0.006, 0.05, bend) * (1.0 - smoothstep(420.0, 900.0, z));
+  vec3 world = uCamPos + at;
+  float px = 2.0 * uTanHalf.y * uTexel.y * z;
+  // Grazing ground covers more height per pixel than its slope alone suggests.
+  px *= 1.0 / max(abs(dot(n, normalize(ray))), 0.12);
+  return pingInk(world - uOptics[1].xyz, world.y, n, edge, px, uOptics[1].w, uOptics[2]);
+}
+
 void main() {
   vec2 ndc = vUv * 2.0 - 1.0;
+  vec3 color = texture2D(tDiffuse, vUv).rgb;
+  vec3 ray = viewRay(vUv);
+  vec3 dir = normalize(ray);
+  float z = viewZ(vUv);
+  float path = uFogDensity * z;
+  float fogAmt = 1.0 - exp(-path * path);
 
-  // A slow, very small UV wobble reads as light refracting through water.
-  vec2 uv = vUv;
-  uv.x += sin(uv.y * 40.0 + uTime * 0.6) * 0.0009 * (1.0 - uDepthFactor);
-  uv.y += cos(uv.x * 32.0 + uTime * 0.45) * 0.0009 * (1.0 - uDepthFactor);
-
-  // Chromatic fringing grows toward the frame edge, like a real lens.
-  vec2 fringe = ndc * dot(ndc, ndc) * uAberration;
-  vec3 color;
-  color.r = texture2D(tDiffuse, uv + fringe).r;
-  color.g = texture2D(tDiffuse, uv).g;
-  color.b = texture2D(tDiffuse, uv - fringe).b;
-
-  // View ray in world space, and how far away the pixel's geometry is.
-  vec3 dir = normalize(uCamFwd + ndc.x * uTanHalf.x * uCamRight + ndc.y * uTanHalf.y * uCamUp);
-  float z = texture2D(tDepth, uv).x;
-  float dist = uFar;
-  if (z < 0.99999) {
-    float zn = z * 2.0 - 1.0;
-    dist = 2.0 * uNear * uFar / (uFar + uNear - zn * (uFar - uNear));
-  }
-  float fogAmt = 1.0 - exp(-uFogDensity * uFogDensity * dist * dist);
-
-  // Scattering follows the view direction: the water is brighter looking up
-  // toward the light, darker looking down. Weighted by the fog fraction, so
-  // near geometry is untouched and the far terrain still melts into the same
-  // colour as the open water.
-  float veil = (0.55 * uPhotic + 0.18) * (dir.y - 0.1);
-  color += uFogColor * fogAmt * veil;
-
-  #if RAY_OCTAVES > 0
-    // God rays: shafts radiate from the sun's direction. Noise around the sun
-    // axis makes the stripes; looking sideways they read as near-vertical curtains.
-    float rayGate = uRayStrength;
-    if (rayGate > 0.001) {
-      vec3 e1 = normalize(cross(SUN, vec3(0.0, 0.0, 1.0)));
-      vec3 e2 = cross(SUN, e1);
-      float phi = atan(dot(dir, e2), dot(dir, e1)) / TAU + 0.5;   // 0..1 around the axis
-      float t = uTime;
-      float shafts = ringNoise(phi * 11.0 + t * 0.05, 11.0) * 0.6
-                   + ringNoise(phi * 29.0 - t * 0.09, 29.0) * 0.4;
-      #if RAY_OCTAVES > 1
-        shafts = shafts * 0.7 + ringNoise(phi * 71.0 + t * 0.13, 71.0) * 0.3;
-      #endif
-      shafts = smoothstep(0.32, 0.9, shafts);
-      // Strongest looking up, still present toward the horizon, gone looking down.
-      float aim = smoothstep(-0.35, 0.75, dir.y);
-      // Rays live in the open water: fade them on close geometry.
-      float open = 0.2 + 0.8 * smoothstep(0.0, 0.6, fogAmt);
-      vec3 rayColor = mix(vec3(0.42, 0.78, 0.95), vec3(0.95, 0.98, 0.9), aim * 0.4);
-      color += rayColor * shafts * aim * open * rayGate;
-    }
+  #if BEAM_STEPS > 0
+    // Four taps smooth the half-resolution dither away.
+    vec4 light = 0.25 * (
+      texture2D(tLight, vUv + uLightTexel * vec2(-0.5, -0.5)) +
+      texture2D(tLight, vUv + uLightTexel * vec2( 0.5, -0.5)) +
+      texture2D(tLight, vUv + uLightTexel * vec2(-0.5,  0.5)) +
+      texture2D(tLight, vUv + uLightTexel * vec2( 0.5,  0.5)));
+    color *= mix(light.a * light.a, 1.0, max(fogAmt, step(1.0, luma(color))));
   #endif
+
+  // Open water is brighter toward the light and falls away below.
+  if (uDaylight > 0.003) {
+    float up = smoothstep(-0.75, 0.95, dir.y);
+    color += uFogColor * fogAmt * (mix(0.42, 2.3, up * up) - 1.0) * uDaylight;
+    #if RAY_OCTAVES > 0
+      // God rays radiate from the sun's direction; noise around that axis makes the stripes.
+      if (uRayStrength > 0.001) {
+        vec3 e1 = normalize(cross(SUN, vec3(0.0, 0.0, 1.0)));
+        vec3 e2 = cross(SUN, e1);
+        float phi = atan(dot(dir, e2), dot(dir, e1)) / TAU + 0.5;
+        float shafts = ringNoise(phi * 11.0 + uTime * 0.05, 11.0) * 0.6
+                     + ringNoise(phi * 29.0 - uTime * 0.09, 29.0) * 0.4;
+        #if RAY_OCTAVES > 1
+          shafts = shafts * 0.7 + ringNoise(phi * 71.0 + uTime * 0.13, 71.0) * 0.3;
+        #endif
+        shafts = smoothstep(0.34, 0.92, shafts);
+        float aim = smoothstep(-0.45, 0.85, dir.y);
+        float open = 0.12 + 0.88 * smoothstep(0.0, 0.7, fogAmt);
+        color += (uFogColor * 1.6 + vec3(0.10, 0.13, 0.11)) * shafts * aim * open * uRayStrength;
+      }
+    #endif
+  }
+
+  #if BEAM_STEPS > 0
+    color += light.rgb;
+  #endif
+
+  if (uOptics[1].w >= 0.0) color += ping(z, ray);
 
   // Bloom: additive in linear light, before tone mapping, so it rolls off nicely.
   #if BLOOM_LEVELS > 0
-    vec3 bloom = texture2D(tBloom1, uv).rgb * 0.7;
+    color += texture2D(tBloom1, vUv).rgb * 0.16;
     #if BLOOM_LEVELS > 1
-      bloom += texture2D(tBloom2, uv).rgb * 0.9;
+      color += texture2D(tBloom2, vUv).rgb * 0.20;
     #endif
-    color += bloom * uBloomStrength;
   #endif
 
-  // ---- depth-band grade ----
-  color *= uGain;
-  // Water absorbs red first, then green. Gentle: this sits on top of an
-  // already fogged scene, and a strong multiply turns the abyss black.
-  color *= mix(vec3(1.0), uTint, uDepthFactor * 0.55);
+  // ---- grade: blue shadows, honest highlights ----
+  color *= mix(1.22, 1.08, uDaylight);
   float l = luma(color);
-  color = mix(vec3(l), color, uSaturation);
-  // Sunlit shallows: warm highlights over blue-green shadows.
-  float hi = smoothstep(0.25, 1.4, l);
-  color *= mix(vec3(1.0), mix(vec3(0.94, 0.99, 1.04), vec3(1.07, 1.02, 0.92), hi), uPhotic * 0.6);
-  // Highlight shoulder: lamp pools on pale sand would otherwise clip to flat white.
-  color *= 1.0 / (1.0 + 1.6 * max(luma(color) - 0.45, 0.0));
-  // Readability floor: shadows never fall below a faint lift in the water's own
-  // hue, so terrain and hulls stay legible outside the lamps, without flattening
-  // the lit areas.
-  vec3 floorHue = uFogColor / max(luma(uFogColor), 1e-3);
-  float floorAmt = 0.02 * (1.0 - smoothstep(0.0, 0.06, luma(color)));
-  color += floorHue * floorAmt;
+  color = mix(vec3(l), color, mix(1.06, 1.16, uDaylight));
+  float shade = 1.0 - smoothstep(0.0, 0.16, l);
+  color *= mix(vec3(1.0), vec3(0.72, 0.95, 1.22), shade * 0.55);
 
-  // Vignette. dot(d,d) peaks at 0.5 in the corners, so keep uVignette small.
   vec2 d = vUv - 0.5;
-  float vig = 1.0 - uVignette * dot(d, d) * (1.0 + 0.35 * uDepthFactor);
-  color *= clamp(vig, 0.0, 1.0);
+  color *= 1.0 - mix(0.95, 0.5, uDaylight) * dot(d, d);
 
-  gl_FragColor = vec4(color, 1.0);
+  gl_FragColor = vec4(max(color, 0.0), 1.0);
 
-  // The scene was rendered into a linear half-float target, where Three skips
-  // tone mapping and output encoding. Apply both here, once, on the way to the
-  // screen -- without these the frame is shown as raw linear values, which
-  // crushes the darks and over-saturates every mid-tone.
+  // The scene was rendered linear; tone-map and encode here, once.
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 
@@ -267,30 +366,23 @@ void main() {
 }
 `;
 
-interface UnderwaterPassOptions {
-  tint?: THREE.ColorRepresentation;
-  vignette?: number;
-  tier?: PostTier;
+function pass(
+  fragmentShader: string,
+  uniforms: Record<string, THREE.IUniform>,
+  defines: Record<string, number | string> = {},
+): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms,
+    defines,
+    vertexShader: VERT,
+    fragmentShader,
+    depthTest: false,
+    depthWrite: false,
+  });
 }
 
-const DEFAULT_TIER: PostTier = { bloomLevels: 1, rayOctaves: 1, msaa: 0 };
-
-/** A full-screen pass: one material on the shared quad. */
-class FullscreenMaterial {
-  readonly material: THREE.ShaderMaterial;
-  constructor(fragmentShader: string, uniforms: Record<string, THREE.IUniform>) {
-    this.material = new THREE.ShaderMaterial({
-      uniforms,
-      vertexShader: underwaterVertexShader,
-      fragmentShader,
-      depthTest: false,
-      depthWrite: false,
-    });
-  }
-}
-
-function makeTarget(w: number, h: number): THREE.WebGLRenderTarget {
-  return new THREE.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), {
+function makeTarget(): THREE.WebGLRenderTarget {
+  return new THREE.WebGLRenderTarget(1, 1, {
     minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter,
     type: THREE.HalfFloatType,
@@ -314,88 +406,88 @@ export class UnderwaterPass {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly quad: THREE.Mesh;
-  private readonly prefilter: FullscreenMaterial;
-  private readonly downsample: FullscreenMaterial;
-  private readonly blur: FullscreenMaterial;
+  private readonly prefilter: THREE.ShaderMaterial;
+  private readonly downsample: THREE.ShaderMaterial;
+  private readonly blur: THREE.ShaderMaterial;
+  private readonly light: THREE.ShaderMaterial | null = null;
+  private readonly lightTarget: THREE.WebGLRenderTarget | null = null;
   private readonly bloomTargets: THREE.WebGLRenderTarget[] = [];
+  private readonly view: Record<string, THREE.IUniform>;
   private width = 1;
   private height = 1;
-  private readonly black: THREE.DataTexture;
-  private readonly right = new THREE.Vector3();
-  private readonly up = new THREE.Vector3();
-  private readonly fwd = new THREE.Vector3();
 
-  constructor(width: number, height: number, options: UnderwaterPassOptions = {}) {
-    const tier = (this.tier = options.tier ?? DEFAULT_TIER);
-    const depthTexture = new THREE.DepthTexture(
-      Math.max(1, width),
-      Math.max(1, height),
-      THREE.UnsignedIntType,
-    );
+  constructor(width: number, height: number, tier: PostTier, lamps: LampRig | null = null) {
+    this.tier = tier;
+    const depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
     depthTexture.minFilter = THREE.NearestFilter;
     depthTexture.magFilter = THREE.NearestFilter;
-    this.target = new THREE.WebGLRenderTarget(Math.max(1, width), Math.max(1, height), {
+    this.target = new THREE.WebGLRenderTarget(1, 1, {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
-      // Linear HDR: an 8-bit linear target bands badly in the abyss and clips
-      // the headlight hot spot before the tone mapper can roll it off.
+      // Linear HDR: an 8-bit linear target bands badly in the abyss.
       type: THREE.HalfFloatType,
       depthBuffer: true,
       depthTexture,
       samples: tier.msaa,
     });
+    for (let i = 0; i < tier.bloomLevels; i++) this.bloomTargets.push(makeTarget(), makeTarget());
 
-    this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
-    this.black.needsUpdate = true;
-
-    for (let i = 0; i < tier.bloomLevels; i++) {
-      this.bloomTargets.push(makeTarget(1, 1), makeTarget(1, 1));
-    }
-    this.prefilter = new FullscreenMaterial(PREFILTER_FRAG, {
+    this.view = {
+      tDepth: { value: depthTexture },
+      uNear: { value: 0.5 },
+      uFar: { value: 60000 },
+      uCamPos: { value: new THREE.Vector3() },
+      uCamRight: { value: new THREE.Vector3(1, 0, 0) },
+      uCamUp: { value: new THREE.Vector3(0, 1, 0) },
+      uCamFwd: { value: new THREE.Vector3(0, 0, -1) },
+      uTanHalf: { value: new THREE.Vector2(1, 1) },
+      uTime: { value: 0 },
+      uFogDensity: { value: 0 },
+      uTexel: { value: new THREE.Vector2(1, 1) },
+    };
+    this.prefilter = pass(PREFILTER_FRAG, {
       tSrc: { value: this.target.texture },
-      uTexel: { value: new THREE.Vector2(1, 1) },
-      uThreshold: { value: 1.1 },
+      uTexel: this.view.uTexel!,
     });
-    this.downsample = new FullscreenMaterial(DOWNSAMPLE_FRAG, {
+    this.downsample = pass(DOWNSAMPLE_FRAG, {
       tSrc: { value: null },
       uTexel: { value: new THREE.Vector2(1, 1) },
     });
-    this.blur = new FullscreenMaterial(BLUR_FRAG, {
-      tSrc: { value: null },
-      uDir: { value: new THREE.Vector2(1, 0) },
-    });
-
-    this.material = new THREE.ShaderMaterial({
-      uniforms: {
+    this.blur = pass(BLUR_FRAG, { tSrc: { value: null }, uDir: { value: new THREE.Vector2() } });
+    if (tier.beamSteps > 0) {
+      this.lightTarget = makeTarget();
+      this.light = pass(
+        LIGHT_FRAG,
+        {
+          ...this.view,
+          ...LAMP_UNIFORMS,
+          uMurk: { value: 1 },
+          tShadow: { value: null },
+          uShadowMatrix: { value: new THREE.Matrix4() },
+        },
+        { BEAM_STEPS: tier.beamSteps, ...(lamps?.shadows ? { BEAM_SHADOWS: 1 } : {}) },
+      );
+    }
+    this.material = pass(
+      COMPOSITE_FRAG,
+      {
+        ...this.view,
+        uOptics: { value: OPTICS },
         tDiffuse: { value: this.target.texture },
-        tDepth: { value: depthTexture },
-        tBloom1: { value: this.bloomTargets[0]?.texture ?? this.black },
-        tBloom2: { value: this.bloomTargets[2]?.texture ?? this.black },
-        uTime: { value: 0 },
-        uDepthFactor: { value: 0 },
-        uPhotic: { value: 1 },
-        uTint: { value: new THREE.Color(options.tint ?? 0x7fd6e8) },
-        uGain: { value: 1 },
-        uSaturation: { value: 1 },
-        uVignette: { value: options.vignette ?? 0.35 },
-        uFogColor: { value: new THREE.Color(0x2a5568) },
-        uFogDensity: { value: 0 },
-        uAberration: { value: 0 },
+        tLight: { value: this.lightTarget?.texture ?? null },
+        uLightTexel: { value: new THREE.Vector2(1, 1) },
+        tBloom1: { value: this.bloomTargets[0]?.texture ?? null },
+        tBloom2: { value: this.bloomTargets[2]?.texture ?? null },
+        uDaylight: { value: 1 },
+        uFogColor: { value: new THREE.Color() },
         uRayStrength: { value: 0 },
-        uBloomStrength: { value: 0.3 },
-        uNear: { value: 0.5 },
-        uFar: { value: 60000 },
-        uCamRight: { value: new THREE.Vector3(1, 0, 0) },
-        uCamUp: { value: new THREE.Vector3(0, 1, 0) },
-        uCamFwd: { value: new THREE.Vector3(0, 0, -1) },
-        uTanHalf: { value: new THREE.Vector2(1, 1) },
       },
-      defines: { RAY_OCTAVES: tier.rayOctaves, BLOOM_LEVELS: tier.bloomLevels },
-      vertexShader: underwaterVertexShader,
-      fragmentShader: underwaterFragmentShader,
-      depthTest: false,
-      depthWrite: false,
-    });
+      {
+        RAY_OCTAVES: tier.rayOctaves,
+        BLOOM_LEVELS: tier.bloomLevels,
+        BEAM_STEPS: tier.beamSteps,
+      },
+    );
 
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
     this.quad.frustumCulled = false;
@@ -407,6 +499,13 @@ export class UnderwaterPass {
     this.width = Math.max(1, Math.round(width));
     this.height = Math.max(1, Math.round(height));
     this.target.setSize(this.width, this.height);
+    (this.view.uTexel!.value as THREE.Vector2).set(1 / this.width, 1 / this.height);
+    if (this.lightTarget) {
+      const w = Math.max(1, Math.round(this.width / 2));
+      const h = Math.max(1, Math.round(this.height / 2));
+      this.lightTarget.setSize(w, h);
+      (this.material.uniforms.uLightTexel!.value as THREE.Vector2).set(1 / w, 1 / h);
+    }
     // Level 1 is 1/4 resolution, level 2 is 1/8.
     let div = 4;
     for (let i = 0; i < this.tier.bloomLevels; i++) {
@@ -428,77 +527,90 @@ export class UnderwaterPass {
 
   private run(
     renderer: THREE.WebGLRenderer,
-    pass: FullscreenMaterial | null,
+    material: THREE.ShaderMaterial,
     to: THREE.WebGLRenderTarget | null,
   ): void {
-    this.quad.material = pass ? pass.material : this.material;
+    this.quad.material = material;
     renderer.setRenderTarget(to);
     renderer.render(this.scene, this.camera);
+  }
+
+  private blurPair(
+    renderer: THREE.WebGLRenderer,
+    a: THREE.WebGLRenderTarget,
+    b: THREE.WebGLRenderTarget,
+  ): void {
+    const u = this.blur.uniforms;
+    u.tSrc!.value = a.texture;
+    (u.uDir!.value as THREE.Vector2).set(1 / a.width, 0);
+    this.run(renderer, this.blur, b);
+    u.tSrc!.value = b.texture;
+    (u.uDir!.value as THREE.Vector2).set(0, 1 / b.height);
+    this.run(renderer, this.blur, a);
   }
 
   render(renderer: THREE.WebGLRenderer, f: PostFrame): void {
     this.sceneDrawCalls = renderer.info.render.calls;
     this.sceneTriangles = renderer.info.render.triangles;
 
-    // Bloom chain.
+    const cam = f.camera;
+    const v = this.view;
+    v.uTime!.value = f.elapsed;
+    v.uFogDensity!.value = f.fogDensity;
+    v.uNear!.value = cam.near;
+    v.uFar!.value = cam.far;
+    (v.uCamPos!.value as THREE.Vector3).setFromMatrixPosition(cam.matrixWorld);
+    const fwd = v.uCamFwd!.value as THREE.Vector3;
+    cam.matrixWorld.extractBasis(
+      v.uCamRight!.value as THREE.Vector3,
+      v.uCamUp!.value as THREE.Vector3,
+      fwd,
+    );
+    fwd.negate();
+    const th = Math.tan((cam.fov * Math.PI) / 360);
+    (v.uTanHalf!.value as THREE.Vector2).set(th * cam.aspect, th);
+
+    if (this.light) {
+      const u = this.light.uniforms;
+      u.uMurk!.value = f.murk;
+      const shadow = f.lamps.key.shadow;
+      if (f.lamps.shadows && shadow.map) {
+        u.tShadow!.value = shadow.map.depthTexture;
+        u.uShadowMatrix!.value = shadow.matrix;
+      }
+      this.run(renderer, this.light, this.lightTarget);
+    }
+
     const t = this.bloomTargets;
     if (t.length) {
-      const pu = this.prefilter.material.uniforms;
-      (pu.uTexel!.value as THREE.Vector2).set(1 / this.width, 1 / this.height);
       this.run(renderer, this.prefilter, t[0]!);
-      const bu = this.blur.material.uniforms;
-      const blur = (a: THREE.WebGLRenderTarget, b: THREE.WebGLRenderTarget): void => {
-        bu.tSrc!.value = a.texture;
-        (bu.uDir!.value as THREE.Vector2).set(1 / a.width, 0);
-        this.run(renderer, this.blur, b);
-        bu.tSrc!.value = b.texture;
-        (bu.uDir!.value as THREE.Vector2).set(0, 1 / b.height);
-        this.run(renderer, this.blur, a);
-      };
-      blur(t[0]!, t[1]!);
-      blur(t[0]!, t[1]!);
+      this.blurPair(renderer, t[0]!, t[1]!);
       if (t.length > 2) {
-        const du = this.downsample.material.uniforms;
-        du.tSrc!.value = t[0]!.texture;
-        (du.uTexel!.value as THREE.Vector2).set(0.5 / t[0]!.width, 0.5 / t[0]!.height);
+        const u = this.downsample.uniforms;
+        u.tSrc!.value = t[0]!.texture;
+        (u.uTexel!.value as THREE.Vector2).set(0.5 / t[0]!.width, 0.5 / t[0]!.height);
         this.run(renderer, this.downsample, t[2]!);
-        blur(t[2]!, t[3]!);
+        this.blurPair(renderer, t[2]!, t[3]!);
+        this.blurPair(renderer, t[2]!, t[3]!);
       }
     }
 
     const u = this.material.uniforms;
-    const cam = f.camera;
-    u.uTime!.value = f.elapsed;
-    u.uDepthFactor!.value = Math.min(1, Math.max(0, f.depth01));
-    u.uPhotic!.value = f.photic;
-    (u.uTint!.value as THREE.Color).copy(f.tint);
-    u.uGain!.value = f.gain;
-    u.uSaturation!.value = f.saturation;
-    u.uVignette!.value = f.vignette;
+    u.uDaylight!.value = f.daylight;
     (u.uFogColor!.value as THREE.Color).copy(f.fogColor);
-    u.uFogDensity!.value = f.fogDensity;
-    u.uAberration!.value = f.aberration;
     u.uRayStrength!.value = f.rayStrength;
-    u.uBloomStrength!.value = f.bloomStrength;
-    u.uNear!.value = cam.near;
-    u.uFar!.value = cam.far;
-    cam.matrixWorld.extractBasis(this.right, this.up, this.fwd);
-    (u.uCamRight!.value as THREE.Vector3).copy(this.right);
-    (u.uCamUp!.value as THREE.Vector3).copy(this.up);
-    (u.uCamFwd!.value as THREE.Vector3).copy(this.fwd).negate();
-    const th = Math.tan((cam.fov * Math.PI) / 360);
-    (u.uTanHalf!.value as THREE.Vector2).set(th * cam.aspect, th);
-    this.run(renderer, null, null);
+    this.run(renderer, this.material, null);
   }
 
   dispose(): void {
     this.target.depthTexture?.dispose();
     this.target.dispose();
+    this.lightTarget?.dispose();
+    this.light?.dispose();
     for (const b of this.bloomTargets) b.dispose();
-    this.black.dispose();
-    this.prefilter.material.dispose();
-    this.downsample.material.dispose();
-    this.blur.material.dispose();
+    this.prefilter.dispose();
+    this.downsample.dispose();
+    this.blur.dispose();
     this.material.dispose();
     this.quad.geometry.dispose();
   }

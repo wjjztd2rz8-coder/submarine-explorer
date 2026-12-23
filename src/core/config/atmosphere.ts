@@ -6,47 +6,7 @@
 import { siteManifest } from '../SiteManifest.js';
 import type { GraphicsTier } from './quality.js';
 
-/** Titanic / Endurance's existing unlit dome; no extra particle or mesh budget. */
-export const ABYSS_HORIZON = {
-  // Darker crown separates the faint depth band without raising its brightness ceiling.
-  upperColor: 0x1d3140,
-  hazeColor: 0x3f6a7c,
-  // Keep the fog hue and nearby exposure stable; terrain fades into this colour.
-  fogLift: 3,
-  fadeStartM: 700,
-  fadeEndM: 1200,
-  // Elevations are unit-sphere Y. Match fog through the first ring above level
-  // to avoid outlining far seabed in pitched and portrait views.
-  fogMatchElevation: 0.2,
-  hazePeakElevation: 0.5,
-  upperElevation: 1,
-  // Down-welling light: the crown is never darker than this share of the way from
-  // the fog colour to the haze colour, so the upper frame reads as lit water.
-  downwell: 0.85,
-  // Sparse distant marine snow painted by the dome shader, above the Low tier only.
-  snow: {
-    density: 0.02,
-    cells: 300,
-    radius: 0.16,
-    minElevation: 0.04,
-    maxElevation: 0.75,
-    opacity: 0.6,
-    driftRadPerS: 0.004,
-  },
-  // Broad, faint suspended-sediment variation, baked into existing vertices.
-  glowVariation: 0.08,
-  glowLobes: 3,
-  // Optional far-ridge haze bank (preset param horizonRidge): ridge top elevation
-  // is base + two sine lobes over azimuth; the edge softens over edgeWidth.
-  ridgeBase: 0.2,
-  ridgeLobes: [
-    { count: 3, phase: 1, amplitude: 0.06 },
-    { count: 7, phase: 2, amplitude: 0.03 },
-  ],
-  ridgeEdgeWidth: 0.03,
-} as const;
-
-/** The four depth bands of docs/art-direction.md §0, shallowest first. */
+/** Named depth bands, shallowest first. Several stops may share a name. */
 export type DepthBandName = 'surface' | 'twilight' | 'midnight' | 'abyss';
 
 /**
@@ -58,22 +18,14 @@ export interface DepthBandSpec {
   name: DepthBandName;
   /** Depth (negative metres) at which this stop is reached exactly. */
   depth: number;
-  /** Water/surface colour at this stop. */
-  waterColor: number;
   /** Fog and scene-background colour. */
   fogColor: number;
-  /**
-   * FogExp2 coefficient *as published in docs/art-direction.md §0*. It is
-   * multiplied by {@link AtmosphereConfig.fogDensityScale} before use -- see
-   * docs/atmosphere.md for why the literal value is a close-quarters number.
-   */
+  /** FogExp2 coefficient (per metre). */
   fogDensity: number;
   ambientColor: number;
   ambientIntensity: number;
   /** Filtered-sunlight directional intensity. Zero below the photic zone. */
   sunIntensity: number;
-  /** Colour-grade applied by the post stack inside this band. */
-  grade: { tint: number; gain: number; saturation: number; vignette: number };
   /** Marine-snow density multiplier and drift speed (m/s) in this band. */
   snowDensity: number;
   snowDriftMps: number;
@@ -89,8 +41,6 @@ export interface AtmosphereTier {
   snowCount: number;
   /** Caustic projector texture size in pixels. 0 disables caustics. */
   causticsSize: number;
-  /** Draw the soft headlight cone volumes. */
-  headlightCones: boolean;
   /** Chromatic-aberration strength multiplier. */
   aberration: number;
   /** Bloom blur levels (0 = off, 1 = one quarter-res level, 2 = adds an eighth-res level). */
@@ -99,34 +49,45 @@ export interface AtmosphereTier {
   rayOctaves: 0 | 1 | 2;
   /** MSAA samples on the scene render target (0 = none). */
   msaa: 0 | 2 | 4;
-  /** Headlight beam detail: 0 = plain cheap cone, 1 = dusty, 2 = dusty with more segments. */
-  beamDetail: 0 | 1 | 2;
+  /** Ray-march steps through the lamp beam in the half-resolution light pass (0 = none). */
+  beamSteps: number;
+}
+
+/** The lamp rig. Intensities are candela; distances metres. */
+export interface LampConfig {
+  /** About 3200 K tungsten-halogen, as sRGB. */
+  color: number;
+  intensity: number;
+  angleDeg: number;
+  decay: number;
+  rangeM: number;
+  floodIntensity: number;
+  floodAngleDeg: number;
+  /** Soft light around the hull itself. */
+  glowIntensity: number;
+  glowRangeM: number;
+  /** Downward tilt of the resting beam (slope, not degrees). */
+  restPitch: number;
+  /** How far and how fast the lamps swing off the heading onto a subject. */
+  gimbalDeg: number;
+  gimbalRate: number;
+  /** Brightness of motes and haze inside the beam. */
+  beamGain: number;
+  /** Shadow map edge in pixels per tier (0 = no shadows) and how far it reaches. */
+  shadowSize: Record<GraphicsTier, number>;
+  shadowRangeM: number;
 }
 
 export interface WaterConfig {
   surfaceColor: number;
-  headlightIntensity: number;
-  headlightDistance: number;
-  headlightAngleDeg: number;
+  /** The submarine's lamps (render/LampRig.ts). */
+  lamp: LampConfig;
 
   // --- depth-driven atmosphere (docs/atmosphere.md) --------------------
   /** Depth-band stops, shallowest first. Must be ordered and non-empty. */
   bands: DepthBandSpec[];
-  /**
-   * Global multiplier on every band's published fog density. The art-direction
-   * coefficients (0.010-0.050) describe a 20-200 m sight line; this game's
-   * chase camera sits 123 m behind the boat and navigation needs kilometre
-   * sight lines over a 25-40 km tile, so the shipped default scales them down
-   * while keeping the 5:1 surface-to-abyss *ratio* that sells depth. Set to 1
-   * for the literal art-direction look (usable in first person).
-   */
-  fogDensityScale: number;
-  /** Colour of the headlight beam (art direction: slightly warm white). */
-  headlightColor: number;
-  /** Lateral separation of the two headlights, metres. */
-  headlightSeparationM: number;
-  /** Peak opacity of the fake volumetric cone around each headlight. */
-  headlightConeOpacity: number;
+  /** How many times deeper daylight reaches than in ordinary water. */
+  clarity?: number;
   /** Caustics are full strength above this depth and gone below `causticsEndM`. */
   causticsStartM: number;
   causticsEndM: number;
@@ -134,27 +95,11 @@ export interface WaterConfig {
   causticsIntensity: number;
   causticsFootprintM: number;
   causticsFps: number;
-  /** Edge of the wrapping marine-snow box around the camera, metres. */
+  /** Edges of the two wrapping marine-snow boxes: around the camera and around the beam (m). */
   snowBoxM: number;
-  /** Marine-snow point size in metres (size-attenuated). */
+  snowBeamBoxM: number;
+  /** Diameter of an average flake (m), exaggerated so it survives a 100 m camera. */
   snowSizeM: number;
-  /** Permanent snow opacity and extra linear brightness inside the lamp cone. */
-  snowOpacity: number;
-  snowLampGain: number;
-  /** Radial far fade; permanent snow vanishes at snowFadeEndM. */
-  snowFadeStartM: number;
-  snowFadeEndM: number;
-  /** Point diameter in drawing-buffer pixels; independent of tier and DPR. */
-  snowMaxSizePx: number;
-  /** Camera-relative foreground guard, easing back to normal by fadeEndM. */
-  snowForegroundM: number;
-  snowForegroundFadeEndM: number;
-  snowForegroundSizePx: number;
-  /** Sprite-centre alpha and linear colour multiplier, including lamp flare. */
-  snowForegroundAlpha: number;
-  snowForegroundBrightness: number;
-  /** Linear colour multiplier no snow flake exceeds, so lamp flare never washes the frame. */
-  snowMaxBrightness: number;
   /** The sea surface is only drawn when the camera is shallower than this. */
   surfaceVisibleAboveM: number;
   /** Sea-surface wave amplitude (m) and wavelength (m) for the Fresnel lid. */
@@ -166,99 +111,70 @@ export interface WaterConfig {
   tiers: Record<GraphicsTier, AtmosphereTier>;
 }
 
+/** One stop, positional so the table below reads as a table. */
+function band(
+  name: DepthBandName,
+  depth: number,
+  fogColor: number,
+  fogDensity: number,
+  ambientColor: number,
+  ambientIntensity: number,
+  sunIntensity: number,
+  snowDensity: number,
+  snowDriftMps: number,
+): DepthBandSpec {
+  return {
+    name,
+    depth,
+    fogColor,
+    fogDensity,
+    ambientColor,
+    ambientIntensity,
+    sunIntensity,
+    snowDensity,
+    snowDriftMps,
+  };
+}
+
 export const DEFAULT_WATER: WaterConfig = {
   surfaceColor: 0x2e6f96,
-  // A softened distance falloff preserves close material colour while keeping
-  // a navigable pool ahead. Gameplay presets override these standalone defaults.
-  headlightIntensity: 500,
-  headlightDistance: 2000,
-  headlightAngleDeg: 32,
+  lamp: {
+    color: 0xffcf9e,
+    intensity: 9500,
+    angleDeg: 33,
+    decay: 1.0,
+    rangeM: 420,
+    floodIntensity: 1000,
+    floodAngleDeg: 56,
+    glowIntensity: 110,
+    glowRangeM: 70,
+    restPitch: 0.1,
+    gimbalDeg: 55,
+    gimbalRate: 2.2,
+    beamGain: 2.6,
+    shadowSize: { low: 0, medium: 1024, high: 2048 },
+    shadowRangeM: 260,
+  },
 
-  // Colours, fog coefficients and band edges are verbatim from
-  // docs/art-direction.md §0. The atmosphere owns light intensities and grades.
+  // Light is a story told downwards: turquoise, blue, then nothing at all. By
+  // 200 m the water is black-blue and the boat's lamps own the picture.
   bands: [
-    {
-      name: 'surface',
-      depth: 0,
-      waterColor: 0x3e9db8,
-      fogColor: 0x5aafc4,
-      fogDensity: 0.01,
-      ambientColor: 0xbfe4e8,
-      // Tone mapping and sRGB encoding keep these light intensities from
-      // overexposing the surface band.
-      ambientIntensity: 0.9,
-      // Warm sun highlight #FFE9B8 lives on the directional light.
-      sunIntensity: 1.0,
-      grade: { tint: 0xeaf6ff, gain: 1.0, saturation: 1.06, vignette: 0.22 },
-      snowDensity: 0.35,
-      snowDriftMps: 0.35,
-    },
-    {
-      name: 'twilight',
-      depth: -20,
-      waterColor: 0x1c5c74,
-      fogColor: 0x2a5568,
-      fogDensity: 0.02,
-      ambientColor: 0x86b9c9,
-      ambientIntensity: 0.55,
-      sunIntensity: 0.35,
-      grade: { tint: 0xbfe4f2, gain: 0.98, saturation: 1.0, vignette: 0.3 },
-      snowDensity: 0.7,
-      snowDriftMps: 0.25,
-    },
-    {
-      name: 'midnight',
-      depth: -200,
-      waterColor: 0x0a2c3d,
-      fogColor: 0x0e2530,
-      fogDensity: 0.035,
-      // Near-black: below ~200 m essentially all light is borrowed from the
-      // sub's own rig (art-direction §6).
-      ambientColor: 0x2e4e5e,
-      ambientIntensity: 0.4,
-      sunIntensity: 0.06,
-      grade: { tint: 0x9fd4e8, gain: 0.95, saturation: 0.92, vignette: 0.4 },
-      snowDensity: 1.0,
-      snowDriftMps: 0.15,
-    },
-    {
-      name: 'abyss',
-      depth: -1000,
-      waterColor: 0x040f16,
-      fogColor: 0x050c10,
-      fogDensity: 0.05,
-      ambientColor: 0x1a2a33,
-      // Not literally zero: a sliver of ambient keeps the terrain silhouette
-      // readable outside the headlight pool instead of a black rectangle.
-      ambientIntensity: 0.18,
-      sunIntensity: 0,
-      grade: { tint: 0x8fc8e0, gain: 0.92, saturation: 0.85, vignette: 0.52 },
-      snowDensity: 0.8,
-      snowDriftMps: 0.1,
-    },
+    band('surface', 0, 0x4fc3d6, 0.0042, 0xc6ecf0, 1.15, 2.4, 0.35, 0.35),
+    band('twilight', -20, 0x1b93b4, 0.0046, 0x86cbdc, 0.85, 1.5, 0.7, 0.25),
+    band('twilight', -60, 0x07517a, 0.0046, 0x4695bd, 0.55, 0.65, 0.9, 0.2),
+    band('twilight', -120, 0x02243f, 0.0042, 0x215f8c, 0.32, 0.2, 1, 0.17),
+    band('midnight', -200, 0x010b18, 0.0038, 0x133a5c, 0.2, 0.04, 1, 0.15),
+    band('midnight', -450, 0x000409, 0.0034, 0x0d2b46, 0.1, 0, 1, 0.12),
+    band('abyss', -1000, 0x000206, 0.0032, 0x0b253c, 0.07, 0, 0.9, 0.1),
   ],
-  fogDensityScale: 0.02,
-  headlightColor: 0xfff3dd,
-  headlightSeparationM: 3.2,
-  headlightConeOpacity: 0.012,
   causticsStartM: -20,
   causticsEndM: -60,
   causticsIntensity: 3.6,
   causticsFootprintM: 320,
   causticsFps: 12,
-  snowBoxM: 160,
-  snowSizeM: 0.08,
-  snowOpacity: 0.24,
-  snowLampGain: 0.8,
-  snowFadeStartM: 40,
-  snowFadeEndM: 80,
-  snowMaxSizePx: 3,
-  snowForegroundM: 6,
-  snowForegroundFadeEndM: 12,
-  snowForegroundSizePx: 2,
-  snowForegroundAlpha: 0.12,
-  snowForegroundBrightness: 0.65,
-  snowMaxBrightness: 1.4,
+  snowBoxM: 90,
+  snowBeamBoxM: 130,
+  snowSizeM: 0.12,
   surfaceVisibleAboveM: -160,
   surfaceWaveAmpM: 0.9,
   surfaceWaveLengthM: 22,
@@ -269,64 +185,51 @@ export const DEFAULT_WATER: WaterConfig = {
     low: {
       post: false,
       godRays: false,
-      snowCount: 300,
+      snowCount: 600,
       causticsSize: 0,
-      headlightCones: true,
       aberration: 0,
       bloomLevels: 0,
       rayOctaves: 0,
       msaa: 0,
-      beamDetail: 0,
+      beamSteps: 0,
     },
     medium: {
       post: true,
       godRays: true,
-      snowCount: 1200,
+      snowCount: 2400,
       causticsSize: 128,
-      headlightCones: true,
       aberration: 1,
       bloomLevels: 1,
       rayOctaves: 1,
       msaa: 0,
-      beamDetail: 1,
+      beamSteps: 10,
     },
     high: {
       post: true,
       godRays: true,
-      snowCount: 3000,
+      snowCount: 6000,
       causticsSize: 256,
-      headlightCones: true,
       aberration: 1.4,
       bloomLevels: 2,
       rayOctaves: 2,
       msaa: 4,
-      beamDetail: 2,
+      beamSteps: 18,
     },
   },
 };
 
-/**
- * Per-site column light from manifest data: the tier ambient floor reuses the existing ambient
- * light (preserving the upper column and brighter inputs); `water` recolours the water and fog.
- */
-export function siteLightWater(site: string, tier: GraphicsTier, water: WaterConfig): WaterConfig {
-  const atmosphere = siteManifest(site)?.atmosphere;
-  const light = atmosphere?.tiers?.[tier];
-  const column = atmosphere?.water;
-  if (!light && !column) return water;
+/** A site's own water: partial overrides of the default stops at the same depths. */
+export function siteWater(site: string, water: WaterConfig): WaterConfig {
+  const own = siteManifest(site)?.atmosphere;
+  if (!own) return water;
+  const clarity = own.clarity ?? 1;
   return {
     ...water,
-    bands: water.bands.map((band) => ({
-      ...band,
-      ...(light && band.depth <= light.depthM
-        ? {
-            ambientColor: light.color,
-            ambientIntensity: Math.max(band.ambientIntensity, light.intensity),
-          }
-        : {}),
-      ...(column && band.depth <= column.depthM
-        ? { waterColor: column.waterColor, fogColor: column.fogColor }
-        : {}),
+    clarity,
+    bands: water.bands.map((b) => ({
+      ...b,
+      ...own.bands?.find((o) => o.depth === b.depth),
+      depth: b.depth * clarity,
     })),
   };
 }

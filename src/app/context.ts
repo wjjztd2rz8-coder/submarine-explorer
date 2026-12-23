@@ -31,7 +31,7 @@ import type { PhotoStore } from '../game/PhotoStore.js';
 import type { Power } from '../game/Power.js';
 import type { applyFreeDiveHull } from '../game/Spawn.js';
 import type { Atmosphere } from '../render/Atmosphere.js';
-import type { Headlights } from '../render/Headlights.js';
+import type { LampRig } from '../render/LampRig.js';
 import type { MarineSnow } from '../render/MarineSnow.js';
 import type { UnderwaterPass } from '../shaders/underwater.js';
 import type { CameraRig } from '../sub/CameraRig.js';
@@ -114,7 +114,7 @@ export interface GameContext extends BootContext {
   terrain: Terrain;
   atmoTier: AtmosphereTier;
   atmosphere: Atmosphere;
-  headlights: Headlights;
+  headlights: LampRig;
   snow: MarineSnow;
   water: Water;
   landmarks: Landmarks;

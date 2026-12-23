@@ -60,6 +60,10 @@ export function createRevealSystem(): GameSystem {
           return queue.active;
         },
         skip,
+        /** The find on show: the lamps are turned onto it. */
+        get subject() {
+          return queue.current?.position ?? null;
+        },
         /**
          * Debug/QA: the reveal subject's on-screen bounds as canvas fractions
          * (y down), or null without a matched prop. Precise; call sparingly.

@@ -105,10 +105,6 @@ export interface Biome {
   strata?: { periodM: number; amount: number };
   /** Skip the shader's fine rock lamination and grain; beds are baked or the rock is smooth. */
   smoothRock?: boolean;
-  /** Extra abyssal distance fade to fog; leaves the near seabed unchanged. */
-  abyssFadeM?: readonly [number, number];
-  /** Ease the distant seabed to the fog colour at any camera depth (soft horizon, no hard terrain edge). */
-  horizonFadeM?: readonly [number, number];
   /** Optional baked linear colour multipliers, replacing fragment strata for this biome. */
   vertexTint?: (
     x: number,
@@ -171,7 +167,6 @@ export const BIOMES: Record<string, Biome> = {
   // Soft pale ooze: low-contrast so the wreck is the subject and the bed never reads black.
   titanic: {
     // Finish blending before the distant plain forms a flat edge against open water.
-    abyssFadeM: [110, 650],
     ...ABYSSAL,
     // Same texture in both slots and a faint patch/stain: no pale blotches on the low tier.
     b: 'silt',
@@ -201,7 +196,6 @@ export const BIOMES: Record<string, Biome> = {
     colorC: 0x3f3d3c,
     rockBias: 0.12,
     // The flank is real terrain, but its far crest should melt into the water, not cut a planet-like limb.
-    horizonFadeM: [90, 420],
     scatter: [
       { kind: 'dropstone', density: 0.7, slopeMaxDeg: 22, on: 'any' },
       { kind: 'boulder', density: 0.5, slopeMaxDeg: 35, on: 'rock' },
@@ -210,7 +204,6 @@ export const BIOMES: Record<string, Biome> = {
   },
   endurance: {
     ...ABYSSAL,
-    abyssFadeM: [110, 650],
     colorA: 0x48463f,
     colorB: 0x3f3d38,
     colorC: 0x33322f,
@@ -298,7 +291,6 @@ export const BIOMES: Record<string, Biome> = {
     flow: 0.8,
     colorA: 0x4c4947,
     // The caldera wall ends at the tile edge; dissolve it into the water rather than a hard line.
-    horizonFadeM: [200, 700],
   },
   // Warm grey sulphide sediment: enough albedo for the vent pools to read against the abyss.
   'beebe-vent-field': {
@@ -321,7 +313,6 @@ export const BIOMES: Record<string, Biome> = {
     contrast: 0.7,
     detail: 0.75,
     // Reuse the fog-after-output seabed fade; no extra draw or texture fetch.
-    abyssFadeM: [300, 1100],
     scatter: [
       { kind: 'pillow', density: 2.6, slopeMaxDeg: 35, on: 'any' },
       { kind: 'rubble', density: 8, slopeMaxDeg: 35, on: 'any', sizeMul: 1.3 },
@@ -343,7 +334,6 @@ export const BIOMES: Record<string, Biome> = {
     patch: 0.08,
     rockBias: 0.1,
     // The rim slope ends at the tile edge; dissolve it into the water rather than a hard line.
-    horizonFadeM: [250, 900],
   },
   // Iron-oxide silt over basalt: a warm, pale-rust bed that stays readable in the lamp-and-ambient light.
   kamaehuakanaloa: {
@@ -374,7 +364,6 @@ export const BIOMES: Record<string, Biome> = {
     burrow: 0.5,
     rockBias: 0.1,
     // The plateau ends at the tile edge; dissolve it into the water rather than a hard line.
-    horizonFadeM: [150, 700],
     scatter: [
       { kind: 'rubble', density: 8, slopeMaxDeg: 30, on: 'any' },
       { kind: 'sponge', density: 0.9, slopeMaxDeg: 30, on: 'any' },
@@ -409,7 +398,6 @@ export const BIOMES: Record<string, Biome> = {
     vertexTint: blueHoleTint,
     smoothRock: true,
     // Across the 320 m bowl the far wall dissolves into haze past the near ledges.
-    horizonFadeM: [140, 360],
     scatter: [
       // Dense, enlarged clumps on the ledges and treads so they read at gallery range.
       { kind: 'sponge', density: 2.6, slopeMaxDeg: 40, on: 'rock', sizeMul: 2.2 },
@@ -468,7 +456,6 @@ export const BIOMES: Record<string, Biome> = {
     rippleDir: 0.8,
     burrow: 0.7,
     rockBias: 0.08,
-    horizonFadeM: [200, 800],
     scatter: [
       { kind: 'boulder', density: 0.8, slopeMaxDeg: 40, on: 'rock' },
       { kind: 'seapen', density: 0.4, slopeMaxDeg: 10, on: 'flat' },

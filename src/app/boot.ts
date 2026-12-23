@@ -11,6 +11,7 @@ import { EventBus } from '../core/EventBus.js';
 import { qualityPixelRatio, readDeviceCaps, resolveQuality } from '../core/Quality.js';
 import { Save } from '../core/Save.js';
 import { chooseTileId, resolveMissionRoute } from '../game/MissionRouter.js';
+import { installWaterOptics } from '../render/waterOptics.js';
 import { reserveGlowLights } from '../world/presets/shared.js';
 import { TileLoader } from '../world/TileLoader.js';
 import { makeExposer, type AppState, type BootContext } from './context.js';
@@ -106,6 +107,8 @@ export async function boot(): Promise<BootContext | null> {
   const caps = readDeviceCaps(renderer.getContext());
   const quality = resolveQuality(params.get('tier'), settings.graphicsTier, caps);
   const tier = quality.tier;
+  // Before the first shader compiles: Low draws the sonar pulse in the materials themselves.
+  installWaterOptics(tier === 'low');
   console.info(`[quality] ${tier} (${quality.source}: ${quality.reason})`);
   renderer.setPixelRatio(qualityPixelRatio(tier, caps, config.quality));
   renderer.setSize(window.innerWidth, window.innerHeight, false);

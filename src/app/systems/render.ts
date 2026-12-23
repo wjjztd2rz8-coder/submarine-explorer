@@ -1,8 +1,8 @@
 /**
- * Drawing: the scene to an offscreen target and the underwater post pass (
- * grade and vignette from the current depth band) to the screen, or the scene
- * straight to the canvas on the low tier / with post-processing off. Also the
- * window resize handler and the `?debugTerrain=1` once-a-second log.
+ * Drawing: the scene to an offscreen target and the underwater post pass
+ * (`shaders/underwater.ts`) to the screen, or the scene straight to the canvas
+ * on the low tier / with post-processing off. Also the window resize handler
+ * and the `?debugTerrain=1` once-a-second log.
  */
 
 import { smoothstep as smooth } from '../../util/math.js';
@@ -12,6 +12,7 @@ import { UnderwaterPass } from '../../shaders/underwater.js';
 import { uiScaleFactors } from '../../ui/HUD.js';
 import type { GameSystem } from '../System.js';
 import { Disposables } from '../Disposables.js';
+import { setWaterOptics } from '../../render/waterOptics.js';
 import { drawWithReducedMotion } from '../../render/reducedMotion.js';
 
 const cleanup = new Disposables();
@@ -21,18 +22,18 @@ export function godRayStrength(base: number, depthM: number): number {
   return base * smooth(0, -6, depthM) * (1 - smooth(-30, -260, depthM));
 }
 
-let baseExposure = 1.0;
-
 export const renderSystem: GameSystem = {
   name: 'render',
   dispose: () => cleanup.dispose(),
   init(ctx) {
     const { renderer, rig, save } = ctx;
-    const post = new UnderwaterPass(window.innerWidth, window.innerHeight, {
-      tier: ctx.config.water.tiers[ctx.tier],
-    });
+    const post = new UnderwaterPass(
+      window.innerWidth,
+      window.innerHeight,
+      ctx.config.water.tiers[ctx.tier],
+      ctx.headlights,
+    );
     cleanup.add(() => post.dispose());
-    baseExposure = renderer.toneMappingExposure;
     ctx.post = post;
     ctx.renderStats = { calls: 0, triangles: 0 };
     const resize = (): void => {
@@ -57,6 +58,7 @@ export const renderSystem: GameSystem = {
     'render.draw': (f, ctx) => {
       const { renderer, scene, rig, post, atmoTier, renderStats, config } = ctx;
       // F-TITLE-E: the home menu owns the canvas; skip the gameplay draw/post path.
+      setWaterOptics(!ctx.titleScene.ownsCanvas);
       if (ctx.titleScene.ownsCanvas) {
         ctx.titleScene.present(renderer);
         renderStats.calls = ctx.titleScene.calls;
@@ -65,36 +67,25 @@ export const renderSystem: GameSystem = {
       }
       // Post-processing can be switched off in Settings.
       if (atmoTier.post && ctx.postFx) {
-        // The composite applies the band gain itself: undo any direct-path exposure.
-        renderer.toneMappingExposure = baseExposure;
         renderer.setRenderTarget(post.target);
         renderer.clear();
         drawWithReducedMotion(scene, rig.reduceMotion, () => renderer.render(scene, rig.camera));
-        // Grade, vignette, fog and light come from the current depth band.
         const a = f.atmo;
         const frame: PostFrame = {
           elapsed: f.elapsed,
-          depthM: a.depth,
-          depth01: a.depth01,
-          photic: a.causticsStrength,
-          tint: a.gradeTint,
-          gain: a.gradeGain,
-          saturation: a.gradeSaturation,
-          vignette: a.vignette,
+          daylight: a.daylight,
           fogColor: a.fogColor,
           fogDensity: a.fogDensity,
-          aberration: config.water.aberrationStrength * atmoTier.aberration * 0.5,
           rayStrength: atmoTier.godRays ? godRayStrength(config.water.godRayStrength, a.depth) : 0,
-          bloomStrength: 0.12,
+          murk: (0.35 + 0.65 * a.snowDensity) * (1 - 0.7 * a.daylight),
           camera: rig.camera,
+          lamps: ctx.headlights,
         };
         post.render(renderer, frame);
         // The post quad's own render() auto-resets info; add the scene's share.
         renderStats.calls = post.sceneDrawCalls + renderer.info.render.calls;
         renderStats.triangles = post.sceneTriangles + renderer.info.render.triangles;
       } else {
-        // No post pass: the band's gain still reaches the frame through exposure.
-        renderer.toneMappingExposure = baseExposure * f.atmo.gradeGain;
         renderer.setRenderTarget(null);
         drawWithReducedMotion(scene, rig.reduceMotion, () => renderer.render(scene, rig.camera));
         renderStats.calls = renderer.info.render.calls;

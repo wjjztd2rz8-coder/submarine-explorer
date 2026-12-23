@@ -11,12 +11,11 @@ import type { CurrentMode } from '../../core/config/modes.js';
  * have loaded, runs it after `Atmosphere.update` each frame, writes any
  * adjusted fog/ambient back to the scene, and couples the summed water
  * current to the sub's velocity (capped at `Config.presets.maxCurrentMps`).
- * Low disables particles and glow lights; currents, events and ambient fill
- * remain, as does Titanic's opt-in water backdrop (`lowTierCurrents`).
+ * Low disables particles and glow lights; currents and events remain
+ * (`lowTierCurrents`).
  */
 
 import { currentScale } from '../../core/config/modes.js';
-import { DEFAULT_WATER } from '../../core/Config.js';
 import { siteManifest } from '../../core/SiteManifest.js';
 import * as THREE from 'three';
 import type {
@@ -36,7 +35,7 @@ import { DefaultPreset } from './DefaultPreset.js';
 import { capVector, currentCouplingDelta, vectorToBearing } from './maths.js';
 import { ReefPreset } from './ReefPreset.js';
 import { SeamountPreset } from './SeamountPreset.js';
-import { reserveGlowLights, type ParticleLook } from './shared.js';
+import { reserveGlowLights } from './shared.js';
 import { TrenchPreset } from './TrenchPreset.js';
 import type {
   EnvPreset,
@@ -219,20 +218,20 @@ export function presetDefaults(
   return { ...(config[name] as unknown as Record<string, PresetParamValue>) };
 }
 
-function createPreset(name: EnvPresetName, look: ParticleLook, water = DEFAULT_WATER): EnvPreset {
+function createPreset(name: EnvPresetName): EnvPreset {
   switch (name) {
     case 'vent':
-      return new VentPreset(look);
+      return new VentPreset();
     case 'brine':
-      return new BrinePreset(look);
+      return new BrinePreset();
     case 'canyon':
-      return new CanyonPreset(look);
+      return new CanyonPreset();
     case 'reef':
-      return new ReefPreset(look);
+      return new ReefPreset();
     case 'trench':
       return new TrenchPreset();
     case 'wreck':
-      return new WreckPreset(look, water);
+      return new WreckPreset();
     case 'seamount':
       return new SeamountPreset();
     default:
@@ -318,7 +317,6 @@ export class PresetSystem {
   readonly ready: Promise<void>;
 
   private readonly visuals: boolean;
-  private readonly look: ParticleLook;
   private readonly frame: PresetFrameContext;
   private readonly delta = new THREE.Vector3();
   private readonly spawn: THREE.Vector3;
@@ -331,11 +329,6 @@ export class PresetSystem {
     const pc = o.config.presets;
     this.currentMode = o.currentMode;
     this.visuals = o.tier !== 'low' && pc.tierParticleScale[o.tier] > 0;
-    this.look = {
-      ambient: pc.particleAmbient,
-      headlightGain: pc.particleHeadlightGain,
-      headlightFalloffM: pc.particleHeadlightFalloffM,
-    };
     this.spawn = o.sub.position.clone();
     this.frame = {
       camera: new THREE.PerspectiveCamera(),
@@ -389,7 +382,7 @@ export class PresetSystem {
       presetDefaults(o.config.presets, sel.preset),
       sel.overrides,
     );
-    this.preset = createPreset(sel.preset, this.look, this.o.config.water);
+    this.preset = createPreset(sel.preset);
     this.emit('env:preset', { preset: sel.preset, landmarkId: o.landmarkId });
     console.info(`[presets] ${sel.preset} (${sel.source}) for ${o.landmarkId}`);
   }
@@ -463,7 +456,7 @@ export class PresetSystem {
       this.preset.update(frameDt, f);
       if (this.visuals) this.syncAtmosphere(atmo, f.causticsScale);
       else {
-        // Low tier draws no particles, but an opt-in ambient fill must still reach the scene.
+        // Low tier draws no particles, but a preset's light must still reach the scene.
         this.o.atmosphere.ambient.intensity = atmo.ambientIntensity;
         this.o.atmosphere.ambient.color.copy(atmo.ambientColor);
       }

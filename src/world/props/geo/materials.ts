@@ -69,6 +69,9 @@ export function geoMaterial(
   return m;
 }
 
+/** Share of the authored lift that survives: below the sunlit zone nothing glows by itself. */
+const LIFT = 0.05;
+
 /**
  * A faint self-lit lift that follows the vertex colours (and so keeps the form: pale tops,
  * stained undersides). Stands in for scattered light so a set piece stays readable in the
@@ -81,7 +84,7 @@ export function vertexGlow(
   tint = 0xffffff,
   floor = 0,
 ): void {
-  m.emissive.set(tint).multiplyScalar(k);
+  m.emissive.set(tint).multiplyScalar(k * LIFT);
   m.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',

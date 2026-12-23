@@ -33,12 +33,8 @@ export type DescentProfile = Pick<
   'ballastAccel' | 'maxVerticalSpeed' | 'ballastHalfLife'
 >;
 export interface LightPreset {
-  intensity: number;
-  distance: number;
-  angleDeg: number;
-  coneOpacity: number;
-  fillIntensity: number;
-  fillDistance: number;
+  /** Multiplier on the lamp rig (Config.water.lamp). */
+  lampScale: number;
 }
 export interface SensorPreset {
   scanRadiusMultiplier: number;
@@ -87,22 +83,8 @@ export const DEFAULT_SPEED_PROFILES: Record<'research' | 'fast', SpeedProfile> =
 };
 
 export const DEFAULT_LIGHT_PRESETS: Record<'realistic' | 'enhanced', LightPreset> = {
-  realistic: {
-    intensity: 500,
-    distance: 2000,
-    angleDeg: 32,
-    coneOpacity: 0.008,
-    fillIntensity: 12,
-    fillDistance: 80,
-  },
-  enhanced: {
-    intensity: 750,
-    distance: 2500,
-    angleDeg: 36,
-    coneOpacity: 0.012,
-    fillIntensity: 50,
-    fillDistance: 220,
-  },
+  realistic: { lampScale: 0.6 },
+  enhanced: { lampScale: 1 },
 };
 
 export const DEFAULT_SENSOR_PRESETS: Record<'realistic' | 'extended', SensorPreset> = {
