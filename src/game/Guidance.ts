@@ -4,15 +4,10 @@
  *
  * Order, most important first:
  *   urgent     hull, supplies and seabed warnings
- *   scan       a scan in progress, or a contact ready to scan
+ *   scan       a find being recorded
  *   discovery  a result: New Journal entry, a sample, a sighting
  *   hint       the tutorial step or a one-shot contextual hint
  *   objective  the standing "where next" line
- *
- * A scan card that only steers the pilot toward a contact (it cannot be scanned
- * yet) is "soft": it ranks just below discovery, so a fresh result or sighting
- * is not buried under a persistent approach cue. Idle ready contacts also yield
- * to the first three seconds of a fresh result; active scans keep their priority.
  *
  * Hints and tutorial steps are timed or one-shot, so they preempt the standing
  * objective line; otherwise the objective would hide them for the whole dive.
@@ -42,10 +37,6 @@ export interface GuidanceMessage {
   tone: GuidanceTone;
   /** A progress ring with a short label (percent or range). */
   ring?: { progress: number; label: string };
-  /** A scan-tier cue that only steers toward a contact; yields to discovery. */
-  soft?: boolean;
-  /** Idle contact; briefly yields to fresh results, unlike an active or interrupted scan. */
-  ready?: boolean;
   /** Tutorial step id; the slot shows a Skip button for it. */
   step?: string;
 }
@@ -58,10 +49,7 @@ export interface GuidanceOffer {
 }
 
 function rank(offer: GuidanceOffer): number {
-  const base = GUIDANCE_ORDER.indexOf(offer.kind);
-  return offer.kind === 'scan' && offer.message.soft
-    ? GUIDANCE_ORDER.indexOf('discovery') + 0.5
-    : base;
+  return GUIDANCE_ORDER.indexOf(offer.kind);
 }
 
 /** The single message to show, or null when nothing is offered. */

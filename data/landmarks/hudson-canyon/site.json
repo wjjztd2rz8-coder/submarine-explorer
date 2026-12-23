@@ -34,24 +34,5 @@
       "bearing": 0,
       "range": 75
     }
-  },
-  "atmosphere": {
-    "tiers": {
-      "low": {
-        "depthM": -200,
-        "color": 7311262,
-        "intensity": 15
-      },
-      "medium": {
-        "depthM": -200,
-        "color": 7311262,
-        "intensity": 15
-      },
-      "high": {
-        "depthM": -200,
-        "color": 7311262,
-        "intensity": 15
-      }
-    }
   }
 }

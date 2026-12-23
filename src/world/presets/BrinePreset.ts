@@ -12,6 +12,7 @@
  */
 
 import * as THREE from 'three';
+import { LAMP_GLSL } from '../../render/LampRig.js';
 import type { EnvPresetName } from '../../core/Config.js';
 import { mulberry, particleBudget, smoothstep } from './maths.js';
 import {
@@ -22,7 +23,6 @@ import {
   makePoints,
   num,
   updateCommonUniforms,
-  type ParticleLook,
 } from './shared.js';
 import type {
   EnvPreset,
@@ -72,8 +72,6 @@ export class BrinePreset implements EnvPreset {
   /** Pool surface (world) and radius. */
   readonly pool = { x: 0, y: 0, z: 0, r: 0 };
 
-  constructor(private readonly look: ParticleLook) {}
-
   enter(ctx: PresetEnterContext): void {
     const p = (this.params = ctx.params);
     this.scene = ctx.scene;
@@ -115,7 +113,7 @@ export class BrinePreset implements EnvPreset {
     geo.setAttribute('aBrine', new THREE.BufferAttribute(brine, 1));
     this.layer = new THREE.ShaderMaterial({
       uniforms: {
-        ...commonUniforms(this.look),
+        ...commonUniforms(),
         uCentre: { value: new THREE.Vector3(x, y, z) },
         uRadius: { value: r },
         uPool: { value: new THREE.Color(num(p.poolColor, 0x0b2630)) },
@@ -160,7 +158,7 @@ export class BrinePreset implements EnvPreset {
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
     this.mist = new THREE.ShaderMaterial({
       uniforms: {
-        ...commonUniforms(this.look),
+        ...commonUniforms(),
         uColor: { value: new THREE.Color(num(p.mistColor, 0xa9c4c9)) },
         uOpacity: { value: num(p.mistOpacity, 0.22) },
         uCentre: { value: new THREE.Vector3(x, y, z) },
@@ -187,8 +185,8 @@ export class BrinePreset implements EnvPreset {
 
   update(_dt: number, ctx: PresetFrameContext): void {
     if (!this.visuals) return;
-    if (this.layer) updateCommonUniforms(this.layer, ctx, this.look);
-    if (this.mist) updateCommonUniforms(this.mist, ctx, this.look);
+    if (this.layer) updateCommonUniforms(this.layer, ctx);
+    if (this.mist) updateCommonUniforms(this.mist, ctx);
     const under = this.submersion(ctx.camera.position);
     if (under > 0) {
       const p = this.params;
@@ -229,9 +227,8 @@ const LAYER_FRAG = /* glsl */ `
 precision highp float;
 uniform float uTime;
 uniform vec3  uSubPos;
-uniform float uAmbient;
-uniform float uHeadGain;
-uniform float uHeadFall;
+uniform vec3 uAmbient;
+${LAMP_GLSL}
 uniform float fogDensity;
 uniform vec3  fogColor;
 uniform vec3  uCentre;
@@ -256,12 +253,11 @@ void main() {
   bool below = cameraPosition.y < uCentre.y;
   if (below) N = -N;
 
-  float light = uAmbient + uHeadGain * exp(-distance(vWorld, uSubPos) / uHeadFall);
+  vec3 light = uAmbient + lampLight(vWorld);
   float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0);
   // Headlight sheen: the lamps are on the boat, so the highlight follows it.
   vec3 L = normalize(uSubPos - vWorld);
-  float spec = pow(max(dot(N, normalize(L + V)), 0.0), 90.0) * uHeadGain *
-               exp(-distance(vWorld, uSubPos) / (uHeadFall * 2.0));
+  float spec = pow(max(dot(N, normalize(L + V)), 0.0), 90.0) * light.r;
   vec3 col = uPool * (0.4 + light);
   col = mix(col, uSheen * (0.12 + 0.6 * light), 0.25 + 0.6 * fres) + uSheen * spec * 0.6;
   float alpha = below ? uOpBelow : uOpAbove;

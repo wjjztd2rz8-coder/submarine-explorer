@@ -1,0 +1,66 @@
+/* Marks over the water (ui/FindMarks.ts): the recording ring and the ticks
+   that point to an answer out of sight. */
+.find-marks {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  overflow: hidden;
+}
+.find-marks[hidden],
+.find-tick[hidden],
+body.is-revealing .find-tick,
+body[data-app-state='home'] .find-marks,
+body[data-app-state='pause'] .find-marks {
+  display: none;
+}
+.find-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 72px;
+  height: 72px;
+  fill: none;
+  filter: drop-shadow(0 0 6px rgba(255, 207, 158, 0.55));
+}
+.find-ring-track {
+  stroke: rgba(255, 231, 206, 0.22);
+  stroke-width: 1;
+}
+.find-ring-arc {
+  stroke: #ffe7ce;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.find-tick {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #bfeaff;
+}
+.find-tick::before {
+  content: '';
+  display: block;
+  width: 3px;
+  height: 26px;
+  border-radius: 2px;
+  background: linear-gradient(transparent, currentColor 25% 75%, transparent);
+  box-shadow: 0 0 14px 2px rgba(110, 205, 255, 0.55);
+  transform: rotate(var(--turn, 0rad));
+}
+.find-tick[data-main='true']::before {
+  height: 58px;
+}
+.find-tick span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* The number sits inside the tick, toward the boat. */
+  transform: translate(-50%, -50%)
+    translate(calc(cos(var(--turn, 0rad)) * -34px), calc(sin(var(--turn, 0rad)) * -20px));
+  white-space: nowrap;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 8px #000;
+}

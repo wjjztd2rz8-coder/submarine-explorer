@@ -1,9 +1,11 @@
 /**
- * Drawing: the scene to an offscreen target and the underwater post pass (
- * grade and vignette from the current depth band) to the screen, or the scene
- * straight to the canvas on the low tier / with post-processing off. Also the
- * window resize handler and the `?debugTerrain=1` once-a-second log.
+ * Drawing: the scene to an offscreen target and the underwater post pass
+ * (`shaders/underwater.ts`) to the screen, or the scene straight to the canvas
+ * on the low tier. Also the window resize handler
+ * and the `?debugTerrain=1` once-a-second log.
  */
+
+import { Color, Group, InstancedMesh, Matrix4, MeshStandardMaterial, PlaneGeometry } from 'three';
 
 import { smoothstep as smooth } from '../../util/math.js';
 
@@ -12,27 +14,53 @@ import { UnderwaterPass } from '../../shaders/underwater.js';
 import { uiScaleFactors } from '../../ui/HUD.js';
 import type { GameSystem } from '../System.js';
 import { Disposables } from '../Disposables.js';
+import { setWaterOptics } from '../../render/waterOptics.js';
 import { drawWithReducedMotion } from '../../render/reducedMotion.js';
 
 const cleanup = new Disposables();
+
+/**
+ * Seconds after the set pieces land at which every shader in the scene is built,
+ * on screen or not: once they cast shadows, and twice more as the animals
+ * arrive. No camera move, ping or reveal then waits for a compile.
+ */
+const WARM_AT_S = [0.6, 2.5, 6];
+let warmed = 0;
+let warmS = 0;
+let specks: Group | null = null;
+
+/** Two invisible instanced casters, with and without colours, to draw the shadow shaders they need. */
+function shadowSpecks(): Group {
+  const group = new Group();
+  for (const coloured of [false, true]) {
+    const speck = new InstancedMesh(new PlaneGeometry(), new MeshStandardMaterial(), 1);
+    speck.setMatrixAt(0, new Matrix4().makeScale(0, 0, 0));
+    if (coloured) speck.setColorAt(0, new Color());
+    speck.castShadow = true;
+    speck.frustumCulled = false;
+    group.add(speck);
+  }
+  return group;
+}
 
 /** God-ray strength by camera depth: none above the surface, best in the top tens of metres, gone by the twilight base. */
 export function godRayStrength(base: number, depthM: number): number {
   return base * smooth(0, -6, depthM) * (1 - smooth(-30, -260, depthM));
 }
 
-let baseExposure = 1.0;
-
 export const renderSystem: GameSystem = {
   name: 'render',
   dispose: () => cleanup.dispose(),
   init(ctx) {
+    warmed = warmS = 0;
     const { renderer, rig, save } = ctx;
-    const post = new UnderwaterPass(window.innerWidth, window.innerHeight, {
-      tier: ctx.config.water.tiers[ctx.tier],
-    });
+    const post = new UnderwaterPass(
+      window.innerWidth,
+      window.innerHeight,
+      ctx.config.water.tiers[ctx.tier],
+      ctx.headlights,
+    );
     cleanup.add(() => post.dispose());
-    baseExposure = renderer.toneMappingExposure;
     ctx.post = post;
     ctx.renderStats = { calls: 0, triangles: 0 };
     const resize = (): void => {
@@ -61,42 +89,55 @@ export const renderSystem: GameSystem = {
         renderStats.calls = renderStats.triangles = 0;
         return;
       }
-      // Post-processing can be switched off in Settings.
-      if (atmoTier.post && ctx.postFx) {
-        // The composite applies the band gain itself: undo any direct-path exposure.
-        renderer.toneMappingExposure = baseExposure;
-        renderer.setRenderTarget(post.target);
+      // The ocean of the Line and the Fall is lit without them.
+      setWaterOptics(true);
+      // The target decides the output colour space, which is part of a program's key.
+      renderer.setRenderTarget(atmoTier.post ? post.target : null);
+      // A fall does the first round itself, out of sight.
+      const due = (): boolean =>
+        ctx.descent.rehearse ? warmed === 0 : (warmS += f.dt) >= WARM_AT_S[warmed]!;
+      if (warmed < WARM_AT_S.length && ctx.props?.loaded && due()) {
+        warmed += 1;
+        renderer.compile(scene, rig.camera);
+        if (warmed === 1) {
+          // compile() cannot reach the shadow pass's own shaders: cast one speck of each kind.
+          specks = shadowSpecks();
+          scene.add(specks);
+          ctx.headlights.refreshShadow();
+        }
+      }
+      if (atmoTier.post) {
         renderer.clear();
         drawWithReducedMotion(scene, rig.reduceMotion, () => renderer.render(scene, rig.camera));
-        // Grade, vignette, fog and light come from the current depth band.
         const a = f.atmo;
         const frame: PostFrame = {
           elapsed: f.elapsed,
-          depthM: a.depth,
-          depth01: a.depth01,
-          photic: a.causticsStrength,
-          tint: a.gradeTint,
-          gain: a.gradeGain,
-          saturation: a.gradeSaturation,
-          vignette: a.vignette,
+          daylight: a.daylight,
           fogColor: a.fogColor,
           fogDensity: a.fogDensity,
-          aberration: config.water.aberrationStrength * atmoTier.aberration * 0.5,
           rayStrength: atmoTier.godRays ? godRayStrength(config.water.godRayStrength, a.depth) : 0,
-          bloomStrength: 0.12,
+          murk: (0.35 + 0.65 * a.snowDensity) * (1 - 0.7 * a.daylight),
           camera: rig.camera,
+          lamps: ctx.headlights,
+          boat: f.renderPosition ?? ctx.sub.position,
         };
         post.render(renderer, frame);
         // The post quad's own render() auto-resets info; add the scene's share.
         renderStats.calls = post.sceneDrawCalls + renderer.info.render.calls;
         renderStats.triangles = post.sceneTriangles + renderer.info.render.triangles;
       } else {
-        // No post pass: the band's gain still reaches the frame through exposure.
-        renderer.toneMappingExposure = baseExposure * f.atmo.gradeGain;
-        renderer.setRenderTarget(null);
         drawWithReducedMotion(scene, rig.reduceMotion, () => renderer.render(scene, rig.camera));
         renderStats.calls = renderer.info.render.calls;
         renderStats.triangles = renderer.info.render.triangles;
+      }
+      if (specks) {
+        scene.remove(specks);
+        for (const speck of specks.children as InstancedMesh[]) {
+          speck.geometry.dispose();
+          (speck.material as MeshStandardMaterial).dispose();
+          speck.dispose();
+        }
+        specks = null;
       }
     },
     'late.debug': (f, ctx) => {

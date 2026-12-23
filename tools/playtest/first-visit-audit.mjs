@@ -91,7 +91,7 @@ async function measureViewport(browser, { w, h, touch, label }) {
     if (!finish) return { ok: false, hits: ['missing'] };
     const peers = [
       ...document.querySelectorAll(
-        '.hud-bar button, .tc-btn-scan, .tc-stick, .tc-root button, .sonar',
+        '.hud-bar button, .tc-btn-ping, .tc-stick, .tc-root button, .sonar',
       ),
     ];
     const hits = [];

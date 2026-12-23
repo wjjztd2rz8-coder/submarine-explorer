@@ -17,7 +17,6 @@
 import * as THREE from 'three';
 import type { EnvPresetName } from '../../core/Config.js';
 import { clamp01, mulberry, particleBudget } from './maths.js';
-import { TitanicHorizon } from './TitanicHorizon.js';
 import {
   COMMON_VERT,
   GlowLights,
@@ -27,13 +26,8 @@ import {
   num,
   str,
   updateCommonUniforms,
-  type ParticleLook,
 } from './shared.js';
 import type { EnvPreset, PresetEnterContext, PresetFrameContext, PresetParams } from './types.js';
-
-const FILL_TINT = new THREE.Color(0x8a7c6c);
-/** Pale blue-green the distance haze is lifted toward (`hazeLift`). */
-const HAZE_TINT = new THREE.Color(0x2a4a54);
 
 interface VentSource {
   /** Orifice (top centre) in world space. */
@@ -101,25 +95,12 @@ export class VentPreset implements EnvPreset {
   private haze: THREE.ShaderMaterial | null = null;
   private readonly hazeLean = new THREE.Vector2(1, 0);
   private glow: GlowLights | null = null;
-  private horizon: TitanicHorizon | null = null;
   private sources: VentSource[] = [];
   private params: PresetParams = {};
-
-  constructor(private readonly look: ParticleLook) {}
 
   enter(ctx: PresetEnterContext): void {
     const p = (this.params = ctx.params);
     this.scene = ctx.scene;
-    // Opt-in graded water backdrop (site data): gives the far water a horizon, even on Low.
-    if (ctx.site?.horizon) {
-      this.horizon = new TitanicHorizon(
-        ctx.scene,
-        ctx.site.horizon,
-        num(p.horizonRidge, 0),
-        ctx.visuals ? ctx.particleScale : 0,
-      );
-      this.stats.draws += 1;
-    }
     this.sources = ventSources(ctx, num(p.maxSources, 12));
     if (!this.sources.length) {
       console.info(
@@ -220,7 +201,7 @@ export class VentPreset implements EnvPreset {
       (0.5 + 0.5 * intensity);
     this.smoke = new THREE.ShaderMaterial({
       uniforms: {
-        ...commonUniforms(this.look),
+        ...commonUniforms(),
         uLife: { value: life },
         uRiseH: { value: riseH },
         uSpread: { value: num(p.spreadM, 14) },
@@ -268,7 +249,7 @@ export class VentPreset implements EnvPreset {
     geo.setAttribute('aSeed', new THREE.Float32BufferAttribute(seed, 1));
     this.shimmer = new THREE.ShaderMaterial({
       uniforms: {
-        ...commonUniforms(this.look),
+        ...commonUniforms(),
         uSize: { value: size },
         uStrength: { value: strength },
       },
@@ -316,7 +297,7 @@ export class VentPreset implements EnvPreset {
     geo.setAttribute('aScale', new THREE.Float32BufferAttribute(scale, 1));
     this.haze = new THREE.ShaderMaterial({
       uniforms: {
-        ...commonUniforms(this.look),
+        ...commonUniforms(),
         uSize: { value: num(this.params.hazeGlowSizeM, 7) },
         uStrength: { value: strength },
         uTint: { value: new THREE.Color(num(this.params.glowColor, 0xff9a4a)) },
@@ -335,23 +316,8 @@ export class VentPreset implements EnvPreset {
   }
 
   update(_dt: number, ctx: PresetFrameContext): void {
-    // Soft warm ambient fill ("never black"): lifts the abyssal ambient floor so seabed and
-    // chimney bodies read outside the headlight pool. Opt-in per site (sulfide fields).
-    const fill = num(this.params.ambientFill, 0);
-    if (fill > 0) {
-      ctx.atmo.ambientIntensity += fill;
-      ctx.atmo.ambientColor.lerp(FILL_TINT, 0.8);
-    }
-    ctx.atmo.hullLight = num(this.params.hullLight, 1);
-    // Distance haze (opt-in per site): thicker and a little lighter than the abyssal fog, so a
-    // far ridge fades into the water instead of standing as a hard dark cut-out.
-    const haze = num(this.params.hazeScale, 1);
-    if (haze !== 1) ctx.atmo.fogDensity *= haze;
-    const lift = num(this.params.hazeLift, 0);
-    if (lift > 0) ctx.atmo.fogColor.lerp(HAZE_TINT, lift);
-    this.horizon?.update(ctx.camera, ctx.atmo, ctx.elapsed);
     if (this.smoke) {
-      updateCommonUniforms(this.smoke, ctx, this.look);
+      updateCommonUniforms(this.smoke, ctx);
       // Bend the column downstream: half the drift a particle would make over its life,
       // capped so a strong current cannot fling the smoke off the site.
       const drift = this.smoke.uniforms.uDrift!.value as THREE.Vector2;
@@ -364,8 +330,8 @@ export class VentPreset implements EnvPreset {
       const cap = this.smokeRiseH * 0.7;
       if (drift.length() > cap) drift.setLength(cap);
     }
-    if (this.shimmer) updateCommonUniforms(this.shimmer, ctx, this.look);
-    if (this.haze) updateCommonUniforms(this.haze, ctx, this.look);
+    if (this.shimmer) updateCommonUniforms(this.shimmer, ctx);
+    if (this.haze) updateCommonUniforms(this.haze, ctx);
     this.glow?.update(ctx.elapsed);
 
     // Upwelling: a gentle column above each orifice (strongest at the centre
@@ -393,8 +359,6 @@ export class VentPreset implements EnvPreset {
     if (this.scene) disposeObjects(this.scene, this.objects);
     this.glow?.dispose();
     this.glow = null;
-    this.horizon?.dispose();
-    this.horizon = null;
     this.smoke = null;
     this.shimmer = null;
     this.haze = null;

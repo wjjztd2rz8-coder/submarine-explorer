@@ -10,7 +10,7 @@ import { devices, expect, test, type Page } from '@playwright/test';
 import { HINT_THRESHOLDS } from '../../src/game/Hints.js';
 import { clockFramesUntil, pauseClockBeforeNavigation } from './helpers/clock.js';
 import { GUIDANCE } from './helpers/guidance.js';
-import { advanceScan, completeScan } from './helpers/scan.js';
+import { completeScan } from './helpers/scan.js';
 import { homeReady } from './helpers/home.js';
 
 const shots = '.cache/codex/shots/f3-onboard';
@@ -174,54 +174,6 @@ test('desktop: tutorial starts, advances, skips and stays skipped after reload',
   ).toBe(false);
 });
 
-test('scan coaching waits through held progress and interruption until completion', async ({
-  page,
-}) => {
-  await pauseClockBeforeNavigation(page);
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await clockFramesUntil(page, () => {
-    const g = window.__game as unknown as Probe;
-    return (
-      window.__gameReady === true &&
-      g.discovery.loaded &&
-      g.discovery.spawnedAt === 'test-bow' &&
-      g.scanner.view.candidateId === 'test-bow'
-    );
-  });
-  // The contact is in range, so its card keeps the tutorial hidden; hold it away to read the coach.
-  await setScanCardSuppressed(page, true);
-  await page.clock.fastForward(50);
-  for (let i = 0; i < 2; i++) await page.locator(GUIDANCE.skip).click();
-  await page.clock.fastForward(50);
-  const card = page.locator(GUIDANCE.any);
-  await expect(card).toHaveAttribute('data-step', 'scan');
-  await page.keyboard.down('g');
-  await advanceScan(page, 0.5);
-  await page.clock.fastForward(50);
-  await expect(card.locator(GUIDANCE.name)).toContainText('Scanning…');
-  expect(await stepIndex(page)).toBe(2);
-  await page.keyboard.up('g');
-  await page.clock.fastForward(50);
-  await expect(card.locator(GUIDANCE.name)).not.toContainText('Scanning…');
-  expect(await stepIndex(page)).toBe(2);
-  await page.keyboard.down('g');
-  await completeScan(page, 'test-bow');
-  await page.keyboard.up('g');
-  await page.clock.fastForward(50);
-  expect(await stepIndex(page)).toBe(3);
-  await expect(page.locator(GUIDANCE.tutorial)).toBeHidden();
-});
-
-test('the scan card outranks the tutorial step instead of stacking with it', async ({ page }) => {
-  // Regression: the coach card and the scan card used to share the centre lane.
-  await boot(page, '', true);
-  await expect(page.locator(GUIDANCE.scan)).toBeVisible();
-  await expect(page.locator(GUIDANCE.tutorial)).toBeHidden();
-  expect(await stepIndex(page)).toBe(0);
-  await setScanCardSuppressed(page, true);
-  await expect(page.locator(GUIDANCE.tutorial)).toBeVisible();
-});
-
 test('desktop: Pause opens the controls card for the active device', async ({ page }) => {
   // Regression: sharing Home's guide must retain Pause's overlay ownership and opener focus.
   await page.addInitScript((k) => {
@@ -334,7 +286,6 @@ test('desktop: Pause opens the controls card for the active device', async ({ pa
     for (let i = 0; i < 5; i++) await page.clock.fastForward(250);
     await expect(hint).toBeHidden();
     expect((await saved(page))?.seenHints).toContain('near-hull');
-    expect((await saved(page))?.seenHints).not.toContain('scan-target');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await clockFramesUntil(page, ready);
     await page.clock.fastForward(2500);

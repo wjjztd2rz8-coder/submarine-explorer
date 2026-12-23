@@ -132,25 +132,21 @@ for (const layout of [
                 const view = (window.__game as unknown as Game).discovery.scanner.view;
                 return view.nearestInRange || view.objectiveInRange;
               });
-              if (step === 'scan') {
-                await expect(page.locator('.guidance-name')).toHaveText(
-                  /^(Get closer to scan · \d+ m|Hold SCAN on a glowing target\.)$/,
-                );
+              if (step === 'record') {
+                await expect(page.locator('.guidance-name')).toHaveText(/PING|light that answered/);
                 await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible();
               } else if (inReach) {
                 await expect(page.locator('.guidance-name')).toBeVisible();
                 await expect(page.locator('.guidance-name')).toHaveText(
-                  'Right slider: up to rise, down to sink.',
+                  'Right slider to rise and sink',
                 );
                 await act(page.getByRole('button', { name: 'Skip', exact: true }));
                 await page.clock.runFor(34);
                 // The scan step names the distance while out of range; in range it reads Hold SCAN.
-                await expect(page.locator('.guidance-name')).toHaveText(
-                  /^(Get closer to scan · \d+ m|Hold SCAN on a glowing target\.)$/,
-                );
+                await expect(page.locator('.guidance-name')).toHaveText(/PING|light that answered/);
               } else {
                 await expect(page.locator('.guidance-name')).not.toHaveText(
-                  'Right slider: up to rise, down to sink.',
+                  'Right slider to rise and sink',
                 );
                 await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeHidden();
               }

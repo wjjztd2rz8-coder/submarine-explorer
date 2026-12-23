@@ -3,7 +3,7 @@
 exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-identical 1`] = `
 {
   "axial-seamount-ashes": {
-    "biome": "0a67650a88edd60cfdc9699b098b4fa6613b393fcb380f5a6f77849fe1376e4d",
+    "biome": "0e46ff4fd9b07910ac748f16bb049c8931326fbef68f2a93f736028b03388ac5",
     "tiers": {
       "high": {
         "buffers": [
@@ -14,9 +14,9 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "4c159ea778fc573444c4dee5733e86c36fe394113d1acb5e919af0fc8435e9c2",
           },
         ],
-        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP#define TERRAIN_FLOW-horizon-fade",
-        "shader": "715165320dffff6675fb2f47b1b39dd93f5ce3009d65327220bf0cff20672c76",
-        "uniforms": "ec355beeab13c125afd8229ed42a70d529009e4592f610bc35682b131a7a9575",
+        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP#define TERRAIN_FLOW",
+        "shader": "d57dba0508cd04b19d12076350b12874e424db20dbe35c03060f08f188ec5967",
+        "uniforms": "89ea32919e7af676d03087b37dfd53923c99cc29e59a45ecbdaac15a9a1599f3",
       },
       "low": {
         "buffers": [
@@ -27,14 +27,14 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "da42615646809f271502b8d5581cce5c7d709986253ba9c788100fba5ae7c6cd",
           },
         ],
-        "cache": "seabed--horizon-fade",
-        "shader": "e1e8b6bcaf76dea2774a89b5a8152786f60619b4281958afad45459449ca30a1",
-        "uniforms": "ec355beeab13c125afd8229ed42a70d529009e4592f610bc35682b131a7a9575",
+        "cache": "seabed-",
+        "shader": "12e86ddf25c1386dea851a9eac3d2d1d874eea8d98a4952a24048f75f600bba6",
+        "uniforms": "89ea32919e7af676d03087b37dfd53923c99cc29e59a45ecbdaac15a9a1599f3",
       },
     },
   },
   "bismarck": {
-    "biome": "ca55f3477386330bb58e6ee46810baa62a521ed402e399041297cc1380ac1651",
+    "biome": "5c6525d201587fa04ade642a0a30f2ec193213d99e3db6913741ecfa3cb0ea9c",
     "tiers": {
       "high": {
         "buffers": [
@@ -46,9 +46,9 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "518d12ac0aca601a31f7c0c71501f43cf822943f6bc2ab970da9bab5721066e0",
           },
         ],
-        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP-horizon-fade",
-        "shader": "54094009dc3afe0a0f3419a39fd32be5ab2324e4f1442b9a6e1902f603e665dd",
-        "uniforms": "004baa3e73b7c9faa622761df53069f25bebd99d4b4c970a6503005df40c03fd",
+        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP",
+        "shader": "090ab5ee801e1fc32a462d4f304d531cbd8a174ec4c2860e8a007c08fd2c9356",
+        "uniforms": "ef8c79cd80d8c5bb93845059064079856946dd6f5ce0c91d383a84388a995f10",
       },
       "low": {
         "buffers": [
@@ -60,14 +60,14 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "da42615646809f271502b8d5581cce5c7d709986253ba9c788100fba5ae7c6cd",
           },
         ],
-        "cache": "seabed--horizon-fade",
-        "shader": "1a7bbd563442f6a14fb6908d73c7cd4310d48cb360224e6e263b33e5c283facb",
-        "uniforms": "004baa3e73b7c9faa622761df53069f25bebd99d4b4c970a6503005df40c03fd",
+        "cache": "seabed-",
+        "shader": "218815e7e0d86ba1349669c5c61b95e366d2da6e2d519750497642b3fd9f19c0",
+        "uniforms": "ef8c79cd80d8c5bb93845059064079856946dd6f5ce0c91d383a84388a995f10",
       },
     },
   },
   "blake-plateau-corals": {
-    "biome": "0fdc6dbc5d6c1f9c20021af4f90e672e2f2676e8e51723136f0aa2bb7e9601d2",
+    "biome": "03657562a6ce79c258815a454f5f29bd0043bb94e3ca74086575e73078772cd9",
     "tiers": {
       "high": {
         "buffers": [
@@ -78,9 +78,9 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "4c159ea778fc573444c4dee5733e86c36fe394113d1acb5e919af0fc8435e9c2",
           },
         ],
-        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP-horizon-fade",
-        "shader": "54094009dc3afe0a0f3419a39fd32be5ab2324e4f1442b9a6e1902f603e665dd",
-        "uniforms": "5d88602f6b8a1d8d6c14373ff26d05d416aa378a94a74b4a2f8a893cc051d8f6",
+        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP",
+        "shader": "090ab5ee801e1fc32a462d4f304d531cbd8a174ec4c2860e8a007c08fd2c9356",
+        "uniforms": "33f0d35618eeaabfbab8811d20c2d18f2d57801b0e00fa7fe969e8d2cdcb9ff4",
       },
       "low": {
         "buffers": [
@@ -91,14 +91,14 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "da42615646809f271502b8d5581cce5c7d709986253ba9c788100fba5ae7c6cd",
           },
         ],
-        "cache": "seabed--horizon-fade",
-        "shader": "1a7bbd563442f6a14fb6908d73c7cd4310d48cb360224e6e263b33e5c283facb",
-        "uniforms": "5d88602f6b8a1d8d6c14373ff26d05d416aa378a94a74b4a2f8a893cc051d8f6",
+        "cache": "seabed-",
+        "shader": "218815e7e0d86ba1349669c5c61b95e366d2da6e2d519750497642b3fd9f19c0",
+        "uniforms": "33f0d35618eeaabfbab8811d20c2d18f2d57801b0e00fa7fe969e8d2cdcb9ff4",
       },
     },
   },
   "challenger-deep": {
-    "biome": "172e9db90fca9316fd7cca024ce67731dbf02d4241973954b0bc7ec7ced2edd3",
+    "biome": "fb1174ccbb10bff104a6ea4275a2cb32b04e9e93dcf4ac25167e25f24cbfb120",
     "tiers": {
       "high": {
         "buffers": [
@@ -111,8 +111,8 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
           },
         ],
         "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP",
-        "shader": "ecee33e178410d74a6ac6899792d2c460eb035a134653f461838a31c14104abc",
-        "uniforms": "c41db0442a8bd3564797faaafec3d95d44ecab87a12c1574d1c23768d96c20a3",
+        "shader": "090ab5ee801e1fc32a462d4f304d531cbd8a174ec4c2860e8a007c08fd2c9356",
+        "uniforms": "fc16a0639ff0b4c66a43fb75e943470d1afaf8263602e2431982797d72b0eeab",
       },
       "low": {
         "buffers": [
@@ -125,13 +125,13 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
           },
         ],
         "cache": "seabed-",
-        "shader": "278282786c2f1bd61b4ad34ff3999c314f5a808369c331d25f9b75f94ada5873",
-        "uniforms": "c41db0442a8bd3564797faaafec3d95d44ecab87a12c1574d1c23768d96c20a3",
+        "shader": "218815e7e0d86ba1349669c5c61b95e366d2da6e2d519750497642b3fd9f19c0",
+        "uniforms": "fc16a0639ff0b4c66a43fb75e943470d1afaf8263602e2431982797d72b0eeab",
       },
     },
   },
   "endurance": {
-    "biome": "215d1e68bc867674861f72a8e467a5da9939599d7763cd18dd2fac8656471754",
+    "biome": "fbdaa2d66f1817b1cbb78e489764b95fc6eee7170108d610b6ea31169903de98",
     "tiers": {
       "high": {
         "buffers": [
@@ -142,9 +142,9 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "4c159ea778fc573444c4dee5733e86c36fe394113d1acb5e919af0fc8435e9c2",
           },
         ],
-        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP-abyss-fade",
-        "shader": "c0d67f4feeea3bf2fa5149ab7c800ccecfba60794cfc27859dc5a5e085fd60a9",
-        "uniforms": "a8f427965cd13e1198e72968953cafb9aeeddc22a1acbbd32db5276559d62f41",
+        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP",
+        "shader": "090ab5ee801e1fc32a462d4f304d531cbd8a174ec4c2860e8a007c08fd2c9356",
+        "uniforms": "a5f9a2bd6e4c474aff0f01a826c51d74019bf13750695910945266b34ce90a24",
       },
       "low": {
         "buffers": [
@@ -155,14 +155,14 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "da42615646809f271502b8d5581cce5c7d709986253ba9c788100fba5ae7c6cd",
           },
         ],
-        "cache": "seabed--abyss-fade",
-        "shader": "495655a387e247ec9f7aa2bda1941351e9678420f06097699d85a2860313d296",
-        "uniforms": "a8f427965cd13e1198e72968953cafb9aeeddc22a1acbbd32db5276559d62f41",
+        "cache": "seabed-",
+        "shader": "218815e7e0d86ba1349669c5c61b95e366d2da6e2d519750497642b3fd9f19c0",
+        "uniforms": "a5f9a2bd6e4c474aff0f01a826c51d74019bf13750695910945266b34ce90a24",
       },
     },
   },
   "great-blue-hole": {
-    "biome": "5b788a1ed0b37ee7f35b75560ff88e148004d85d2d09a2d1cf6ffedb5c027a48",
+    "biome": "df5feecf40af25a289466b90baa90b2a0422f90d1fc4572f7070cc2746b08afc",
     "tiers": {
       "high": {
         "buffers": [
@@ -174,9 +174,9 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "3a43bfc7495c06c84146f522f5c489240c12db2bb4ffd2fab93d7fb03aa0c1e4",
           },
         ],
-        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP-horizon-fade",
-        "shader": "54094009dc3afe0a0f3419a39fd32be5ab2324e4f1442b9a6e1902f603e665dd",
-        "uniforms": "6de11792a1835ee3200238246e9a32c88c086513cd819bb2829ef6c9764de88c",
+        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP",
+        "shader": "090ab5ee801e1fc32a462d4f304d531cbd8a174ec4c2860e8a007c08fd2c9356",
+        "uniforms": "15ee6d5a37577dbb1b370c41d01541b64291f10e003e90e3a61857187826d6ed",
       },
       "low": {
         "buffers": [
@@ -188,14 +188,14 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "b927b965540f8969a579179d5d0d9945784b4e6ec4a2232c7ae79f3ebf01acaf",
           },
         ],
-        "cache": "seabed--horizon-fade",
-        "shader": "1a7bbd563442f6a14fb6908d73c7cd4310d48cb360224e6e263b33e5c283facb",
-        "uniforms": "6de11792a1835ee3200238246e9a32c88c086513cd819bb2829ef6c9764de88c",
+        "cache": "seabed-",
+        "shader": "218815e7e0d86ba1349669c5c61b95e366d2da6e2d519750497642b3fd9f19c0",
+        "uniforms": "15ee6d5a37577dbb1b370c41d01541b64291f10e003e90e3a61857187826d6ed",
       },
     },
   },
   "hudson-canyon": {
-    "biome": "6aba38170fefba92f59f9a07b4afc33212c1fd1df0e1147c19c7d486555a8e3d",
+    "biome": "f58f3f6a32d64010179d7095ce684215d1f1fefd2465b5a12813f284c7b5261f",
     "tiers": {
       "high": {
         "buffers": [
@@ -206,9 +206,9 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "4c159ea778fc573444c4dee5733e86c36fe394113d1acb5e919af0fc8435e9c2",
           },
         ],
-        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP-horizon-fade",
-        "shader": "54094009dc3afe0a0f3419a39fd32be5ab2324e4f1442b9a6e1902f603e665dd",
-        "uniforms": "647329f9b7989a9c1c53aeeda85994439593dc1669344350f234e3fdf8359572",
+        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP",
+        "shader": "090ab5ee801e1fc32a462d4f304d531cbd8a174ec4c2860e8a007c08fd2c9356",
+        "uniforms": "11184fd2272df993a2a2c70f94c50a7476230a1ec1e0832777614d337e6a7f68",
       },
       "low": {
         "buffers": [
@@ -219,14 +219,14 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "da42615646809f271502b8d5581cce5c7d709986253ba9c788100fba5ae7c6cd",
           },
         ],
-        "cache": "seabed--horizon-fade",
-        "shader": "1a7bbd563442f6a14fb6908d73c7cd4310d48cb360224e6e263b33e5c283facb",
-        "uniforms": "647329f9b7989a9c1c53aeeda85994439593dc1669344350f234e3fdf8359572",
+        "cache": "seabed-",
+        "shader": "218815e7e0d86ba1349669c5c61b95e366d2da6e2d519750497642b3fd9f19c0",
+        "uniforms": "11184fd2272df993a2a2c70f94c50a7476230a1ec1e0832777614d337e6a7f68",
       },
     },
   },
   "hunga-tonga-caldera": {
-    "biome": "f414ff1fe5249fe62272f44be3d50c8bde3a02f3a74a885710456f4d9c81d3d4",
+    "biome": "200ef296b80db25e964d4a681e5942b501846914e8f98093f24604c89fbfc551",
     "tiers": {
       "high": {
         "buffers": [
@@ -237,9 +237,9 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "4c159ea778fc573444c4dee5733e86c36fe394113d1acb5e919af0fc8435e9c2",
           },
         ],
-        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP-horizon-fade",
-        "shader": "54094009dc3afe0a0f3419a39fd32be5ab2324e4f1442b9a6e1902f603e665dd",
-        "uniforms": "7d745a5200c227540253c2c3ada851f9b20640cdf517bc7a0ba1dbb853d6db5d",
+        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP",
+        "shader": "090ab5ee801e1fc32a462d4f304d531cbd8a174ec4c2860e8a007c08fd2c9356",
+        "uniforms": "40cb7d50803e5efc88a10b1bc9e19ca5526b59fd1a81aaec74bc4e21d379a3a2",
       },
       "low": {
         "buffers": [
@@ -250,9 +250,9 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "da42615646809f271502b8d5581cce5c7d709986253ba9c788100fba5ae7c6cd",
           },
         ],
-        "cache": "seabed--horizon-fade",
-        "shader": "1a7bbd563442f6a14fb6908d73c7cd4310d48cb360224e6e263b33e5c283facb",
-        "uniforms": "7d745a5200c227540253c2c3ada851f9b20640cdf517bc7a0ba1dbb853d6db5d",
+        "cache": "seabed-",
+        "shader": "218815e7e0d86ba1349669c5c61b95e366d2da6e2d519750497642b3fd9f19c0",
+        "uniforms": "40cb7d50803e5efc88a10b1bc9e19ca5526b59fd1a81aaec74bc4e21d379a3a2",
       },
     },
   },
@@ -269,8 +269,8 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
           },
         ],
         "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP",
-        "shader": "ecee33e178410d74a6ac6899792d2c460eb035a134653f461838a31c14104abc",
-        "uniforms": "46a15e885fcc8d45d5e276ddc29f864942b8b3f1f0ffc8355d7c1e798ee9fd40",
+        "shader": "090ab5ee801e1fc32a462d4f304d531cbd8a174ec4c2860e8a007c08fd2c9356",
+        "uniforms": "cd2329cbfeb3102392cb675070cbd19970021f93b2e7378cf340e68d84c1280f",
       },
       "low": {
         "buffers": [
@@ -282,8 +282,8 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
           },
         ],
         "cache": "seabed-",
-        "shader": "278282786c2f1bd61b4ad34ff3999c314f5a808369c331d25f9b75f94ada5873",
-        "uniforms": "46a15e885fcc8d45d5e276ddc29f864942b8b3f1f0ffc8355d7c1e798ee9fd40",
+        "shader": "218815e7e0d86ba1349669c5c61b95e366d2da6e2d519750497642b3fd9f19c0",
+        "uniforms": "cd2329cbfeb3102392cb675070cbd19970021f93b2e7378cf340e68d84c1280f",
       },
     },
   },
@@ -301,8 +301,8 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
           },
         ],
         "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP#define TERRAIN_ROCK_DETAIL",
-        "shader": "d12a4b472812f3024d0fbdf99e1225218898cc814133f78699d52cb5e4897cf9",
-        "uniforms": "e2247d2930f0aa6e9262b394d59fa82acfc57f07975304af85d200348a417c86",
+        "shader": "13f41a7f74c294b62b448f6a664e786404de7ab312024a5927f0ecb2aa9aa809",
+        "uniforms": "d829fb9516b56590a4372e29fa15e4178ba56f302d07f4e4a05b5ad53e00d078",
       },
       "low": {
         "buffers": [
@@ -315,8 +315,8 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
           },
         ],
         "cache": "seabed-",
-        "shader": "278282786c2f1bd61b4ad34ff3999c314f5a808369c331d25f9b75f94ada5873",
-        "uniforms": "4d9d7b8a9cc369e3dda1fb7713eb2a49bf1b4221b87bb2f4225559060dacbacb",
+        "shader": "218815e7e0d86ba1349669c5c61b95e366d2da6e2d519750497642b3fd9f19c0",
+        "uniforms": "1f3f96dbf3e4d3de31596d2c34b64feff560194b6b1307c926536c4968f505bf",
       },
     },
   },
@@ -334,8 +334,8 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
           },
         ],
         "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP#define TERRAIN_ROCK_DETAIL",
-        "shader": "d12a4b472812f3024d0fbdf99e1225218898cc814133f78699d52cb5e4897cf9",
-        "uniforms": "25015d0d2e09dd060a8786dc121420c53ed38d92bc685c8c3265d3e88ba2907e",
+        "shader": "13f41a7f74c294b62b448f6a664e786404de7ab312024a5927f0ecb2aa9aa809",
+        "uniforms": "5947c19932543dd937058b6da13a4f491e4cdb530276deb8410e19772fdf841f",
       },
       "low": {
         "buffers": [
@@ -348,13 +348,13 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
           },
         ],
         "cache": "seabed-",
-        "shader": "278282786c2f1bd61b4ad34ff3999c314f5a808369c331d25f9b75f94ada5873",
-        "uniforms": "f66afeb7532912f9d2ce5775573a4a3ccbbad2e115ec3c6f04bab3cd66f0f0b8",
+        "shader": "218815e7e0d86ba1349669c5c61b95e366d2da6e2d519750497642b3fd9f19c0",
+        "uniforms": "0ad7687b6f251dc82daa2843c40cb8acf563a9124514e633a5200a9b74d55372",
       },
     },
   },
   "titanic": {
-    "biome": "d163d9a67eacf869a008583864c2a5a95e680b383af72efc9b4b134fc1f117c9",
+    "biome": "957a167b8cfaf657801cff9fb3530c1be5b42279152fba04f5bf0d82274df326",
     "tiers": {
       "high": {
         "buffers": [
@@ -366,9 +366,9 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "21e0b3a4e33e6268d5cfbe17230f3c0fcaabb1035865e0ac8d5ff628f90c27a9",
           },
         ],
-        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP-abyss-fade",
-        "shader": "c0d67f4feeea3bf2fa5149ab7c800ccecfba60794cfc27859dc5a5e085fd60a9",
-        "uniforms": "1ee3f84180747c4931fea257a4890f5e472d11ed341521337db2438d7d1e03dc",
+        "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP",
+        "shader": "090ab5ee801e1fc32a462d4f304d531cbd8a174ec4c2860e8a007c08fd2c9356",
+        "uniforms": "701d9323f5ebd9bc88d137729b11bdea3acf182684d70dd5e1e5480f89b5524a",
       },
       "low": {
         "buffers": [
@@ -380,9 +380,9 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
             "position": "8a38347af9bb76621fc8eb29bf1b30b362bae9b718121d279397b37f746d97a2",
           },
         ],
-        "cache": "seabed--abyss-fade",
-        "shader": "495655a387e247ec9f7aa2bda1941351e9678420f06097699d85a2860313d296",
-        "uniforms": "1ee3f84180747c4931fea257a4890f5e472d11ed341521337db2438d7d1e03dc",
+        "cache": "seabed-",
+        "shader": "218815e7e0d86ba1349669c5c61b95e366d2da6e2d519750497642b3fd9f19c0",
+        "uniforms": "701d9323f5ebd9bc88d137729b11bdea3acf182684d70dd5e1e5480f89b5524a",
       },
     },
   },
@@ -399,8 +399,8 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
           },
         ],
         "cache": "seabed-#define TERRAIN_PBR_NORMALS#define TERRAIN_BREAKUP",
-        "shader": "ecee33e178410d74a6ac6899792d2c460eb035a134653f461838a31c14104abc",
-        "uniforms": "6af3ec08ad2676f145c575c14608b030fb777237a323592b8a9b77323f5f66eb",
+        "shader": "090ab5ee801e1fc32a462d4f304d531cbd8a174ec4c2860e8a007c08fd2c9356",
+        "uniforms": "644f21cf656ecdadcf3883df48159d882ee9524093334c9cde0b27d8e2fd1a83",
       },
       "low": {
         "buffers": [
@@ -412,8 +412,8 @@ exports[`Cross-site biome, terrain buffers, uniforms and shaders remain byte-ide
           },
         ],
         "cache": "seabed-",
-        "shader": "278282786c2f1bd61b4ad34ff3999c314f5a808369c331d25f9b75f94ada5873",
-        "uniforms": "6af3ec08ad2676f145c575c14608b030fb777237a323592b8a9b77323f5f66eb",
+        "shader": "218815e7e0d86ba1349669c5c61b95e366d2da6e2d519750497642b3fd9f19c0",
+        "uniforms": "644f21cf656ecdadcf3883df48159d882ee9524093334c9cde0b27d8e2fd1a83",
       },
     },
   },

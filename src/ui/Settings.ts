@@ -211,7 +211,6 @@ export class SettingsScreen {
         ],
         tierNote,
       ),
-      this.checkbox('postFx', 'Post-processing (colour grade, vignette)'),
     );
     const detail = this.range(
       'detailStrength',
@@ -516,7 +515,7 @@ export class SettingsScreen {
   }
 
   private checkbox(
-    key: 'postFx' | 'reduceMotion' | 'captions' | 'muted',
+    key: 'reduceMotion' | 'captions' | 'muted',
     label: string,
     note?: string,
   ): HTMLDivElement {

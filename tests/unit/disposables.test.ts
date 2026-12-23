@@ -74,6 +74,7 @@ describe('dive scene ownership', () => {
       effective: resolveEffective(settings, 'arcade', null, config),
       bus: new EventBus(),
       scene: new THREE.Scene(),
+      renderer: { shadowMap: {} },
       expose() {},
       params: new URLSearchParams(),
       route: null,

@@ -7,14 +7,7 @@ import {
   hullHintAllowed,
   type HintContext,
 } from '../../src/game/Hints.js';
-import {
-  DEPTH_SKIP_M,
-  TUTORIAL_STEPS,
-  Tutorial,
-  depthCardWaits,
-  tutorialStepKicker,
-  tutorialText,
-} from '../../src/game/Tutorial.js';
+import { DEPTH_SKIP_M, TUTORIAL_STEPS, Tutorial, tutorialText } from '../../src/game/Tutorial.js';
 import { ONBOARD_STORAGE_KEY, TutorialSave, migrateOnboard } from '../../src/game/TutorialSave.js';
 import { controlGroups } from '../../src/ui/ControlsCard.js';
 import type { SettingsStorage } from '../../src/core/Save.js';
@@ -23,11 +16,10 @@ const calm: HintContext = {
   battery: 1,
   ratedRatio: 0.1,
   hullHintEligible: true,
-  scanTargetInRange: false,
   creatureInView: false,
   canShow: true,
 };
-const labels = { scan: 'F', photo: 'P', lights: 'L' };
+const labels = { photo: 'P', lights: 'L' };
 
 describe('hint engine', () => {
   it('defers hull guidance for 20 dive seconds without consuming it', () => {
@@ -110,16 +102,16 @@ describe('hint engine', () => {
   });
   it('rate limits to one hint per 20 s', () => {
     const e = new HintEngine();
-    const busy = { ...calm, ratedRatio: 0.9, scanTargetInRange: true };
+    const busy = { ...calm, ratedRatio: 0.9, creatureInView: true };
     expect(e.update(10, busy)).toBe('near-hull');
     expect(e.update(29.9, busy)).toBeNull();
-    expect(e.update(30, busy)).toBe('scan-target');
+    expect(e.update(30, busy)).toBe('creature');
   });
   it('does not consume a hint while it cannot be shown', () => {
     const e = new HintEngine();
-    expect(e.update(0, { ...calm, scanTargetInRange: true, canShow: false })).toBeNull();
-    expect(e.hasSeen('scan-target')).toBe(false);
-    expect(e.update(1, { ...calm, scanTargetInRange: true })).toBe('scan-target');
+    expect(e.update(0, { ...calm, creatureInView: true, canShow: false })).toBeNull();
+    expect(e.hasSeen('creature')).toBe(false);
+    expect(e.update(1, { ...calm, creatureInView: true })).toBe('creature');
   });
   it('ignores the battery when supplies are off and honours previously seen hints', () => {
     const e = new HintEngine(['creature']);
@@ -138,145 +130,53 @@ describe('hint engine', () => {
 describe('tutorial progression', () => {
   const hold = (
     t: Tutorial,
-    s: Partial<{ throttle: number; yaw: number; ballast: number }>,
+    s: Partial<{ throttle: number; yaw: number; ballast: number; targetGapM: number }>,
     n = 60,
   ) => {
     for (let i = 0; i < n; i += 1) t.update({ dt: 1 / 30, throttle: 0, yaw: 0, ballast: 0, ...s });
   };
-  it('has three steps in the documented order', () => {
-    expect(TUTORIAL_STEPS.map((s) => s.id)).toEqual(['move', 'depth', 'scan']);
-  });
-  it('move completes on sustained thrust alone, without turning', () => {
+  it.each(['throttle', 'yaw'] as const)('a sustained %s alone finishes the move step', (axis) => {
     const t = new Tutorial();
-    hold(t, { throttle: 1 }, 20); // 0.67 s, under MOVE_HOLD_S
+    hold(t, { [axis]: 1 }, 10);
     expect(t.step?.id).toBe('move');
-    hold(t, { throttle: 1 }, 10); // past 0.8 s
-    expect(t.step?.id).toBe('depth');
-  });
-  it('move completes on a sustained turn alone, without thrust', () => {
-    const t = new Tutorial();
-    hold(t, { yaw: -1 }, 10); // 0.33 s, under TURN_HOLD_S
+    hold(t, {}, 1); // letting go starts the hold over
+    hold(t, { [axis]: 1 }, 10);
     expect(t.step?.id).toBe('move');
-    hold(t, { yaw: -1 }, 10); // past 0.5 s
+    hold(t, { [axis]: 1 }, 20);
     expect(t.step?.id).toBe('depth');
   });
-  it('step kickers count only shown steps when depth is skipped', () => {
-    expect(tutorialStepKicker('move', DEPTH_SKIP_M)).toBe('STEP 1 OF 2');
-    expect(tutorialStepKicker('scan', DEPTH_SKIP_M)).toBe('STEP 2 OF 2');
-    expect(tutorialStepKicker('move', DEPTH_SKIP_M + 1)).toBe('STEP 1 OF 3');
-    expect(tutorialStepKicker('depth', DEPTH_SKIP_M)).toBe('STEP 2 OF 3');
-    expect(tutorialStepKicker('scan', DEPTH_SKIP_M + 1)).toBe('STEP 3 OF 3');
-  });
-  it('skips depth step when target is within 30 m of the sub (mission openings start 22 m above)', () => {
-    const near = new Tutorial();
-    hold(near, { throttle: 1 }, 30);
-    expect(near.step?.id).toBe('depth');
-    near.update({ dt: 1 / 30, throttle: 0, yaw: 0, ballast: 0, targetGapM: 30 });
-    expect(near.step?.id).toBe('scan');
-
-    const far = new Tutorial();
-    hold(far, { throttle: 1 }, 30);
-    far.update({ dt: 1 / 30, throttle: 0, yaw: 0, ballast: 0, targetGapM: 30.5 });
-    expect(far.step?.id).toBe('depth');
-    hold(far, { ballast: -1 }, 30);
-    expect(far.step?.id).toBe('scan');
-  });
-  it('keeps the depth step when no target is known', () => {
-    const t = new Tutorial();
-    hold(t, { throttle: 1 }, 30);
-    hold(t, {}, 30);
-    expect(t.step?.id).toBe('depth');
-  });
-  it('short thrust and turn presses do not add up across axes', () => {
-    const t = new Tutorial();
-    hold(t, { yaw: 1 }, 6);
-    hold(t, { throttle: -1 }, 6);
-    expect(t.step?.id).toBe('move'); // alternating short presses do not add up to a hold
-    hold(t, { throttle: -1 }, 30);
-    expect(t.step?.id).toBe('depth');
-  });
-  it('ignores tiny stick drift and zero-length frames', () => {
+  it('ignores stick drift and zero-length frames', () => {
     const t = new Tutorial();
     hold(t, { throttle: 0.1, yaw: 0.1 }, 600);
     expect(t.index).toBe(0);
     expect(t.update({ dt: 0, throttle: 1, yaw: 1, ballast: 1 })).toBe(false);
   });
-  it('released input breaks a sustained thrust or turn hold', () => {
-    for (const axis of ['throttle', 'yaw'] as const) {
-      const t = new Tutorial();
-      for (let i = 0; i < 10; i++) {
-        hold(t, { [axis]: 1 }, 6); // 0.2 s is below either threshold.
-        hold(t, {}, 1);
-      }
-      expect(t.step?.id).toBe('move');
-      hold(t, { [axis]: 1 }, 30);
-      expect(t.step?.id).toBe('depth');
-    }
+  it('skips the depth step when the first find is about level, and not otherwise', () => {
+    const near = new Tutorial();
+    near.skipStep();
+    hold(near, { targetGapM: DEPTH_SKIP_M }, 1);
+    expect(near.step?.id).toBe('ping');
+    const far = new Tutorial();
+    far.skipStep();
+    hold(far, { targetGapM: DEPTH_SKIP_M + 1 }, 60);
+    expect(far.step?.id).toBe('depth');
+    hold(far, { ballast: -1 }, 30);
+    expect(far.step?.id).toBe('ping');
   });
-  it('stick drift breaks the depth hold rather than banking short presses', () => {
+  it('a ping sent early counts when its step comes up', () => {
     const t = new Tutorial();
-    t.skipStep();
-    for (let i = 0; i < 10; i++) {
-      hold(t, { ballast: -1 }, 6);
-      hold(t, { ballast: -0.1 }, 1);
-    }
-    expect(t.step?.id).toBe('depth');
-    hold(t, { ballast: -1 }, 30);
-    expect(t.step?.id).toBe('scan');
-  });
-  it('keeps the drop cue on the scan step until the next scan starts', () => {
-    const t = new Tutorial();
+    expect(t.notify('ping')).toBe(false);
+    expect(t.step?.id).toBe('move');
     t.skipStep();
     t.skipStep();
-    expect(t.step?.id).toBe('scan');
-    t.notify('scan:started');
-    t.notify('scan:aborted', 'facing');
-    expect(t.dropReason).toBe('facing');
-    expect(t.scanning).toBe(false);
-    expect(t.notify('scan:started')).toBe(false);
-    expect(t.dropReason).toBeNull();
+    expect(t.step?.id).toBe('record');
   });
-  it('a scan that starts or drops on the depth step ends that step for good', () => {
-    const started = new Tutorial();
-    started.skipStep(); // move done; depth is on screen
-    expect(started.step?.id).toBe('depth');
-    expect(started.notify('scan:started')).toBe(true);
-    expect(started.step?.id).toBe('scan');
-
-    const dropped = new Tutorial();
-    dropped.skipStep();
-    expect(dropped.notify('scan:aborted', 'facing')).toBe(true);
-    // The drop cue is kept on the scan step, never the depth card.
-    expect(dropped.step?.id).toBe('scan');
-    expect(dropped.dropReason).toBe('facing');
-    // A later depth hold cannot bring the depth card back.
-    hold(dropped, { ballast: -1 }, 60);
-    expect(dropped.step?.id).toBe('scan');
-  });
-  it('events only count for the step waiting for them', () => {
+  it('the first find ends the lesson, wherever it was', () => {
     const t = new Tutorial();
-    expect(t.notify('scan:complete')).toBe(false);
-    hold(t, { throttle: 1, yaw: 1 });
-    hold(t, { ballast: -1 });
-    expect(t.step?.id).toBe('scan');
-    // Started and aborted scans track progress but never complete the step.
-    expect(t.notify('scan:started')).toBe(false);
-    expect(t.scanning).toBe(true);
-    expect(t.notify('scan:aborted')).toBe(false);
-    expect(t.step?.id).toBe('scan');
     expect(t.notify('scan:complete')).toBe(true);
     expect(t.finished).toBe(true);
     expect(t.active).toBe(false);
     expect(t.step).toBeNull();
-  });
-  it('events done out of order skip their step on arrival', () => {
-    const t = new Tutorial();
-    t.remember('scan:complete');
-    expect(t.step?.id).toBe('move'); // a scan during move does not advance it
-    hold(t, { throttle: 1 });
-    expect(t.step?.id).toBe('depth');
-    hold(t, { ballast: -1 });
-    expect(t.finished).toBe(true); // the scan already happened
   });
   it('skip step moves on; skip all ends it', () => {
     const t = new Tutorial();
@@ -286,27 +186,14 @@ describe('tutorial progression', () => {
     expect(t.active).toBe(false);
     expect(t.notify('scan:complete')).toBe(false);
   });
-  it('writes text for every step on every device', () => {
-    const keys = {
-      move: 'W',
-      turn: 'A or D',
-      rise: 'Space',
-      sink: 'C',
-      scan: 'F',
-    };
+  it('writes one short line for every step on every device', () => {
+    const keys = { move: 'W', turn: 'A or D', rise: 'Space', sink: 'C', ping: 'E' };
     for (const step of TUTORIAL_STEPS)
-      for (const device of ['keyboard', 'gamepad', 'touch'] as const)
-        expect(tutorialText(step.id, device, keys).length).toBeGreaterThan(10);
-  });
-});
-
-describe('depth card on approach', () => {
-  // Regression: the touch slider card showed while the sub was still on the approach.
-  it('waits on touch until a target is in reach, and never on other devices', () => {
-    expect(depthCardWaits('touch', false)).toBe(true);
-    expect(depthCardWaits('touch', true)).toBe(false);
-    expect(depthCardWaits('keyboard', false)).toBe(false);
-    expect(depthCardWaits('gamepad', false)).toBe(false);
+      for (const device of ['keyboard', 'gamepad', 'touch'] as const) {
+        const text = tutorialText(step.id, device, keys);
+        expect(text.length).toBeGreaterThan(10);
+        expect(text.length).toBeLessThanOrEqual(60);
+      }
   });
 });
 
@@ -367,9 +254,9 @@ describe('controls layouts', () => {
       const rows = controlGroups('gamepad', key as never, source).flatMap((group) => group.rows);
       expect(rows).toContainEqual(['D-pad left', 'Journal']);
       expect(rows).toContainEqual(['D-pad down', 'Reset camera']);
-      expect(rows).toContainEqual(['Left bumper', 'Capture photo (in photo mode)']);
+      expect(rows).toContainEqual(['Left bumper', 'Ping; takes the picture in photo mode']);
       expect(rows).toContainEqual(['D-pad up', 'Sim speed']);
-      expect(rows).toContainEqual(['Right bumper', 'Scan (hold)']);
+      expect(rows).toContainEqual(['Right bumper', 'Record at once (hold)']);
       expect(new Set(rows.map(([control]) => control)).size).toBe(rows.length);
     }
     expect(input.getAction('toggleJournal')?.pad).toBe('D-pad left');
@@ -378,7 +265,7 @@ describe('controls layouts', () => {
   });
   it('shows touch buttons and no keyboard keys on touch', () => {
     const text = JSON.stringify(controlGroups('touch', key as never));
-    expect(text).toContain('SCAN');
+    expect(text).toContain('PING');
     expect(text).not.toContain('Shift');
   });
 });

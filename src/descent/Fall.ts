@@ -87,7 +87,6 @@ export class Fall {
   private depthError = 0;
   private milestones: TimedMilestone[] = [];
   private nextMilestone = 0;
-  private lastReport = -1;
   private lastDepth = 0;
   private readonly held = new Set<string>();
   private pointer: { id: number; x: number; y: number; at: number; moved: boolean } | null = null;
@@ -374,13 +373,10 @@ export class Fall {
   }
 
   private report(depth: number, speed: number): void {
-    if (this.clock - this.lastReport >= 0.1) {
-      this.lastReport = this.clock;
-      this.bus.emit('descent:depth', {
-        depthM: depth,
-        speed01: clamp01(speed / Math.max(1, this.curve.topSpeed)),
-      });
-    }
+    this.bus.emit('descent:depth', {
+      depthM: depth,
+      speed01: clamp01(speed / Math.max(1, this.curve.topSpeed)),
+    });
     if (this.skipAt !== null) return;
     const next = this.milestones[this.nextMilestone];
     if (!next || this.t < next.at - PASS_LEAD_S) return;

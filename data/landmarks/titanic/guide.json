@@ -6,7 +6,7 @@
     {
       "id": "overview",
       "title": "RMS Titanic wreck site",
-      "fact": "Titanic sank in about two hours and forty minutes, and her bow and stern now lie about 600 m apart, facing opposite ways.",
+      "fact": "On 15 April 1912, Titanic took two hours and forty minutes to go down, leaving about 1,500 of the roughly 2,200 people aboard in the North Atlantic.",
       "paragraphs": [
         "RMS Titanic sank in the early hours of 15 April 1912 on her maiden voyage from Southampton to New York, about two hours and forty minutes after striking an iceberg. About 1,500 of the roughly 2,200 people aboard died.",
         "The wreck lies about 3,800 m down in the North Atlantic. A French–American expedition led by Jean-Louis Michel (IFREMER) and Robert Ballard (WHOI) found it on 1 September 1985. The Argo camera sled, towed from RV Knorr, first revealed a boiler; the team followed the debris north to the ship.",
@@ -103,7 +103,7 @@
     {
       "id": "bow",
       "title": "The bow section",
-      "fact": "Iron-eating microbes have been consuming Titanic's steel since 1912, leaving icicle-like growths of rust called rusticles.",
+      "fact": "Rust icicles hang from this hull. One bacterium found in them, Halomonas titanicae, was new to science and helps eat away the ship's steel.",
       "paragraphs": [
         "The bow stands upright and remains more intact than the stern. Its impact disturbed and ploughed the sediment, leaving marks visible in the 2010 sonar survey.",
         "Iron-eating microbes have been slowly consuming the steel since 1912. They leave rusticles, icicle-like growths of rust that hang from parts of the wreck. In 2019 divers in the submersible Limiting Factor found that the starboard officers' quarters, including the captain's cabin and his bathtub, had collapsed. In 2024, RMS Titanic Inc. documented a fallen 4.5 m (15 ft) section of port-side bow railing, confirmed by multibeam imagery."
@@ -143,6 +143,14 @@
         {
           "title": "RMS Titanic Inc. — 2024 bow-railing survey",
           "url": "https://rmstitanicinc.com/titanic-expeditions/"
+        },
+        {
+          "title": "Sánchez-Porro et al. 2010 — Halomonas titanicae sp. nov., isolated from RMS Titanic (IJSEM)",
+          "url": "https://www.microbiologyresearch.org/content/journal/ijsem/10.1099/ijs.0.020628-0"
+        },
+        {
+          "title": "Bacteria Live in the Titanic Wreck — Smithsonian Ocean",
+          "url": "https://ocean.si.edu/ocean-life/bacteria-live-titanic-wreck"
         }
       ],
       "confidence": "high"
@@ -150,7 +158,7 @@
     {
       "id": "stern",
       "title": "The stern section",
-      "fact": "The stern turned around as it sank, so its rear now points back toward the bow.",
+      "fact": "Six hundred metres behind the bow, the stern spun right around as it fell, collapsing deck onto deck so its twisted rear now faces the front of the ship.",
       "paragraphs": [
         "The stern lies about 600 m from the bow and is much more badly damaged. WHOI's 2010 images show its collapsed decks and distorted hull.",
         "The stern turned around as it sank, so its rear end now points back towards the bow. The two halves of the ship face in opposite directions.",
@@ -194,7 +202,7 @@
     {
       "id": "boilers",
       "title": "The boiler field",
-      "fact": "Titanic had 29 coal-fired boilers, each about 4.8 m across, and the 1985 team first spotted one on Argo's cameras.",
+      "fact": "Just after 1 a.m. on 1 September 1985, a towed camera caught one of Titanic's 29 boilers, 4.8 m wide: the first proof the ship had been found.",
       "paragraphs": [
         "Titanic had 29 coal-fired boilers: 24 double-ended and five single-ended. Each was about 4.8 m (15 ft 9 in) in diameter, according to the 1912 British inquiry. Boilers are among the machinery documented in the wreck's debris field.",
         "One boiler was the first object the 1985 expedition recognised. Just after 1 a.m. on 1 September, Argo's cameras showed its distinctive rivets; the team followed the debris north to the wreck."
@@ -253,7 +261,7 @@
     {
       "id": "debris-field",
       "title": "The debris field",
-      "fact": "When Titanic broke apart, thousands of objects fell 3.8 km, and pairs of shoes still lie where bodies once rested.",
+      "fact": "Between the broken halves of the hull, pairs of shoes still rest side by side on the mud, marking where people who went down with the ship came to rest.",
       "paragraphs": [
         "Titanic's debris field contains coal, hull plates, machinery, crockery, bottles and personal belongings. Objects escaped as the ship broke apart and as its sections descended. WHOI's mapping revealed several debris clusters, a more complex pattern than a single trail sorted by weight and currents.",
         "The 2010 expedition used two REMUS 6000 autonomous vehicles and an ROV to survey the wreck site. WHOI describes mapping 15–20 square miles (about 39–52 km²) of seafloor. NOAA's account distinguishes the broad scatter from close-up surveys of particular clusters of wreckage.",
@@ -294,7 +302,7 @@
     {
       "id": "missing-piece",
       "title": "The \"missing piece\"",
-      "fact": "A middle section making up less than a tenth of Titanic broke apart and supplied almost all the wreckage scattered across the site.",
+      "fact": "A 21 m slice of Titanic, less than a tenth of her, broke up as she sank, scattering galleys, pantries and coal bunkers across the seabed.",
       "paragraphs": [
         "In 2005, a History Channel expedition with John Chatterton and Richie Kohler documented two large pieces of Titanic's double bottom. Each measured about 40 × 90 ft (12 × 27 m).",
         "The 2010 mapping traced almost all the scattered wreckage to a middle section that disintegrated, not to the surviving bottom pieces. NOAA describes this section as about 70 ft (21 m) long and less than 10 percent of the ship. It held galleys, pantries, wine stores, the hospital and coal bunkers, among other rooms."
@@ -324,10 +332,6 @@
           "url": "https://sanctuaries.noaa.gov/maritime/titanic/expedition_results.html"
         },
         {
-          "title": "Wreck of the Titanic — Wikipedia (Debris fields)",
-          "url": "https://en.wikipedia.org/wiki/Wreck_of_the_Titanic"
-        },
-        {
           "title": "The Quest to Map Titanic — WHOI Oceanus Vol. 49 No. 2 (2012)",
           "url": "https://www.whoi.edu/cms/files/Oceanus_49_2_Titanic_123424.pdf"
         },
@@ -345,7 +349,7 @@
     {
       "id": "debris-coal",
       "title": "Coal and ceramics",
-      "fact": "Bottles on Titanic's seabed still outline the wooden crate that once held them, even though the crate has disintegrated.",
+      "fact": "Even vanished wood left a ghost on the mud: unbroken bottles still lie in neat rows outlining the crate that once held them before it disintegrated.",
       "paragraphs": [
         "Tons of coal spilled from Titanic's ruptured bunkers. The 2010 survey mapped separate scatters of coal and ceramics, including plates, cups and saucers.",
         "The debris also holds traces of containers that have vanished. NOAA's photographs show bottles outlining a wooden crate that has disintegrated. Silverware, suitcases and pairs of shoes also lie among the wreckage."
@@ -371,8 +375,8 @@
           "url": "https://sanctuaries.noaa.gov/maritime/titanic/expedition_results.html"
         },
         {
-          "title": "Wreck of the Titanic — Wikipedia (Debris fields)",
-          "url": "https://en.wikipedia.org/wiki/Wreck_of_the_Titanic"
+          "title": "The Quest to Map Titanic — WHOI Oceanus Vol. 49 No. 2 (2012)",
+          "url": "https://www.whoi.edu/cms/files/Oceanus_49_2_Titanic_123424.pdf"
         }
       ],
       "confidence": "low"
@@ -380,7 +384,7 @@
     {
       "id": "big-piece",
       "title": "Where the \"Big Piece\" lay",
-      "fact": "A roughly 15-tonne section of Titanic’s hull was raised in 1998, then divided into the Big Piece and Little Piece for safe handling.",
+      "fact": "After weather foiled a 1996 lift, salvors raised a 17-ton wall of porthole-lined hull in 1998; conservators split it into two pieces shown in Las Vegas and Orlando.",
       "paragraphs": [
         "The \"Chunk\" is a recovered section of hull with portholes spanning C-Deck cabins and D-Deck kitchens. RMS Titanic Inc. describes the recovered section as weighing 17 tons.",
         "Recovery work began in 1994. Weather and equipment problems stopped an attempt in 1996; the section was finally raised in 1998. Conservators divided the 17-ton Chunk into the 15-ton Big Piece and the 2-ton Little Piece. The operator lists the Big Piece on display in Las Vegas and the Little Piece in Orlando.",
@@ -420,7 +424,7 @@
     {
       "id": "memorial",
       "title": "The memorial plaque",
-      "fact": "A bronze memorial plaque was placed on Titanic's stern in 1986, and a US-UK agreement favours preserving the wreck in place.",
+      "fact": "In 1986 Robert Ballard left a bronze plaque on the stern for the dead; since 2019 a US–UK treaty has favoured leaving Titanic undisturbed as a grave.",
       "paragraphs": [
         "In 1986, Robert Ballard returned to the wreck and placed a bronze Titanic Historical Society memorial plaque on the stern in honour of those who died.",
         "NOAA treats Titanic as a grave site and maritime memorial. The RMS Titanic Maritime Memorial Act of 1986 directed the United States to negotiate an international agreement and develop guidelines for the site. The US–UK agreement entered into force on 18 November 2019 and favours preserving the wreck in place.",
@@ -460,7 +464,7 @@
     {
       "id": "channel",
       "title": "An abyssal channel",
-      "fact": "About 5 km north-west of the wreck, a seabed channel roughly a kilometre wide and 50–60 m deep crosses otherwise flat ground.",
+      "fact": "Five kilometres northwest of the wreck, an unnamed seabed channel more than a kilometre wide cuts 50 to 60 m into an otherwise almost flat abyssal floor.",
       "paragraphs": [
         "The wreck rests on a nearly flat stretch of seabed south-east of the Grand Banks of Newfoundland. The ground varies by only a few metres over hundreds of metres. About 5 km to the north-west, the open survey data shows a shallow channel running roughly north-north-east to south-south-west. It is about a kilometre wide and 50–60 m deep.",
         "The survey grid records the channel shape and depth. It does not establish when the channel formed or which currents and sediment flows shaped it.",

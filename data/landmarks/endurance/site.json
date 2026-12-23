@@ -12,14 +12,6 @@
       "moteOpacity": 0.12,
       "maxSizePx": 2,
       "maxBrightness": 0.75
-    },
-    "horizon": {
-      "name": "enduranceHorizon",
-      "upperColor": 2904678,
-      "hazeColor": 4881036,
-      "hazePeakElevation": 0.32,
-      "fogLift": 0.4,
-      "fogHaze": 0.45
     }
   },
   "sonar": {

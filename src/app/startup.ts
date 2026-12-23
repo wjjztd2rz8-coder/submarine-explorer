@@ -16,6 +16,7 @@ import { DeferredStartup } from './deferredStartup.js';
 import { createHomeSystems, startHomeLoop } from './homeStartup.js';
 import { startLoop } from './loop.js';
 import { SystemRunner } from './System.js';
+import { createHomeAudioSystem } from './systems/audio.js';
 import { descentState } from './systems/descent.js';
 import { reserveGlowLights } from '../world/presets/shared.js';
 import * as THREE from 'three';
@@ -50,14 +51,28 @@ class TileShelf {
 
 const loadSystems = () => import('./systems.js');
 
+/**
+ * Sound from the first gesture on, whichever way the player came in. The dive's own audio system joins
+ * it, so it is let go only once that one is up: the fall plays on without a gap.
+ */
+function openSound(ctx: BootContext): { idle(): void; dispose(): void } {
+  const system = createHomeAudioSystem();
+  system.init!(ctx);
+  return {
+    idle: () => system.frame!['play.audio']!(undefined, ctx),
+    dispose: () => system.dispose!(),
+  };
+}
+
 /** Draw the fall while there is no game loop to do it. */
-function fallAlone(ctx: BootContext): () => void {
+function fallAlone(ctx: BootContext, idle: () => void): () => void {
   let last = 0;
   let id = requestAnimationFrame(function draw(now) {
     id = requestAnimationFrame(draw);
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
     ctx.fall!.update(dt);
+    idle();
     ctx.fall!.screen.dark = ctx.fall!.blackout;
     ctx.ocean!.render();
   });
@@ -115,6 +130,12 @@ function siteFor(ctx: BootContext): LineSite {
 export async function startRuntime(ctx: BootContext): Promise<() => void> {
   const shelf = new TileShelf(ctx.loader);
   let stopAlone: (() => void) | null = null;
+  let sound: ReturnType<typeof openSound> | null = null;
+  const closeSound = (): void => {
+    sound?.dispose();
+    sound = null;
+  };
+  const idle = (): void => sound?.idle();
   const startup = new DeferredStartup({
     async load(request: BootContext, signal: AbortSignal) {
       const [tile, { createSystems }] = await Promise.all([
@@ -144,6 +165,7 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
       publish(ctx);
       stopAlone?.();
       stopAlone = null;
+      closeSound();
       lifetime.addCleanup(startLoop(ctx, runner));
     },
   });
@@ -158,6 +180,7 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
     home?.stop();
     home?.dispose();
     stopAlone?.();
+    closeSound();
     startup.dispose();
     current.fall?.dispose();
     current.ocean?.dispose();
@@ -197,7 +220,7 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
     const free = params.has('tile');
     void ctx.ocean!.load(hullOf(ctx, site, free), ctx.progress.cosmetics, false);
     openFall(dive, site, free, line.view());
-    stopAlone = fallAlone(dive);
+    stopAlone = fallAlone(dive, idle);
     try {
       shelf.fetchAhead(site.id);
       void loadSystems();
@@ -224,8 +247,12 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
       );
       home = { stop() {}, dispose: () => runner.dispose() };
       runner.init(createHomeSystems());
+      sound = openSound(ctx);
       publish(ctx);
-      home.stop = startHomeLoop(shell, (f) => runner.frame(f));
+      home.stop = startHomeLoop(shell, (f) => {
+        runner.frame(f);
+        idle();
+      });
       // With the Line up, bring in what the suggested dive needs.
       cancelAhead = afterFirstFrames(() => {
         void loadSystems();
@@ -238,9 +265,10 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
         const site = siteFor(ctx);
         ctx.ocean = new OceanStage(ctx.renderer, ctx.tier);
         document.body.dataset.descent = 'true';
+        sound = openSound(ctx);
         void ctx.ocean.load(hullOf(ctx, site, !ctx.route), ctx.progress.cosmetics, false);
         openFall(ctx, site, !ctx.route);
-        stopAlone = fallAlone(ctx);
+        stopAlone = fallAlone(ctx, idle);
       }
       await startup.start({ state: 'dive', dive: { key: ctx.params.toString(), request: ctx } });
     }

@@ -688,7 +688,6 @@ describe('page boot capability', () => {
       first!.save.setGameplayOption('batteryOxygen', false);
       first!.save.save({
         graphicsTier: 'medium',
-        postFx: false,
         detailStrength: 0,
         masterVolume: 0,
         musicVolume: 0.19,
@@ -703,7 +702,6 @@ describe('page boot capability', () => {
       const second = await boot();
       expect(second?.settings).toEqual(first!.save.get());
       expect(second?.tier).toBe('medium');
-      expect(second?.postFx).toBe(false);
       expect(second?.effective.gameplay.batteryOxygen).toBe(false);
       expect(second?.effective.speedName).toBe('research');
       expect(new Input({ storage }).getAction('thrustForward')?.keys).toEqual(['KeyK']);

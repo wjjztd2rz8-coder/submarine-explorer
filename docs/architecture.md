@@ -213,7 +213,7 @@ flowchart TD
       BR["Briefing"]
       OP["ObjectivesPanel"]
       GL["Globe + GlobeModel (C1)\ndive-site picker, opened from Home/PauseMenu or ?globe=1"]
-      SET["Settings (C5/D-MODES)\nopened from Home/PauseMenu: tier, postFx, captions, bindings, Gameplay mode"]
+      SET["Settings (C5/D-MODES)\nopened from Home/PauseMenu: tier, captions, bindings, Gameplay mode"]
       CAPT["Captions (C5)\nrenders AudioSystem's CaptionBus"]
     end
 
@@ -515,14 +515,14 @@ EventBus; see [`docs/audio.md`](./audio.md).
 
 ## Persistence
 
-| localStorage key             | Owner                    | Shape                                                                                                                                                                                                                         |
-| ---------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `subexplorer.bindings.v3`    | `core/Input.ts`          | `{ version: 3, keys: Record<ActionId, string[]> }`; migrates saved v2 and v1 bindings, preserving custom keys                                                                                                                 |
-| `subexplorer.discoveries.v1` | `game/DiscoveryStore.ts` | `{ version: 1, discovered: { "<landmark>/<poi>": {...} }, stats }` — unchanged since Phase B, now also read by the Journal                                                                                                    |
-| `subexplorer.settings.v3`    | `core/Save.ts`           | `{ version: 3, graphicsTier, postFx, detailStrength, reduceMotion, captions, sonarPalette, uiScale, hullWarningStyle, gameplayMode, gameplayBaseMode, gameplay, bindings? }`; migrates a saved `subexplorer.settings.v1` once |
-| `subexplorer.photos.v1`      | `game/PhotoStore.ts`     | `{ version: 1, photos: [{ id, image (JPEG data URL, ≤640 px), siteId, siteName, poiId, poiName, at, depthM }] }`, newest 24 (D-PHOTO)                                                                                         |
-| `subexplorer.lastSite.v1`    | `main.ts`                | `{ missionId: string }`, written when a mission starts; enables the home screen's Continue button (D-SHELL)                                                                                                                   |
-| `subexplorer.tips.v1`        | `main.ts`                | `{ ctrlW: true }` once the one-time "Ctrl+W may close this tab" tip has been dismissed (D-INPUT+HUD)                                                                                                                          |
+| localStorage key             | Owner                    | Shape                                                                                                                                                                                                                 |
+| ---------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `subexplorer.bindings.v3`    | `core/Input.ts`          | `{ version: 3, keys: Record<ActionId, string[]> }`; migrates saved v2 and v1 bindings, preserving custom keys                                                                                                         |
+| `subexplorer.discoveries.v1` | `game/DiscoveryStore.ts` | `{ version: 1, discovered: { "<landmark>/<poi>": {...} }, stats }` — unchanged since Phase B, now also read by the Journal                                                                                            |
+| `subexplorer.settings.v3`    | `core/Save.ts`           | `{ version: 3, graphicsTier, detailStrength, reduceMotion, captions, sonarPalette, uiScale, hullWarningStyle, gameplayMode, gameplayBaseMode, gameplay, bindings? }`; migrates a saved `subexplorer.settings.v1` once |
+| `subexplorer.photos.v1`      | `game/PhotoStore.ts`     | `{ version: 1, photos: [{ id, image (JPEG data URL, ≤640 px), siteId, siteName, poiId, poiName, at, depthM }] }`, newest 24 (D-PHOTO)                                                                                 |
+| `subexplorer.lastSite.v1`    | `main.ts`                | `{ missionId: string }`, written when a mission starts; enables the home screen's Continue button (D-SHELL)                                                                                                           |
+| `subexplorer.tips.v1`        | `main.ts`                | `{ ctrlW: true }` once the one-time "Ctrl+W may close this tab" tip has been dismissed (D-INPUT+HUD)                                                                                                                  |
 
 All are versioned, guarded (no storage → in-memory), and never throw. The
 legacy `subexplorer.bindings.v1` / `.v2` and `subexplorer.settings.v1` keys
@@ -775,7 +775,7 @@ flowchart TD
       BR["Briefing"]
       OP["ObjectivesPanel"]
       GL["Globe + GlobeModel (C1)\ndive-site picker, opened from Home/PauseMenu or ?globe=1"]
-      SET["Settings (C5/D-MODES)\nopened from Home/PauseMenu: tier, postFx, captions, bindings, Gameplay mode"]
+      SET["Settings (C5/D-MODES)\nopened from Home/PauseMenu: tier, captions, bindings, Gameplay mode"]
       CAPT["Captions (C5)\nrenders AudioSystem's CaptionBus"]
     end
 
@@ -1080,14 +1080,14 @@ EventBus; see [`docs/audio.md`](./audio.md).
 
 ## Persistence
 
-| localStorage key             | Owner                    | Shape                                                                                                                                                                                                                         |
-| ---------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `subexplorer.bindings.v3`    | `core/Input.ts`          | `{ version: 3, keys: Record<ActionId, string[]> }`; migrates saved v2 and v1 bindings, preserving custom keys                                                                                                                 |
-| `subexplorer.discoveries.v1` | `game/DiscoveryStore.ts` | `{ version: 1, discovered: { "<landmark>/<poi>": {...} }, stats }` — unchanged since Phase B, now also read by the Journal                                                                                                    |
-| `subexplorer.settings.v3`    | `core/Save.ts`           | `{ version: 3, graphicsTier, postFx, detailStrength, reduceMotion, captions, sonarPalette, uiScale, hullWarningStyle, gameplayMode, gameplayBaseMode, gameplay, bindings? }`; migrates a saved `subexplorer.settings.v1` once |
-| `subexplorer.photos.v1`      | `game/PhotoStore.ts`     | `{ version: 1, photos: [{ id, image (JPEG data URL, ≤640 px), siteId, siteName, poiId, poiName, at, depthM }] }`, newest 24 (D-PHOTO)                                                                                         |
-| `subexplorer.lastSite.v1`    | `main.ts`                | `{ missionId: string }`, written when a mission starts; enables the home screen's Continue button (D-SHELL)                                                                                                                   |
-| `subexplorer.tips.v1`        | `main.ts`                | `{ ctrlW: true }` once the one-time "Ctrl+W may close this tab" tip has been dismissed (D-INPUT+HUD)                                                                                                                          |
+| localStorage key             | Owner                    | Shape                                                                                                                                                                                                                 |
+| ---------------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `subexplorer.bindings.v3`    | `core/Input.ts`          | `{ version: 3, keys: Record<ActionId, string[]> }`; migrates saved v2 and v1 bindings, preserving custom keys                                                                                                         |
+| `subexplorer.discoveries.v1` | `game/DiscoveryStore.ts` | `{ version: 1, discovered: { "<landmark>/<poi>": {...} }, stats }` — unchanged since Phase B, now also read by the Journal                                                                                            |
+| `subexplorer.settings.v3`    | `core/Save.ts`           | `{ version: 3, graphicsTier, detailStrength, reduceMotion, captions, sonarPalette, uiScale, hullWarningStyle, gameplayMode, gameplayBaseMode, gameplay, bindings? }`; migrates a saved `subexplorer.settings.v1` once |
+| `subexplorer.photos.v1`      | `game/PhotoStore.ts`     | `{ version: 1, photos: [{ id, image (JPEG data URL, ≤640 px), siteId, siteName, poiId, poiName, at, depthM }] }`, newest 24 (D-PHOTO)                                                                                 |
+| `subexplorer.lastSite.v1`    | `main.ts`                | `{ missionId: string }`, written when a mission starts; enables the home screen's Continue button (D-SHELL)                                                                                                           |
+| `subexplorer.tips.v1`        | `main.ts`                | `{ ctrlW: true }` once the one-time "Ctrl+W may close this tab" tip has been dismissed (D-INPUT+HUD)                                                                                                                  |
 
 All are versioned, guarded (no storage → in-memory), and never throw. The
 legacy `subexplorer.bindings.v1` / `.v2` and `subexplorer.settings.v1` keys

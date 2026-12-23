@@ -51,10 +51,10 @@ export const DRIFTERS: readonly Drifter[] = [
   { species: 'giant-squid', depthM: 625, x: -0.66, size: 0.34, heading: 1, away: 44, length: 26 },
   { species: 'nanomia', depthM: 610, x: 0.8, size: 0.26, heading: 1, away: 24, length: 15 },
   { species: 'vampire-squid', depthM: 860, x: 0.66, size: 0.1, heading: -1, away: 20, length: 4.5 },
-  { species: 'sperm-whale', depthM: 1120, x: -0.72, size: 0.44, heading: 1, away: 56, length: 42 },
+  { species: 'sperm-whale', depthM: 1215, x: -0.72, size: 0.44, heading: 1, away: 56, length: 42 },
   { species: 'atolla', depthM: 1430, x: 0.46, size: 0.1, heading: 1, away: 20, length: 4.2 },
   { species: 'atolla', depthM: 1780, x: -0.6, size: 0.06, heading: 1, away: 28, length: 3.2 },
-  { species: 'comb-jelly', depthM: 1100, x: 0.72, size: 0.05, heading: -1, away: 24, length: 3 },
+  { species: 'comb-jelly', depthM: 1240, x: 0.72, size: 0.05, heading: -1, away: 24, length: 3 },
   { species: 'atolla', depthM: 2400, x: 0.5, size: 0.13, heading: -1, away: 18, length: 4.6 },
   {
     species: 'dumbo-octopus',

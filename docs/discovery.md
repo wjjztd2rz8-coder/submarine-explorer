@@ -59,7 +59,7 @@ Inside `closeRangeM` (25 m) the facing test is skipped. An eligible mission
 objective takes priority over nearer POIs or samples; otherwise the nearest
 eligible fixed contact wins, with wildlife as the fallback. An active scan
 keeps its target while that target remains eligible. While `InputState.scan`
-is held (G / gamepad RB / touch Scan), progress grows by `dt / scan_seconds`.
+is held (G / gamepad RB) or the pilot simply keeps it in view, progress grows by `dt / scan_seconds`.
 
 - Released, out of range or off-facing → one `scan:aborted`. Progress then
   decays at `decayPerSecond` (0.35/s), so a target re-acquired quickly resumes.
@@ -101,44 +101,27 @@ store in-memory only. Nothing ever throws.
 
 | Key           | Action                                                                  |
 | ------------- | ----------------------------------------------------------------------- |
-| G (hold) / RB | scan (`InputState.scan`)                                                |
+| E / LB        | ping (`InputState.ping`)                                                |
+| G (hold) / RB | record now (`InputState.scan`)                                          |
 | J             | toggle field guide (`toggleGuide` action, added to `src/core/Input.ts`) |
 | Esc           | close the field guide, then the debrief                                 |
 
-The scan overlay has a corner-bracket reticle over the nearest contact, plus a
-panel showing its name and a hint: `CLOSE TO 150 M` when out of range,
-`TURN n° PORT/STARBOARD` or `PITCH TOWARD TARGET` in amber when you are not
-facing it, and `HOLD G TO SCAN` when it can be scanned. While the beam is on,
-a cyan progress ring fills. A scan that unlocks its linked entry shows
-`New Journal entry`; an already logged entry shows `SCAN COMPLETE`. Pressing
-J opens the guide at that entry. Journal progress counts logged points of interest,
-using the same entries as its Points of interest group. Overview pages unlock
-automatically and do not add to that count; progress persists across dives.
+**The find flow.** Ping (E, PING, left bumper), see something answer, fly to it
+and keep the lamps on it. `Scanner.aimed()` starts a recording by itself once the
+boat has moved `aim.armM`, the lamps are lit, and the target has been inside the
+aim cone and `aim.reach` of its radius for `aim.dwellS`. Waiting farther out works
+too, a little later. Holding the scan key still records at once from anywhere in
+range. The objective always comes first: a passing animal cannot take the lamps
+while it is near.
 
-Mission guidance follows `nextScanObjective`: the first unfinished resolved primary,
-then the first unfinished optional objective. Desktop navigation, waypoint and phone
-directions use that same order. A ready optional contact does not replace idle
-objective guidance; holding Scan still scans an eligible contact and displays its
-actual name. `Scanner.setObjective` accepts a POI id or a live resolver; the mission uses a
-resolver so geometry and directions advance immediately after completion listeners
-update the objectives, before the completion frame is drawn.
+`FindMarks` draws a ring on the subject that closes as it is recorded, and ticks
+at the edge of the view towards answers that are out of sight. `ScanOverlay`
+offers one line of words: the goal and its distance, the one thing in the way
+(depth, lamps, an obstacle), and a direction after `PING.helpWordsS` without
+progress. Finds that are not objectives show `New in the Journal`.
 
-When a scan candidate exists, the card, reticle and prompt share its identity.
-Otherwise guidance selects the nearest unscanned fixed contact within scan range, then a
-previously scanned POI still in range, then a remote unscanned POI within hint
-range. A distant hint cannot hide the logged-contact card where the pilot is
-hovering. POIs retain hint priority over passing wildlife. The Blue Hole's two
-authored galleries have separate scan contacts and Journal entries: cave formation
-and exploration history, drawn from the existing sources. On touch screens a reticle that
-intersects a visible stick, slider, action-button group or pause button is hidden;
-the target card stays available and the reticle returns at the contact's actual
-screen position when the controls are clear.
-
-`ScanOverlay.messages` is the shared DOM column for the target panel and the
-onboarding `HintChip`. Desktop hints flow immediately below the target at top
-centre; wrapped target names increase the column's height. On portrait touch
-screens, hints use the tutorial's row after it closes, above the controls and
-source credit. Hiding the target panel leaves contextual hints visible.
+Objectives follow `nextScanObjective`: unfinished primaries in authored order,
+then optional ones. `Scanner.setObjective` takes a POI id or a live resolver.
 
 The hull-rating hint waits until 20 active dive seconds. Its depth baseline is
 captured after opening props and POIs load, and resets when a mission starts.

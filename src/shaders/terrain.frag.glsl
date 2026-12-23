@@ -73,7 +73,8 @@ varying vec3 vTerrainWorldNormal;
 varying float vCavity;
 
 const float TERRAIN_ALBEDO_GAIN = 4.6;
-const float TERRAIN_FAR_MIP_BIAS = 5.0;
+const float TERRAIN_FAR_MIP_BIAS = 2.0;
+const float TERRAIN_FAR_SCALE = 0.19;   // the normal maps again, 5x larger: relief for a camera 100 m away
 
 vec3 terrainBlendWeights(vec3 n) {
   vec3 w = pow(abs(n), vec3(4.0));
@@ -142,22 +143,20 @@ vec3 terrainContrast(vec3 s, float c) {
 // Triplanar albedo pattern (linear, mean ~0.214). `brk` multiplies in a second,
 // larger and rotated sample so the repeat never reads.
 //
-// The gravel-scale albedo aliases into a regular houndstooth/checker on distant
-// and grazing slopes, worst on Low where no normal map or geometry hides it
-// (anisotropic taps and mip selection are too sharp for a
-// high-contrast pattern). A distance-driven mip bias keeps the near field crisp
-// and lets the far field fall back to the smooth mip levels; it costs no fetch.
+// The gravel-scale pattern leans on smoother mips with distance, where its repeat
+// would show as a houndstooth; the larger break-up sample stays sharp and carries
+// the ground from there.
 vec3 terrainAlbedo(sampler2D t, vec3 p, vec3 w, float s, bool brk, float dist) {
   vec3 c = vec3(0.0);
-  float bias = TERRAIN_FAR_MIP_BIAS * smoothstep(3.0, 25.0, dist);
+  float bias = TERRAIN_FAR_MIP_BIAS * smoothstep(40.0, 160.0, dist) - 0.4;
   if (w.y > 0.02) {
     vec2 uv = p.xz * s;
     vec3 a = texture2D(t, uv, bias).rgb;
 #ifdef TERRAIN_BREAKUP
     if (brk) {
       vec2 uv2 = vec2(uv.x * 0.83 - uv.y * 0.55, uv.x * 0.55 + uv.y * 0.83) * 0.23 + vec2(0.37, 0.71);
-      float b = texture2D(t, uv2, bias).g * TERRAIN_ALBEDO_GAIN;
-      a *= mix(1.0, b, 0.55 * step(0.001, uContrast.x)); // contrast 0 = no pattern at all
+      float b = texture2D(t, uv2, -0.4).g * TERRAIN_ALBEDO_GAIN;
+      a *= mix(1.0, b, 0.7 * step(0.001, uContrast.x)); // contrast 0 = no pattern at all
     }
 #endif
     c += a * w.y;
@@ -228,7 +227,7 @@ float terrRough = 0.92;
     alb += uColA * g * wA;
   }
   if (wB > 0.02) alb += uColB * terrainContrast(terrainAlbedo(tAlbB, P, bw, texS * 0.8, false, dist), uContrast.y) * wB;
-  if (wC > 0.02) alb += uColC * terrainContrast(terrainAlbedo(tAlbC, P, bw, texS * 1.15, false, dist), uContrast.z) * wC;
+  if (wC > 0.02) alb += uColC * terrainContrast(terrainAlbedo(tAlbC, P, bw, texS * 1.15, true, dist), uContrast.z) * wC;
   alb /= max(wA * step(0.02, wA) + wB * step(0.02, wB) + wC * step(0.02, wC), 0.05);
 
   // --- normals and roughness ---------------------------------------------
@@ -236,24 +235,30 @@ float terrRough = 0.92;
   float rAcc = 0.0;
   float wSum = 0.0;
 #ifdef TERRAIN_PBR_NORMALS
-  float nFade = 1.0 - smoothstep(uFadeNormal.x, uFadeNormal.y, dist);
-  float k = uNormalStrength * nFade;
+  // Two scales: the map at its own size close by, and five times larger for the
+  // ground as a whole, so a slope under the lamps has relief from the chase camera too.
+  float k = uNormalStrength * (1.0 - smoothstep(uFadeNormal.x, uFadeNormal.y, dist));
+  float kFar = uNormalStrength * smoothstep(8.0, 50.0, dist) * (1.0 - smoothstep(260.0, 520.0, dist));
+  bool nearN = k > 0.01;
+  bool farN = kFar > 0.01;
   if (wA > 0.02) {
-    vec4 r = terrainNormalRough(tNrmA, P, bw, texS, wn, k);
+    vec4 r = nearN ? terrainNormalRough(tNrmA, P, bw, texS, wn, k) : vec4(wn, 0.9);
+    if (farN) r.xyz += terrainNormalRough(tNrmA, P, bw, texS * TERRAIN_FAR_SCALE, wn, kFar).xyz - wn;
     nAcc += r.xyz * wA; rAcc += r.w * wA; wSum += wA;
   }
   if (wB > 0.02) {
-    vec4 r = terrainNormalRough(tNrmB, P, bw, texS * 0.8, wn, k);
+    vec4 r = nearN ? terrainNormalRough(tNrmB, P, bw, texS * 0.8, wn, k) : vec4(wn, 0.9);
+    if (farN) r.xyz += terrainNormalRough(tNrmB, P, bw, texS * TERRAIN_FAR_SCALE, wn, kFar).xyz - wn;
     nAcc += r.xyz * wB; rAcc += r.w * wB; wSum += wB;
   }
   if (wC > 0.02) {
-    vec4 r = terrainNormalRough(tNrmC, P, bw, texS * 1.15, wn, k * 1.2);
+    vec4 r = nearN ? terrainNormalRough(tNrmC, P, bw, texS * 1.15, wn, k * 1.2) : vec4(wn, 0.9);
+    if (farN) r.xyz += terrainNormalRough(tNrmC, P, bw, texS * TERRAIN_FAR_SCALE, wn, kFar * 1.3).xyz - wn;
     nAcc += r.xyz * wC; rAcc += r.w * wC; wSum += wC;
   }
   nAcc /= max(wSum, 0.05);
-  // The texture's roughness channel is high contrast; lit by the lamps it shows as a regular
-  // speckle on rock walls, so keep only a gentle share of it.
-  terrRough = mix(0.9, clamp(rAcc / max(wSum, 0.05), 0.4, 1.0), 0.25);
+  // Wet grains catch the lamp close by; far off the channel would only speckle.
+  terrRough = mix(0.9, clamp(rAcc / max(wSum, 0.05), 0.35, 1.0), mix(0.6, 0.2, smoothstep(20.0, 90.0, dist)));
 #else
   nAcc = wn;
   terrRough = mix(0.93, 0.8, wC);

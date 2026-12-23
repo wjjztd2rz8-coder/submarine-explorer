@@ -6,23 +6,17 @@
 
 import { FIRST_MINUTE_GUIDANCE } from '../core/config/guidance.js';
 
-export type HintId = 'battery-low' | 'near-hull' | 'scan-target' | 'creature';
+export type HintId = 'battery-low' | 'near-hull' | 'creature';
 
 /** Highest priority first: when several are due, the earliest one wins. */
-export const HINT_ORDER: readonly HintId[] = [
-  'battery-low',
-  'near-hull',
-  'scan-target',
-  'creature',
-];
+export const HINT_ORDER: readonly HintId[] = ['battery-low', 'near-hull', 'creature'];
 
 /**
  * Control names for the active input device, filled in by the caller. On touch
- * they are button labels (SCAN, PHOTO), never key names, so hint text avoids
+ * they are button labels (PHOTO, LIGHTS), never key names, so hint text avoids
  * "press".
  */
 export interface HintLabels {
-  scan: string;
   photo: string;
   lights: string;
 }
@@ -30,8 +24,7 @@ export interface HintLabels {
 export const HINT_TEXT: Record<HintId, (l: HintLabels) => string> = {
   'battery-low': (l) => `Battery low. Ascend or turn off lights (${l.lights}).`,
   'near-hull': () => 'Near hull rating. Ascend to ease pressure.',
-  'scan-target': (l) => `Face the target. Hold ${l.scan} to scan.`,
-  creature: (l) => `Animal nearby. Hold ${l.scan} to scan, or use ${l.photo} for a photo.`,
+  creature: (l) => `Animal nearby. Hold your lamps on it, or use ${l.photo} for a photo.`,
 };
 
 export interface HintContext {
@@ -41,7 +34,6 @@ export interface HintContext {
   ratedRatio: number;
   /** Opening grace period and authored-depth suppression have cleared. */
   hullHintEligible: boolean;
-  scanTargetInRange: boolean;
   creatureInView: boolean;
   /** False while a menu, the tutorial or a debrief owns the screen. */
   canShow: boolean;
@@ -74,8 +66,6 @@ function hintDue(id: HintId, c: HintContext): boolean {
       return c.battery !== null && c.battery < HINT_THRESHOLDS.battery;
     case 'near-hull':
       return c.hullHintEligible && c.ratedRatio >= HINT_THRESHOLDS.hull;
-    case 'scan-target':
-      return c.scanTargetInRange;
     case 'creature':
       return c.creatureInView;
   }

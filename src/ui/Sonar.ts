@@ -127,10 +127,6 @@ export function sonarPoiVisible(
   return distanceM <= sensorRangeM && px >= 5 && px <= w - 5 && py >= 5 && py <= h - 5;
 }
 
-export function sonarPoiIcon(scannedThisDive: boolean, currentObjective: boolean): string {
-  return scannedThisDive ? '✓' : currentObjective ? '◇' : '·';
-}
-
 /** Choose a readable contour step without amplifying sub-metre survey noise. */
 export function sonarContourInterval(
   baseM: number,
@@ -207,7 +203,6 @@ interface SonarMarker {
   px: number;
   py: number;
   distanceM: number;
-  icon: string;
   scanned: boolean;
   current: boolean;
   visible: boolean;
@@ -1021,7 +1016,6 @@ export class Sonar {
         distanceM,
         scanned,
         current,
-        icon: !state.primary && !scanned ? '?' : sonarPoiIcon(scanned, current),
         // Contacts outside the current view are hidden, including those in
         // sensor range; zoom out or move the boat to reveal them.
         visible: this.showMarkers && sonarPoiVisible(distanceM, this.sensorRangeM, px, py, w, h),
@@ -1107,19 +1101,17 @@ export class Sonar {
               : '#53e2d8';
     ctx.save();
     ctx.beginPath();
-    const radius = (marker.current ? 10 : 8) - 3 * this.flatness;
+    // The goal is a ring, a find a filled dot, anything else a faint one.
+    const radius = (marker.current ? 5.5 : marker.scanned ? 3 : 2.2) - this.flatness;
     ctx.arc(marker.px, marker.py, radius, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(2, 12, 17, .88)';
+    ctx.fillStyle = marker.current ? 'rgba(2, 12, 17, .8)' : color;
+    ctx.globalAlpha = marker.current || marker.scanned ? 1 : 0.55;
     ctx.fill();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = marker.current ? 1.5 : 0.8;
-    ctx.stroke();
-    const fontSize = marker.current ? 20 - 4 * this.flatness : marker.scanned ? 15 : 24;
-    ctx.font = `bold ${fontSize}px ui-monospace, monospace`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = color;
-    ctx.fillText(marker.icon, marker.px, marker.py - (marker.icon === '·' ? 3 : 1));
+    if (marker.current) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    }
     ctx.restore();
   }
 }

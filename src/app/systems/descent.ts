@@ -16,13 +16,22 @@ export interface DescentState {
   readonly depthM: number;
   /** The real scene is not on screen at all. */
   readonly covers: boolean;
+  /** Draw the real scene under the ocean anyway: its first full frame, while nobody can see it. */
+  rehearse: boolean;
 }
 
-export const NO_DESCENT: DescentState = { active: false, siteId: null, depthM: 0, covers: false };
+export const NO_DESCENT: DescentState = {
+  active: false,
+  siteId: null,
+  depthM: 0,
+  covers: false,
+  rehearse: false,
+};
 
 /** The live view of a fall that systems read; it goes quiet by itself when the fall ends. */
 export function descentState(fall: Fall): DescentState {
   return {
+    rehearse: false,
     get active() {
       return fall.active;
     },
@@ -33,7 +42,7 @@ export function descentState(fall: Fall): DescentState {
       return fall.active ? fall.depthM : 0;
     },
     get covers() {
-      return fall.covers;
+      return fall.covers && !this.rehearse;
     },
   };
 }
@@ -66,6 +75,11 @@ export function createDescentSystem(): GameSystem {
     ctx.rig.camera.updateMatrixWorld();
     ctx.terrain.update(ctx.rig.camera);
     await warm(ctx, () => disposed);
+    if (disposed) return;
+    // Then whole frames behind the opaque ocean: shadows, post passes, the lamps' first swing.
+    ctx.descent.rehearse = true;
+    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+    ctx.descent.rehearse = false;
     if (disposed) return;
     readView(ctx);
     const { camera } = ctx.rig;
@@ -162,15 +176,33 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
     if ((object as THREE.Mesh).isMesh)
       waiting.push({ object: object as THREE.Mesh, mask: object.layers.mask });
   });
+  // The output colour space is part of a program's key, so warm what the frame will really draw to:
+  // a float target ahead of the post pass, or (Low) one pixel of the canvas, under the ocean.
+  const target = ctx.atmoTier.post
+    ? new THREE.WebGLRenderTarget(48, 48, { type: THREE.HalfFloatType })
+    : null;
+  const aimed = (work: () => void): void => {
+    const previous = renderer.getRenderTarget();
+    renderer.setRenderTarget(target);
+    if (!target) {
+      renderer.setScissor(0, 0, 1, 1);
+      renderer.setScissorTest(true);
+    }
+    work();
+    if (!target) renderer.setScissorTest(false);
+    renderer.setRenderTarget(previous);
+  };
   const compiled = new Set<unknown>();
   for (const { object } of waiting) {
     if (compiled.has(object.material)) continue;
     compiled.add(object.material);
-    renderer.compile(object, rig.camera, scene);
+    aimed(() => renderer.compile(object, rig.camera, scene));
     await pause();
     if (cancelled()) return;
   }
-  await renderer.compileAsync(scene, rig.camera).catch(() => undefined);
+  let linked: Promise<unknown> = Promise.resolve();
+  aimed(() => (linked = renderer.compileAsync(scene, rig.camera)));
+  await linked.catch(() => undefined);
   if (cancelled()) return;
   for (const texture of texturesOf(compiled as Set<THREE.Material | THREE.Material[]>)) {
     renderer.initTexture(texture);
@@ -178,13 +210,10 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
     if (cancelled()) return;
   }
 
-  const target = new THREE.WebGLRenderTarget(48, 48, { type: THREE.HalfFloatType });
   for (const w of waiting) w.object.layers.mask = 0;
   const draw = (): void => {
-    const previous = renderer.getRenderTarget();
-    renderer.setRenderTarget(target);
-    renderer.render(scene, rig.camera);
-    renderer.setRenderTarget(previous);
+    ctx.headlights.refreshShadow();
+    aimed(() => renderer.render(scene, rig.camera));
   };
   try {
     for (const w of waiting) {
@@ -197,6 +226,6 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
     }
   } finally {
     for (const w of waiting) w.object.layers.mask = w.mask;
-    target.dispose();
+    target?.dispose();
   }
 }

@@ -5,6 +5,7 @@
  */
 import type * as THREE from 'three';
 import type { GraphicsTier } from '../core/Config.js';
+import { setWaterOptics } from '../render/waterOptics.js';
 import type { CosmeticSelection } from '../game/Cosmetics.js';
 import type { Creatures } from './creatures.js';
 import { waterColour } from './daylight.js';
@@ -120,6 +121,7 @@ export class OceanStage {
   }
 
   render(alpha = 1): void {
+    setWaterOptics(false);
     this.view.render(this.renderer, alpha);
   }
 

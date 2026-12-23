@@ -27,25 +27,6 @@
       "range": 60
     }
   },
-  "atmosphere": {
-    "tiers": {
-      "low": {
-        "depthM": -200,
-        "color": 7311262,
-        "intensity": 14
-      },
-      "medium": {
-        "depthM": -200,
-        "color": 7311262,
-        "intensity": 14
-      },
-      "high": {
-        "depthM": -200,
-        "color": 7311262,
-        "intensity": 14
-      }
-    }
-  },
   "props": {
     "mushroom-chimney": {
       "bodyGlow": 0.6
@@ -62,13 +43,5 @@
     "virgin-chimney": {
       "bodyGlow": 0.6
     }
-  },
-  "horizon": {
-    "upperColor": 661024,
-    "hazeColor": 2773606,
-    "hazePeakElevation": 0.4,
-    "fogLift": 1.6,
-    "fadeStartM": 400,
-    "fadeEndM": 600
   }
 }

@@ -12,7 +12,14 @@ import type { SubInfo } from '../../src/world/life/agent.js';
 import titanicPois from '../../data/landmarks/titanic/pois.json' with { type: 'json' };
 
 const DT = 1 / 60;
-const cfg = { ...DEFAULT_CONFIG.scan, coneHalfAngleDeg: 30, closeRangeM: 10, decayPerSecond: 0.5 };
+// Held control only; recording by steady aim has its own suite (ping.test.ts).
+const cfg = {
+  ...DEFAULT_CONFIG.scan,
+  aim: undefined,
+  coneHalfAngleDeg: 30,
+  closeRangeM: 10,
+  decayPerSecond: 0.5,
+};
 
 type Log = Array<[keyof GameEvents, unknown]>;
 
@@ -1065,7 +1072,7 @@ describe('ordered scan choices', () => {
     scanner.setExtraTargets([fish]);
     scanner.setObjective(objective.id);
     scanner.update(0, AT, NORTH, false);
-    expect(scanner.view.candidateIds).toEqual(['objective', 'centre', 'edge', 'fish']);
+    expect(scanner.view.candidateId).toBe('objective');
     expect(scanner.view.candidateId).toBe('objective');
     scanner.setObjective(null);
     scanner.update(0, AT, NORTH, false);
@@ -1108,48 +1115,6 @@ describe('ordered scan choices', () => {
     scanner.update(0.1, AT, NORTH, true);
     expect(scanner.view.activeId).toBe('objective');
   });
-  it('cycles in priority order and holds a manual choice across turns until range loss or completion', () => {
-    const objective = angled('objective', 0);
-    const fish = angled('fish', 20, 40);
-    const { scanner } = setup([objective]);
-    scanner.setObjective(objective.id);
-    scanner.setExtraTargets([fish]);
-    scanner.update(0, AT, NORTH, false);
-    scanner.cycleCandidate();
-    scanner.update(0, AT, NORTH, false);
-    expect(scanner.view.candidateId).toBe('fish');
-    scanner.update(0, AT, new Vector3(-0.5, 0, -0.866), false);
-    expect(scanner.view.candidateId).toBeNull();
-    scanner.update(0, AT, NORTH, false);
-    expect(scanner.view.candidateId).toBe('fish');
-    scanner.cycleCandidate();
-    scanner.update(0, AT, NORTH, false);
-    expect(scanner.view.candidateId).toBe('objective');
-    expect(scanner.selectCandidate('fish')).toBe(true);
-    fish.position.z = -500;
-    scanner.update(0, AT, NORTH, false);
-    expect(scanner.view.candidateId).toBe('objective');
-    fish.position.copy(angled('fish', 20, 40).position);
-    scanner.update(0, AT, NORTH, false);
-    expect(scanner.selectCandidate('fish')).toBe(true);
-    scanner.update(2, AT, NORTH, true);
-    scanner.update(0, AT, NORTH, false);
-    expect(scanner.view.candidateId).toBe('objective');
-  });
-  it('preserves partial objective progress across a manually selected wildlife scan', () => {
-    const { scanner } = setup();
-    scanner.setObjective('bow');
-    scanner.setExtraTargets([angled('fish', 0, 30)]);
-    scanner.update(0.5, AT, NORTH, true);
-    scanner.update(0, AT, NORTH, false);
-    scanner.selectCandidate('fish');
-    scanner.update(2, AT, NORTH, true);
-    expect(scanner.view.objectiveId).toBe('bow');
-    expect(scanner.isScanned('lm', 'bow')).toBe(false);
-    scanner.update(0, AT, NORTH, false);
-    scanner.update(0, AT, NORTH, true);
-    expect(scanner.view.progress).toBeCloseTo(0.25);
-  });
 });
 
 describe('held objective range recovery', () => {
@@ -1177,31 +1142,12 @@ describe('held objective range recovery', () => {
       for (let i = 0; i < 240; i++) {
         position.z -= 5 * DT;
         scanner.update(DT, position, NORTH, true);
-        if (scanner.view.promptId)
-          expect(scanner.view.activeId ?? scanner.view.lastCompleteId).toBe(scanner.view.promptId);
         if (scanner.isScanned('lm', objective.id)) break;
       }
       expect(scanner.isScanned('lm', objective.id)).toBe(true);
       expect(scanner.isScanned('lm', 'life:fish')).toBe(false);
     },
   );
-  it('prompts only for an immediately eligible deliberate selection', () => {
-    const { scanner } = setup();
-    scanner.update(0, AT, NORTH, false);
-    expect(scanner.view.promptId).toBeNull();
-    scanner.cycleCandidate();
-    scanner.update(0, AT, NORTH, false);
-    expect(scanner.view.promptId).toBe('bow');
-    scanner.update(0, AT, EAST, false);
-    expect(scanner.view.promptId).toBeNull();
-    scanner.update(DT, AT, NORTH, true);
-    expect(scanner.view.promptId).toBe('bow');
-    expect(scanner.view.activeId).toBe('bow');
-    scanner.enabled = false;
-    scanner.update(DT, AT, NORTH, true);
-    expect(scanner.view.promptId).toBeNull();
-    expect(scanner.isScanning).toBe(false);
-  });
 });
 
 it('keeps objective, nearest and active geometry independent across contact-heavy frames', () => {

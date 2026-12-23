@@ -40,7 +40,7 @@ function measure(w: number, h: number) {
     portrait,
     span,
     pxPerM: h / span,
-    labelH: portrait ? 176 : 150,
+    labelH: portrait ? 206 : 150,
     captionH: portrait ? 96 : 84,
     /** Where the surface sits on the opening screen. */
     waterline: h < 520 ? 0.46 : 0.4,
@@ -138,6 +138,10 @@ export class Line {
         el('span', 'line-site-name', site.name),
         el('span', 'line-site-hook', site.hook),
         count,
+      );
+      button.classList.toggle(
+        'is-long',
+        site.name.split(' ').some((word) => word.length > 12),
       );
       // Beside the depth, so it never covers the next place down.
       button.firstElementChild!.append(el('span', 'line-site-go', 'Dive'));
@@ -545,6 +549,8 @@ export class Line {
       ],
       m.captionH,
       m.portrait ? 10 : 22,
+      // One thing to read between sites, not a column of them.
+      this.size.h * 0.3,
     );
     this.captions.forEach((c, i) => {
       const side = spots[i];
@@ -581,11 +587,9 @@ export class Line {
     this.surface.style.opacity = first.toFixed(3);
     this.primary.style.opacity = first.toFixed(3);
     this.primary.inert = first < 0.1;
-    const fade = (e: HTMLElement, top: number, height: number, foot: number): void => {
+    const fade = (e: HTMLElement, top: number, foot: number): void => {
       const a =
-        opened *
-        smoothstep(-height * 0.4, 56, top) *
-        (1 - smoothstep(h - foot - 90, h - foot - 14, top));
+        opened * smoothstep(8, 78, top) * (1 - smoothstep(h - foot - 90, h - foot - 14, top));
       e.style.opacity = a.toFixed(3);
     };
     this.floor.style.visibility = y(SEA_FLOOR_M) < h + 200 ? '' : 'hidden';
@@ -627,7 +631,6 @@ export class Line {
       fade(
         s.button,
         top + s.place.shift,
-        this.m.labelH,
         portrait && s.place.side === 'left' ? 40 + this.m.labelH * 0.7 : 0,
       );
       s.leader.style.opacity = s.button.style.opacity;
@@ -651,7 +654,6 @@ export class Line {
       fade(
         c.root,
         top - 30,
-        this.m.captionH,
         portrait && c.root.classList.contains('is-left') ? 40 + this.m.captionH * 0.7 : 0,
       );
     }

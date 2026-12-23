@@ -408,10 +408,7 @@ describe('fixed full equipment', () => {
     const original = structuredClone(base);
     const settings = defaultSettings(base);
     const fresh = resolveEffective(settings, 'arcade', null, base);
-    expect(fresh.light.distance).toBeCloseTo(
-      base.lightPresets.enhanced.distance * EQUIPMENT.lightRange,
-    );
-    expect(fresh.light.angleDeg).toBe(base.lightPresets.enhanced.angleDeg + EQUIPMENT.beamDegrees);
+    expect(fresh.light).toEqual(base.lightPresets.enhanced);
     expect(fresh.sensor.sonarPoiRange).toBeCloseTo(
       base.sensorPresets.extended.sonarPoiRange * EQUIPMENT.sonarRange,
     );

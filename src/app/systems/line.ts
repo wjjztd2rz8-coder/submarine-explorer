@@ -36,6 +36,7 @@ export function createLineSystem(): GameSystem<ShellContext, { dt: number }> {
   let ocean: OceanStage;
   let started = false;
   let still = 0;
+  let heard = -1;
   const fitHull = ({ progress }: ShellContext): void => {
     const site = lineSite(line.attended);
     if (site) void ocean.load(progress.hullFor(site.ratedM[0]), progress.cosmetics, true);
@@ -101,6 +102,11 @@ export function createLineSystem(): GameSystem<ShellContext, { dt: number }> {
         if (started && still > 0.5) fitHull(ctx);
         ocean.view.frame.calm = document.documentElement.dataset.reduceMotion === 'true';
         line.update(f.dt);
+        const { depth } = line.scroll;
+        if (Math.abs(depth - heard) > 0.05) {
+          heard = depth;
+          ctx.bus.emit('line:depth', { depthM: Math.max(0, depth) });
+        }
         if (ocean.sub) {
           ocean.sub.group.position.set(0, -SUB_DRAFT_M, 0);
           ocean.sub.group.scale.setScalar(LINE_SUB_SCALE);

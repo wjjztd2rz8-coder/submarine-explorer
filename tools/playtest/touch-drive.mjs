@@ -4,8 +4,8 @@
 // No siteId (or TOUCH_FROM_HOME=1): start on the front page and tap its primary Dive button.
 // With a siteId: open `?mission=<site>`, as a shared link would. Either way the fall plays out first
 // (TOUCH_SKIP_FALL=1 skips it).
-// The player follows the guidance text and the on-screen marker, steers with the stick,
-// changes depth with the RISE/SINK slider, holds SCAN when a scan is offered, taps Continue
+// The player taps PING, steers to what answers with the stick, changes depth with the
+// RISE/SINK slider, keeps the lamps on it while it records, taps Continue
 // on reveals, answers the completion banner (Keep exploring with TOUCH_FULL=1, which runs
 // until everything at the site is found; Surface and debrief otherwise) and stops on the
 // debrief or at the time cap. Prints one final JSON line.
@@ -15,6 +15,7 @@ import { DIVE_BUTTON, lineReady, rideFall } from './enter-dive.mjs';
 import { mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { playerEyes, wordTurn } from './eyes.mjs';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const require = createRequire(join(repoRoot, 'package.json'));
@@ -162,10 +163,10 @@ const readGeometry = () =>
       const r = el.getBoundingClientRect();
       return r.width > 0 ? { x: r.x, y: r.y, w: r.width, h: r.height } : null;
     };
-    return { stick: box('.tc-stick'), slider: box('.tc-slider'), scan: box('.tc-btn-scan') };
+    return { stick: box('.tc-stick'), slider: box('.tc-slider'), ping: box('.tc-btn-ping') };
   });
 const geometry = await readGeometry();
-if (!geometry.stick || !geometry.scan) {
+if (!geometry.stick || !geometry.ping) {
   console.log(
     JSON.stringify({ site, viewport: `${W}x${H}`, error: 'touch controls not laid out', errs }),
   );
@@ -184,10 +185,10 @@ const SLIDER = geometry.slider
       half: geometry.slider.h * 0.45,
     }
   : null;
-const SCAN = { x: geometry.scan.x + geometry.scan.w / 2, y: geometry.scan.y + geometry.scan.h / 2 };
+const PING = { x: geometry.ping.x + geometry.ping.w / 2, y: geometry.ping.y + geometry.ping.h / 2 };
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-// Finger 0: stick. Finger 2: slider. Finger 1: SCAN. A thumb each side, so stick + SCAN
+// Finger 0: stick. Finger 2: slider. Finger 1: PING. A thumb each side, so stick + PING
 // or slider + stick are the only pairs used together (never all three).
 const setStick = async (nx, ny) => {
   if (nx === 0 && ny === 0) return removeTouch(0);
@@ -203,16 +204,19 @@ const setSlider = async (n) => {
   if (!points.has(2)) await addTouch(2, SLIDER.cx, SLIDER.cy);
   await moveTouch(2, SLIDER.cx, y);
 };
-const holdScan = async (on) => {
-  if (on && !points.has(1)) await addTouch(1, SCAN.x, SCAN.y);
-  else if (!on && points.has(1)) await removeTouch(1);
+const tapPing = async () => {
+  await setSlider(null);
+  await addTouch(1, PING.x, PING.y);
+  await page.waitForTimeout(60);
+  await removeTouch(1);
 };
 
 // Key names a touch player must never see.
 const KEY_RE =
   /\b(?:hold|press|tap) (?:[A-Z]|Space|Shift|Ctrl|Control|Enter|Esc|Tab|Alt)\b|\b(?:WASD|Spacebar|Ctrl|Shift|Esc)\b|\[[A-Z]\]|\bSpace to\b|\bEnter to\b|\barrow keys\b/;
 
-const read = () =>
+const read = async () => ({ ...(await page.evaluate(playerEyes)), ...(await readPage()) });
+const readPage = () =>
   page.evaluate((keySrc) => {
     const vis = (el) => {
       if (!el || el.hidden || el.closest('[hidden]')) return false;
@@ -222,18 +226,6 @@ const read = () =>
         r.width > 0 && s.display !== 'none' && s.visibility !== 'hidden' && Number(s.opacity) > 0.05
       );
     };
-    const markers = [...document.querySelectorAll('.d-scan-world-marker')];
-    const mk =
-      markers.find(
-        (m) => vis(m) && m.classList.contains('is-current') && !m.classList.contains('is-scanned'),
-      ) ||
-      markers.find(
-        (m) =>
-          vis(m) && !m.classList.contains('is-scanned') && !m.classList.contains('is-secondary'),
-      );
-    const mr = mk?.getBoundingClientRect();
-    const edge = document.querySelector('.d-scan-edge');
-    const edgeAngle = vis(edge) ? parseFloat(edge.style.getPropertyValue('--direction')) : NaN;
     const g = window.__game;
     let finds = 0;
     let total = 0;
@@ -251,7 +243,6 @@ const read = () =>
     const guide = vis(slot) ? slot.innerText.replace(/\s+/g, ' ').trim() : '';
     const pos = g?.sub?.position;
     const v = g?.scanner?.view;
-    const scanBtn = document.querySelector('.tc-btn-scan');
     // Key names in any visible text (overlays, HUD, guidance).
     const keyHits = [];
     const re = new RegExp(keySrc);
@@ -264,11 +255,8 @@ const read = () =>
         keyHits.push(t.trim().slice(0, 80));
     }
     return {
-      mx: mr ? mr.x + mr.width / 2 : null,
-      my: mr ? mr.y + mr.height / 2 : null,
       w: innerWidth,
       h: innerHeight,
-      edgeAngle: Number.isFinite(edgeAngle) ? edgeAngle : null,
       reveal: vis(document.querySelector('.discovery-reveal')),
       banner: vis(document.querySelector('.obj-banner')),
       debrief: [...document.querySelectorAll('.debrief')].some(vis),
@@ -280,7 +268,6 @@ const read = () =>
       total,
       primDone,
       primTotal,
-      scanReady: !!scanBtn?.classList.contains('is-ready'),
       phase: v?.phase ?? 'idle',
       inRange: !!v?.objectiveInRange,
       px: pos?.x ?? null,
@@ -304,7 +291,7 @@ const measureLayout = () =>
     const named = {
       stick: '.tc-stick',
       slider: '.tc-slider',
-      scan: '.tc-btn-scan',
+      ping: '.tc-btn-ping',
       lights: '.tc-btn-lights',
       sonarBtn: '.tc-btn-sonar',
       photo: '.tc-btn-photo',
@@ -360,43 +347,31 @@ const layouts = { start: await measureLayout(), finish: null };
 
 /** What a thumb does for this frame of guidance. */
 const decide = (s) => {
-  const raw = s.guide;
-  const g = raw.toLowerCase();
-  const scanningText = /scanning/i.test(raw) && !/interrupted/i.test(raw);
-  const c = s.w / 2;
-  const vc = s.h / 2;
-  let dx = null;
-  let dy = null;
-  if (s.mx !== null) {
-    dx = (s.mx - c) / s.w;
-    dy = (s.my - vc) / s.h;
-  }
-  // Turn: marker on screen, else the edge arrow, else the words.
+  const g = s.guide.toLowerCase();
   let turn = 0;
-  if (dx !== null) turn = clamp(dx * 3.2, -1, 1);
-  else if (s.edgeAngle !== null) turn = Math.cos(s.edgeAngle) >= 0 ? 0.9 : -0.9;
-  if (dx === null && s.edgeAngle === null) {
-    if (/turn around/.test(g)) turn = -1;
-    else if (/turn left|left ←/.test(g)) turn = -0.8;
-    else if (/turn right|right →/.test(g)) turn = 0.8;
-  } else if (/turn around/.test(g) && dx === null) turn = turn >= 0 ? 1 : -1;
+  let dy = 0;
+  if (s.mx !== null) {
+    turn = clamp(((s.mx - s.w / 2) / s.w) * 3.2, -1, 1);
+    dy = (s.my - s.h / 2) / s.h;
+  } else if (s.tick !== null) turn = Math.cos(s.tick) >= 0 ? 0.9 : -0.9;
+  else turn = wordTurn(g) * 0.8;
   if (Math.abs(turn) < 0.08) turn = 0;
-  // Scan: the button lights up, or the words ask for it.
-  const offered = s.scanReady || /hold scan/i.test(raw);
-  const scan = scanningText || (offered && !/get closer|turn toward/.test(g));
-  // Depth: words first, then the marker's height on screen.
+  // Depth: words first, then the answer's height on screen.
   let vert = null;
-  if (/go up|rise toward|slider up|blocked ahead|rise\b/.test(g) && !/sink/.test(g)) vert = 1;
-  else if (/go down|sink toward|dive deeper/.test(g)) vert = -1;
-  else if (dy !== null && Math.abs(dy) > 0.15) vert = dy < 0 ? 0.8 : -0.8;
-  let thrust = 1;
-  if (/get closer/.test(g)) thrust = 1;
-  else if (dx !== null && Math.abs(dx) > 0.3) thrust = 0.45; // turn tighter when well off
+  if (/go up|slider up|rise\b/.test(g)) vert = 1;
+  else if (/go down/.test(g)) vert = -1;
+  else if (Math.abs(dy) > 0.2 && !s.recording) vert = dy < 0 ? 0.8 : -0.8;
+  let thrust = s.recording ? 0 : Math.abs(turn) > 0.85 ? 0.45 : 1; // turn tighter when well off
   if (/seabed/.test(g) && vert !== -1) {
     vert = 1;
     thrust = 0.4;
   }
-  return { turn, thrust, vert, scan, scanningText };
+  return {
+    turn: s.recording ? turn * 0.5 : turn,
+    thrust,
+    vert,
+    ping: s.pingReady && s.mx === null && s.tick === null && !s.recording,
+  };
 };
 
 await shot('start');
@@ -509,19 +484,12 @@ while (el() < MAX_S) {
     });
     console.error(`  dbg ${now.toFixed(0)}s ${dbg} decide ${JSON.stringify(d)}`);
   }
-  if (d.scan) {
-    // Right thumb on SCAN; left thumb keeps the marker centred.
-    await setSlider(null);
-    await holdScan(true);
-    await setStick(d.turn * 0.5, 0);
-  } else {
-    await holdScan(false);
-    const mag = Math.hypot(d.turn, d.thrust);
-    const k = mag > 1 ? 1 / mag : 1;
-    // One thumb per side: the stick (left) and the slider (right) together.
-    await setStick(d.turn * k, -d.thrust * k);
-    await setSlider(d.vert);
-  }
+  if (d.ping) await tapPing();
+  const mag = Math.hypot(d.turn, d.thrust);
+  const k = mag > 1 ? 1 / mag : 1;
+  // One thumb per side: the stick (left) and the slider (right) together.
+  await setStick(d.turn * k, -d.thrust * k);
+  await setSlider(d.vert);
   await page.waitForTimeout(250);
 }
 

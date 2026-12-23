@@ -42,6 +42,7 @@ it('withholds polled gamepad actions during hidden frames and restores visible p
       scanner: { setObjective: vi.fn() },
       update: vi.fn(),
     },
+    headlights: { on: true },
     rig: {},
   } as unknown as GameContext;
   const frame = () => {
@@ -369,16 +370,14 @@ describe('createSystems', () => {
     expect(runner.order.indexOf('hud.feeds: power')).toBeLessThan(
       runner.order.indexOf('hud.feeds: currents'),
     );
-    // A newly visible label must measure the completed HUD, including scan rewards.
+    // Find marks step around the completed HUD, including scan rewards.
     for (const hook of ['hud.draw: hud', 'hud.draw: onboard', 'play.mission: mission'])
-      expect(runner.order.indexOf(hook)).toBeLessThan(
-        runner.order.indexOf('render.prepare: waypoints'),
-      );
+      expect(runner.order.indexOf(hook)).toBeLessThan(runner.order.indexOf('render.prepare: ping'));
     // Tutorial and sonar still receive this frame's objective before drawing.
     expect(runner.order.indexOf('guide.waypoints: waypoints')).toBeLessThan(
       runner.order.indexOf('hud.draw: onboard'),
     );
-    expect(runner.order.indexOf('render.prepare: waypoints')).toBeLessThan(
+    expect(runner.order.indexOf('render.prepare: ping')).toBeLessThan(
       runner.order.indexOf('render.draw: render'),
     );
   });
@@ -398,6 +397,7 @@ describe('Journal gamepad input through the freeze gate', () => {
         descent: NO_DESCENT,
         app: { state: 'dive' },
         discovery: { guide, update, scanner: { setObjective: vi.fn() } },
+        headlights: { on: true },
         rig: {},
       } as unknown as GameContext;
       const frame = (frozen: boolean): FrameState => {

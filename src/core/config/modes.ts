@@ -17,7 +17,7 @@ export function currentScale(mode: CurrentMode): number {
 export const GAMEPLAY_LABELS: Record<keyof GameplayOptions, string> = {
   batteryOxygen: 'Battery and oxygen',
   currents: 'Currents',
-  visualHints: 'Visual waypoints',
+  visualHints: 'Direction hints',
   startPosition: 'Start at surface',
 };
 const GAMEPLAY_ORDER: ReadonlyArray<keyof GameplayOptions> = [
@@ -27,7 +27,7 @@ const GAMEPLAY_ORDER: ReadonlyArray<keyof GameplayOptions> = [
   'startPosition',
 ];
 export const GAMEPLAY_NOTES: Partial<Record<keyof GameplayOptions, string>> = {
-  visualHints: 'Marker, edge arrow and in-range cue for objectives in the dive view.',
+  visualHints: 'Edge marks and spoken directions to objectives in the dive view.',
 };
 export function gameplayKeysInOrder(options: object): Array<keyof GameplayOptions> {
   return GAMEPLAY_ORDER.filter((key) => Object.hasOwn(options, key));

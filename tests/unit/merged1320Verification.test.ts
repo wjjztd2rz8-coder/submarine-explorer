@@ -168,7 +168,13 @@ describe('1380 merged Endurance minimap verification', () => {
           } as SubmarineState);
           const marker = sonar.markers.find((m) => m.poiId === 'endurance-hull')!;
           expect(marker.visible).toBe(true);
-          expect(arc).toHaveBeenCalledWith(marker.px, marker.py, 5, 0, Math.PI * 2);
+          expect(arc).toHaveBeenCalledWith(
+            marker.px,
+            marker.py,
+            expect.any(Number),
+            0,
+            Math.PI * 2,
+          );
           expect(translate).toHaveBeenCalledWith(marker.px, marker.py);
           const hull = recorded.paths.find((path) => path.width === 1.2)!;
           expect(hull.points).toHaveLength(7);

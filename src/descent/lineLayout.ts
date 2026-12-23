@@ -59,22 +59,27 @@ export interface Block {
 
 /**
  * Fit extra captions into the free water: each takes whichever side is clear at its depth, or is left
- * out. Earlier entries win.
+ * out. `apartPx` keeps the captions themselves from crowding, whichever side they are on. Earlier
+ * entries win.
  */
 export function placeCaptions(
   captions: ReadonlyArray<{ y: number }>,
   taken: readonly Block[],
   heightPx: number,
   gapPx: number,
+  apartPx = 0,
 ): Array<Side | null> {
   const blocks = [...taken];
+  let last = -Infinity;
   return captions.map(({ y }) => {
+    if (y - last < apartPx) return null;
     for (const side of ['left', 'right'] as const) {
       const top = y - heightPx / 2;
       const bottom = y + heightPx / 2;
       if (blocks.some((b) => b.side === side && b.top < bottom + gapPx && b.bottom > top - gapPx))
         continue;
       blocks.push({ side, top, bottom });
+      last = y;
       return side;
     }
     return null;

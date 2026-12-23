@@ -14,13 +14,6 @@ import type { Landmark, TileMeta } from '../util/types.js';
 
 export interface GameEvents {
   'app:state': { state: 'home' | 'dive' | 'pause' };
-  /** The fall from the surface to a site (`src/descent`). */
-  'descent:start': { site: string; toDepthM: number };
-  /** Ten times a second while falling; `speed01` is the fall's own speed, 1 at its fastest. */
-  'descent:depth': { depthM: number; speed01: number };
-  'descent:milestone': { id: string; depthM: number };
-  /** The player has the controls. */
-  'descent:arrive': { site: string };
   'tile:loaded': { meta: TileMeta };
   'tile:error': { id: string; error: string };
   'terrain:built': { chunks: number; vertices: number };
@@ -43,6 +36,18 @@ export interface GameEvents {
     band: DepthBandName;
     previous: DepthBandName | null;
     depth: number;
+  };
+  // --- the ping ----------------------------------------------------------
+  /** A sonar pulse left the boat. `auto` = sent by the game, not the player. */
+  'sonar:ping': { origin: { x: number; y: number; z: number }; auto?: boolean };
+  /** The pulse reached something worth a look and it answered. */
+  'sonar:return': {
+    id: string;
+    position: { x: number; y: number; z: number };
+    distanceM: number;
+    objective?: boolean;
+    /** What answered: it sets the timbre of the echo. */
+    kind?: 'wreck' | 'rock' | 'vent' | 'creature';
   };
   // --- scan & discovery --------------------------------------------------
   'scan:started': { poiId: string };
@@ -77,6 +82,21 @@ export interface GameEvents {
     total: number;
     durationS: number;
   };
+  // --- the line and the fall (plan/DIRECTOR.md) ----------------------------
+  /** Home: the depth the Line is scrolled to. Emit while it moves. */
+  'line:depth': { depthM: number };
+  /** The fall from the surface to a site (`src/descent`). Depths are positive metres. */
+  'descent:start': { site: string; toDepthM: number };
+  /** Every frame of the fall; `speed01` is 0 at rest, 1 at the fastest. */
+  'descent:depth': { depthM: number; speed01: number };
+  'descent:milestone': { id: string; depthM: number };
+  /** The player has the controls. */
+  'descent:arrive': { site: string };
+  // --- signature moments ---------------------------------------------------
+  'moment:start': { site: string; id: string };
+  /** 0 calm .. 1 the worst of it. */
+  'moment:tension': { value: number };
+  'moment:end': { site: string; id: string };
   // --- props -------------------------------------------------------------
   'props:loaded': { landmarkId: string; count: number; models: number; procedural: number };
   // --- environment presets (docs/presets.md) -----------------------------

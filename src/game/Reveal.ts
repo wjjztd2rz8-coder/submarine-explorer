@@ -228,5 +228,9 @@ export class RevealQueue {
 
 export interface RevealController {
   readonly active: boolean;
+  /** What the reveal looks at, for the lamps; null between reveals. */
+  readonly subject?: Vector3 | null;
+  /** The find is the ground itself, with no set piece on it. */
+  readonly landscape?: boolean;
   skip(): void;
 }

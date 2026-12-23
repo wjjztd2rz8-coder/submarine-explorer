@@ -13,11 +13,8 @@
       "hazeGlow": 0.35,
       "glowIntensity": 1400,
       "glowDistanceM": 55,
-      "ambientFill": 3,
-      "hullLight": 0.95,
       "glowDropM": 0.5,
-      "glowStandoffM": 1.5,
-      "horizonRidge": 0.8
+      "glowStandoffM": 1.5
     }
   },
   "species_file": "species.json",
