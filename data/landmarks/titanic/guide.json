@@ -103,7 +103,7 @@
     {
       "id": "bow",
       "title": "The bow section",
-      "fact": "A metal-eating bacterium named Halomonas titanicae was discovered on this hull, slowly turning the ship's iron into fragile icicles of rust.",
+      "fact": "Rust icicles hang from this hull. One bacterium found in them, Halomonas titanicae, was new to science and helps eat away the ship's steel.",
       "paragraphs": [
         "The bow stands upright and remains more intact than the stern. Its impact disturbed and ploughed the sediment, leaving marks visible in the 2010 sonar survey.",
         "Iron-eating microbes have been slowly consuming the steel since 1912. They leave rusticles, icicle-like growths of rust that hang from parts of the wreck. In 2019 divers in the submersible Limiting Factor found that the starboard officers' quarters, including the captain's cabin and his bathtub, had collapsed. In 2024, RMS Titanic Inc. documented a fallen 4.5 m (15 ft) section of port-side bow railing, confirmed by multibeam imagery."
@@ -202,7 +202,7 @@
     {
       "id": "boilers",
       "title": "The boiler field",
-      "fact": "Just after 1 a.m. on 1 September 1985, a towed camera caught one of Titanic's 29 boilers, 4.8 m wide, and led searchers north to the rest of the ship.",
+      "fact": "Just after 1 a.m. on 1 September 1985, a towed camera caught one of Titanic's 29 boilers, 4.8 m wide: the first proof the ship had been found.",
       "paragraphs": [
         "Titanic had 29 coal-fired boilers: 24 double-ended and five single-ended. Each was about 4.8 m (15 ft 9 in) in diameter, according to the 1912 British inquiry. Boilers are among the machinery documented in the wreck's debris field.",
         "One boiler was the first object the 1985 expedition recognised. Just after 1 a.m. on 1 September, Argo's cameras showed its distinctive rivets; the team followed the debris north to the wreck."
@@ -302,7 +302,7 @@
     {
       "id": "missing-piece",
       "title": "The \"missing piece\"",
-      "fact": "Less than a tenth of Titanic, a 21 m slice of galleys, pantries, and coal bunkers, broke apart as she sank and supplied almost all of this scattered wreckage.",
+      "fact": "A 21 m slice of Titanic, less than a tenth of her, broke up as she sank, scattering galleys, pantries and coal bunkers across the seabed.",
       "paragraphs": [
         "In 2005, a History Channel expedition with John Chatterton and Richie Kohler documented two large pieces of Titanic's double bottom. Each measured about 40 × 90 ft (12 × 27 m).",
         "The 2010 mapping traced almost all the scattered wreckage to a middle section that disintegrated, not to the surviving bottom pieces. NOAA describes this section as about 70 ft (21 m) long and less than 10 percent of the ship. It held galleys, pantries, wine stores, the hospital and coal bunkers, among other rooms."
@@ -330,10 +330,6 @@
         {
           "title": "2010 Expedition Results — NOAA Maritime Heritage Program",
           "url": "https://sanctuaries.noaa.gov/maritime/titanic/expedition_results.html"
-        },
-        {
-          "title": "Wreck of the Titanic — Wikipedia (Debris fields)",
-          "url": "https://en.wikipedia.org/wiki/Wreck_of_the_Titanic"
         },
         {
           "title": "The Quest to Map Titanic — WHOI Oceanus Vol. 49 No. 2 (2012)",
@@ -379,8 +375,8 @@
           "url": "https://sanctuaries.noaa.gov/maritime/titanic/expedition_results.html"
         },
         {
-          "title": "Wreck of the Titanic — Wikipedia (Debris fields)",
-          "url": "https://en.wikipedia.org/wiki/Wreck_of_the_Titanic"
+          "title": "The Quest to Map Titanic — WHOI Oceanus Vol. 49 No. 2 (2012)",
+          "url": "https://www.whoi.edu/cms/files/Oceanus_49_2_Titanic_123424.pdf"
         }
       ],
       "confidence": "low"

@@ -53,7 +53,7 @@
     {
       "id": "sanctuary",
       "title": "A proposed sanctuary, not yet designated",
-      "fact": "NOAA opened a bid to make Hudson Canyon a marine sanctuary in 2022, drawing over 17,000 public comments alongside an existing 41,440-square-mile coral zone.",
+      "fact": "Sperm whales, sea turtles and deep-sea corals all use this canyon, which NOAA has been weighing as a national marine sanctuary since 2022.",
       "paragraphs": [
         "NOAA opened the process toward a Hudson Canyon National Marine Sanctuary in June 2022 and, as of this survey, the sanctuary has not been designated -- it remains a formal proposal. NOAA's own sanctuary website describes the effort as being in its early stages, with staff reviewing more than 17,000 public comments gathered during a 2022 scoping period and preparing draft designation documents; no target date for a final rule has been published.",
         "Part of Hudson Canyon is already protected under a separate fisheries rule: the Frank R. Lautenberg Deep Sea Coral Protection Area restricts most bottom-tending commercial fishing gear across Mid-Atlantic canyon and slope habitat. The Council recalculated its area as about 41,440 square miles. American lobster traps and the deep-sea red crab trap fishery have exceptions.",
@@ -97,7 +97,7 @@
     {
       "id": "shelf-valley",
       "title": "The Hudson Shelf Valley and the canyon's head",
-      "fact": "A colossal glacial-meltwater flood carved the 150 km shelf valley leading here, cutting 15 m banks that have never filled with mud like nearby drowned rivers.",
+      "fact": "A burst of glacial meltwater carved the modern 150 km valley that leads here, cutting 15 m banks that mud has never filled back in.",
       "paragraphs": [
         "The Hudson Shelf Valley is a roughly 150 km submerged extension of the ancestral Hudson River Valley. Unlike many nearby shelf valleys, it has not filled with sediment during the Holocene. USGS researchers found evidence that a catastrophic glacial-meltwater flood shaped its modern form, cutting 15 m-high banks, forming a 120 sq km bedform field and depositing a delta on the outer shelf. Earlier river and meltwater flows also contributed to the valley's development.",
         "This survey tile's shallowest sounded point, 67.9 m deep at its northwest corner, sits on the outer shelf approaching that transition; published sources place the canyon's actual head -- where the shelf valley funnels over the shelf break and the seafloor begins dropping steeply -- a little further north and east, just outside this tile, around 39.66-39.67 deg N, 72.47-72.48 deg W."
@@ -171,7 +171,7 @@
     {
       "id": "north-wall",
       "title": "The steep north wall",
-      "fact": "Here at 542 m, the canyon's northern flank tilts at nearly 19 degrees across the seafloor grid, funnelling nutrient-rich water past rocky coral ledges.",
+      "fact": "Here at 542 m, the canyon's north wall tilts at nearly 19 degrees. Hard ledges on slopes like this give corals and sponges something to cling to.",
       "paragraphs": [
         "This scan marks a locally steep flank of the upper canyon's north wall, 541.9 m deep. Slope sampling over one grid cell (about 50-60 m) gives roughly 18-19 degrees. Rock outcrops and ledges smaller than a grid cell need finer surveys to measure their slopes.",
         "Hard outcrops on steep walls like this one give deep-sea corals and sponges a surface to attach to, which is why NOAA surveys find them on the canyon's flanks."
@@ -210,7 +210,7 @@
     {
       "id": "axis-floor",
       "title": "Down the axis",
-      "fact": "The canyon's floor keeps falling far beyond this 1,683 m survey edge, descending past 3,200 m—more than twice as deep as the reach explored on this dive.",
+      "fact": "The canyon floor keeps falling past the 1,683 m edge of this map, beyond 3,200 m: more than twice as deep as anything you can reach on this dive.",
       "paragraphs": [
         "Following the canyon floor (its thalweg) southeast from the wall, the seabed drops from about 542 m at the wall to 1,220 m at the upper floor point and on to this tile's deepest grid cell, 1,683.1 m, near its southeast edge -- and the canyon keeps going from there. Published figures put Hudson Canyon's full extent at 2 to 2.5 miles (roughly 3,200-4,000 m) deep before it opens onto the continental rise, more than twice as deep as anything this ~52 x 56 km survey tile reaches.",
         "That mismatch is simply a coverage limit, not a claim about the canyon's true depth: this tile was sized to capture the canyon's upper and middle reaches, where the shelf-to-slope transition and the steepest walls are, rather than its full run to the abyssal plain."

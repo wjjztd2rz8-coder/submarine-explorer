@@ -23,9 +23,9 @@ export const SITE_HOOKS: Record<(typeof TOUR_ORDER)[number], string> = {
   titanic: "Drop 3.8 km into the North Atlantic, where Titanic's broken halves rest 600 m apart.",
   'lost-city': 'White carbonate towers rise 60 m from mantle rock, built without a trace of magma.',
   'great-blue-hole':
-    'Sink through a turquoise reef into a 125 m flooded ice-age cave sealed by toxic haze.',
+    'Drop through a turquoise reef into a 125 m flooded ice-age cave with no oxygen at the bottom.',
   'beebe-vent-field':
-    'Five kilometres down, 400 °C smokers turn seawater supercritical beneath swarming shrimp.',
+    'Five kilometres down, 400 °C chimneys vent water too squeezed to boil, beside swarming shrimp.',
   'monterey-canyon':
     'A Grand Canyon-sized gorge starts off a California beach, scoured by underwater avalanches.',
   endurance:
@@ -36,11 +36,12 @@ export const SITE_HOOKS: Record<(typeof TOUR_ORDER)[number], string> = {
     'Follow the drowned Hudson River off New York down rocky walls hung with cold-water corals.',
   'challenger-deep':
     'Fall nearly eleven kilometres to the deepest known seafloor, under a thousand atmospheres.',
-  bismarck: 'A 251 m battleship sits upright on an extinct volcano, her turrets scattered upslope.',
+  bismarck:
+    'A 251 m battleship sits upright on an extinct volcano, her gun turrets fallen clean away.',
   'axial-seamount-ashes':
     "Live cables wire Oregon's most active volcano, where tube worms crowd scalding black smokers.",
   'blake-plateau-corals':
-    'Cross the largest known deep-sea coral reef, tens of thousands of white hills in the dark.',
+    'Cross the largest known deep-sea coral reef, tens of thousands of coral hills in the dark.',
   'hunga-tonga-caldera':
     "Dive Hunga Tonga's shallow caldera as it was before the 2022 eruption dropped it to 850 m.",
 };

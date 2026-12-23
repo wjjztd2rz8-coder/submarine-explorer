@@ -5,7 +5,7 @@
     {
       "id": "overview",
       "title": "Hunga Tonga-Hunga Ha'apai: a survey from before the eruption",
-      "fact": "On 15 January 2022, Hunga Tonga blasted an ash plume 57 km straight up—piercing the stratosphere into the mesosphere—and sent shockwaves circling the globe.",
+      "fact": "On 15 January 2022, Hunga Tonga blasted ash 57 km straight up, past the stratosphere into the mesosphere, and sent shockwaves circling the globe.",
       "paragraphs": [
         "This dive follows Hunga Tonga–Hunga Ha’apai’s landscape before the 15 January 2022 eruption: a shallow summit basin, an island connection and volcanic slopes falling into deeper water.",
         "The volcano rises roughly 2 km from the surrounding seafloor. Before 2022, its central basin lay about 150–200 m below sea level. A cone built in 2014–2015 joined the two older rim islands.",
@@ -42,10 +42,6 @@
         {
           "title": "Ongoing Activity at Hunga Submarine Volcano, Tonga — Walker et al. 2024, Geochemistry, Geophysics, Geosystems (AGU)",
           "url": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2024GC011685"
-        },
-        {
-          "title": "2022 Hunga Tonga-Hunga Ha'apai eruption and tsunami — Wikipedia",
-          "url": "https://en.wikipedia.org/wiki/2022_Hunga_Tonga%E2%80%93Hunga_Ha%CA%BBapai_eruption_and_tsunami"
         },
         {
           "title": "Ribó et al. 2026 — repeat bathymetry of Hunga",
@@ -108,7 +104,7 @@
     {
       "id": "island-saddle",
       "title": "The islands, joined",
-      "fact": "An eruption in 2014 and 2015 piled up a volcanic cone that bridged Hunga Tonga and Hunga Ha'apai—only for the 2022 blast to blow the land bridge apart.",
+      "fact": "An eruption in 2014 and 2015 piled up a volcanic cone that bridged Hunga Tonga and Hunga Ha'apai. The 2022 blast blew that land bridge apart.",
       "paragraphs": [
         "The 2014–2015 eruption built a tephra cone between Hunga Tonga and Hunga Ha’apai, joining the two older islands. Tephra is fragmented volcanic material thrown out during an eruption.",
         "The January 2022 eruption removed much of this connection and left the islands smaller and separated."
@@ -178,7 +174,7 @@
     {
       "id": "outer-flank",
       "title": "The outer flank of a 2-km volcano",
-      "fact": "Hunga rises 2 km from the surrounding seafloor, and the 2022 eruption scoured channels more than 100 m deep straight into these submerged slopes.",
+      "fact": "Hunga stands nearly 2 km above the surrounding seafloor, and the 2022 eruption scoured fresh channels straight into these submerged slopes.",
       "paragraphs": [
         "Beyond the caldera rim, the seafloor drops away down the volcano's outer flank. This grid reads about 382 m at the reference point. The wider volcanic edifice rises roughly 2 km from the surrounding seafloor to the summit islands; this scan is partway down the flank.",
         "The flank is part of the wider volcanic edifice. The 2022 eruption also scoured slopes outside the caldera through fast-moving volcanic sediment flows."
@@ -221,7 +217,7 @@
     {
       "id": "flank-transect",
       "title": "Volcanic flank transect (pre-2022 survey)",
-      "fact": "During the 2022 blast, a 122 km/h volcanic current tore down these flanks, snapping Tonga's subsea internet cables and burying more than 89 km of line.",
+      "fact": "In the 2022 blast, volcanic avalanches raced down these slopes at up to 122 km/h, breaking or burying over 89 km of Tonga's international internet cable.",
       "paragraphs": [
         "This terrain survey is about 660 m east-northeast of the volcanic rim-slope scan. The pre-2022 GMRT grid reads about 293 m here, compared with about 469 m at the rim-slope point.",
         "The nearby pair samples the volcanic flank beyond the shallow central basin. This point was chosen from the survey grid for the dive; it is not a separately named volcanic feature. Continue east to the optional shallow basin-floor scan to compare that earlier landscape."

@@ -6,7 +6,7 @@
     {
       "id": "overview",
       "title": "Endurance: Shackleton's polar ship",
-      "fact": "Crushed by Weddell Sea pack ice in 1915, Endurance was found 3,008 m down on 5 March 2022—a century to the day after Ernest Shackleton's burial. All 28 crew survived.",
+      "fact": "Crushed by Weddell Sea ice in 1915, Endurance was found 3,008 m down on 5 March 2022, a century to the day after Shackleton was buried. All 28 men survived.",
       "paragraphs": [
         "Endurance carried Sir Ernest Shackleton's Imperial Trans-Antarctic Expedition into the Weddell Sea in 1914-15. Construction began in 1911 at the Framnæs yard in Sandefjord, Norway. Launched as Polaris on 17 December 1912, she was a three-masted barquentine reinforced for polar ice. The Conservation Management Plan dates Shackleton’s purchase and renaming to 25 March 1914. Pack ice closed around her in January 1915, and after ten months drifting, beset, the ice finally crushed her hull. Captain Frank Worsley recorded her sinking position on 21 November 1915. All 28 men aboard survived; they camped on the drifting ice and eventually reached Elephant Island, from where Shackleton and five others made the 1,300 km open-boat journey to South Georgia for rescue.",
         "The wreck was found on 5 March 2022 by the Endurance22 expedition, organised by the Falklands Maritime Heritage Trust (FMHT) aboard the South African polar vessel S.A. Agulhas II -- exactly 100 years to the day after Shackleton was buried at Grytviken, South Georgia. She lies 3,008 m deep in the Weddell Sea, within the search area the team had defined before departure. The expedition found her upright, with much of her hull and fittings preserved.",
@@ -58,10 +58,6 @@
           "url": "https://www.prnewswire.com/news-releases/endurance-is-found-301498505.html"
         },
         {
-          "title": "Endurance (1912 ship) — Wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Endurance_(1912_ship)"
-        },
-        {
           "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332",
           "url": "https://www.gmrt.org/"
         },
@@ -83,7 +79,7 @@
     {
       "id": "wreck-hull",
       "title": "The hull, upright and intact",
-      "fact": "Freezing water and the absence of wood-boring shipworms left Endurance's 76 cm-thick oak and greenheart hull upright on the mud after more than a century.",
+      "fact": "Freezing water and a lack of wood-boring shipworms left Endurance's oak and greenheart hull, up to 76 cm thick, upright after more than a century.",
       "paragraphs": [
         "Endurance rests upright, with much of her wooden structure preserved. The Conservation Management Plan describes oak framing and external planking, pine internal planking and greenheart sheathing. Maximum hull thickness was about 0.76 m (30 in). Cold water and the absence of destructive wood-boring animals help explain her preservation.",
         "The Falklands Maritime Heritage Trust's team, led by Director of Exploration Mensun Bound, surveyed her with Saab Sabertooth hybrid underwater vehicles fitted with Voyis optical laser scanners, capturing about 25,000 high-resolution images that were digitally stitched into a precise 44 m bow-to-stern 3D composite.",
@@ -128,10 +124,6 @@
         {
           "title": "Endurance at the bottom of the sea — Falklands Maritime Heritage Trust",
           "url": "https://fmht.co.uk/shackletons-endurance-revealed/endurance-at-the-bottom-of-the-sea/"
-        },
-        {
-          "title": "Endurance (1912 ship) — Wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Endurance_(1912_ship)"
         },
         {
           "title": "Endurance survey imaging — Voyis (2024)",
@@ -269,10 +261,6 @@
           "url": "https://www.history.com/articles/endurance-shackleton-shipwreck-discovery-photos"
         },
         {
-          "title": "Endurance (1912 ship) — Wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Endurance_(1912_ship)"
-        },
-        {
           "title": "Endurance Conservation Management Plan — UKAHT / Historic England, April 2024",
           "url": "https://ukaht.org/wp-content/uploads/2026/07/CMP_Endurance_April24_final.pdf"
         }
@@ -360,10 +348,6 @@
           "url": "https://www.gmrt.org/"
         },
         {
-          "title": "Endurance (1912 ship) — Wikipedia",
-          "url": "https://en.wikipedia.org/wiki/Endurance_(1912_ship)"
-        },
-        {
           "title": "Endurance Conservation Management Plan — UKAHT / Historic England, April 2024",
           "url": "https://ukaht.org/wp-content/uploads/2026/07/CMP_Endurance_April24_final.pdf"
         },
@@ -377,7 +361,7 @@
     {
       "id": "protection",
       "title": "A protected monument, not a grave",
-      "fact": "Three years before anyone knew where Endurance lay, the Antarctic Treaty made her a protected monument—forbidding even her discoverers from touching the wood.",
+      "fact": "Three years before anyone knew where Endurance lay, the Antarctic Treaty made her a protected monument. Even her finders could not touch the wood.",
       "paragraphs": [
         "Every man aboard Endurance survived her sinking; Shackleton had already led the crew off onto the ice before she went down. So unlike Titanic or Bismarck, this wreck is not a war grave or a gravesite -- but she is still one of the best-preserved and most significant wrecks in the world, and international law protects her accordingly.",
         "The Antarctic Treaty System designated the (then still unfound) wreck a Historic Site and Monument, HSM No. 93, in 2019 -- three years before anyone located her. That status makes it an offence to touch, disturb, or remove anything from the site; Endurance22's own survey and filming work had to be carried out without any contact with the wreck.",

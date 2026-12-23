@@ -143,7 +143,7 @@ Hold your distance as pillow lava quenches in the cold.
 
 **Journal note**
 
-Axial Seamount really erupted across its caldera floor in 1998, 2011, and 2015, with the 2015 lava flows caught live by Oregon's cabled seafloor observatory. Witnessing an active breakout of glowing lava during your dive is staged over real GMRT caldera terrain.
+Axial Seamount really erupted across its caldera floor in 1998, 2011, and 2015, with the 2015 eruption tracked live by Oregon's cabled seafloor observatory. Witnessing an active breakout of glowing lava during your dive is staged over real GMRT caldera terrain.
 
 ## Blake — Lights out
 
@@ -156,7 +156,7 @@ In total dark, the cold-water reef begins to answer back.
 
 **Journal note**
 
-The Blake Plateau truly hosts the largest known deep-sea coral province on Earth—83,908 mapped mound-like peaks—and MBARI's surveys show many deep-sea benthic and midwater animals produce bioluminescence. The synchronised glow that blooms across the coral thicket when you switch off your lamps is staged over real GMRT plateau terrain.
+The Blake Plateau truly hosts the largest known deep-sea coral province on Earth—83,908 mapped mound-like peaks—and MBARI's surveys off California show that many deep-sea animals make their own light. The synchronised glow that blooms across the coral thicket when you switch off your lamps is staged over real GMRT plateau terrain.
 
 ## Hunga — Before and after
 
