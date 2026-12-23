@@ -33,8 +33,8 @@ export interface ScatterKind {
   ring?: readonly [number, number];
   /** Yaw along the kit's Z axis (either way) plus up to this much jitter (radians), not random. */
   align?: number;
-  /** Fixed placements (local x, z, yaw) instead of random ones; count is ignored. */
-  fixed?: ReadonlyArray<readonly [number, number, number]>;
+  /** Fixed placements (local x, z, yaw and an optional nose-down tilt) instead of random ones; count is ignored. */
+  fixed?: ReadonlyArray<readonly [number, number, number, number?]>;
 }
 
 export interface ScatterSpec {
@@ -91,7 +91,7 @@ export function layoutScatter(
       let yaw: number;
       const f = kind.fixed?.[i];
       if (f) {
-        [x, z, yaw] = f;
+        [x, z, yaw] = f as [number, number, number];
       } else {
         const [r0, r1] = kind.ring ?? [0, 1];
         // Area-uniform radius, bent toward the centre by `cluster`.
@@ -131,6 +131,7 @@ export function layoutScatter(
         rx = rnd() * Math.PI * 2;
         rz = rnd() * Math.PI * 2;
       }
+      if (f?.[3]) rx = f[3];
       const ground = o.heightAt ? o.heightAt(x, z) : 0;
       const y = ground - (kind.sink ?? 0) * sy;
       out.push({ kind: kind.name, x, ground, z, sx, sy, sz, rx, ry: yaw, rz, y });

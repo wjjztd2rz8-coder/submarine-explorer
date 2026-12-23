@@ -14,8 +14,6 @@
  */
 
 import * as THREE from 'three';
-import { propManifest } from '../core/SiteManifest.js';
-import { beebeRenderedGround, beebeSeabedMaterial } from './props/geo/beebe.js';
 import type { PropsConfig } from '../core/Config.js';
 import { fetchContentJson } from '../game/ContentPath.js';
 import { bboxContains, latLonToWorld } from '../util/geo.js';
@@ -102,15 +100,8 @@ export function followsTerrain(def: PropDef): boolean {
   return (
     def.procedural === 'debris' ||
     def.feature !== null ||
-    // Beebe's optional cooler-flow habitat uses a centre-relative ground sampler.
-    // Footprint snapping would sink these plain chimneys as their decoration bounds grow.
-    (propManifest(def.id)?.grounding === 'rendered' &&
-      typeof def.raw.beebe_habitat === 'object' &&
-      def.raw.beebe_habitat !== null) ||
-    // The carbonate builder makes a terrain-following apron even without a feature id.
-    (def.procedural === 'chimney' &&
-      def.materialHint === 'carbonate' &&
-      (def.dimensionsM?.[0] ?? 0) === 0)
+    // Chimneys grow out of the slope they stand on.
+    def.procedural === 'chimney'
   );
 }
 
@@ -140,7 +131,37 @@ export function computePlacement(
     y = -(def.depthM ?? 0);
   } else if (def.alignToSlope) {
     y = hf.sampleHeight(x, z);
-    const n = hf.getNormal(x, z, new THREE.Vector3());
+    let n = hf.getNormal(x, z, new THREE.Vector3());
+    if (footprint && !footprint.isEmpty()) {
+      // A long hull lies on the plane that best fits the ground under all of it.
+      const [sx, , sz] = def.scale;
+      const c = new THREE.Vector3();
+      let [sum, gx, gz, xx, zz] = [0, 0, 0, 0, 0];
+      const m = 7;
+      for (let i = 0; i < m; i++)
+        for (let j = 0; j < m; j++) {
+          const u = i / (m - 1) - 0.5;
+          const v = j / (m - 1) - 0.5;
+          c.set(
+            u * (footprint.max.x - footprint.min.x) * sx,
+            0,
+            v * (footprint.max.z - footprint.min.z) * sz,
+          );
+          const [lx, lz] = [c.x, c.z];
+          c.applyQuaternion(outQuat);
+          const h = hf.sampleHeight(x + c.x, z + c.z);
+          sum += h;
+          gx += h * lx;
+          gz += h * lz;
+          xx += lx * lx;
+          zz += lz * lz;
+        }
+      gx /= Math.max(xx, 1e-6);
+      gz /= Math.max(zz, 1e-6);
+      y = sum / (m * m);
+      n = c.set(-gx, 1, -gz).normalize();
+      n.applyQuaternion(outQuat);
+    }
     outQuat.premultiply(new THREE.Quaternion().setFromUnitVectors(Y_AXIS, n));
   } else {
     y = hf.sampleHeight(x, z);
@@ -292,11 +313,6 @@ export class Props {
         cfg: this.cfg,
         tier: this.tier,
         groundHeight: () => this.debrisHeightFn(def),
-        // Blend the vent foundation into the rendered seabed.
-        ...(propManifest(def.id)?.seabed && def.feature === 'smoker-cluster'
-          ? { seabedMaterial: beebeSeabedMaterial(this.hf) }
-          : {}),
-        // Other props retain their own materials.
       });
     }
     // A GLB model.
@@ -328,19 +344,6 @@ export class Props {
     const q = headingQuaternion(def.headingDeg);
     const [sx, sy, sz] = def.scale;
     const v = new THREE.Vector3();
-    // Ground the vent habitat relative to its foundation.
-    if (
-      propManifest(def.id)?.grounding === 'rendered' &&
-      def.feature === null &&
-      def.raw.beebe_habitat
-    ) {
-      const sample = beebeRenderedGround(this.hf, x, z);
-      return (lx, lz) => {
-        v.set(lx * sx, 0, lz * sz).applyQuaternion(q);
-        return (sample(x + v.x, z + v.z) + def.yOffsetM - originY) / sy;
-      };
-    }
-    // Other props use the ordinary terrain sampler.
     return (lx, lz) => {
       v.set(lx * sx, 0, lz * sz).applyQuaternion(q);
       return (this.hf.sampleHeight(x + v.x, z + v.z) + def.yOffsetM - originY) / sy;

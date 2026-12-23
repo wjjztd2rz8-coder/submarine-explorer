@@ -14,6 +14,7 @@ export const GEO_FEATURES = [
   'hadal-scarp',
   'benthic-lander',
   'dropstones',
+  'find-set',
 ] as const;
 
 export type GeoFeatureId = (typeof GEO_FEATURES)[number];

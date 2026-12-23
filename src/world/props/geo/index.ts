@@ -5,15 +5,16 @@
  * from the prop's seed.
  */
 
-import { buildCarbonateTower } from './towers.js';
+import { buildCarbonateTower } from '../finds/lostcity.js';
 import { buildDropstones } from './dropstones.js';
 import { buildCoralMound } from './coral.js';
 import type { GeoFeatureId } from './features.js';
 import { buildBenthicLander } from './lander.js';
 import { buildPillowField } from './pillow.js';
 import { buildScarp } from './scarp.js';
-import { buildSmokerCluster } from './smokers.js';
+import { buildVent } from '../finds/vents.js';
 import { buildStalactiteCluster } from './stalactites.js';
+import { buildFindSet } from '../finds/index.js';
 import type { BuiltProp } from './shared.js';
 import type { GeoBuildInput } from './types.js';
 
@@ -21,7 +22,7 @@ export * from './features.js';
 export { countGeo } from './shared.js';
 
 const BUILDERS: Record<GeoFeatureId, (i: GeoBuildInput) => BuiltProp> = {
-  'smoker-cluster': buildSmokerCluster,
+  'smoker-cluster': (i) => buildVent(i),
   'carbonate-tower': buildCarbonateTower,
   'coral-mound': buildCoralMound,
   'stalactite-cluster': buildStalactiteCluster,
@@ -31,6 +32,7 @@ const BUILDERS: Record<GeoFeatureId, (i: GeoBuildInput) => BuiltProp> = {
   'hadal-scarp': (i) => buildScarp('hadal', i),
   'benthic-lander': buildBenthicLander,
   dropstones: buildDropstones,
+  'find-set': buildFindSet,
 };
 
 /** Build one geo feature; a missing `feature` gives a plain lumpy outcrop (tuff scarp). */

@@ -19,7 +19,14 @@
         "https://www.nature.com/articles/ncomms1636",
         "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1002/2015GC005879"
       ],
-      "note": "Local scan marker on GMRT seabed at about 4,988 m. Webber et al. (2015), reporting the February 2013 survey, identify Beebe-125 on the southern margin of the westernmost sulfide mound and report 401–403 °C fluid at about 500 bar. This marker uses the field vicinity and local terrain; it does not establish an exact surveyed Beebe-125 footprint."
+      "note": "Local scan marker on GMRT seabed at about 4,988 m. Webber et al. (2015), reporting the February 2013 survey, identify Beebe-125 on the southern margin of the westernmost sulfide mound and report 401–403 °C fluid at about 500 bar. This marker uses the field vicinity and local terrain; it does not establish an exact surveyed Beebe-125 footprint.",
+      "reveal": {
+        "distance_m": 34,
+        "elevation_deg": 8,
+        "azimuth_deg": 200,
+        "sweep_deg": 18,
+        "target_offset": [0, -2, 0]
+      }
     },
     {
       "id": "bvf-shrimp-swarm",
@@ -40,11 +47,11 @@
       ],
       "note": "Real GMRT terrain, -4,979.2 m, ~57 m from the main vent POI, inside the same real vent complex where Nye et al. (2012) described Rimicaris hybisae swarming by the thousand around Beebe's chimneys. `reconstruction: true` because no published survey gives exact individual-shrimp or swarm-density coordinates to place -- the swarm's real presence at this vent field is sourced, its precise mapped position here is not.",
       "reveal": {
-        "distance_m": 22,
+        "distance_m": 4.6,
         "elevation_deg": 8,
-        "azimuth_deg": 152,
+        "azimuth_deg": 170,
         "sweep_deg": 16,
-        "target_offset": [0, -12, 0]
+        "target_offset": [0, -0.5, 0]
       }
     },
     {
@@ -66,11 +73,11 @@
       ],
       "note": "Real GMRT terrain, -4,957.1 m, about 346 m southwest of the main vent POI. Webber et al. (2015) describe at least six sulfide mounds; this marker is an authored local target, not the surveyed coordinate of a specific mound.",
       "reveal": {
-        "distance_m": 18,
-        "elevation_deg": 9,
-        "azimuth_deg": 115,
+        "distance_m": 14,
+        "elevation_deg": 16,
+        "azimuth_deg": 10,
         "sweep_deg": 16,
-        "target_offset": [3.8, -0.5, 2.5]
+        "target_offset": [0, -0.6, 0]
       }
     },
     {
@@ -92,9 +99,9 @@
       ],
       "note": "Real GMRT terrain, about 4,983 m, between the main vents and the western sulfide mound. Connelly et al. (2012) place the Beebe field on the ultraslow Mid-Cayman Spreading Centre, so this marker stands for the spreading-centre seafloor the vents rise from. Its placement is an authored route stop (added 2026-11), not a mapped fault or plate-boundary line; the Journal's axial-valley depth reference lies about 13 km away.",
       "reveal": {
-        "distance_m": 24,
-        "elevation_deg": 9,
-        "azimuth_deg": 212,
+        "distance_m": 21,
+        "elevation_deg": 33,
+        "azimuth_deg": 240,
         "sweep_deg": 16
       }
     }

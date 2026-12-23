@@ -59,6 +59,8 @@ export function makeInstanced(
   mesh.computeBoundingBox();
   mesh.computeBoundingSphere();
   mesh.name = name;
+  // Openings lie flush with the plating: they have no shadow to cast.
+  mesh.userData.noShadow = /porthole|window|rusticle/.test(name);
   return mesh;
 }
 
@@ -96,7 +98,7 @@ function cachedGeo(key: string, make: () => THREE.BufferGeometry): THREE.BufferG
  */
 export function rusticleGeometry(): THREE.BufferGeometry {
   return cachedGeo('rusticle', () => {
-    const g = new THREE.CylinderGeometry(0.5, 0.05, 1, 12, 8, true);
+    const g = new THREE.CylinderGeometry(0.5, 0.05, 1, 5, 5, true);
     g.translate(0, -0.5, 0);
     const pos = g.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
@@ -107,15 +109,15 @@ export function rusticleGeometry(): THREE.BufferGeometry {
       const t = -y;
       const bulge = 0.7 + 0.6 * valueNoise3(Math.cos(a) * 1.3, y * 5.3, Math.sin(a) * 1.3, 0x7a3);
       // Flared root, then a thin, slightly beaded stalk.
-      const flare = 1 + 1.1 * Math.pow(1 - Math.min(1, t * 4), 2);
+      const flare = 1 + 0.5 * Math.pow(1 - Math.min(1, t * 5), 2);
       const k = bulge * flare;
       // Droop: the tip swings sideways and the stalk wanders.
       const sway = 0.5 * t * t + 0.06 * Math.sin(t * 9);
       pos.setXYZ(i, x * k + sway, y, z * k);
     }
     g.computeVertexNormals();
-    const root = new THREE.Color(0x3e2616);
-    const tip = new THREE.Color(0x22160c);
+    const root = new THREE.Color(0x38231a);
+    const tip = new THREE.Color(0x1a120d);
     const c = new THREE.Color();
     return colourise(normalise(g), (_x, y) => c.copy(root).lerp(tip, Math.pow(-y, 0.7)));
   });
@@ -134,7 +136,8 @@ export function hangRusticle(
   girth = 1,
 ): void {
   const L = len * (0.75 + rnd() * 0.3);
-  const r = Math.max(0.02, L * (0.065 + rnd() * rnd() * 0.1)) * girth;
+  // Length comes from more rust, not a fatter root: a rusticle is an icicle, never a funnel.
+  const r = Math.min(0.085, Math.max(0.02, L * (0.065 + rnd() * rnd() * 0.1)) * girth);
   const m = new THREE.Matrix4().compose(
     p,
     new THREE.Quaternion().setFromEuler(
@@ -157,7 +160,7 @@ export function portholeGeometry(): THREE.BufferGeometry {
     const glass = new THREE.CircleGeometry(0.4, 14);
     glass.translate(0, 0, -0.03);
     const dark = new THREE.Color(0x060403);
-    const brass = new THREE.Color(0x5a3d22);
+    const brass = new THREE.Color(0x33281c);
     const a = colourise(normalise(rim), () => brass);
     const b = colourise(normalise(glass), () => dark);
     return mergeGeometries([a, b], false)!;
@@ -180,7 +183,7 @@ export function windowGeometry(): THREE.BufferGeometry {
       frame.push(normalise(b));
     }
     const dark = new THREE.Color(0x050303);
-    const rust = new THREE.Color(0x4f2716);
+    const rust = new THREE.Color(0x33211a);
     const p = colourise(normalise(pane), () => dark);
     const f = colourise(mergeGeometries(frame, false)!, () => rust);
     return mergeGeometries([p, f], false)!;

@@ -29,8 +29,8 @@
     {
       "id": "great-blue-hole-lower-chamber",
       "name": "Lower chamber",
-      "lat": 17.31659,
-      "lon": -87.53513,
+      "lat": 17.31605,
+      "lon": -87.535318,
       "snap_to_seabed": true,
       "radius_m": 46,
       "min_depth_m": 45,
@@ -43,10 +43,11 @@
       "sources": ["https://onlinelibrary.wiley.com/doi/10.1002/dep2.70021"],
       "note": "Game scan contact on the reconstructed lower floor of the Great Blue Hole. The hole's reported depth is about 125 m, but this marker is not a surveyed feature location.",
       "reveal": {
-        "distance_m": 70,
-        "elevation_deg": 10,
-        "azimuth_deg": 262,
-        "sweep_deg": 14
+        "distance_m": 3,
+        "elevation_deg": 22,
+        "azimuth_deg": 20,
+        "sweep_deg": 16,
+        "target_offset": [0, -0.1, 0]
       }
     },
     {
@@ -92,10 +93,11 @@
       "sources": ["https://www.gmrt.org/"],
       "note": "Real survey terrain: about 4.3 km east of the hole marker, the reef flat gives way to a steep drop-off, from a few metres deep to about 196 m here and falling to well over 3,000 m further out. This transition is genuine atoll-margin bathymetry, resolved at this tile's ~58 x 61 m cell size.",
       "reveal": {
-        "distance_m": 54,
-        "elevation_deg": 5,
-        "azimuth_deg": 218,
-        "sweep_deg": 14
+        "distance_m": 30,
+        "elevation_deg": 4,
+        "azimuth_deg": 100,
+        "sweep_deg": 16,
+        "target_offset": [0, -1, 0]
       }
     },
     {
@@ -114,10 +116,10 @@
       "sources": ["https://www.gmrt.org/"],
       "note": "Real GMRT terrain on the western edge of Lighthouse Reef: along 17.3153 N, the floor remains 2-4 m deep from the hole coordinate to about 87.58 W, then drops to about 30 m at 87.59 W and about 304 m at 87.60 W. This target is 157 m deep on the visible western slope, about 6.5 km west of the hole coordinate.",
       "reveal": {
-        "distance_m": 58,
-        "elevation_deg": 6,
-        "azimuth_deg": 72,
-        "sweep_deg": 14
+        "distance_m": 23,
+        "elevation_deg": 7,
+        "azimuth_deg": 315,
+        "sweep_deg": 16
       }
     }
   ]

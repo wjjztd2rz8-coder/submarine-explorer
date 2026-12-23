@@ -23,6 +23,7 @@ import type {
   PropsConfig,
 } from '../core/Config.js';
 import { isGeoFeature, type GeoFeatureId } from './props/geo/features.js';
+import { isFindSet } from './props/finds/sets.js';
 import { isWreckHull, isWreckScatter, type WreckId } from './props/wrecks/variants.js';
 
 const PROCEDURAL_PREFIX = 'procedural:';
@@ -248,6 +249,9 @@ export function validatePropEntry(
       );
     }
   }
+
+  if (feature === 'find-set' && !isFindSet(entry.set))
+    return `${where}: unknown find set ${JSON.stringify(entry.set)}`;
 
   let lodDistanceM = config.defaultLodDistanceM;
   if (entry.lod_distance_m !== undefined) {

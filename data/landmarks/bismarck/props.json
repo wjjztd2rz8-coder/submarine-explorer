@@ -9,7 +9,7 @@
       "lat": 48.15,
       "lon": -16.117,
       "snap_to_seabed": true,
-      "y_offset_m": 5,
+      "y_offset_m": -1,
       "heading_deg": 20,
       "scale": 1,
       "dimensions_m": [251, 36, 19],
@@ -17,7 +17,8 @@
       "lod_distance_m": 1500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Upright main hull with attached bow, missing stern and empty main-battery barbettes, following the 2001 expedition photographs (H.M.S. Hood Association). Published overall vessel length 251 m and beam 36 m set the build envelope; 19 m height (hull envelope), a 5 m lift above the lowest footprint sample so the flanks show, and heading 20 degrees are build choices. The model snaps to terrain at the published expedition vicinity, about 4,218.5 m here, with an unresolved ~570 m difference from the real wreck depth. Do not lower the hull beneath unchanged terrain. See sources.md."
+      "note": "Upright main hull with attached bow, missing stern and empty main-battery barbettes, following the 2001 expedition photographs (H.M.S. Hood Association). Published overall vessel length 251 m and beam 36 m set the build envelope; 19 m height (hull envelope), a 5 m lift above the lowest footprint sample so the flanks show, and heading 20 degrees are build choices. The model snaps to terrain at the published expedition vicinity, about 4,218.5 m here, with an unresolved ~570 m difference from the real wreck depth. Do not lower the hull beneath unchanged terrain. See sources.md.",
+      "align_to_slope": true
     },
     {
       "id": "turret-debris",
@@ -63,6 +64,22 @@
       "collision": "none",
       "reconstruction": true,
       "note": "The underwater landslide the hull set off as it hit the seamount flank and slid down it (Ballard 1989 survey; docs/research/sites.md: 'build a scrape, small slide blocks'). Sediment blocks and edge berms in an ellipse 400 m long and 90 m wide (dimensions_m = [half-length, half-width, height] for this kit), laid from the hull up-slope toward the turret area (bearing 82 deg). The coarse terrain does not resolve the real scar; its length, width and course here are a reconstruction."
+    },
+    {
+      "id": "ploughed-scar",
+      "model": "procedural:geo",
+      "feature": "find-set",
+      "set": "ploughed-scar",
+      "lat": 48.15089,
+      "lon": -16.11317,
+      "snap_to_seabed": true,
+      "heading_deg": 82,
+      "scale": 1,
+      "dimensions_m": [34, 15, 3],
+      "lod_distance_m": 800,
+      "collision": "box",
+      "reconstruction": true,
+      "note": "Clay heaped by the sliding hull, after the 2001 imagery of the slide scar. Position and arrangement are composed."
     }
   ]
 }

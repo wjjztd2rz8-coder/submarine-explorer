@@ -145,7 +145,7 @@ export class VentPreset implements EnvPreset {
           ),
         ),
         num(p.glowColor, 0xff9a4a),
-        num(p.glowIntensity, 260) * scale,
+        num(p.glowIntensity, 260) * scale * 0.12,
         num(p.glowDistanceM, 60),
       );
       this.stats.lights = glowCount;
@@ -213,7 +213,9 @@ export class VentPreset implements EnvPreset {
           ),
         },
         uGlow: {
-          value: new THREE.Color(num(p.glowColor, 0xff9a4a)).multiplyScalar(carbonate ? 0.15 : 0.6),
+          value: new THREE.Color(num(p.glowColor, 0xff9a4a)).multiplyScalar(
+            carbonate ? 0.15 : 0.05,
+          ),
         },
         uOpacity: { value: opacity },
         uDrift: { value: new THREE.Vector2() },
@@ -300,7 +302,7 @@ export class VentPreset implements EnvPreset {
         ...commonUniforms(),
         uSize: { value: num(this.params.hazeGlowSizeM, 7) },
         uStrength: { value: strength },
-        uTint: { value: new THREE.Color(num(this.params.glowColor, 0xff9a4a)) },
+        uTint: { value: new THREE.Color(num(this.params.glowColor, 0xff9a4a)).multiplyScalar(0.2) },
       },
       vertexShader: HAZE_VERT,
       fragmentShader: HAZE_FRAG,

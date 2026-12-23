@@ -34,6 +34,55 @@
       "clear_ground": true,
       "reconstruction": true,
       "note": "Game addition: a second, smaller drowned alcove on the south-eastern ledge of the Great Blue Hole, with a defined limestone overhang, varied fluted stalactite clusters and faint scattered opening light. The real stalactites formed in air-filled caves during glacial sea-level lows and now sit at roughly 40–50 m depth. Placement and shape here are plausible, not surveyed."
+    },
+    {
+      "id": "blue-hole-conchs",
+      "model": "procedural:geo",
+      "feature": "find-set",
+      "set": "conch-graveyard",
+      "lat": 17.31605,
+      "lon": -87.535318,
+      "snap_to_seabed": true,
+      "heading_deg": 0,
+      "scale": 1,
+      "dimensions_m": [5.4, 4, 0.9],
+      "lod_distance_m": 300,
+      "collision": "none",
+      "reconstruction": true,
+      "note": "Conch shells on the oxygen-free floor, as the 2018 expedition reported. Positions and number are composed.",
+      "clear_ground": true
+    },
+    {
+      "id": "atoll-wall-east",
+      "model": "procedural:geo",
+      "feature": "find-set",
+      "set": "reef-wall",
+      "lat": 17.3153,
+      "lon": -87.4946,
+      "snap_to_seabed": true,
+      "heading_deg": 0,
+      "scale": 1,
+      "dimensions_m": [34, 11, 13],
+      "lod_distance_m": 700,
+      "collision": "box",
+      "reconstruction": true,
+      "note": "A limestone wall with deep-reef sponges, fans and whips, after the Belize atoll-margin dives of James and Ginsburg (1979). Shape is composed."
+    },
+    {
+      "id": "atoll-block-west",
+      "model": "procedural:geo",
+      "feature": "find-set",
+      "set": "reef-block",
+      "lat": 17.3153,
+      "lon": -87.596,
+      "snap_to_seabed": true,
+      "heading_deg": 20,
+      "scale": 1,
+      "dimensions_m": [15, 11, 8],
+      "lod_distance_m": 700,
+      "collision": "box",
+      "reconstruction": true,
+      "note": "A fallen reef block of the kind James and Ginsburg (1979) described on the Belize atoll fore-reef. Shape is composed."
     }
   ]
 }

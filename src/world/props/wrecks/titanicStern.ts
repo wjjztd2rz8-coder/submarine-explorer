@@ -196,12 +196,32 @@ export function buildTitanicStern(
       [8.1, 1.8],
       [11, 2.1],
     ].forEach(([s, r], i) => {
-      const cyl = new THREE.CylinderGeometry(r!, r! * 1.04, 3 + i * 0.3, 16, 2);
-      cyl.translate(x, floorY + 2.2 + (3 + i * 0.3) / 2, zOf(s!));
+      const cyl = new THREE.CylinderGeometry(r!, r! * 1.04, 4.6 + i * 0.35, 22, 3);
+      cyl.translate(x, floorY + 2.2 + (4.6 + i * 0.35) / 2, zOf(s!));
       hull.add(jitter(cyl, 0.08, 0.9, seed ^ (i * 13 + side)), C.rustDark);
-      const cover = new THREE.CylinderGeometry(r! * 1.08, r! * 1.08, 0.25, 16);
-      cover.translate(x, floorY + 2.2 + 3 + i * 0.3 + 0.12, zOf(s!));
+      const cover = new THREE.CylinderGeometry(r! * 1.08, r! * 1.08, 0.25, 22);
+      const lid = floorY + 2.2 + 4.6 + i * 0.35 + 0.12;
+      cover.translate(x, lid, zOf(s!));
       hull.add(cover, C.rust);
+      // Ring of cover studs and the flanges half way down.
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        hull.add(
+          new THREE.CylinderGeometry(0.07, 0.07, 0.2, 6).translate(
+            x + Math.cos(a) * r! * 0.94,
+            lid + 0.18,
+            zOf(s!) + Math.sin(a) * r! * 0.94,
+          ),
+          C.rustDark,
+        );
+      }
+      for (const f of [0.3, 0.65])
+        hull.add(
+          new THREE.TorusGeometry(r! * 1.03, 0.09, 5, 22)
+            .rotateX(Math.PI / 2)
+            .translate(x, floorY + 2.2 + f * 4.6, zOf(s!)),
+          C.rustDark,
+        );
     });
     // Valve chest and a pipe run along the top.
     hull.add(
@@ -218,12 +238,14 @@ export function buildTitanicStern(
   // Deck slabs pancaked above the cavity, hanging out over the tear.
   const layers = [0.62, 0.78, 0.92];
   layers.forEach((f, i) => {
-    const len = 6 + rnd() * 5;
+    const len = 4 + rnd() * 3;
     const g = new THREE.BoxGeometry(W * (0.7 + rnd() * 0.25), 0.28, len, 5, 1, 6);
     g.translate(0, 0, -len / 2);
     curl(g, len, -(0.25 + rnd() * 0.5));
     jitter(g, 0.3, 0.6, seed + i * 5);
-    g.applyMatrix4(trs((rnd() - 0.5) * 3, top(len) * f, zOf(len * 0.9), 0, (rnd() - 0.5) * 0.25));
+    g.applyMatrix4(
+      trs((rnd() - 0.5) * 3, top(12) * f, zOf(len * 0.75 + 11.5), 0, (rnd() - 0.5) * 0.25),
+    );
     hull.add(g, i === layers.length - 1 ? white : C.blackPaint);
   });
   // Peeled side plates at the tear.

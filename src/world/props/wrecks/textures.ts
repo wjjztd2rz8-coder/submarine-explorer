@@ -1,7 +1,6 @@
 /**
  * Canvas-generated textures for the wrecks (no binary assets): a neutral
- * riveted-plate detail map for steel, a neutral plank map for wood, normal maps
- * derived from their height fields, and the gilded ENDURANCE stern lettering.
+ * plank map for wood, normal maps derived from its height field, and the gilded ENDURANCE stern lettering.
  *
  * Detail maps are neutral grey (luminance only) so vertex colours carry the
  * hue; each records its mean linear value in `userData.meanLinear` so the
@@ -100,130 +99,9 @@ function normalFromHeight(
   return tex;
 }
 
-// ------------------------------------------------------------------ steel
-
-interface SteelMaps {
+interface DetailMaps {
   map: THREE.CanvasTexture;
   normal: THREE.CanvasTexture | null;
-}
-
-/**
- * Riveted steel plating, one repeat = four strakes high and two plates long:
- * seams with rivet rows, gravity-fed streaks, blistered patches and pits.
- */
-export function steelMaps(size: number, withNormal: boolean): SteelMaps | null {
-  const map = cached(`steel:${size}`, () => drawSteel(size, 'color'));
-  if (!map) return null;
-  const normal = withNormal
-    ? cached(`steel-n:${size}`, () => {
-        const h = drawSteelHeight(size);
-        return h ? normalFromHeight(h, size, 2.2) : null;
-      })
-    : null;
-  return { map: map as THREE.CanvasTexture, normal: normal as THREE.CanvasTexture | null };
-}
-
-function drawSteel(size: number, _kind: 'color'): THREE.CanvasTexture | null {
-  const cc = canvas2d(size);
-  if (!cc) return null;
-  const [c, ctx] = cc;
-  const rnd = mulberry32(0x57ee1);
-  ctx.fillStyle = 'rgb(176,176,176)';
-  ctx.fillRect(0, 0, size, size);
-  // Broad mottling.
-  for (let i = 0; i < 70; i++) {
-    const x = rnd() * size;
-    const y = rnd() * size;
-    const r = size * (0.03 + rnd() * 0.14);
-    const v = rnd() < 0.35 ? 235 : 70;
-    const a = 0.08 + rnd() * 0.2;
-    wrapped(size, (ox, oy) => {
-      const g = ctx.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
-      g.addColorStop(0, `rgba(${v},${v},${v},${a})`);
-      g.addColorStop(1, `rgba(${v},${v},${v},0)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
-    });
-  }
-  drawSeams(ctx, size, 'rgba(40,40,40,0.55)', 'rgba(215,215,215,0.5)', rnd);
-  // Streaks run down from seams and rivets.
-  for (let i = 0; i < 160; i++) {
-    const x = rnd() * size;
-    const y = rnd() * size;
-    const len = size * (0.08 + rnd() * 0.5);
-    const w = 1 + rnd() * (size / 160);
-    const v = rnd() < 0.7 ? 40 : 230;
-    const a = 0.1 + rnd() * 0.3;
-    wrapped(size, (ox, oy) => {
-      const g = ctx.createLinearGradient(0, y + oy, 0, y + oy + len);
-      g.addColorStop(0, `rgba(${v},${v},${v},${a})`);
-      g.addColorStop(1, `rgba(${v},${v},${v},0)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(x + ox, y + oy, w, len);
-    });
-  }
-  ctx.fillStyle = 'rgba(20,20,20,0.55)';
-  for (let i = 0; i < size * 0.6; i++) {
-    ctx.fillRect(rnd() * size, rnd() * size, 1 + rnd() * 2, 1 + rnd() * 2);
-  }
-  return finishColor(c, meanLinear(ctx, size));
-}
-
-function drawSeams(
-  ctx: CanvasRenderingContext2D,
-  size: number,
-  dark: string,
-  light: string,
-  rnd: () => number,
-): void {
-  const lw = Math.max(1, size / 256);
-  // Four horizontal strakes per repeat, each with two butt joints, staggered.
-  for (let k = 0; k < 4; k++) {
-    const y = Math.round((k / 4) * size) + 0.5;
-    ctx.fillStyle = dark;
-    ctx.fillRect(0, y - lw, size, lw * 1.5);
-    ctx.fillStyle = light;
-    ctx.fillRect(0, y + lw * 0.5, size, lw * 0.6);
-    const rivet = Math.max(1.5, size / 220);
-    for (let x = 2; x < size; x += Math.max(4, size / 64)) {
-      ctx.fillStyle = light;
-      ctx.fillRect(x, y + lw * 2.2, rivet, rivet);
-      ctx.fillStyle = dark;
-      ctx.fillRect(x, y + lw * 2.2 + rivet, rivet, rivet * 0.6);
-    }
-    const shift = (k % 2) * 0.25 + rnd() * 0.05;
-    for (let b = 0; b < 2; b++) {
-      const x = Math.round(((shift + b * 0.5) % 1) * size) + 0.5;
-      ctx.fillStyle = dark;
-      ctx.fillRect(x, y, lw * 1.5, size / 4);
-    }
-  }
-}
-
-function drawSteelHeight(size: number): CanvasRenderingContext2D | null {
-  const cc = canvas2d(size);
-  if (!cc) return null;
-  const ctx = cc[1];
-  const rnd = mulberry32(0x4e1647);
-  ctx.fillStyle = 'rgb(128,128,128)';
-  ctx.fillRect(0, 0, size, size);
-  // Blisters and corrosion lumps.
-  for (let i = 0; i < 220; i++) {
-    const x = rnd() * size;
-    const y = rnd() * size;
-    const r = size * (0.004 + rnd() * 0.03);
-    const v = rnd() < 0.6 ? 200 : 60;
-    const a = 0.25 + rnd() * 0.3;
-    wrapped(size, (ox, oy) => {
-      const g = ctx.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
-      g.addColorStop(0, `rgba(${v},${v},${v},${a})`);
-      g.addColorStop(1, `rgba(${v},${v},${v},0)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
-    });
-  }
-  drawSeams(ctx, size, 'rgba(20,20,20,0.9)', 'rgba(250,250,250,0.9)', rnd);
-  return ctx;
 }
 
 // ------------------------------------------------------------------- wood
@@ -233,7 +111,7 @@ function drawSteelHeight(size: number): CanvasRenderingContext2D | null {
  * each with its own tone, grain lines and staggered butt joints; the seams are
  * dark caulking. Planks run along u.
  */
-export function woodMaps(size: number, withNormal: boolean): SteelMaps | null {
+export function woodMaps(size: number, withNormal: boolean): DetailMaps | null {
   const map = cached(`wood:${size}`, () => drawWood(size, false));
   if (!map) return null;
   const normal = withNormal

@@ -35,6 +35,9 @@ const REVEAL_FLING_HALF_LIFE_S = 0.14;
 export const REVEAL_MIN_ELEVATION = THREE.MathUtils.degToRad(-8);
 export const REVEAL_MAX_ELEVATION = THREE.MathUtils.degToRad(70);
 const REVEAL_TERRAIN_CLEARANCE_M = 4;
+/** Small finds (boots, bottles) are shot from close: the eye may come down with the distance. */
+const revealClearance = (distance: number): number =>
+  clamp(distance * 0.22, 0.45, REVEAL_TERRAIN_CLEARANCE_M);
 
 interface RevealShotInput {
   target: THREE.Vector3;
@@ -648,9 +651,10 @@ export class CameraRig {
       .multiplyScalar(distance)
       .add(shot.target);
     let raised = false;
+    const clearance = revealClearance(distance);
     if (this.terrain) {
       // The eye, and (while orbiting) the line of sight, stay above the seabed.
-      let y = this.terrain.sampleHeight(p.x, p.z) + REVEAL_TERRAIN_CLEARANCE_M;
+      let y = this.terrain.sampleHeight(p.x, p.z) + clearance;
       if (clearArm) {
         for (let i = 4; i < 10; i++) {
           const f = i / 10;
@@ -658,7 +662,7 @@ export class CameraRig {
             this.terrain.sampleHeight(
               shot.target.x + (p.x - shot.target.x) * f,
               shot.target.z + (p.z - shot.target.z) * f,
-            ) + REVEAL_TERRAIN_CLEARANCE_M;
+            ) + clearance;
           if (h > shot.target.y) y = Math.max(y, shot.target.y + (h - shot.target.y) / f);
         }
       }
@@ -672,7 +676,10 @@ export class CameraRig {
   private liftAboveTerrain(): void {
     if (!this.terrain) return;
     const p = this.camera.position;
-    p.y = Math.max(p.y, this.terrain.sampleHeight(p.x, p.z) + REVEAL_TERRAIN_CLEARANCE_M);
+    p.y = Math.max(
+      p.y,
+      this.terrain.sampleHeight(p.x, p.z) + revealClearance(this.revealShot?.distance ?? Infinity),
+    );
   }
 
   /** Portrait can keep a close authored view while sharing desktop's zoom/reset state. */

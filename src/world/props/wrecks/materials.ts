@@ -16,7 +16,8 @@
 
 import * as THREE from 'three';
 import type { WreckDetail } from './detail.js';
-import { steelMaps, woodMaps } from './textures.js';
+import { woodMaps } from './textures.js';
+import { RELIC_GLSL } from '../finds/material.js';
 import { valueNoise3 } from './shared.js';
 
 const cache = new Map<string, THREE.Material>();
@@ -32,19 +33,19 @@ function cachedMat<T extends THREE.Material>(key: string, make: () => T): T {
 
 /** Wreck palette (art-direction §0 plus the paint colours of the real ships). */
 export const WRECK_COLORS = {
-  rust: 0x7a3b22,
-  rustDark: 0x3e1c10,
-  rustOrange: 0xa2542c,
+  rust: 0x4c2e20,
+  rustDark: 0x2a1811,
+  rustOrange: 0x70442a,
   growth: 0x4e5a3e,
   silt: 0x5e554b,
   mud: 0x3d352e,
   blackPaint: 0x2a2320, // Titanic / Endurance hull
-  whitePaint: 0x9c8468, // Titanic superstructure, a century on: rust-stained tan
+  whitePaint: 0x6f6352, // Titanic superstructure, a century on: rust-stained tan
   greyPaint: 0x5d5e5b, // Kriegsmarine grey
   teak: 0x6f6454, // weathered deck planking
-  oak: 0x4a3a2a, // varnished rails and deckhouses, darkened
+  oak: 0x34291e, // varnished rails and deckhouses, darkened
   interior: 0x120c09, // torn-open decks and holds
-  brass: 0x8a7440,
+  brass: 0x5a4e32,
 } as const;
 
 function withMean(mat: THREE.MeshStandardMaterial, map: THREE.Texture | null): void {
@@ -53,110 +54,230 @@ function withMean(mat: THREE.MeshStandardMaterial, map: THREE.Texture | null): v
 }
 
 /**
- * Plate-scale tone and rust streaks in texture space, on top of the vertex paint
- * (too coarse to resolve a plate at close range). One cell = one plate of the
- * detail map (four strakes, two plates per repeat; see `steelMaps`): its own brightness and
- * saturation, a darker stain band under the upper seam and thin rust streaks
- * running down. A handful of ALU ops per fragment, identical on every tier.
+ * Rusted riveted steel, all in the shader: no canvas textures to draw, load or stretch.
+ *
+ * Tone comes from 3D noise in the hull's own metres (umber scale, rust, orange bloom, pale flaking),
+ * so it never tiles and never smears along a UV. The plate grid (four strakes and two butt joints
+ * per UV repeat) only places what plating really has: lapped seams that catch the light, rivet
+ * rows, a stain under each lap and short broken runs of rust. The same heights drive the bump, so
+ * close up the lamps rake over blisters, pits, laps and rivet heads. Paint colour in the vertices
+ * decides how far gone a piece is: warm hues rust, greys stay painted with rust breaking through.
  */
-function plateStains(mat: THREE.MeshStandardMaterial): void {
+function rustedPlates(mat: THREE.MeshStandardMaterial, fine: boolean): void {
   mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec2 vPlate;
+varying vec3 vHull;
+varying vec3 vHullN;`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+vPlate = uv;
+vHull = position;
+vHullN = normal;
+#ifdef USE_INSTANCING
+  vHull = mat3(instanceMatrix) * position + fract(instanceMatrix[3].xyz * 0.137) * 40.0;
+  vHullN = normalize(mat3(instanceMatrix) * normal);
+#endif`,
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
-float pHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float pNoise(vec2 p) {
-  vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(pHash(i), pHash(i + vec2(1.0, 0.0)), f.x),
-             mix(pHash(i + vec2(0.0, 1.0)), pHash(i + vec2(1.0, 1.0)), f.x), f.y);
+${fine ? '#define STEEL_FINE' : ''}
+varying vec2 vPlate;
+varying vec3 vHull;
+varying vec3 vHullN;
+${RELIC_GLSL}
+float sHeight;
+float sRough;
+float sOpen;`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+{
+  vec3 paint = diffuseColor.rgb;
+  float lum = dot(paint, vec3(0.3, 0.59, 0.11));
+  sOpen = smoothstep(0.0004, 0.007, lum); // near-black paint marks the inside of things
+  float warm = smoothstep(0.12, 0.5, (paint.r - paint.b) / (paint.r + paint.b + 1e-4));
+  vec3 P = vHull;
+  float px = length(fwidth(P));
+  // Domain warp keeps every patch edge ragged.
+  float w1 = rNoise(P * 0.55 + 3.0), w2 = rNoise(P * 2.3 + 17.0);
+  vec3 Q = P + 0.9 * (vec3(w1, w2, w1 * w2) - 0.5);
+  float n0 = rNoise(Q * 0.23 + 5.0);
+  float n1 = rNoise(Q * 1.1 + 11.0);
+  float n2 = rNoise(Q * 4.7);
+  float f3 = 1.0 - smoothstep(0.03, 0.1, px);
+  float n3 = mix(0.5, rNoise(Q * 15.0), f3);
+#ifdef STEEL_FINE
+  float f4 = 1.0 - smoothstep(0.008, 0.03, px);
+  float n4 = mix(0.5, rNoise(P * 52.0), f4);
+#else
+  float n4 = 0.5;
+#endif
+  float patchy = 0.42 * n0 + 0.33 * n1 + 0.16 * n2 + 0.09 * n3;
+
+  // The plating. Seams wander a little: strakes bow, butt joints drift.
+  vec2 g = vec2(vPlate.x * 2.0, vPlate.y * 4.0) + vec2(0.05, 0.07) * (vec2(w1, w2) - 0.5);
+  float row = floor(g.y);
+  g.x += 0.5 * mod(row, 2.0) + 0.13 * rHash(vec3(row, 1.0, 2.0));
+  vec2 cell = vec2(floor(g.x), row);
+  vec2 uvp = fract(g);
+  float h1 = rHash(vec3(cell, 3.7)), h2 = rHash(vec3(cell, 9.1));
+  vec2 gw = fwidth(g) + 1e-5;
+  float seamFade = 1.0 - smoothstep(0.05, 0.25, max(gw.x, gw.y));
+  float dv = 1.0 - uvp.y;
+  // A lap: this plate's top edge tucks under the strake above, which stands proud.
+  float lap = 1.0 - smoothstep(0.0, 0.02 + gw.y, dv);
+  float butt = 1.0 - smoothstep(0.0, 0.008 + gw.x, min(uvp.x, 1.0 - uvp.x));
+  // Rivets: two staggered rows under the lap, one row each side of the butt.
+  float rv = 0.0;
+#ifdef STEEL_FINE
+  float rf = (1.0 - smoothstep(0.004, 0.016, gw.x)) * (1.0 - smoothstep(0.01, 0.04, gw.y));
+  if (rf > 0.0) {
+    vec2 rp = vec2(g.x * 26.0, dv * 13.0);
+    float rr = floor(rp.y);
+    if (rr < 2.0) {
+      vec2 rc = fract(vec2(rp.x + 0.5 * rr, rp.y)) - 0.5;
+      rv = 1.0 - smoothstep(0.16, 0.34, length(rc));
+      if (rHash(vec3(floor(rp.x + 0.5 * rr), row, rr)) < 0.12) rv *= -0.7; // lost: a hole
+    }
+    rv *= rf;
+  }
+#endif
+
+  // Colour: scale over rust over whatever paint is left.
+  vec3 umber = vec3(0.0135, 0.0088, 0.0072);
+  vec3 rust = vec3(0.041, 0.0205, 0.0125);
+  vec3 bloom = vec3(0.105, 0.044, 0.017);
+  vec3 flake = vec3(0.075, 0.057, 0.04);
+  float t = patchy + 0.09 * (h1 - 0.5);
+  vec3 c = mix(umber, rust, smoothstep(0.34, 0.56, t));
+  c = mix(c, bloom, smoothstep(0.55, 0.72, t + 0.12 * (n3 - 0.5)) * 0.75);
+  c = mix(c, flake, smoothstep(0.66, 0.8, 0.55 * n2 + 0.45 * n3) * smoothstep(0.35, 0.6, n1) * 0.55);
+  c *= (0.62 + 2.6 * min(lum, 0.32)) * sOpen;
+  float eaten = smoothstep(0.5, 0.64, 0.5 * n1 + 0.3 * n2 + 0.2 * n3 + 0.12 * (h2 - 0.5));
+  vec3 painted = mix(paint * (0.75 + 0.5 * n2), c, 0.25 + 0.75 * eaten);
+  c = mix(painted, c, 0.12 + 0.8 * warm);
+
+  // Runs: short, broken, only down the sides, starting at laps and rivets.
+  float side = 1.0 - smoothstep(0.45, 0.8, abs(vHullN.y));
+  float along = dot(P.xz, vec2(abs(vHullN.z), abs(vHullN.x)) );
+  float run = rNoise(vec3(along * 5.5, P.y * 0.42 + h1 * 9.0, 4.0)) * 0.65 + 0.35 * rNoise(vec3(along * 17.0, P.y * 0.9, 8.0));
+  float drip = smoothstep(0.56, 0.74, run) * side * (1.0 - smoothstep(0.1, 0.35 + 0.65 * h2, dv)) * seamFade;
+  c = mix(c, mix(bloom, umber, step(0.45, h1)) * 0.75, 0.42 * drip);
+  c *= 1.0 - 0.5 * lap * seamFade - 0.4 * butt * seamFade;
+  c *= 1.0 - 0.35 * smoothstep(0.02, 0.0, abs(dv - 0.03)) * seamFade;
+  c *= 0.72 + 0.56 * n4;
+  c *= 1.0 + 0.35 * max(rv, 0.0) + 0.6 * min(rv, 0.0);
+  diffuseColor.rgb = c * (0.5 + 0.22 * h1);
+
+  // Heights in metres: blisters and flaking, pits, laps, rivet heads.
+  sHeight = 0.16 * (n1 - 0.5) * (1.0 - smoothstep(0.3, 1.0, px)) + 0.075 * (n2 - 0.5) * (1.0 - smoothstep(0.08, 0.3, px))
+    + 0.028 * (n3 - 0.5) + 0.007 * (n4 - 0.5)
+    + seamFade * (0.03 * lap - 0.02 * butt) + 0.016 * rv;
+  sRough = 0.98 - 0.3 * (1.0 - warm) * (1.0 - eaten) - 0.16 * smoothstep(0.5, 0.2, t);
 }`,
       )
-      .replace(
-        '#include <map_fragment>',
-        `#ifdef USE_MAP
-// Wander the plate map's seams so strakes bow and butt joints drift instead of
-// tiling as a ruler grid; the plate cells below follow the same warped coordinates.
-vec2 wuv = vMapUv + vec2(0.05 * (pNoise(vec2(vMapUv.y * 7.0, 2.0)) - 0.5),
-                         0.035 * (pNoise(vMapUv * vec2(4.0, 1.5) + 8.0) - 0.5));
-#endif
-${THREE.ShaderChunk.map_fragment.replace(/vMapUv/g, 'wuv')}
-#ifdef USE_MAP
-{
-  vec2 g = vec2(wuv.x * 2.0, wuv.y * 4.0);
-  vec2 cell = vec2(floor(g.x + floor(g.y) * 0.37), floor(g.y));
-  float h1 = pHash(cell);
-  float h2 = pHash(cell + 17.3);
-  float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-  // Each plate is its own rust: orange-brown, dark brown or near-black stain, with its
-  // own brightness. A slow field that ignores the seams adds variation across plates.
-  float near = 1.0 - smoothstep(20.0, 55.0, length(vViewPosition));
-  float drift = pNoise(wuv * vec2(1.7, 2.6)) + 0.5 * pNoise(wuv * vec2(6.0, 9.0)) - 0.75;
-  float tone = 0.55 + 0.6 * h1 + 0.35 * drift * near;
-  vec3 plate = mix(vec3(0.4, 0.17, 0.07), vec3(0.22, 0.09, 0.04), smoothstep(0.3, 0.75, h2));
-  plate = mix(plate, vec3(0.07, 0.04, 0.025), smoothstep(0.8, 0.92, h2));
-  diffuseColor.rgb = mix(diffuseColor.rgb, plate * (0.3 + 0.9 * lum), 0.55 + 0.25 * near) * tone;
-  // Stain band below the plate's upper seam, and long thin streaks running down.
-  float down = 1.0 - fract(g.y);
-  float band = smoothstep(0.0, 0.5, down) * (1.0 - smoothstep(0.5, 1.0, down));
-  float streak = pNoise(vec2(wuv.x * 50.0, wuv.y * 3.0 + h1 * 9.0));
-  float stain = clamp(band * (0.35 + h2) * 0.5 + smoothstep(0.6, 0.95, streak) * 0.4, 0.0, 0.75);
-  // Rust runs down from the rivet line under each seam in narrow runs of varied reach,
-  // and some carry on across the next plate; the runs are dark brown, not bright rust.
-  float run = pNoise(vec2(wuv.x * 70.0, cell.y * 5.3 + h1 * 7.0));
-  float reach = 0.3 + 1.6 * pHash(vec2(floor(wuv.x * 70.0), cell.y + 3.0));
-  float cluster = smoothstep(0.2, 0.65, pNoise(wuv * vec2(3.1, 2.3) + 4.0));
-  float bleed = smoothstep(0.45, 0.78, run) * (0.3 + 0.7 * cluster) * (1.0 - smoothstep(0.0, reach, down)) * (1.0 - 0.5 * smoothstep(0.85, 1.0, down));
-  stain = clamp(stain * (1.0 - 0.5 * near) + 0.5 * bleed * near, 0.0, 0.85);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.13, 0.05), 0.6 * bleed * near);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.05, 0.03), stain);
-}
-#endif`,
-      )
-      // The derivative tangent frame must follow the same warp as the normal map.
-      .replace(
-        '#include <normal_fragment_begin>',
-        THREE.ShaderChunk.normal_fragment_begin.replace(/vNormalMapUv/g, 'wuv'),
-      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = sRough;')
       .replace(
         '#include <normal_fragment_maps>',
-        THREE.ShaderChunk.normal_fragment_maps.replace(/vNormalMapUv/g, 'wuv'),
+        `#include <normal_fragment_maps>
+{
+  float up = inverseTransformDirection(normal, viewMatrix).y;
+  normal = rBump(-vViewPosition, normal, sHeight, 1.0);
+  // Silt lies on whatever faces up, thickest in the hollows.
+  float silt = smoothstep(0.5, 0.95, up) * smoothstep(0.25, 0.6, rNoise(vHull * 0.8 + 2.0) - 3.0 * sHeight);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.062, 0.055, 0.045), 0.8 * silt * sOpen);
+}`,
       )
       .replace(
         '#include <opaque_fragment>',
         `// Cool grazing-angle edge light separates the hull from the dark water behind it.
   {
     float rimFacing = 1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
-    outgoingLight += vec3(0.06, 0.09, 0.1) * pow(rimFacing, 4.0);
-    // Upward faces (decks, hatch tops) collect the most rust and silt: warm them so
-    // they do not wash blue-grey under the cool water light.
-    float up = clamp(dot(normalize(normal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), 0.0, 1.0);
-    outgoingLight *= mix(vec3(1.0), vec3(1.3, 0.88, 0.62), smoothstep(0.35, 0.9, up));
+    outgoingLight += vec3(0.05, 0.08, 0.09) * pow(rimFacing, 4.0);
   }
 #include <opaque_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => 'wreck-steel-plates';
+  mat.customProgramCacheKey = () => `wreck-steel-dark2-${fine}`;
 }
 
-/** Rusted steel: vertex colours carry the hue; a neutral riveted-plate map adds detail. */
+/** Rusted steel: vertex colours carry the paint, the shader the rust, plating and relief. */
 export function steelMaterial(detail: WreckDetail): THREE.MeshStandardMaterial {
-  return cachedMat(`steel:${detail.textureSize}:${detail.normalMap}`, () => {
-    const maps = steelMaps(detail.textureSize, detail.normalMap);
+  const fine = detail.textureSize > 256;
+  return cachedMat(`steel:${fine}`, () => {
     const mat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       vertexColors: true,
-      map: maps?.map ?? null,
-      normalMap: maps?.normal ?? null,
       roughness: 0.9,
-      metalness: 0.12,
+      metalness: 0.08,
     });
-    if (mat.normalMap) mat.normalScale.set(0.8, 0.8);
-    withMean(mat, mat.map);
-    if (mat.map) plateStains(mat);
+    rustedPlates(mat, fine);
     mat.name = 'wreck-steel';
     return mat;
   });
+}
+
+/** A century under water on timber: grain raised, seams opened, dark stain below pale worn edges. */
+function weatheredWood(mat: THREE.MeshStandardMaterial): void {
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vTimber;\nvarying vec3 vTimberN;',
+      )
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvTimber = position;\nvTimberN = normal;',
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 vTimber;
+varying vec3 vTimberN;
+${RELIC_GLSL}
+float tHeight;`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+{
+  vec3 P = vTimber + 0.8 * (vec3(rNoise(vTimber * 0.9), rNoise(vTimber * 1.1 + 31.0), rNoise(vTimber * 1.3 + 57.0)) - 0.5);
+  float px = length(fwidth(P));
+  float f1 = 1.0 - smoothstep(0.03, 0.15, px);
+  // Ships' timber runs fore and aft; noise is drawn out along it.
+  float grain = mix(0.5, rNoise(vec3(vTimber.xy * 26.0, vTimber.z * 1.3)), f1);
+  float broad = rNoise(P * vec3(0.7, 0.9, 0.24) + 7.0);
+  float mid = rNoise(P * vec3(3.1, 3.4, 0.9) + 3.0);
+  float stain = smoothstep(0.42, 0.7, 0.6 * broad + 0.4 * mid);
+  diffuseColor.rgb *= mix(0.42, 0.1, stain) * (0.6 + 0.8 * grain);
+  // Bare, bleached fibres where the surface has worn.
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.0175, 0.014), 0.4 * smoothstep(0.62, 0.8, mid) * (1.0 - stain));
+  float side = 1.0 - smoothstep(0.4, 0.8, abs(vTimberN.y));
+  float run = rNoise(vec3((P.x + P.z) * 3.2, P.y * 0.35, 9.0));
+  diffuseColor.rgb *= 1.0 - 0.55 * side * smoothstep(0.55, 0.75, run);
+  tHeight = 0.02 * (grain - 0.5) + 0.05 * (mid - 0.5);
+}`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        '#include <normal_fragment_maps>\nnormal = rBump(-vViewPosition, normal, tHeight, 1.0);',
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.2;',
+      );
+  };
+  mat.customProgramCacheKey = () => 'wreck-timber-6';
 }
 
 /** Wooden planking (Endurance hull and decks, Bismarck's teak). */
@@ -173,7 +294,9 @@ export function woodMaterial(detail: WreckDetail): THREE.MeshStandardMaterial {
     });
     if (mat.normalMap) mat.normalScale.set(0.6, 0.6);
     withMean(mat, mat.map);
-    mat.name = 'wreck-wood';
+    weatheredWood(mat);
+    // Not 'wreck-wood': the wreck preset clones that name to tint it, and a clone loses the shader.
+    mat.name = 'wreck-timber';
     return mat;
   });
 }

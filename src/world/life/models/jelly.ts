@@ -5,34 +5,8 @@
  */
 
 import type * as THREE from 'three';
-import {
-  Builder,
-  clamp,
-  curvePoint,
-  lerp,
-  mixRgb,
-  rgb,
-  scaleRgb,
-  smooth,
-  type RGB,
-  type V3,
-} from './kit.js';
+import { Builder, curvePoint, lerp, mixRgb, scaleRgb, smooth, type V3 } from './kit.js';
 import { col, num, type Look } from './look.js';
-
-/** Hue 0..1 to a linear RGB (comb-row iridescence). */
-function hue(h: number, s = 0.75, v = 1): RGB {
-  const f = (n: number): number => {
-    const k = (n + h * 6) % 6;
-    return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
-  };
-  const c = rgb(0x000000);
-  // Convert sRGB-ish hsv to the linear space the vertex colours use.
-  const lin = (x: number): number => Math.pow(clamp(x), 2.2);
-  c[0] = lin(f(5));
-  c[1] = lin(f(3));
-  c[2] = lin(f(1));
-  return c;
-}
 
 export function buildMedusa(look: Look, size: number, detail: 0 | 1 | 2): THREE.BufferGeometry {
   const R = size / 2;
@@ -144,69 +118,98 @@ export function buildMedusa(look: Look, size: number, detail: 0 | 1 | 2): THREE.
 
 export function buildComb(look: Look, size: number, detail: 0 | 1 | 2): THREE.BufferGeometry {
   const H = size / 2;
-  const R = H * num(look, 'W', 0.62);
-  const cBody = col(look, 'cBody', 0xcfe6f0);
+  const R = H * num(look, 'W', 0.6);
+  const cBody = col(look, 'cBody', 0xb9d6e4);
+  const cGut = col(look, 'cGut', 0xe7f4fa);
   const sides = [16, 24, 32][detail]!;
-  const rings = [8, 12, 16][detail]!;
+  const rings = [10, 14, 20][detail]!;
   const b = new Builder();
+  // Outline from mouth (0) to crown (1): egg-shaped, flattened, drawn in above the lobes.
+  const prof = (t: number): number =>
+    Math.pow(Math.sin(Math.PI * (0.13 + 0.86 * t)), 0.72) * (0.78 + 0.22 * smooth(0, 0.55, t));
+  const y = (t: number): number => H * (-0.62 + 1.6 * t);
   const path: V3[] = [];
-  for (let k = 0; k < rings; k++) path.push([0, -Math.cos((Math.PI * k) / (rings - 1)) * H, 0]);
+  for (let k = 0; k < rings; k++) path.push([0, y(k / (rings - 1)), 0]);
   b.sweep({
     path,
     rings,
     sides,
     up: [0, 0, 1],
-    radius: (t, ang) => {
-      const bulge = 1 + 0.045 * Math.pow(Math.abs(Math.cos(4 * ang)), 6);
-      return [
-        Math.pow(Math.sin(Math.PI * t), 0.85) * R * bulge,
-        Math.pow(Math.sin(Math.PI * t), 0.85) * R * bulge * 0.92,
-      ];
-    },
-    color: (t, _s, _c, p) => {
-      const ang = Math.atan2(p[2], p[0]);
-      const row =
-        Math.pow(Math.abs(Math.cos(4 * ang)), 16) *
-        smooth(0.12, 0.3, t) *
-        (1 - smooth(0.72, 0.9, t));
-      const irid = hue(0.55 + 0.5 * t + 0.1 * Math.sin(ang * 8));
-      return mixRgb(cBody, irid, row);
-    },
-    anim: (t, _s, _c, p) => {
-      const ang = Math.atan2(p[2], p[0]);
-      const row =
-        Math.pow(Math.abs(Math.cos(4 * ang)), 16) *
-        smooth(0.12, 0.3, t) *
-        (1 - smooth(0.72, 0.9, t));
-      return [0, t, row];
-    },
+    radius: (t) => [prof(t) * R, prof(t) * R * 0.74],
+    color: (t) => mixRgb(cBody, cGut, 0.25 * smooth(0.7, 1, t)),
+    anim: (t) => [0, 0.3 * (1 - t), 0],
   });
-  // Two oral lobes and two trailing tentacles.
-  for (const sd of [-1, 1]) {
-    b.ellipsoid(
-      [sd * R * 0.45, -H * 0.85, 0],
-      [R * 0.34, H * 0.42, R * 0.5],
-      10,
-      6,
-      mixRgb(cBody, [1, 1, 1], 0.2),
-      [0, 0.6, 0],
-    );
-    const path: V3[] = [];
-    for (let k = 0; k <= 4; k++) {
-      const u = k / 4;
-      path.push([sd * R * (0.7 + 0.15 * Math.sin(u * 4)), -H * (0.9 + 1.6 * u), 0]);
+  // The gut down the middle, the one solid thing in it.
+  b.ellipsoid([0, H * 0.02, 0], [R * 0.16, H * 0.5, R * 0.09], 8, 8, cGut, [0, 0.1, 0]);
+  // Eight comb rows: narrow raised ribbons, long down the lobes and short between them.
+  const n = [12, 20, 30][detail]!;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    const long = Math.abs(Math.cos(a)) > 0.7;
+    const t0 = long ? 0.06 : 0.34;
+    let prev: number[] = [];
+    for (let k = 0; k <= n; k++) {
+      const t = t0 + (0.95 - t0) * (k / n);
+      const w = 0.05 * Math.sin(Math.PI * (0.12 + 0.76 * (k / n)));
+      const row: number[] = [];
+      for (const e of [-1, 0, 1]) {
+        const q = a + e * w;
+        const lift = e === 0 ? 1.03 : 1.006;
+        row.push(
+          b.vertex(
+            [Math.cos(q) * prof(t) * R * lift, y(t), Math.sin(q) * prof(t) * R * 0.74 * lift],
+            cBody,
+            [0, 0.3 * (1 - t), e === 0 ? 1.6 : 0.6],
+          ),
+        );
+      }
+      if (k)
+        for (const e of [0, 1]) {
+          b.tri(prev[e]!, row[e]!, prev[e + 1]!);
+          b.tri(prev[e + 1]!, row[e]!, row[e + 1]!);
+        }
+      prev = row;
     }
-    b.sweep({
-      path,
-      rings: 7,
-      sides: 3,
-      radius: (t) => R * 0.03 * (1 - 0.7 * t) + 1e-4,
-      color: mixRgb(cBody, [1, 1, 1], 0.5),
-      anim: (t) => [0, t, 0],
-    });
+  }
+  // Two broad lobes cupped round the mouth, and four little curling auricles.
+  const m = [6, 9, 12][detail]!;
+  for (const sd of [-1, 1]) {
+    const ids: number[][] = [];
+    for (let i = 0; i <= m; i++) {
+      const u = i / m;
+      const row: number[] = [];
+      for (let j = 0; j <= m; j++) {
+        const v = j / m - 0.5;
+        const wide = R * 0.9 * Math.sqrt(Math.sin(Math.PI * (0.25 + 0.735 * u)));
+        const out = R * (0.66 + 0.42 * Math.sin(u * 2.4) - 0.9 * v * v);
+        const p: V3 = [sd * out, H * (-0.12 - 0.98 * u + 0.35 * u * v * v * 4), wide * v * 2 * 0.8];
+        row.push(b.vertex(p, mixRgb(cBody, cGut, 0.55 * u), [0, 0.35 + 0.65 * u, 0]));
+      }
+      ids.push(row);
+    }
+    for (let i = 0; i < m; i++)
+      for (let j = 0; j < m; j++) {
+        b.tri(ids[i]![j]!, ids[i + 1]![j]!, ids[i]![j + 1]!);
+        b.tri(ids[i]![j + 1]!, ids[i + 1]![j]!, ids[i + 1]![j + 1]!);
+      }
+    for (const f of [-1, 1])
+      b.sweep({
+        path: [
+          [sd * R * 0.25, -H * 0.5, f * R * 0.42],
+          [sd * R * 0.3, -H * 0.75, f * R * 0.62],
+          [sd * R * 0.22, -H * 0.98, f * R * 0.5],
+        ],
+        rings: 7,
+        sides: 5,
+        radius: (t) => R * 0.05 * (1 - 0.7 * t),
+        color: cGut,
+        anim: (t) => [0, 0.5 + 0.5 * t, 0.12],
+      });
   }
   return b.toGeometry();
 }
+
+const hashed = (i: number): number => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
 
 export function buildSiphonophore(
   look: Look,
@@ -218,7 +221,7 @@ export function buildSiphonophore(
   const cEdge = col(look, 'cEdge', 0xff9a6b);
   const cZooid = col(look, 'cZooid', 0xff6f3c);
   const cFloat = col(look, 'cFloat', 0xffc2a8);
-  const pairs = [5, 8, 11][detail]!;
+  const pairs = [5, 8, 10][detail]!;
   const zooids = [6, 10, 16][detail]!;
   const b = new Builder();
   // Sinuous stem hanging from the float at +Y.
@@ -249,20 +252,28 @@ export function buildSiphonophore(
       [0, 0, 0],
     );
   }
-  // Swimming bells (nectophores) in two rows.
+  // Swimming bells (nectophores): clear cups in two rows, opening outward, each with a red mouth.
   for (let i = 0; i < pairs; i++) {
-    const u = 0.05 + (i / pairs) * 0.3;
-    const p = at(u);
+    const u = 0.05 + (i / pairs) * 0.32;
     for (const sd of [-1, 1]) {
-      const cx = p[0] + sd * L * 0.022;
-      b.ellipsoid(
-        [cx, p[1] - L * 0.012, p[2] + (i % 2 ? L * 0.006 : -L * 0.006)],
-        [L * 0.017, L * 0.03, L * 0.017],
-        7,
-        5,
-        (t) => mixRgb(cNect, cEdge, smooth(0.65, 1, t) * 0.7),
-        [u, 1, 0],
-      );
+      const p = at(u + (sd > 0 ? 0.016 : 0));
+      const big = 0.65 + 0.35 * smooth(0, 0.5, i / pairs);
+      b.sweep({
+        path: [
+          [p[0], p[1] + L * 0.004, p[2]],
+          [p[0] + sd * L * 0.02 * big, p[1] - L * 0.004, p[2]],
+          [p[0] + sd * L * 0.044 * big, p[1] - L * 0.022 * big, p[2]],
+        ],
+        rings: 7,
+        sides: 8,
+        radius: (t) =>
+          L *
+          0.0185 *
+          big *
+          (t < 0.55 ? 0.35 + 1.18 * Math.sqrt(t / 0.55) * 0.55 : 1 - 1.05 * (t - 0.55) ** 1.5),
+        color: (t) => mixRgb(cNect, cEdge, 0.9 * smooth(0.84, 1, t) + 0.5 * smooth(0.12, 0, t)),
+        anim: (t) => [u, 0.8, 0.25 * smooth(0.8, 1, t)],
+      });
     }
   }
   // Feeding polyps and bracts, with a few trailing tentacles.
@@ -280,13 +291,13 @@ export function buildSiphonophore(
       mixRgb(cNect, [1, 1, 1], 0.3),
       [u, 0.3, 0],
     );
-    if (i % 3 === 0) {
+    if (i % 2 === 0) {
       const path: V3[] = [];
       for (let k = 0; k <= 3; k++) {
         const w = k / 3;
         path.push([
           off[0] + Math.sin(w * 6 + i) * L * 0.02,
-          off[1] - L * 0.16 * w,
+          off[1] - L * (0.16 + 0.2 * hashed(i)) * w,
           off[2] + Math.cos(w * 5 + i) * L * 0.02,
         ]);
       }

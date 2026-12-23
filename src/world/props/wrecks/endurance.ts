@@ -33,6 +33,7 @@ import {
   deckStrip,
   flipFaces,
   jitter,
+  loftCap,
   loftPoint,
   loftSides,
   makeStations,
@@ -105,7 +106,7 @@ export function buildEndurance(
     const end = L - E.counter * k * 0.6 * (1 - S(y, 0.5, 4.5));
     if (s >= end) return 0;
     const t = THREE.MathUtils.clamp((s - (end - E.counter * k)) / (E.counter * k), 0, 1);
-    return halfB * fwd * Math.sqrt(Math.max(0, 1 - t * t * 0.96));
+    return halfB * fwd * Math.sqrt(Math.max(0, 1 - Math.pow(t, 3.6) * 0.97));
   };
   // Timber hulls sag a little and the planking waves; worse around the poop and waist.
   const deform = (p: THREE.Vector3, s: number, y: number, side: -1 | 1): void => {
@@ -131,11 +132,13 @@ export function buildEndurance(
   const wood = new PartBin();
   const fit = new PartBin();
   const dark = new PartBin();
-  const hullC = 0x453a30; // black paint long gone: weathered grey-brown oak planking
-  const oak = 0x6d5a40; // bleached oak rails, spars and deckhouses
+  const hullC = 0x2a221b; // black paint long gone: weathered grey-brown oak planking
+  const oak = 0x4a3c2a; // bleached oak rails, spars and deckhouses
 
   // ---- hull: outer planking, bulwarks' inner faces, deck
   wood.add(loftSides(spec), hullC);
+  // The flat of the counter, where the name is.
+  wood.add(loftCap(spec, L - 0.02, 1), hullC);
   const inner: LoftSpec = {
     ...spec,
     yBottom: hk * E.deckY - 0.2,
@@ -378,10 +381,12 @@ export function buildEndurance(
     const side = rnd() < 0.5 ? -1 : 1;
     const hw = half(s, deck(s));
     const g = normalise(new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2));
-    g.scale(0.8 + rnd() * 1.2, 0.12 + rnd() * 0.15, 1.2 + rnd() * 2);
-    g.translate(side * Math.max(0, hw - 0.9), deck(s), zOf(s));
+    const wide = Math.min(0.55 + rnd() * 0.5, Math.max(0.2, hw * 0.4));
+    g.scale(wide, 0.12 + rnd() * 0.15, 1.2 + rnd() * 2);
+    g.translate(side * Math.max(0, hw - 0.35 - wide), deck(s), zOf(s));
     wood.add(g, C.silt);
   }
+  fallenMasts(wood, fit, E, { deck, top, zOf, half, k }, oak, seed);
 
   // ---- merge + paint
   const woodGeom = wood.merge()!;
@@ -396,7 +401,7 @@ export function buildEndurance(
   });
   projectUVs(woodGeom, 5, true);
   const fitGeom = fit.merge()!;
-  paintWreck(fitGeom, { seed: seed ^ 3, rustiness: 0.6, growth: 0.15, silt: 0.6, mudBand: 0 });
+  paintWreck(fitGeom, { seed: seed ^ 3, rustiness: 0.2, growth: 0.15, silt: 0.6, mudBand: 0 });
   const core: THREE.Mesh[] = [
     meshOf(woodGeom, woodMaterial(detail), 'endurance-hull')!,
     meshOf(fitGeom, fittingMaterial(), 'endurance-fittings')!,
@@ -420,6 +425,8 @@ export function buildEndurance(
     const side = (rnd() < 0.5 ? -1 : 1) as -1 | 1;
     const s = 0.5 + rnd() * (L - 1);
     const r = rnd();
+    // They gather where the current feeds them, and leave long bare stretches between.
+    if (valueNoise3(s * 0.32, side * 3.1, 0.5, seed ^ 0x6a) < 0.47 + 0.2 * rnd()) continue;
     if (r < 0.45) {
       // On the rail cap.
       const p = loftPoint(spec, s, top(s), side, new THREE.Vector3());
@@ -497,6 +504,113 @@ export function buildEndurance(
 
   const parts: WreckParts = { core, near, far, colliders, anchors: [entry] };
   return assembleWreck('endurance', parts, detail);
+}
+
+interface DeckFrame {
+  deck: (s: number) => number;
+  top: (s: number) => number;
+  zOf: (s: number) => number;
+  half: (s: number, y: number) => number;
+  k: number;
+}
+
+/**
+ * The main and fore masts came down on their own ship: the long spars lie across the rails with
+ * their yards, crosstrees and the wreckage of the shrouds still made fast to them.
+ */
+function fallenMasts(
+  wood: PartBin,
+  fit: PartBin,
+  E: typeof ENDURANCE,
+  f: DeckFrame,
+  oak: number,
+  seed: number,
+): void {
+  const rnd = mulberry32(seed ^ 0x3a57);
+  const spar = (a: THREE.Vector3, b: THREE.Vector3, r0: number, r1: number): void => {
+    const g = beam(a, b, r0, r1, 10);
+    wood.add(jitter(g, 0.03, 2, seed ^ 0x19), oak);
+    // Iron bands.
+    for (const t of [0.12, 0.34, 0.6, 0.82]) {
+      const p = a.clone().lerp(b, t);
+      const q = a.clone().lerp(b, t + 0.007);
+      const r = (r0 + (r1 - r0) * t) * 1.12;
+      fit.add(beam(p, q, r, r, 10), C.rustDark);
+    }
+  };
+  const net = (a: THREE.Vector3, b: THREE.Vector3, foot: THREE.Vector3, wide: number): void => {
+    // Shrouds fan from the masthead to the rail, crossed by ratlines.
+    const lines = [0, 1, 2, 3].map((i) => {
+      const e = foot.clone().add(v3(0, 0, (i - 1.5) * wide));
+      const from = a.clone().lerp(b, 0.03 * i);
+      return Array.from({ length: 9 }, (_, j) => {
+        const p = from.clone().lerp(e, j / 8);
+        p.y -= Math.sin((j / 8) * Math.PI) * (0.5 + 0.25 * i);
+        return p;
+      });
+    });
+    for (const l of lines)
+      for (let j = 0; j < 8; j++) wood.add(beam(l[j]!, l[j + 1]!, 0.028, 0.028, 4), 0x2c241a);
+    for (let j = 1; j < 8; j++)
+      for (let i = 0; i < 3; i++)
+        if (rnd() < 0.8)
+          wood.add(beam(lines[i]![j]!, lines[i + 1]![j]!, 0.016, 0.016, 3), 0x2c241a);
+  };
+  // Mainmast: from beside its stump, up over the port rail forward and out past the hull.
+  const m0 = v3(1.5, f.deck(E.mainmast * f.k) + 0.5, f.zOf(E.mainmast * f.k + 2.5));
+  const s1 = 9.6 * f.k;
+  const m1 = v3(-f.half(s1, f.top(s1)) - 3.4, f.top(s1) + 0.55, f.zOf(s1 - 3.2));
+  spar(m0, m1, 0.27, 0.15);
+  const head = m0.clone().lerp(m1, 0.78);
+  // Crosstrees and a yard hanging by its chain.
+  wood.add(
+    beam(
+      head.clone().add(v3(0.5, 0.9, 0.9)),
+      head.clone().add(v3(-0.5, -0.8, -0.9)),
+      0.09,
+      0.09,
+      6,
+    ),
+    oak,
+  );
+  const y0 = m0
+    .clone()
+    .lerp(m1, 0.5)
+    .add(v3(0, 0.36, 0));
+  spar(y0.clone().add(v3(3.1, 0.35, -2.6)), y0.clone().add(v3(-2.4, 0.5, 3.4)), 0.1, 0.13);
+  net(head, m1, v3(-f.half(16, f.top(16)) + 0.15, f.top(16 * f.k), f.zOf(16 * f.k)), 0.9);
+  // Foremast: broken in two, its top half slumped over the starboard bow to the mud.
+  const s2 = 12.5 * f.k;
+  const rail = v3(f.half(s2, f.top(s2)) + 0.1, f.top(s2) + 0.3, f.zOf(s2));
+  spar(
+    v3(-1.4, f.deck(11) + 1.2, f.zOf(8.6 * f.k)),
+    rail.clone().add(v3(1.4, 0.02, 1.6)),
+    0.24,
+    0.19,
+  );
+  spar(rail.clone().add(v3(0.5, -0.4, 1.9)), v3(rail.x + 4.6, 0.1, f.zOf(19 * f.k)), 0.17, 0.11);
+  catenary(
+    wood,
+    rail.clone().add(v3(1.3, 0.1, 1.5)),
+    rail.clone().add(v3(0.7, -0.5, 2.1)),
+    0.5,
+    0.03,
+    0x2c241a,
+  );
+  // Loose line in bights over the rail.
+  for (let i = 0; i < 7; i++) {
+    const side = i % 2 ? 1 : -1;
+    const s = (10 + rnd() * 17) * f.k;
+    const x = f.half(s, f.top(s));
+    catenary(
+      wood,
+      v3(side * (x + 0.05), f.top(s) + 0.16, f.zOf(s)),
+      v3(side * (x + 0.12), f.top(s) + 0.16, f.zOf(s + 1.2 + rnd() * 1.6)),
+      1 + rnd() * 2.2,
+      0.026,
+      0x2c241a,
+    );
+  }
 }
 
 /**

@@ -16,7 +16,8 @@
       "lod_distance_m": 500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Game reconstruction: an enlarged cluster standing in for Hiolo North's iron-oxide-draped, low-temperature venting (~1,300 m, ~40 degC mean fluids in Sylvan et al. 2017). The existing smoker-cluster feature supplies the silhouette and plume; its roughly 9 m tallest stack exceeds the earlier 5 m art cap and is not a surveyed Hiolo structure or evidence of black-smoker sulfides. Layout and size are invented. The basalt material hint retains the iron-stained palette."
+      "note": "Game reconstruction: an enlarged cluster standing in for Hiolo North's iron-oxide-draped, low-temperature venting (~1,300 m, ~40 degC mean fluids in Sylvan et al. 2017). The existing smoker-cluster feature supplies the silhouette and plume; its roughly 9 m tallest stack exceeds the earlier 5 m art cap and is not a surveyed Hiolo structure or evidence of black-smoker sulfides. Layout and size are invented. The basalt material hint retains the iron-stained palette.",
+      "style": "iron"
     },
     {
       "id": "hiolo-north-chimney-2",
@@ -31,7 +32,8 @@
       "lod_distance_m": 500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Second, smaller mound at Hiolo North, same rationale as hiolo-north-chimney-1."
+      "note": "Second, smaller mound at Hiolo North, same rationale as hiolo-north-chimney-1.",
+      "style": "iron"
     },
     {
       "id": "hiolo-south-chimney-1",
@@ -47,7 +49,8 @@
       "lod_distance_m": 500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Game reconstruction: a vent cluster at Hiolo South (~1,274 m, ~47 degC mean fluid temperature -- the warmest of the Hiolo sites), near the 'cauliflower' iron-mat orifice described in the source literature. The existing smoker-cluster feature supplies an invented layout and size for the diffuse iron-oxide vent site, not a surveyed sulfide edifice."
+      "note": "Game reconstruction: a vent cluster at Hiolo South (~1,274 m, ~47 degC mean fluid temperature -- the warmest of the Hiolo sites), near the 'cauliflower' iron-mat orifice described in the source literature. The existing smoker-cluster feature supplies an invented layout and size for the diffuse iron-oxide vent site, not a surveyed sulfide edifice.",
+      "style": "iron"
     },
     {
       "id": "hiolo-north-chimney-3",
@@ -62,7 +65,8 @@
       "lod_distance_m": 500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Secondary mound at Hiolo North, same rationale as hiolo-north-chimney-2: a small field of iron-stained mounds around the main orifice. Layout and size are invented."
+      "note": "Secondary mound at Hiolo North, same rationale as hiolo-north-chimney-2: a small field of iron-stained mounds around the main orifice. Layout and size are invented.",
+      "style": "iron"
     },
     {
       "id": "hiolo-north-chimney-4",
@@ -77,7 +81,8 @@
       "lod_distance_m": 500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Secondary mound at Hiolo North, same rationale as hiolo-north-chimney-2: a small field of iron-stained mounds around the main orifice. Layout and size are invented."
+      "note": "Secondary mound at Hiolo North, same rationale as hiolo-north-chimney-2: a small field of iron-stained mounds around the main orifice. Layout and size are invented.",
+      "style": "iron"
     },
     {
       "id": "hiolo-north-chimney-5",
@@ -92,7 +97,8 @@
       "lod_distance_m": 500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Secondary mound at Hiolo North, same rationale as hiolo-north-chimney-2: a small field of iron-stained mounds around the main orifice. Layout and size are invented."
+      "note": "Secondary mound at Hiolo North, same rationale as hiolo-north-chimney-2: a small field of iron-stained mounds around the main orifice. Layout and size are invented.",
+      "style": "iron"
     },
     {
       "id": "hiolo-north-chimney-6",
@@ -107,7 +113,8 @@
       "lod_distance_m": 500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Secondary mound at Hiolo North, same rationale as hiolo-north-chimney-2: a small field of iron-stained mounds around the main orifice. Layout and size are invented."
+      "note": "Secondary mound at Hiolo North, same rationale as hiolo-north-chimney-2: a small field of iron-stained mounds around the main orifice. Layout and size are invented.",
+      "style": "iron"
     },
     {
       "id": "hiolo-north-pillows",
@@ -138,7 +145,8 @@
       "lod_distance_m": 500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Game addition: an outlying vent cluster on the approach to Hiolo North, so the vent field reads as a field from the opening. Low-temperature, iron-stained venting is real at the Hiolo sites; this layout and size are invented."
+      "note": "Game addition: an outlying vent cluster on the approach to Hiolo North, so the vent field reads as a field from the opening. Low-temperature, iron-stained venting is real at the Hiolo sites; this layout and size are invented.",
+      "style": "iron"
     },
     {
       "id": "hiolo-north-outlier-2",
@@ -154,7 +162,40 @@
       "lod_distance_m": 500,
       "collision": "box",
       "reconstruction": true,
-      "note": "Game addition: an outlying vent cluster on the approach to Hiolo North, so the vent field reads as a field from the opening. Low-temperature, iron-stained venting is real at the Hiolo sites; this layout and size are invented."
+      "note": "Game addition: an outlying vent cluster on the approach to Hiolo North, so the vent field reads as a field from the opening. Low-temperature, iron-stained venting is real at the Hiolo sites; this layout and size are invented.",
+      "style": "iron"
+    },
+    {
+      "id": "rift-lava-face",
+      "model": "procedural:geo",
+      "feature": "find-set",
+      "set": "lava-wall",
+      "lat": 18.90862,
+      "lon": -155.26534,
+      "snap_to_seabed": true,
+      "heading_deg": 0,
+      "scale": 1,
+      "dimensions_m": [30, 10, 11],
+      "lod_distance_m": 700,
+      "collision": "box",
+      "reconstruction": true,
+      "note": "Stacked lava on the south rift. Position and arrangement are composed."
+    },
+    {
+      "id": "pit-collapse-wall",
+      "model": "procedural:geo",
+      "feature": "find-set",
+      "set": "collapse-wall",
+      "lat": 18.91185,
+      "lon": -155.26691,
+      "snap_to_seabed": true,
+      "heading_deg": 0,
+      "scale": 1,
+      "dimensions_m": [34, 11, 14],
+      "lod_distance_m": 800,
+      "collision": "box",
+      "reconstruction": true,
+      "note": "A broken face left by the 1996 summit collapse. Position and arrangement are composed."
     }
   ]
 }

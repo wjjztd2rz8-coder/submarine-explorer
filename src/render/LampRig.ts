@@ -161,8 +161,10 @@ export class LampRig {
     );
     if (groundAt)
       this.stageAt.y = Math.max(this.stageAt.y, groundAt(this.stageAt.x, this.stageAt.z) + 8);
+    // Water eats the beam on its way: far subjects get more light, close ones are not burnt.
+    const reach = 1 + 0.9 * THREE.MathUtils.smoothstep(d, 30, 120);
     this.stageLevel =
-      (this.config.stageLight * this.stageAt.distanceTo(subject)) / this.config.intensity;
+      (this.config.stageLight * reach * this.stageAt.distanceTo(subject)) / this.config.intensity;
     // The flood stays by the lens, on the other shoulder: the shaded side keeps its form.
     const other = Math.atan2(away.x, away.z) - rad(18) * this.stageSide;
     this.fillAt.set(

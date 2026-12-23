@@ -30,7 +30,8 @@
       "lod_distance_m": 600,
       "collision": "box",
       "reconstruction": true,
-      "note": "Beehive was a roughly 1 m parasitic vent on Poseidon (Denny et al. 2016); Aquino et al. 2024 report that its chimney was absent in 2018. This separately scannable marker is illustrative and offset from Poseidon, not a claim that the historical structure survives or stood here."
+      "note": "Beehive was a roughly 1 m parasitic vent on Poseidon (Denny et al. 2016); Aquino et al. 2024 report that its chimney was absent in 2018. This separately scannable marker is illustrative and offset from Poseidon, not a claim that the historical structure survives or stood here.",
+      "form": "beehive"
     },
     {
       "id": "imax-tower",
@@ -39,13 +40,14 @@
       "lat": 30.1248,
       "lon": -42.12,
       "snap_to_seabed": true,
-      "heading_deg": 160,
+      "heading_deg": 338,
       "scale": 1,
       "dimensions_m": [0, 0, 8],
       "lod_distance_m": 600,
       "collision": "box",
       "reconstruction": true,
-      "note": "IMAX is a parasitic flange and chimney on Poseidon's north face. Kelley et al. 2005 report ~8 m; Denny et al. 2016 describe a ~30 m multipronged structure. This 8 m separate marker is illustrative; its offset position is for scanning and not a surveyed footprint."
+      "note": "IMAX is a parasitic flange and chimney on Poseidon's north face. Kelley et al. 2005 report ~8 m; Denny et al. 2016 describe a ~30 m multipronged structure. This 8 m separate marker is illustrative; its offset position is for scanning and not a surveyed footprint.",
+      "form": "imax"
     },
     {
       "id": "unnamed-chimney-1",
@@ -181,6 +183,23 @@
       "collision": "box",
       "reconstruction": true,
       "note": "Unnamed carbonate spire in the wider field; the field has dozens of towers and flanges (Kelley et al. 2005). Height and position are scenic, behind Poseidon."
+    },
+    {
+      "id": "biofilm-ledge",
+      "model": "procedural:geo",
+      "feature": "find-set",
+      "set": "lost-city-biofilm",
+      "lat": 30.12365,
+      "lon": -42.11955,
+      "snap_to_seabed": true,
+      "heading_deg": 330,
+      "scale": 1,
+      "dimensions_m": [5.5, 3.5, 4.2],
+      "lod_distance_m": 400,
+      "collision": "box",
+      "reconstruction": true,
+      "note": "Carbonate ledges hung with strands of white biofilm, as filmed on Lost City's active chimneys. Position and layout composed.",
+      "clear_ground": true
     }
   ]
 }
