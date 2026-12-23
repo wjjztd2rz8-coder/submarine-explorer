@@ -48,6 +48,10 @@ contours and silhouettes. Low has no post pass, so the same `PING_GLSL` runs in
 each material's fog chunk. With reduced motion the drawing appears at once,
 without the sweep.
 
+A find is revealed in lamplight with the drawing faded out. Where the find is the
+ground itself (`reveal.landscape`), `Ping.trace` sends one faint pulse from the
+camera, which draws the shape no lamp could reach. It has no answers and no event.
+
 Bus: `sonar:ping {origin, auto}`, `sonar:return {id, position, distanceM, objective}`.
 
 ## Post pass
@@ -59,6 +63,9 @@ The scene renders into a linear half-float target with a depth texture. Then:
    anything a lamp can light, so only true emitters glow.
 3. Composite: ping, god rays near the surface, grade, vignette, ACES, sRGB and a
    little dither.
+
+`render.ts` builds every shader in the scene shortly after the set pieces land, so
+no camera move, ping or reveal waits for a compile.
 
 There is no floor under the blacks. If something must be seen, light it.
 

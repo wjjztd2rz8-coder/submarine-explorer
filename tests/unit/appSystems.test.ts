@@ -367,9 +367,7 @@ describe('createSystems', () => {
     );
     // Find marks step around the completed HUD, including scan rewards.
     for (const hook of ['hud.draw: hud', 'hud.draw: onboard', 'play.mission: mission'])
-      expect(runner.order.indexOf(hook)).toBeLessThan(
-        runner.order.indexOf('render.prepare: ping'),
-      );
+      expect(runner.order.indexOf(hook)).toBeLessThan(runner.order.indexOf('render.prepare: ping'));
     // Tutorial and sonar still receive this frame's objective before drawing.
     expect(runner.order.indexOf('guide.waypoints: waypoints')).toBeLessThan(
       runner.order.indexOf('hud.draw: onboard'),

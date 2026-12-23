@@ -392,10 +392,7 @@ describe('title lifecycle', () => {
     });
     const draw = () => {
       frame();
-      renderSystem.frame!['render.draw']!(
-        { atmo: {} } as unknown as FrameState,
-        ctx,
-      );
+      renderSystem.frame!['render.draw']!({ atmo: {} } as unknown as FrameState, ctx);
     };
     draw();
     expect(r.render.mock.calls[0]![0]).toBe(gameplayScene);
