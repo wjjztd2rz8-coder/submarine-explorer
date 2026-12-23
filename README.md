@@ -43,22 +43,19 @@ npm install
 npm run dev    # http://localhost:5173
 ```
 
-For e2e tests: `npx playwright install chromium`.
-
 Heightmaps are checked in; regenerate with `python3 tools/fetch_all.py` and
 `python3 tools/compress_tiles.py` (see `tools/`).
 
 ## Commands
 
-| Command             | What it does                        |
-| ------------------- | ----------------------------------- |
-| `npm run dev`       | Vite dev server                     |
-| `npm run build`     | Typecheck and production build      |
-| `npm run preview`   | Serve `dist/`                       |
-| `npm test`          | Vitest unit tests                   |
-| `npm run typecheck` | TypeScript only                     |
-| `npm run test:e2e`  | Playwright (needs a build first)    |
-| `npm run ci`        | Full gate script (`tools/gates.sh`) |
+| Command                        | What it does                     |
+| ------------------------------ | -------------------------------- |
+| `npm run dev`                  | Vite dev server                  |
+| `npm run build`                | Typecheck and production build   |
+| `npm run preview`              | Serve `dist/`                    |
+| `npm test`                     | Vitest unit tests                |
+| `npm run typecheck`            | TypeScript only                  |
+| `npm run gate -- <dir> <port>` | Checks, build and scripted dives |
 
 ## Licence and data credits
 

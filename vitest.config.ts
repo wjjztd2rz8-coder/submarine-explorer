@@ -1,15 +1,12 @@
 import { defineConfig } from 'vitest/config';
 
-declare const process: { env: Record<string, string | undefined> };
-
+// A small suite of things that break real players: saves, missions, scanning, terrain, startup.
+// Looks, wording and layout are judged by playing, not by tests.
 export default defineConfig({
   test: {
     environment: 'node',
-    // Terrain/prop audits build dense meshes. Limit simultaneous builds so
-    // shared runners do not turn CPU contention into individual test timeouts.
-    // A 12-core workstation has room for more.
-    maxWorkers: process.env.CI ? 2 : 6,
-    testTimeout: 120000,
+    maxWorkers: 4,
+    testTimeout: 30000,
     include: ['tests/unit/**/*.test.ts'],
   },
 });

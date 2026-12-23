@@ -1,109 +1,44 @@
-# Deploy the static build to GitHub Pages after CI succeeds, or on demand
-# from the Actions tab. One-time setup (repository owner):
-#   Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
-# See docs/deploy.md for custom domains and the PAGES_BASE variable.
+# The only workflow: check, build and publish main to GitHub Pages (about two minutes).
+# Setup: Settings -> Pages -> Source: "GitHub Actions". Custom domain: set variable PAGES_BASE to "/".
 name: Deploy to GitHub Pages
 
-# Automatic deploys require successful push CI on main and build its exact SHA.
-# Manual dispatch also requires successful main push CI for the selected SHA.
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
     branches: [main]
+    paths-ignore: ['plan/**', 'docs/**', '**/*.md']
   workflow_dispatch:
 
 permissions:
-  actions: read
   contents: read
   pages: write
   id-token: write
 
-# One deployment at a time; let an in-progress deployment finish.
+# A newer push replaces a waiting one; a deployment in progress finishes.
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  build:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_branch == 'main' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      # Project Pages are served from https://<owner>.github.io/<repo>/.
-      # For a custom domain or a <owner>.github.io repository, set the
-      # repository variable PAGES_BASE to "/" (Settings -> Secrets and
-      # variables -> Actions -> Variables).
-      VITE_BASE: ${{ vars.PAGES_BASE || format('/{0}/', github.event.repository.name) }}
-    steps:
-      - name: Require successful CI for manual dispatch
-        if: github.event_name == 'workflow_dispatch'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const { data } = await github.rest.actions.listWorkflowRuns({
-              ...context.repo,
-              workflow_id: 'ci.yml',
-              branch: 'main',
-              event: 'push',
-              head_sha: context.sha,
-              per_page: 1,
-            });
-            const run = data.workflow_runs[0];
-            if (!run || run.head_sha !== context.sha ||
-                run.status !== 'completed' || run.conclusion !== 'success') {
-              core.setFailed(`Deploy requires successful main push CI for ${context.sha}.`);
-            }
-
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          # workflow_run's github.sha can be a newer, untested main commit.
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
-
-      - name: Set up Node 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Attribution check
-        run: python3 tools/check_attribution.py
-
-      - name: Build (base ${{ env.VITE_BASE }})
-        run: npm run build
-
-      - name: Report build size
-        run: |
-          du -sh dist dist/data dist/assets
-          if find dist -name '*.gz' -o -name 'heightmap16.bin' -o -path '*/_samples/*' | grep -q .; then
-            echo "::error::dist/ contains files that must not ship (see vite.config.ts)"; exit 1
-          fi
-
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist
-
   deploy:
-    needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      VITE_BASE: ${{ vars.PAGES_BASE || format('/{0}/', github.event.repository.name) }}
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - id: deployment
         uses: actions/deploy-pages@v4

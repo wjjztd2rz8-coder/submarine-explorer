@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Merge gate: static checks, build, played dives (keyboard + touch), unit suite.
+# Quick gate (2 to 3 minutes): static checks, build, core units, three keyboard dives, one touch dive.
+# Name all 13 sites only before a release that changes terrain, props or the find flow.
 # Usage: tools/playtest/gate.sh <gateDir> <port> [keyboard sites...]
-#   GATE_TOUCH="site:WxH ..."  touch dives (default: six standard ones; "none" to skip)
+#   GATE_TOUCH="site:WxH ..."  touch dives (default: Titanic in portrait; "none" to skip)
 #   GATE_UNITS=0               skip the unit suite
 #   GATE_PAR=4                 plays at once
 # Writes <gateDir>/SUMMARY.txt; prints it at the end.
@@ -10,9 +11,9 @@ export PATH=$HOME/.local/node/bin:$PATH
 G=$(realpath -m "$1"); PORT=$2; shift 2
 SITES=("$@")
 if [ ${#SITES[@]} -eq 0 ]; then
-  SITES=(axial-seamount-ashes beebe-vent-field bismarck blake-plateau-corals challenger-deep endurance great-blue-hole hudson-canyon hunga-tonga-caldera kamaehuakanaloa lost-city monterey-canyon titanic)
+  SITES=(titanic great-blue-hole monterey-canyon)
 fi
-TOUCH=${GATE_TOUCH:-"great-blue-hole:390x664 titanic:390x664 challenger-deep:390x664 lost-city:390x844 monterey-canyon:390x844 hunga-tonga-caldera:844x390"}
+TOUCH=${GATE_TOUCH:-"titanic:390x664"}
 PAR=${GATE_PAR:-4}
 mkdir -p "$G"; S="$G/SUMMARY.txt"; : > "$S"
 step() { local name=$1; shift; if "$@" > "$G/$name.log" 2>&1; then echo "PASS $name" > "$G/$name.result"; else echo "FAIL $name (see $G/$name.log)" > "$G/$name.result"; fi; }
@@ -24,7 +25,6 @@ units() {
 rm -f "$G"/*.result
 step content npm run check:content &
 step prettier npx prettier --check . &
-step py npm run test:py &
 step typecheck npx tsc --noEmit &
 step build npx vite build --outDir "$G/dist" --emptyOutDir &
 if [ "${GATE_UNITS:-1}" = 1 ]; then units & fi

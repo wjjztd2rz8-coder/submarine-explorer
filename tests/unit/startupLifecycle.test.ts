@@ -360,6 +360,9 @@ vi.mock('../../src/app/homeStartup.js', async (original) => ({
   ...(await original<typeof import('../../src/app/homeStartup.js')>()),
   createHomeSystems: vi.fn(() => []),
 }));
+vi.mock('../../src/app/systems/audio.js', () => ({
+  createHomeAudioSystem: () => ({ init() {}, frame: { 'play.audio'() {} }, dispose() {} }),
+}));
 vi.mock('../../src/app/systems.js', () => ({ createSystems: vi.fn(() => []) }));
 
 import { startRuntime } from '../../src/app/startup.js';

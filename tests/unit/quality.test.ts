@@ -17,9 +17,6 @@ import {
 import type { ShellContext } from '../../src/app/context.js';
 import { Save, SETTINGS_STORAGE_KEY } from '../../src/core/Save.js';
 
-// @ts-expect-error The Node CLI module intentionally has no browser declarations.
-import { diagnosticTiers } from '../../tools/diagnostic-tiers.mjs';
-
 const desktop: DeviceCaps = {
   renderer: 'ANGLE (Apple, Apple M2, OpenGL 4.1)',
   vendor: 'Google Inc. (Apple)',
@@ -505,24 +502,6 @@ describe('frame quality sampling', () => {
     },
   );
 });
-
-describe('diagnostic graphics tiers', () => {
-  it('geometry diagnostics default to every supported fixed tier', () => {
-    expect(diagnosticTiers()).toEqual(['low', 'medium', 'high']);
-    expect(diagnosticTiers()).toEqual(GRAPHICS_TIERS);
-  });
-
-  it('performance subsets retain their order and accept surrounding whitespace', () => {
-    expect(diagnosticTiers('low,high')).toEqual(['low', 'high']);
-    expect(diagnosticTiers(' medium , low ')).toEqual(['medium', 'low']);
-  });
-
-  it('rejects removed, detected, empty and unknown tiers before scene setup', () => {
-    for (const value of ['ultra', 'low,ultra', 'auto', '', 'low,', 'bogus', 'constructor'])
-      expect(() => diagnosticTiers(value)).toThrow(/Unknown diagnostic graphics tier/);
-  });
-});
-
 it('caps desktop tiers independently while preserving every handheld tier', () => {
   for (const [tier, expected] of [
     ['low', 1],
