@@ -497,6 +497,17 @@
       },
       "sourceTitle": "NOAA Fisheries — Sablefish; Monterey Bay Aquarium",
       "sourceUrl": "https://www.fisheries.noaa.gov/species/sablefish"
+    },
+    "black-seadevil": {
+      "text": "A small, soft, black anglerfish of the dark midwater. She hangs almost still, holding a glowing lure in front of long glassy teeth. In November 2014 a Monterey Bay Aquarium Research Institute robot filmed one about 9 cm long, roughly 580 m down in this canyon. The institute believes it was the first video of the species alive in its own habitat.",
+      "fact": "A robot filmed one here in 2014, about 580 m down: believed to be the first video of this fish alive in the deep.",
+      "facts": {
+        "Length": "About 9 cm (the one filmed here)",
+        "Habitat": "Deep midwater",
+        "Light": "A glowing lure on her head"
+      },
+      "sourceTitle": "MBARI: Amazing black sea devil anglerfish observed in Monterey Bay",
+      "sourceUrl": "https://www.mbari.org/news/amazing-black-sea-devil-anglerfish-observed-in-monterey-bay/"
     }
   },
   "sites": {
@@ -853,6 +864,12 @@
           "weight": 1.0,
           "depth": [400, 4500],
           "group": [1, 2]
+        },
+        {
+          "species": "black-seadevil",
+          "weight": 0.6,
+          "depth": [450, 1200],
+          "group": [1, 1]
         }
       ],
       "rare": {

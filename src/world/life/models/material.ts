@@ -19,6 +19,7 @@
  */
 
 import * as THREE from 'three';
+import { RELIC_GLSL } from '../../props/finds/material.js';
 import type { AnimMode } from '../types.js';
 
 const MODE: Record<AnimMode, number> = {
@@ -48,6 +49,8 @@ interface LifeMaterialOpts {
   tintGlow?: boolean;
   /** Translucent tissue (jellies, larvaceans, shrimp): fresnel alpha with this floor. */
   translucent?: number;
+  /** Length as drawn (m): sizes the skin relief. */
+  drawn?: number;
   roughness?: number;
   metalness?: number;
 }
@@ -61,10 +64,15 @@ uniform float uWave;
 uniform float uAxis;
 uniform float uBaseGlow;
 varying float vGlow;
+varying vec3 vHide;
+#if LIFE_MODE == 7
+varying vec2 vRun;
+#endif
 `;
 
 const VERT_BODY = /* glsl */ `
 vec3 transformed = vec3( position );
+vHide = position / uLen;
 float ph = iLife.x;
 float aw = aAnim.x;
 float ay = aAnim.y;
@@ -111,7 +119,8 @@ vGlow = aAnim.z * ( uBaseGlow + iLife.z );
   transformed.xz *= 1.0 - 0.04 * ( 0.5 + 0.5 * cp );
   transformed.y *= 1.0 + 0.03 * cp;
   transformed.x += ay * sin( ph * 0.5 + transformed.y * 6.0 / uLen ) * uAmp * uLen;
-  vGlow = aAnim.z * ( uBaseGlow * ( 0.55 + 0.45 * sin( transformed.y * 34.0 / uLen - ph * 3.0 ) ) + iLife.z );
+  vGlow = aAnim.z * ( uBaseGlow + 0.5 * iLife.z );
+  vRun = vec2( position.y / uLen, ph );
 #endif
 `;
 
@@ -135,9 +144,11 @@ export function createLifeMaterial(o: LifeMaterialOpts): THREE.MeshStandardMater
     uGlowColor: { value: new THREE.Color(o.glowColor) },
     uTint: { value: o.tintGlow ? 1 : 0 },
     uAlphaBase: { value: o.translucent ?? 1 },
+    /** Skin relief scales with the drawn animal. */
+    uHide: { value: o.drawn ?? o.len },
   };
   mat.userData.life = uniforms;
-  mat.defines = { LIFE_MODE: MODE[o.mode], LIT_KNEE: '0.28', LIT_CEIL: '0.45' };
+  mat.defines = { LIFE_MODE: MODE[o.mode], LIT_KNEE: '0.2', LIT_CEIL: '0.62' };
   mat.customProgramCacheKey = (): string =>
     `life-${o.mode}-${o.translucent !== undefined ? 't' : 'o'}`;
   mat.onBeforeCompile = (shader): void => {
@@ -148,7 +159,33 @@ export function createLifeMaterial(o: LifeMaterialOpts): THREE.MeshStandardMater
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying float vGlow;\nuniform vec3 uGlowColor;\nuniform float uTint;\nuniform float uAlphaBase;',
+        `#include <common>
+varying float vGlow;
+varying vec3 vHide;
+uniform vec3 uGlowColor;
+uniform float uTint;
+uniform float uAlphaBase;
+uniform float uHide;
+#if LIFE_MODE == 7
+varying vec2 vRun;
+#endif
+${RELIC_GLSL}`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        // Living skin is never one flat tone: soft mottling, finer flecks close up.
+        float hidePx = length( fwidth( vHide ) );
+        float hideA = rNoise( vHide * 17.0 );
+        float hideB = mix( 0.5, rNoise( vHide * 95.0 ), 1.0 - smoothstep( 0.004, 0.02, hidePx ) );
+        diffuseColor.rgb *= 0.74 + 0.36 * hideA + 0.2 * hideB;`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        #ifndef HIDE_SMOOTH
+        normal = rBump( -vViewPosition, normal, uHide * ( 0.004 * ( hideA - 0.5 ) + 0.0016 * ( hideB - 0.5 ) ), 1.0 );
+        #endif`,
       )
       .replace(
         '#include <aomap_fragment>',
@@ -170,7 +207,18 @@ export function createLifeMaterial(o: LifeMaterialOpts): THREE.MeshStandardMater
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-        totalEmissiveRadiance += uGlowColor * mix( vec3( 1.0 ), vColor.rgb * 1.8, uTint ) * vGlow;`,
+        #if LIFE_MODE == 7
+        {
+          // The combs beat in waves down each row and split the lamplight like a prism as they turn.
+          float wave = vRun.x * 9.0 + vRun.y * 0.22;
+          float beat = pow( 0.5 + 0.5 * sin( 6.2831 * wave ), 3.0 );
+          float combs = 0.55 + 0.45 * smoothstep( 0.15, 0.5, abs( fract( vRun.x * 46.0 ) - 0.5 ) * 2.0 );
+          vec3 prism = 0.5 + 0.5 * cos( 6.2831 * ( vRun.x * 2.3 - vRun.y * 0.11 + vec3( 0.0, 0.33, 0.67 ) ) );
+          totalEmissiveRadiance += pow( prism, vec3( 1.6 ) ) * vGlow * ( 0.12 + 1.5 * beat ) * combs;
+        }
+        #else
+        totalEmissiveRadiance += uGlowColor * mix( vec3( 1.0 ), vColor.rgb * 1.8, uTint ) * vGlow;
+        #endif`,
       )
       .replace(
         '#include <opaque_fragment>',

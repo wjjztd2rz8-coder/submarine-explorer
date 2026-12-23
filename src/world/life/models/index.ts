@@ -18,6 +18,13 @@ import { buildCucumber, buildShrimp, buildSquatLobster, buildStar } from './bent
 import { buildOctopus, buildSquid, buildVampire } from './ceph.js';
 import { buildComb, buildMedusa, buildSiphonophore } from './jelly.js';
 import { buildFish } from './fish.js';
+import {
+  buildAngler,
+  buildDumbo,
+  buildRattail,
+  buildSixgill,
+  buildSpermWhale,
+} from './sculpted.js';
 import type { Look } from './look.js';
 
 type ModelBuilder = (look: Look, size: number, detail: 0 | 1 | 2) => THREE.BufferGeometry;
@@ -41,6 +48,11 @@ const MODEL_BUILDERS: Record<string, ModelBuilder> = {
   octopus: buildOctopus,
   vampire: buildVampire,
   squid: buildSquid,
+  dumbo: buildDumbo,
+  'sperm-whale': buildSpermWhale,
+  sixgill: buildSixgill,
+  rattail: buildRattail,
+  angler: buildAngler,
 };
 
 export function buildSpeciesGeometry(

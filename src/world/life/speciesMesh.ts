@@ -34,6 +34,7 @@ export function createSpeciesMesh(
     mode: def.anim,
     amp: def.amp,
     len: def.size,
+    drawn: def.size * def.visScale,
     wave: num('wave', 4.5),
     vertical: def.vertical === true,
     glowColor: def.glowColor,

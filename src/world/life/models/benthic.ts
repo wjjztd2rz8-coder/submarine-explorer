@@ -30,13 +30,15 @@ function limb(
   });
 }
 
+/** Overlapping shell plates: each swells to its rear edge, then drops to the next. */
+const plate = (u: number, k: number): number => 1 - k + k * Math.pow(u - Math.floor(u), 0.6);
+
 export function buildShrimp(look: Look, size: number, detail: 0 | 1 | 2): THREE.BufferGeometry {
   const L = size;
   const kind = str(look, 'kind', 'shrimp');
   const cBody = col(look, 'cBody', 0xf0e2d2);
   const cDark = col(look, 'cDark', 0xc9a48c);
   const b = new Builder();
-  const rings = [8, 12, 16][detail]!;
   const sides = [5, 7, 9][detail]!;
   if (kind === 'amphipod') {
     // A laterally compressed, segmented comma.
@@ -47,14 +49,16 @@ export function buildShrimp(look: Look, size: number, detail: 0 | 1 | 2): THREE.
     }
     b.sweep({
       path,
-      rings: rings + 4,
+      rings: [18, 26, 34][detail]!,
       sides,
       radius: (t) => {
-        const seg = 1 + 0.1 * Math.sin(t * 7 * Math.PI * 2 * 0.5);
+        const seg = plate(t * 11, 0.16);
         const prof = Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.95 + 0.03)), 0.6);
-        return [L * 0.055 * prof * seg, L * 0.11 * prof * seg];
+        return [L * 0.07 * prof * seg, L * 0.115 * prof * seg];
       },
-      color: (t, s) => mixRgb(cBody, cDark, smooth(0.2, 1, s) * 0.3 + 0.1 * Math.sin(t * 40)),
+      // Pale shell, darker at each overlap, the gut showing through.
+      color: (t, s) =>
+        mixRgb(cBody, cDark, 0.25 * smooth(0.2, 1, s) + 0.6 * smooth(0.7, 1, (t * 11) % 1)),
       anim: (t) => [smooth(0.15, 1, t), 0, 0],
       caps: true,
     });
@@ -73,7 +77,7 @@ export function buildShrimp(look: Look, size: number, detail: 0 | 1 | 2): THREE.
         const z = L * (0.34 - i * 0.13);
         limb(
           b,
-          [sd * L * 0.04, L * 0.05, z],
+          [sd * L * 0.035, L * (0.06 + 0.07 * Math.sin(Math.PI * (0.16 + i * 0.13))), z],
           [sd * L * 0.11, L * 0.0, z - L * 0.03],
           [sd * L * 0.09, -L * 0.07, z - L * 0.07],
           L * 0.01,
@@ -83,8 +87,8 @@ export function buildShrimp(look: Look, size: number, detail: 0 | 1 | 2): THREE.
       }
     }
     b.ellipsoid(
-      [0, L * 0.12, L * 0.46],
-      [L * 0.05, L * 0.04, L * 0.04],
+      [0, L * 0.1, L * 0.43],
+      [L * 0.05, L * 0.03, L * 0.03],
       5,
       4,
       [0.03, 0.02, 0.02],
@@ -100,15 +104,21 @@ export function buildShrimp(look: Look, size: number, detail: 0 | 1 | 2): THREE.
   }
   b.sweep({
     path,
-    rings: rings + 4,
+    rings: [18, 26, 34][detail]!,
     sides,
     radius: (t) => {
       const carapace = t < 0.42 ? 1 : 1 - 0.55 * smooth(0.42, 1, t);
-      const seg = t > 0.42 ? 1 + 0.08 * Math.sin((t - 0.42) * 46) : 1;
+      const seg = t > 0.42 ? plate((t - 0.42) * 10.5, 0.17) : 1;
       const prof = Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.97 + 0.02)), 0.55);
-      return [L * 0.085 * carapace * prof * seg, L * 0.075 * carapace * prof * seg];
+      return [L * 0.092 * carapace * prof * seg, L * 0.09 * carapace * prof * seg];
     },
-    color: (t, s) => mixRgb(cBody, cDark, smooth(0.1, 0.9, s) * 0.45 * (t < 0.42 ? 1.0 : 0.4)),
+    color: (t, s) => {
+      // Vent shrimp see with a pale paired organ on the back, not with eyes on stalks.
+      const organ = smooth(0.78, 0.92, s) * smooth(0.1, 0.16, t) * (1 - smooth(0.32, 0.38, t));
+      const seam = t > 0.42 ? 0.6 * smooth(0.7, 1, ((t - 0.42) * 10.5) % 1) : 0;
+      const gill = t < 0.4 ? 0.55 * smooth(0.45, 0.1, Math.abs(s + 0.1)) : 0;
+      return mixRgb(mixRgb(cBody, cDark, Math.max(seam, gill)), [1, 0.97, 0.9], organ);
+    },
     anim: (t) => [smooth(0.38, 1, t), 0, 0],
     caps: true,
   });
@@ -136,7 +146,7 @@ export function buildShrimp(look: Look, size: number, detail: 0 | 1 | 2): THREE.
       const z = L * (0.32 - i * 0.09);
       limb(
         b,
-        [sd * L * 0.05, L * 0.02, z],
+        [sd * L * 0.035, L * 0.045, z],
         [sd * L * 0.12, -L * 0.02, z + L * 0.02],
         [sd * L * 0.11, -L * 0.1, z - L * 0.03],
         L * 0.008,
@@ -306,46 +316,56 @@ export function buildSquatLobster(
   const cB = col(look, 'cB', 0xd6a98a);
   const b = new Builder();
   const sides = [6, 8, 10][detail]!;
-  const rings = [6, 8, 10][detail]!;
-  // Carapace.
-  b.ellipsoid(
-    [0, L * 0.13, L * 0.12],
-    [L * 0.14, L * 0.1, L * 0.27],
-    sides + 2,
-    rings,
-    (t, s) => mixRgb(cA, cB, smooth(0.1, 0.9, s) * 0.35 + 0.1 * Math.sin(t * 20)),
-    [0, 0, 0],
-  );
-  // Rostrum.
+  // Carapace: a flattened shield with raised cross ridges and a spined edge.
   b.sweep({
     path: [
-      [0, L * 0.16, L * 0.36],
-      [0, L * 0.18, L * 0.52],
+      [0, L * 0.12, L * 0.4],
+      [0, L * 0.15, L * 0.25],
+      [0, L * 0.15, L * 0.05],
+      [0, L * 0.12, -L * 0.14],
     ],
-    rings: 3,
-    sides: 4,
-    radius: (t) => L * 0.02 * (1 - t) + 1e-4,
-    color: cA,
+    rings: [16, 24, 36][detail]!,
+    sides: sides + 6,
+    radius: (t) => {
+      const prof = Math.pow(Math.sin(Math.PI * (0.08 + 0.84 * t)), 0.5);
+      const ridge = plate(t * 9, 0.09);
+      return [L * 0.15 * prof * ridge, L * 0.085 * prof * ridge];
+    },
+    color: (t, s) => mixRgb(cA, cB, 0.55 * smooth(0.62, 1, (t * 9) % 1) + 0.25 * smooth(0.3, 1, s)),
     anim: [0, 0, 0],
+    caps: true,
   });
-  // Abdomen tucked under, with a tail fan.
-  b.ellipsoid(
-    [0, L * 0.075, -L * 0.2],
-    [L * 0.09, L * 0.06, L * 0.12],
-    sides,
-    5,
-    mixRgb(cA, cB, 0.3),
-    [0, 0, 0],
-  );
-  b.poly(
-    [
-      [0, L * 0.02, -L * 0.3],
-      [L * 0.07, 0.003, -L * 0.42],
-      [-L * 0.07, 0.003, -L * 0.42],
+  // Rostrum and its two side spines.
+  for (const x of [0, -0.06, 0.06])
+    b.sweep({
+      path: [
+        [x * L, L * 0.15, L * 0.34],
+        [x * L * 1.25, L * 0.17, L * (x ? 0.45 : 0.55)],
+      ],
+      rings: 3,
+      sides: 5,
+      radius: (t) => L * (x ? 0.012 : 0.02) * (1 - t) + 1e-4,
+      color: cA,
+      anim: [0, 0, 0],
+    });
+  // The abdomen, folded under itself, plate over plate.
+  b.sweep({
+    path: [
+      [0, L * 0.125, -L * 0.1],
+      [0, L * 0.12, -L * 0.22],
+      [0, L * 0.07, -L * 0.29],
+      [0, L * 0.03, -L * 0.2],
     ],
-    mixRgb(cA, cB, 0.45),
-    [0, 0, 0],
-  );
+    rings: [12, 18, 26][detail]!,
+    sides: sides + 2,
+    radius: (t) => {
+      const seg = plate(t * 6, 0.16);
+      return [L * 0.115 * (1 - 0.25 * t) * seg, L * 0.045 * seg];
+    },
+    color: (t) => mixRgb(cA, cB, 0.2 + 0.5 * smooth(0.6, 1, (t * 6) % 1)),
+    anim: [0, 0, 0],
+    caps: true,
+  });
   for (const sd of [-1, 1]) {
     // Long slender chelipeds (claws).
     b.sweep({
@@ -360,14 +380,28 @@ export function buildSquatLobster(
       color: (t) => mixRgb(cA, cB, smooth(0.5, 1, t) * 0.5),
       anim: (t) => [0.25 * t, 0.15, 0],
     });
+    // Pincers: a swollen palm and two fingers, a little open.
     b.ellipsoid(
-      [sd * L * 0.22, L * 0.1, L * 1.03],
-      [L * 0.028, L * 0.02, L * 0.07],
-      6,
-      5,
-      mixRgb(cA, cB, 0.5),
-      [0.2, 0.15, 0],
+      [sd * L * 0.222, L * 0.1, L * 1.0],
+      [L * 0.036, L * 0.026, L * 0.075],
+      8,
+      7,
+      mixRgb(cA, cB, 0.45),
+      [0.25, 0.15, 0],
     );
+    for (const f of [-1, 1])
+      b.sweep({
+        path: [
+          [sd * L * 0.222 + f * L * 0.018, L * 0.1, L * 1.05],
+          [sd * L * 0.222 + f * L * 0.034, L * 0.1, L * 1.12],
+          [sd * L * 0.222 + f * L * 0.008, L * 0.1, L * 1.2],
+        ],
+        rings: 6,
+        sides: 5,
+        radius: (t) => L * 0.014 * (1 - 0.8 * t) + 1e-4,
+        color: (t) => mixRgb(cB, cA, t),
+        anim: [0.25, 0.15, 0],
+      });
     // Eyes and antennae.
     b.ellipsoid(
       [sd * L * 0.06, L * 0.2, L * 0.4],
