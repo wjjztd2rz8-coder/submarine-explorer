@@ -1,4 +1,4 @@
-# Bathyline: winter plan (2026-12-23 to 2027-01-03)
+# Bathyline: winter plan (2026-12-23 to 2026-12-26)
 
 The one source of forward work. The November sprint plan is in
 `plan/archive/DIRECTOR-2026-11-sprint.md`. Older plans, contracts and conventions are
@@ -14,6 +14,26 @@ Models: Gemini Neon (Cursor) for copy, Sonnet for simple tasks, Opus for the res
 Cursor limits are tight.
 Answers the same day: publish milestones to the live site once gated and played (yes); itch.io
 not for now; the name is the director's choice (kept: Bathyline); keep the current address.
+
+## Scope change (owner, 2026-12-23 evening): finish by December 26, extreme 80/20
+
+Everyone does the minimum work that drives most of the value. MVP-level checking. Cut use of
+CI and of the Linux box by at least half; it has 12 threads, use at most 10 in total.
+
+- **In:** milestone 1 (home, fall, dark, ping, models, words, sound) live on Dec 23 or 24 with a
+  test path for the owner; W3 interface restyle, small (type, find card, closing screen, less
+  HUD); W4 reduced to four or five moments sharing one small framework (Blake lights out,
+  Monterey avalanche, Endurance name, Challenger touchdown, Hudson whale); W8 as a half-day
+  pass (triangles, load time, a frame-rate readout the owner can use on a Mac); share image,
+  README and final fixes from the owner's playtest on Dec 26.
+- **Maybe:** W10, one Blender-baked hero (Titanic bow), only if the owner still finds the models
+  weak after milestone 1.
+- **Out:** the other eight moments, itch.io, store page, trailer, any new sites.
+- **Checks:** `tools/playtest/gate.sh` (static, build, 38 core unit files, three keyboard dives
+  and one touch dive) before a push. All 13 sites once, before the final release. One workflow
+  builds, runs the core units and deploys. No browser tests in CI. Write a test only for
+  something that broke a real player.
+- **Load:** at most two builders at once, four threads each.
 
 ## What was wrong (played 2026-12-23, build `228765fc`)
 
@@ -84,7 +104,7 @@ Anything invented or staged says so once, in the Journal, not in the play text.
   Reduced motion and captions are respected.
 - Measurement scripts finish in about a minute; run independent checks side by side. Timing
   measurements need the GPU alone: wrap them in `flock /tmp/bathyline-gpu.lock`.
-- `tools/playtest/gate.sh` is the merge gate. Only the director merges to main and pushes.
+- Only the director runs `tools/playtest/gate.sh`, merges to main and pushes.
 
 ## Work packages
 
@@ -127,7 +147,5 @@ Status is kept in the State section.
 - W10 Hero models (new): prototype one hero (Titanic bow) sculpted and baked in headless
   Blender to a small GLB; compare side by side in the game before converting others.
 - Next: merge in the order W5, W1; then W3 and W4 in parallel; then W8, W9.
-- Test debt to clear once W2 lands: the slowest unit files pin the old opening views
-  (`missionComposition`, `portraitOpening`, `missionApproach`, `heroReadability`,
-  `marineSnowReadability`, `montereyOpening`, `firstMove`, `lowTierFollowups`). They cost most of
-  the suite's 8 minutes. Delete those that judge the old look; split the rest by site.
+- 17:35: scope cut to Dec 26. Unit suite cut from 199 files (506 s) to 38 (5 s); all Playwright
+  specs, golden and Codex tooling removed; three workflows removed, one left.

@@ -1,6 +1,5 @@
 import { defineConfig, type Plugin, type ResolvedConfig } from 'vite';
 import { pwaPlugin } from './tools/pwaPlugin.js';
-import { goldenBuild } from './tools/golden-build.mjs';
 
 /**
  * Static data serving
@@ -26,8 +25,7 @@ import { goldenBuild } from './tools/golden-build.mjs';
  *   unchanged: `vite` still serves all of `public/`.
  */
 
-// Read env without pulling in @types/node just for one variable (same trick as
-// playwright.config.ts).
+// Read env without pulling in @types/node just for one variable.
 const env =
   (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
 
@@ -119,10 +117,9 @@ function copyPublicFiltered(): Plugin {
 export default defineConfig({
   base: resolveBase(env.VITE_BASE),
   publicDir: 'public',
-  // tools/codex-browser.sh gives each dev server its own optimizer cache
-  // (worktrees share node_modules by symlink).
+  // Worktrees share node_modules by symlink, so each can name its own cache.
   cacheDir: env.VITE_CACHE_DIR ?? 'node_modules/.vite',
-  plugins: [goldenBuild(), copyPublicFiltered(), pwaPlugin()],
+  plugins: [copyPublicFiltered(), pwaPlugin()],
   server: { port: 5173 },
   preview: { port: 4173 },
   build: { outDir: 'dist', sourcemap: false, target: 'es2022', copyPublicDir: false },
