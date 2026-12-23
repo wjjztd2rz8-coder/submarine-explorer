@@ -1,6 +1,5 @@
 /**
- * Audio-owned types and a dedicated event channel. Audio subscribes to shared
- * game events without adding its own cue-specific events to GameEvents.
+ * Audio-owned types and a dedicated channel for captions.
  * TerrainSampler keeps ray marching independent of the world implementation;
  * CaptionBus carries accessibility cues to the caption overlay (docs/audio.md).
  */
@@ -36,10 +35,8 @@ export class CaptionBus {
 }
 
 /**
- * Continuous per-frame state the audio system needs but that isn't (and
- * shouldn't be) an EventBus event -- depth, throttle and position change
- * every frame, so broadcasting them as events would be event-bus spam.
- * Pushed once per frame from the small hook added in src/main.ts.
+ * Per-frame state the audio system needs but that isn't an EventBus event: depth, throttle and position
+ * change every frame. Pushed once per frame by src/app/systems/audio.ts.
  */
 export interface AudioFrameInput {
   /** Sub depth, negative metres (0 = surface). */
@@ -50,12 +47,13 @@ export interface AudioFrameInput {
   ballast: number;
   /** Sub speed, m/s. */
   speed: number;
-  ratedDepth?: number;
+  /** Landmark id; picks the site's sound (sites.ts). */
+  site?: string | null;
+  lampsOn?: boolean;
   hullStress?: number;
-  soundSites?: readonly import('./Soundscape.js').SoundSite[];
+  soundSites?: readonly import('./Ambience.js').SoundSite[];
   whaleHabitat?: boolean;
-  /** Sub world position (metres), used for spatial environment audio. */
+  /** Sub world position (metres) and forward unit vector: where the listener is. */
   position: { x: number; y: number; z: number };
-  /** Sub forward unit vector, used for spatial environment audio. */
   forward: { x: number; y: number; z: number };
 }

@@ -1,18 +1,76 @@
 /**
- * Audio and captions. WebAudio can only start from inside a
- * user-gesture handler, so the engine unlocks on the first keydown or
- * pointerdown rather than at load. `terrain` already satisfies the audio
- * module's minimal TerrainSampler interface (sampleHeight). Audio pauses
- * with the shell and its modals.
+ * Audio and captions, for home and for a dive. WebAudio can only start from inside a user gesture, so the
+ * engine unlocks on the first keydown or touch rather than at load.
+ *
+ * Home and the dive share one AudioSystem per EventBus when they live in one page: the fall starts on one
+ * side and lands on the other, and its sound must not be cut in between.
  */
 
-import type { SoundSite } from '../../audio/Soundscape.js';
+import type { SoundSite } from '../../audio/Ambience.js';
 import { AudioSystem } from '../../audio/AudioSystem.js';
 import { Captions } from '../../ui/Captions.js';
 import { observeKeyboard } from '../../ui/FocusTrap.js';
+import type { GameContext } from '../context.js';
 import type { GameSystem } from '../System.js';
 import { Disposables } from '../Disposables.js';
 import { siteManifest } from '../../core/SiteManifest.js';
+
+type AudioContextNeeds = Pick<GameContext, 'config' | 'bus' | 'settings' | 'save' | 'expose'>;
+
+/** The system of the running page, and how many of home and the dive are using it. */
+let shared: { audio: AudioSystem; captions: Captions; bus: unknown; users: number } | null = null;
+
+function acquire(
+  ctx: AudioContextNeeds,
+  cleanup: Disposables,
+): { audio: AudioSystem; captions: Captions } {
+  const { config, bus, settings } = ctx;
+  if (!shared || shared.bus !== bus || shared.audio.isDisposed) {
+    const audio = new AudioSystem(config.audio, bus);
+    const captions = new Captions(audio.captions, {
+      enabled: settings.captions,
+      maxLines: config.settings.captionMaxLines,
+      minDurationS: config.settings.captionMinDurationS,
+    });
+    shared = { audio, captions, bus, users: 0 };
+  }
+  const mine = shared;
+  mine.users++;
+  const { audio, captions } = mine;
+  audio.setSettings(settings);
+  cleanup.add(ctx.save.onChange((next) => audio.setSettings(next)));
+  const unlock = (): void => audio.unlock();
+  // Touch activation can arrive at release; capture also reaches controls that stop propagation.
+  cleanup.add(observeKeyboard(unlock));
+  for (const event of ['pointerdown', 'pointerup', 'touchend'])
+    cleanup.listen(window, event, unlock, { passive: true, capture: true });
+  cleanup.add(() => {
+    if (--mine.users > 0) return;
+    captions.dispose();
+    audio.dispose();
+    if (shared === mine) shared = null;
+  });
+  ctx.expose({ audio, captions });
+  return mine;
+}
+
+/**
+ * Sound for home: the surface, and the line by `line:depth`. Keep it installed until the dive's own
+ * `audioSystem` has initialised, and a fall that starts at home carries on without a gap.
+ */
+export function createHomeAudioSystem(): GameSystem<AudioContextNeeds, unknown> {
+  const cleanup = new Disposables();
+  let audio: AudioSystem;
+  return {
+    name: 'homeAudio',
+    init(ctx) {
+      audio = acquire(ctx, cleanup).audio;
+      ctx.bus.emit('line:depth', { depthM: 0 });
+    },
+    frame: { 'play.audio': () => audio.idle() },
+    dispose: () => cleanup.dispose(),
+  };
+}
 
 const cleanup = new Disposables();
 
@@ -20,57 +78,28 @@ export const audioSystem: GameSystem = {
   name: 'audio',
   dispose: () => cleanup.dispose(),
   init(ctx) {
-    const { config, bus, app, settings } = ctx;
-    const audio = new AudioSystem(config.audio, bus);
+    const { audio, captions } = acquire(ctx, cleanup);
     ctx.audio = audio;
-    audio.setSettings(settings);
-    cleanup.add(ctx.save.onChange((next) => audio.setSettings(next)));
-    cleanup.add(() => audio.dispose());
-    audio.setPaused(app.state !== 'dive');
-    cleanup.add(bus.on('app:state', ({ state }) => audio.setPaused(state !== 'dive')));
-    const captions = new Captions(audio.captions, {
-      enabled: settings.captions,
-      maxLines: config.settings.captionMaxLines,
-      minDurationS: config.settings.captionMinDurationS,
-    });
     ctx.captions = captions;
-    cleanup.add(() => captions.dispose());
-    const unlockAudio = (): void => audio.unlock();
-    // Touch activation can arrive at release; capture also reaches controls
-    // that stop propagation before the event bubbles to window.
-    cleanup.add(observeKeyboard(unlockAudio));
-    for (const event of ['pointerdown', 'pointerup', 'touchend'])
-      cleanup.listen(window, event, unlockAudio, { passive: true, capture: true });
-    ctx.expose({ audio, captions: ctx.captions });
+    audio.setTerrain(ctx.terrain);
+    audio.setPaused(ctx.app.state === 'pause');
+    cleanup.add(ctx.bus.on('app:state', ({ state }) => audio.setPaused(state === 'pause')));
   },
   frame: {
     'play.audio': (f, ctx) => {
       // Photo mode freezes physics but keeps its shutter and ambience available.
-      ctx.audio.setPaused(f.shellFrozen || ctx.discovery.debrief.isOpen);
+      const covered = f.shellFrozen && !(ctx.audio.isFalling && ctx.app.state !== 'pause');
+      ctx.audio.setPaused(covered || ctx.discovery.debrief.isOpen);
       if (f.frozen) {
         ctx.audio.idle();
         return;
       }
       const s = f.sub;
-      const sites: SoundSite[] = [];
-      for (const p of ctx.props.placed) {
-        const kind = p.def.procedural;
-        const sound =
-          p.def.feature === 'smoker-cluster' ||
-          p.def.feature === 'carbonate-tower' ||
-          kind === 'chimney'
-            ? 'vent'
-            : p.def.feature === 'coral-mound'
-              ? 'reef'
-              : kind === 'hull-block' || p.def.wreck
-                ? 'wreck'
-                : null;
-        if (sound) sites.push({ id: p.def.id, kind: sound, position: p.root.position });
-      }
       ctx.audio.update({
-        ratedDepth: s.ratedDepth,
+        site: ctx.contentLandmark,
+        lampsOn: ctx.headlights.on,
         hullStress: s.hullStress,
-        soundSites: sites,
+        soundSites: soundSites(ctx),
         whaleHabitat: siteManifest(ctx.tileId)?.audio?.whaleHabitat === true,
         depth: s.depth,
         throttle: f.state.throttle,
@@ -82,3 +111,30 @@ export const audioSystem: GameSystem = {
     },
   },
 };
+
+let placedCount = -1;
+let placedSites: SoundSite[] = [];
+let placedFrom: unknown = null;
+
+/** Props that make a sound. Rebuilt only when props have been added; positions are shared, so stay live. */
+function soundSites(ctx: GameContext): SoundSite[] {
+  const { placed } = ctx.props;
+  if (placed === placedFrom && placed.length === placedCount) return placedSites;
+  placedFrom = placed;
+  placedCount = placed.length;
+  placedSites = [];
+  for (const { def, root } of placed) {
+    const kind =
+      def.feature === 'smoker-cluster' ||
+      def.feature === 'carbonate-tower' ||
+      def.procedural === 'chimney'
+        ? 'vent'
+        : def.feature === 'coral-mound'
+          ? 'reef'
+          : def.procedural === 'hull-block' || def.wreck
+            ? 'wreck'
+            : null;
+    if (kind) placedSites.push({ id: def.id, kind, position: root.position });
+  }
+  return placedSites;
+}
