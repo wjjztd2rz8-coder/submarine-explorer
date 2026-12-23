@@ -155,7 +155,7 @@ function texturesOf(materials: Iterable<THREE.Material | THREE.Material[]>): Set
 /** Compile and upload before the site is on screen, a little per frame. */
 async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
   const { renderer, scene, rig } = ctx;
-  const pause = pacer(4);
+  const pause = pacer(4, () => (ctx.fall?.blackout ?? 0) >= 1);
   // Layers, not `visible`: the systems keep running and own that flag.
   const waiting: Array<{ object: THREE.Mesh; mask: number }> = [];
   scene.traverseVisible((object) => {

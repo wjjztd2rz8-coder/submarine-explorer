@@ -11,12 +11,7 @@ import { siteName } from '../game/Tour.js';
 import { pacer } from '../util/pace.js';
 import type { Tile } from '../util/types.js';
 import { resolveDive, showFatal } from './boot.js';
-import {
-  makeExposer,
-  type BootContext,
-  type GameContext,
-  type ShellContext,
-} from './context.js';
+import { makeExposer, type BootContext, type GameContext, type ShellContext } from './context.js';
 import { DeferredStartup } from './deferredStartup.js';
 import { createHomeSystems, startHomeLoop } from './homeStartup.js';
 import { startLoop } from './loop.js';
@@ -141,7 +136,7 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
       if (ctx.fall) {
         await runner.initBetweenFrames(
           loaded.systems,
-          pacer(),
+          pacer(6, () => ctx.fall!.blackout >= 1),
           () => lifetime.signal.aborted,
         );
         if (lifetime.signal.aborted) return;
@@ -155,9 +150,11 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
   let home: { stop(): void; dispose(): void } | null = null;
   let current = ctx;
   let disposed = false;
+  let cancelAhead = (): void => {};
   const dispose = () => {
     if (disposed) return;
     disposed = true;
+    cancelAhead();
     home?.stop();
     home?.dispose();
     stopAlone?.();
@@ -230,8 +227,7 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
       publish(ctx);
       home.stop = startHomeLoop(shell, (f) => runner.frame(f));
       // With the Line up, bring in what the suggested dive needs.
-      afterFirstFrames(() => {
-        if (disposed) return;
+      cancelAhead = afterFirstFrames(() => {
         void loadSystems();
         const next = shell.line!.suggested;
         const { connection } = navigator as { connection?: { saveData?: boolean } };
@@ -254,5 +250,14 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
   return dispose;
 }
 
-const afterFirstFrames = (run: () => void): void =>
-  void requestAnimationFrame(() => requestAnimationFrame(() => window.setTimeout(run, 120)));
+/** Run once the first frames are out. Returns a cancel. */
+function afterFirstFrames(run: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(() => (timer = setTimeout(run, 120)));
+  });
+  return () => {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+  };
+}

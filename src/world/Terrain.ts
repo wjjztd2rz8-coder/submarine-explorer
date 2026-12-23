@@ -152,12 +152,7 @@ export class Terrain {
     return terrain;
   }
 
-  constructor(
-    tile: Tile,
-    config: TerrainConfig,
-    tier: GraphicsTier = 'medium',
-    inSlices = false,
-  ) {
+  constructor(tile: Tile, config: TerrainConfig, tier: GraphicsTier = 'medium', inSlices = false) {
     this.meta = tile.meta;
     this.heights = tile.heights;
     this.carve = terrainCarveFor(tile.meta);
@@ -732,7 +727,9 @@ export class Terrain {
         stepZ: this.dz / localSub,
         normalStepX: this.fidelity ? this.dx / sub : undefined,
         normalStepZ: this.fidelity ? this.dz / sub : undefined,
-        normalStepScaleAt: this.fidelity ? (x: number, z: number) => this.normalStepScale(x, z) : undefined,
+        normalStepScaleAt: this.fidelity
+          ? (x: number, z: number) => this.normalStepScale(x, z)
+          : undefined,
         lodStrides:
           this.fidelity && localSub > sub
             ? ([1, localSub / sub, (localSub * 2) / sub] as const)

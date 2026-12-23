@@ -55,7 +55,8 @@ export class OceanStage {
   load(hullClass: string, cosmetics: CosmeticSelection, reliefs: boolean): Promise<void> {
     this.wantedHull = hullClass;
     if (this.loading) {
-      if (this.life && this.sub && this.sub.hullClass !== hullClass) this.refit(this.life, cosmetics);
+      if (this.life && this.sub && this.sub.hullClass !== hullClass)
+        this.refit(this.life, cosmetics);
       return this.loading;
     }
     return (this.loading = (async () => {

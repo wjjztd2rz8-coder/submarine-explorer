@@ -1,62 +1,11 @@
 /**
- * Settings screen, sonar minimap and globe UI tunables (docs/settings.md, docs/globe.md).
+ * Settings screen, and sonar minimap tunables (docs/settings.md).
  * Split out of `core/Config.ts`; import from `core/Config.js`.
  */
 
-import { publicUrl } from '../../util/publicUrl.js';
 import type { GameplayOptions } from './gameplay.js';
 
 export { FIRST_MINUTE_GUIDANCE } from './guidance.js';
-
-/** Globe mission select overlay (docs/globe.md). Distances in globe radii. */
-export interface GlobeConfig {
-  /** Equirectangular Earth texture (public/assets/globe, ATTRIBUTION.md). */
-  textureUrl: string;
-  /** Camera distance from the globe centre, in globe radii. */
-  minDistance: number;
-  maxDistance: number;
-  startDistance: number;
-  fovDeg: number;
-  /** Drag sensitivity at `startDistance`; scales with altitude. */
-  dragDegPerPx: number;
-  /** Exponential decay rate (1/s) of the released-drag spin. */
-  inertiaDamping: number;
-  /** Cap on the released-drag spin (deg/s), so a flick cannot whirl the globe. */
-  maxFlingDegPerS: number;
-  /** A pointer held still this long (s) before release does not fling at all. */
-  flingStaleS: number;
-  autoRotateDegPerS: number;
-  /** Seconds without interaction before auto-rotate starts. */
-  idleBeforeAutoRotateS: number;
-  /** Arrow-key orbit speed at `startDistance` (deg/s). */
-  keyRotateDegPerS: number;
-  /** Altitude factor per +/- key press (zoom in divides by it). */
-  keyZoomFactor: number;
-  /** Altitude factor per wheel pixel: factor = exp(deltaY * wheelZoomPerPx). */
-  wheelZoomPerPx: number;
-  maxLatDeg: number;
-  /** Rate (1/s) of the eased turn toward a focused pin. */
-  focusLerpPerS: number;
-  /** Pin hit-area side (CSS px), mouse / touch; pins closer than this merge into a cluster. */
-  pinHitPx: number;
-  pinHitTouchPx: number;
-  /** Pins this close to the horizon (dot of normal and view, 0..1) fade out. */
-  pinHorizonFade: number;
-  /** Land albedo multiplier and saturation (ocean-forward styling). */
-  landDim: number;
-  landSaturation: number;
-  /** Ocean brightness multiplier. */
-  oceanGain: number;
-  /** Graticule spacing (deg) and opacity; opacity 0 hides it. */
-  graticuleDeg: number;
-  graticuleOpacity: number;
-  /** Hex colours: graticule/atmosphere accent (the HUD cyan). */
-  accentColor: number;
-  atmosphereStrength: number;
-  /** Atmosphere shell radius (globe radii). */
-  atmosphereScale: number;
-  maxPixelRatio: number;
-}
 
 // --- settings, save, accessibility (docs/settings.md) ---
 /** Sonar minimap colour schemes (`Sonar.setPalette`). */
@@ -214,36 +163,4 @@ export const DEFAULT_SONAR_PALETTES: Record<SonarPaletteName, SonarPalette> = {
     trail: 'rgba(255, 255, 255, 0.9)',
     frame: '#ffffff',
   },
-};
-
-// Globe mission select (docs/globe.md).
-export const DEFAULT_GLOBE: GlobeConfig = {
-  textureUrl: publicUrl('/assets/globe/earth-bmng-topo-bathy-4096.jpg'),
-  minDistance: 1.35,
-  maxDistance: 4.5,
-  startDistance: 3.5,
-  fovDeg: 35,
-  dragDegPerPx: 0.2,
-  inertiaDamping: 3.5,
-  maxFlingDegPerS: 240,
-  flingStaleS: 0.1,
-  autoRotateDegPerS: 3,
-  idleBeforeAutoRotateS: 5,
-  keyRotateDegPerS: 50,
-  keyZoomFactor: 1.25,
-  wheelZoomPerPx: 0.0015,
-  maxLatDeg: 80,
-  focusLerpPerS: 5,
-  pinHitPx: 32,
-  pinHitTouchPx: 44,
-  pinHorizonFade: 0.18,
-  landDim: 0.4,
-  landSaturation: 0.35,
-  oceanGain: 3,
-  graticuleDeg: 30,
-  graticuleOpacity: 0.14,
-  accentColor: 0x2ed9d9,
-  atmosphereStrength: 0.8,
-  atmosphereScale: 1.012,
-  maxPixelRatio: 2,
 };

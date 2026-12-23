@@ -122,8 +122,7 @@ export function initializeShell(ctx: ShellContext): void {
           objectiveHints.set(entry.id, entry.hint);
       }
     });
-  if (contentLandmark)
-    void loadSpecies(contentLandmark).then((doc) => ctx.journal.setSpecies(doc));
+  if (contentLandmark) void loadSpecies(contentLandmark).then((doc) => ctx.journal.setSpecies(doc));
   cleanup.add(
     bus.on('mission:started', ({ missionId }) => {
       app.lastSite = missionId;

@@ -5,7 +5,11 @@
  */
 import * as THREE from 'three';
 import { SPECIES_BY_ID } from '../world/life/catalogue.js';
-import { createSpeciesMesh, disposeSpeciesMesh, type SpeciesMesh } from '../world/life/speciesMesh.js';
+import {
+  createSpeciesMesh,
+  disposeSpeciesMesh,
+  type SpeciesMesh,
+} from '../world/life/speciesMesh.js';
 import type { GraphicsTier } from '../core/Config.js';
 import { clamp01, smoothstep } from '../util/math.js';
 import { daylight } from './daylight.js';
@@ -32,7 +36,17 @@ export const DRIFTERS: readonly Drifter[] = [
   { species: 'sea-lion', depthM: 62, x: -0.52, size: 0.07, heading: 1, away: 30, length: 5 },
   { species: 'humpback-whale', depthM: 118, x: 0.5, size: 0.3, heading: -1, away: 62, length: 34 },
   { species: 'blue-shark', depthM: 290, x: -0.44, size: 0.12, heading: 1, away: 34, length: 8 },
-  { species: 'pacific-hake', depthM: 420, x: 0.36, size: 0.035, heading: -1, away: 34, length: 2, count: 26, spread: 7 },
+  {
+    species: 'pacific-hake',
+    depthM: 420,
+    x: 0.36,
+    size: 0.035,
+    heading: -1,
+    away: 34,
+    length: 2,
+    count: 26,
+    spread: 7,
+  },
   { species: 'comb-jelly', depthM: 560, x: -0.74, size: 0.07, heading: 1, away: 22, length: 3.4 },
   { species: 'giant-squid', depthM: 625, x: -0.66, size: 0.34, heading: 1, away: 44, length: 26 },
   { species: 'nanomia', depthM: 610, x: 0.8, size: 0.26, heading: 1, away: 24, length: 15 },
@@ -42,13 +56,49 @@ export const DRIFTERS: readonly Drifter[] = [
   { species: 'atolla', depthM: 1780, x: -0.6, size: 0.06, heading: 1, away: 28, length: 3.2 },
   { species: 'comb-jelly', depthM: 1100, x: 0.72, size: 0.05, heading: -1, away: 24, length: 3 },
   { species: 'atolla', depthM: 2400, x: 0.5, size: 0.13, heading: -1, away: 18, length: 4.6 },
-  { species: 'dumbo-octopus', depthM: 3450, x: 0.42, size: 0.12, heading: -1, away: 18, length: 4.6 },
+  {
+    species: 'dumbo-octopus',
+    depthM: 3450,
+    x: 0.42,
+    size: 0.12,
+    heading: -1,
+    away: 18,
+    length: 4.6,
+  },
   { species: 'atolla', depthM: 3240, x: -0.36, size: 0.08, heading: 1, away: 24, length: 3.8 },
   { species: 'rattail', depthM: 4600, x: -0.42, size: 0.1, heading: 1, away: 18, length: 5 },
   { species: 'dumbo-octopus', depthM: 5700, x: -0.3, size: 0.1, heading: 1, away: 20, length: 4.4 },
-  { species: 'mariana-snailfish', depthM: 7650, x: 0.36, size: 0.1, heading: -1, away: 15, length: 3.6 },
-  { species: 'hadal-amphipod', depthM: 9200, x: -0.3, size: 0.026, heading: 1, away: 16, length: 1, count: 18, spread: 6 },
-  { species: 'hadal-amphipod', depthM: 10830, x: 0.24, size: 0.02, heading: -1, away: 14, length: 1, count: 24, spread: 8 },
+  {
+    species: 'mariana-snailfish',
+    depthM: 7650,
+    x: 0.36,
+    size: 0.1,
+    heading: -1,
+    away: 15,
+    length: 3.6,
+  },
+  {
+    species: 'hadal-amphipod',
+    depthM: 9200,
+    x: -0.3,
+    size: 0.026,
+    heading: 1,
+    away: 16,
+    length: 1,
+    count: 18,
+    spread: 6,
+  },
+  {
+    species: 'hadal-amphipod',
+    depthM: 10830,
+    x: 0.24,
+    size: 0.02,
+    heading: -1,
+    away: 14,
+    length: 1,
+    count: 24,
+    spread: 8,
+  },
 ];
 
 interface Placed {
@@ -88,7 +138,10 @@ export class Creatures {
       for (let i = 0; i < count; i++) {
         const a = i * 2.39996;
         const r = count > 1 ? Math.sqrt((i + 0.5) / count) * (def.spread ?? 5) : 0;
-        offsets.set([Math.cos(a) * r * 1.9, Math.sin(a) * r * 0.5, Math.sin(a * 1.7) * r * 0.6, i * 1.7], i * 4);
+        offsets.set(
+          [Math.cos(a) * r * 1.9, Math.sin(a) * r * 0.5, Math.sin(a * 1.7) * r * 0.6, i * 1.7],
+          i * 4,
+        );
       }
       mesh.mesh.visible = false;
       mesh.mesh.count = count;
@@ -100,7 +153,11 @@ export class Creatures {
   }
 
   /** `flowAt` gives how much water has streamed past (m) by the time a depth is reached in the Fall. */
-  update(dt: number, water: { r: number; g: number; b: number }, flowAt: ((depthM: number) => number) | null): void {
+  update(
+    dt: number,
+    water: { r: number; g: number; b: number },
+    flowAt: ((depthM: number) => number) | null,
+  ): void {
     this.time += dt;
     const { frame, camera } = this.view;
     this.fog.color.setRGB(water.r, water.g, water.b);
@@ -124,11 +181,21 @@ export class Creatures {
         const right = this.position.set(1, 0, 0).applyQuaternion(camera.quaternion);
         const rx = right.x;
         const rz = right.z;
-        const across = def.x * 1.15 * def.away * Math.min(1.1, 0.42 + camera.aspect * 0.42) + def.heading * y * -0.12;
-        this.position.set(rx * across + rz * -def.away * 0.75, y, rz * across + rx * def.away * 0.75);
+        const across =
+          def.x * 1.15 * def.away * Math.min(1.1, 0.42 + camera.aspect * 0.42) +
+          def.heading * y * -0.12;
+        this.position.set(
+          rx * across + rz * -def.away * 0.75,
+          y,
+          rz * across + rx * def.away * 0.75,
+        );
         this.position.x -= camera.position.x * 0.25;
         this.position.z -= camera.position.z * 0.25;
-        this.euler.set(0, Math.atan2(-rz, rx) + (def.heading > 0 ? -HALF_PI : HALF_PI) + 0.35 * def.heading, 0);
+        this.euler.set(
+          0,
+          Math.atan2(-rz, rx) + (def.heading > 0 ? -HALF_PI : HALF_PI) + 0.35 * def.heading,
+          0,
+        );
       } else {
         const passed = (camDepth - def.depthM) / span;
         near = 1 - smoothstep(0.75, 1.15, Math.abs(passed));
@@ -144,8 +211,15 @@ export class Creatures {
       mesh.mesh.visible = near > 0.01;
       if (!mesh.mesh.visible) continue;
       if (mesh.def.model === 'fish') this.euler.y += Math.PI;
-      const upright = ['medusa', 'comb', 'siphonophore', 'vampire', 'octopus'].includes(mesh.def.model);
-      if (upright) this.euler.set(0.12 * Math.sin(this.time * 0.4), this.time * 0.1, 0.18 * Math.sin(this.time * 0.31));
+      const upright = ['medusa', 'comb', 'siphonophore', 'vampire', 'octopus'].includes(
+        mesh.def.model,
+      );
+      if (upright)
+        this.euler.set(
+          0.12 * Math.sin(this.time * 0.4),
+          this.time * 0.1,
+          0.18 * Math.sin(this.time * 0.31),
+        );
       const wanted = inFall ? def.length : def.size * span;
       const scale = wanted / p.unit;
       const night = 1 - smoothstep(0.02, 0.35, daylight(def.depthM));
@@ -171,7 +245,8 @@ export class Creatures {
         life[i * 3] = this.time * mesh.def.freq * 0.55 + ph;
         // A slow breath of light that travels: the animals that can, glow.
         const pulse = 0.5 + 0.5 * Math.sin(this.time * 0.9 + ph + def.depthM);
-        life[i * 3 + 2] = mesh.def.glow === 'none' ? 0 : night * (0.35 + 0.65 * pulse * pulse) * clamp01(near);
+        life[i * 3 + 2] =
+          mesh.def.glow === 'none' ? 0 : night * (0.35 + 0.65 * pulse * pulse) * clamp01(near);
       }
       mesh.mesh.instanceMatrix.needsUpdate = true;
       mesh.life.needsUpdate = true;

@@ -8,6 +8,8 @@ export interface FallScreenOptions {
   name: string;
   depthM: number;
   memorial?: string | undefined;
+  /** Near the surface the boat rides high in the picture, so its name goes below. */
+  shallow?: boolean;
   hint: boolean;
   onSkip(): void;
   onKeyDown(e: KeyboardEvent): void;
@@ -44,7 +46,10 @@ export class FallScreen {
   /** Once something passes, how to fall has been said. */
   private told = false;
 
-  constructor(private readonly options: FallScreenOptions, parent: HTMLElement = document.body) {
+  constructor(
+    private readonly options: FallScreenOptions,
+    parent: HTMLElement = document.body,
+  ) {
     const { root, place } = this;
     root.setAttribute('role', 'region');
     root.setAttribute('aria-label', `Falling to ${options.name}`);
@@ -57,6 +62,7 @@ export class FallScreen {
       el('span', undefined, `${Math.round(options.depthM).toLocaleString('en-US')} m`),
     );
     this.memorial.textContent = options.memorial ?? '';
+    root.classList.toggle('is-shallow', !!options.shallow);
     this.hint.hidden = !options.hint;
     this.skipButton.type = 'button';
     this.skipButton.addEventListener('click', options.onSkip);
@@ -94,7 +100,7 @@ export class FallScreen {
     root.classList.toggle('is-waiting', f.waiting);
     root.classList.toggle('is-dark', f.light < 0.2);
     this.place.classList.toggle('is-shown', f.seconds > 0.3 && f.seconds < 4.2 && f.fast < 0.5);
-    this.hint.classList.toggle('is-shown', f.seconds > 1.6 && f.seconds < 12 && !this.told);
+    this.hint.classList.toggle('is-shown', f.seconds > 1.6 && f.seconds < 9 && !this.told);
     this.memorial.classList.toggle(
       'is-shown',
       f.memorial && !!this.options.memorial && !this.quieted,
@@ -112,7 +118,7 @@ export class FallScreen {
       const y = -(0.09 * c + 0.52 * c ** 5) * (window.innerWidth < 720 ? 0.5 : 1);
       p.root.style.transform = `translate3d(0, ${(y * 100).toFixed(2)}vh, 0)`;
       p.root.style.opacity = String(
-        clamp01(smoothstep(0, 0.16, x) * (1 - smoothstep(0.84, 1, x))),
+        clamp01(smoothstep(0.07, 0.22, x) * (1 - smoothstep(0.84, 1, x))),
       );
     }
   }

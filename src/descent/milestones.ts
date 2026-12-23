@@ -21,7 +21,8 @@ export function parseMilestones(raw: unknown): Milestone[] {
     .filter((m): m is Milestone => {
       if (typeof m !== 'object' || m === null) return false;
       const e = m as Record<string, unknown>;
-      const text = (k: string): boolean => typeof e[k] === 'string' && (e[k] as string).trim() !== '';
+      const text = (k: string): boolean =>
+        typeof e[k] === 'string' && (e[k] as string).trim() !== '';
       if (!text('id') || !text('title') || !text('line') || !text('source')) return false;
       if (typeof e.depth_m !== 'number' || !(e.depth_m > 0) || e.depth_m > 11000) return false;
       if (!(KINDS as readonly unknown[]).includes(e.kind) || seen.has(e.id as string)) return false;
@@ -71,7 +72,8 @@ export function chooseMilestones(
     const best = usable
       .filter(
         (t) =>
-          Math.abs(t.at - middle) <= gapS * 0.75 && (!previous || t.at - previous.at >= gapS * 0.85),
+          Math.abs(t.at - middle) <= gapS * 0.75 &&
+          (!previous || t.at - previous.at >= gapS * 0.85),
       )
       .sort((a, b) => score(a) - score(b))[0];
     if (best && best !== previous) chosen.push(best);

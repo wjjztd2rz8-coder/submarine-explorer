@@ -82,8 +82,11 @@ export class OceanView {
 
   private readonly detail: (typeof DETAIL)[GraphicsTier];
   private readonly water: THREE.ShaderMaterial;
-  private readonly plankton: Array<{ mesh: THREE.Mesh; material: THREE.ShaderMaterial; far: boolean }> =
-    [];
+  private readonly plankton: Array<{
+    mesh: THREE.Mesh;
+    material: THREE.ShaderMaterial;
+    far: boolean;
+  }> = [];
   private readonly line: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private readonly screen: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
   private readonly screenScene = new THREE.Scene();
@@ -334,7 +337,8 @@ export class OceanView {
       f.fall > 0.5
         ? -Math.min(420, SEA_FLOOR_M - f.origin)
         : Math.max(camera.position.y - half, f.origin - SEA_FLOOR_M);
-    l.uPx!.value = ((0.62 * tan * 2) / this.height) * (this.height / Math.max(1, window.innerHeight));
+    l.uPx!.value =
+      ((0.62 * tan * 2) / this.height) * (this.height / Math.max(1, window.innerHeight));
     l.uFlow!.value = -f.flow;
     l.uOrigin!.value = f.origin;
     l.uAlpha!.value = f.line;

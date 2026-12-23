@@ -29,12 +29,7 @@ import { DEFAULT_QUALITY, GRAPHICS_TIERS, type GraphicsTier } from './config/qua
 import { DEFAULT_SUBMARINE } from './config/submarine.js';
 import { DEFAULT_TERRAIN } from './config/terrain.js';
 import { DEFAULT_WATER } from './config/atmosphere.js';
-import {
-  DEFAULT_GLOBE,
-  DEFAULT_SETTINGS,
-  DEFAULT_SONAR_PALETTES,
-  DEFAULT_SONAR_ZOOM,
-} from './config/ui.js';
+import { DEFAULT_SETTINGS, DEFAULT_SONAR_PALETTES, DEFAULT_SONAR_ZOOM } from './config/ui.js';
 import type { GameConfig } from './config/types.js';
 
 export * from './config/atmosphere.js';
@@ -75,7 +70,6 @@ export const DEFAULT_CONFIG: GameConfig = {
   currents: DEFAULT_CURRENTS,
   sonarZoom: DEFAULT_SONAR_ZOOM,
   sonarPalettes: DEFAULT_SONAR_PALETTES,
-  globe: DEFAULT_GLOBE,
   presets: DEFAULT_PRESETS,
   quality: DEFAULT_QUALITY,
 };
@@ -129,7 +123,6 @@ export function makeConfig(overrides: Partial<GameConfig> = {}): GameConfig {
     currents: { ...DEFAULT_CONFIG.currents, ...overrides.currents },
     sonarPalettes: { ...DEFAULT_CONFIG.sonarPalettes, ...overrides.sonarPalettes },
     sonarZoom: { ...DEFAULT_CONFIG.sonarZoom, ...overrides.sonarZoom },
-    globe: { ...DEFAULT_CONFIG.globe, ...overrides.globe },
     presets: { ...DEFAULT_CONFIG.presets, ...overrides.presets },
     quality: { ...DEFAULT_CONFIG.quality, ...overrides.quality },
   };

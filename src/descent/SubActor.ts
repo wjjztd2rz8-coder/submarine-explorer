@@ -63,7 +63,13 @@ export class SubActor {
       emissive: 0x010304,
     });
     const length = 105;
-    const cone = new THREE.ConeGeometry(Math.tan(THREE.MathUtils.degToRad(17)) * length, length, 40, 1, true);
+    const cone = new THREE.ConeGeometry(
+      Math.tan(THREE.MathUtils.degToRad(17)) * length,
+      length,
+      40,
+      1,
+      true,
+    );
     cone.rotateX(Math.PI / 2);
     cone.translate(0, 0, -length / 2);
     this.beams = new THREE.Mesh(
@@ -128,13 +134,8 @@ export class SubActor {
     this.mesh.vehicle.materials.uniforms.uHullLight.value =
       0.36 + 0.64 * Math.max(this.lit, smoothstep(0, 0.25, day));
 
-    lampDirection
-      .set(Math.sin(this.yaw), -0.52, -Math.cos(this.yaw))
-      .normalize();
-    lampPosition
-      .copy(this.group.position)
-      .addScaledVector(lampDirection, 12)
-      .add(LAMP_LIFT);
+    lampDirection.set(Math.sin(this.yaw), -0.52, -Math.cos(this.yaw)).normalize();
+    lampPosition.copy(this.group.position).addScaledVector(lampDirection, 12).add(LAMP_LIFT);
     this.spill.position.copy(lampPosition).addScaledVector(lampDirection, 5);
     this.spill.intensity = 200 * frame.lamps;
     this.beams.visible = frame.lamps > 0.01;
@@ -144,7 +145,16 @@ export class SubActor {
   }
 
   dispose(): void {
-    for (const o of [this.group, this.beams, this.sun, this.sun.target, this.sky, this.spill, this.rim, this.rim.target])
+    for (const o of [
+      this.group,
+      this.beams,
+      this.sun,
+      this.sun.target,
+      this.sky,
+      this.spill,
+      this.rim,
+      this.rim.target,
+    ])
       o.removeFromParent();
     this.mesh.dispose();
     this.beams.geometry.dispose();

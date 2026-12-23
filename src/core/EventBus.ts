@@ -86,13 +86,7 @@ export interface GameEvents {
   'env:current': { dirDeg: number; speedMps: number };
   /** Hadal pressure ambience tick, at intervals that shorten with depth (for audio creaks). */
   'env:trench': { depth: number };
-  // --- globe mission select ---------------------------------------------
-  /** The globe overlay opened (`?globe=1` or the GLOBE button). */
-  'globe:opened': { source: 'url' | 'button' | 'key' | 'api' };
-  /** A launchable pin was chosen (click / Enter), just before navigating. */
-  'globe:pinSelected': { landmarkId: string };
   'game:ready': { tileId: string };
-  'ui:selectTile': { id: string };
   // --- settings ------------------------------------------------------------
   /** One setting changed (docs/settings.md); emitted once per changed key. */
   'settings:changed': { key: string; value: unknown };

@@ -1,5 +1,10 @@
 /** Home: the Line over the ocean stage, and what it knows about the player's progress. */
-import { LINE_SUB_SCALE, STAGE_YAW, SUB_DRAFT_M, type OceanStage } from '../../descent/OceanStage.js';
+import {
+  LINE_SUB_SCALE,
+  STAGE_YAW,
+  SUB_DRAFT_M,
+  type OceanStage,
+} from '../../descent/OceanStage.js';
 import { loadMilestones } from '../../descent/milestones.js';
 import { LINE_SITES, lineSite } from '../../descent/sites.js';
 import {

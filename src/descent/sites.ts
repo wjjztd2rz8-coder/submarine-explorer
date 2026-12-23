@@ -15,15 +15,17 @@ export interface LineSite {
   memorial?: string | undefined;
 }
 
-export const LINE_SITES: readonly LineSite[] = meta.sites.map(({ id, depthM, opensM, ratedM, memorial }) => ({
-  id,
-  name: siteName(id),
-  hook: siteHook(id) ?? '',
-  depthM,
-  opensM: opensM as [number, number],
-  ratedM: ratedM as [number, number],
-  memorial,
-}));
+export const LINE_SITES: readonly LineSite[] = meta.sites.map(
+  ({ id, depthM, opensM, ratedM, memorial }) => ({
+    id,
+    name: siteName(id),
+    hook: siteHook(id) ?? '',
+    depthM,
+    opensM: opensM as [number, number],
+    ratedM: ratedM as [number, number],
+    memorial,
+  }),
+);
 
 export function lineSite(id: string | null | undefined): LineSite | null {
   return LINE_SITES.find((s) => s.id === id) ?? null;

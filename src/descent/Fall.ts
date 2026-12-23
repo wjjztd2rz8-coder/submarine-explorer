@@ -115,7 +115,8 @@ export class Fall {
     this.screen = new FallScreen({
       name: site.name,
       depthM: site.depthM,
-      memorial: options.memorial,
+      memorial: repeat ? undefined : options.memorial,
+      shallow: this.shallow,
       hint: options.first,
       onSkip: () => this.skip(),
       onKeyDown: (e) => this.onKeyDown(e),
@@ -137,6 +138,10 @@ export class Fall {
       writeSeen(seen, this.milestones);
     });
     bus.emit('descent:start', { site: site.id, toDepthM: site.depthM });
+  }
+
+  private get shallow(): boolean {
+    return this.options.endM < 200;
   }
 
   // ------------------------------------------------------------ what the game reads
@@ -171,11 +176,13 @@ export class Fall {
   }
   /** Turn round the boat that is still to be undone: azimuth and elevation in radians. */
   settle(out: { az: number; el: number }): typeof out {
-    const left = 1 - smoothstep(0, 1, (this.t - this.curve.approachAt) / this.curve.shape.approachS);
+    const left =
+      1 - smoothstep(0, 1, (this.t - this.curve.approachAt) / this.curve.shape.approachS);
     const authored = this.options.calm ? 0 : left;
     const closing = 1 - smoothstep(0.55, 1, 1 - left);
     out.az = 24 * DEG * authored + this.look.az * closing;
-    out.el = 21 * DEG * authored + this.look.el * closing;
+    // In shallow water there is no room above the boat to look down from.
+    out.el = (this.shallow ? 0 : 21 * DEG) * authored + this.look.el * closing;
     return out;
   }
 
@@ -239,7 +246,7 @@ export class Fall {
     }
     const settle = this.t > curve.approachAt ? 0 : 1;
     this.stage.update(dt, {
-      flowAt: calm ? undefined : (d) => curve.flowAt(curve.timeAt(d)),
+      flowAt: calm || this.shallow ? undefined : (d) => curve.flowAt(curve.timeAt(d)),
       tilt: calm ? 0 : -0.17 * smoothstep(0, 3, this.t) * this.tiltLeft() * settle,
       sway: calm ? 0 : Math.sin(this.clock * 0.7) * 0.025 * this.tiltLeft(),
     });
@@ -248,11 +255,11 @@ export class Fall {
     this.screen.update(dt, {
       depthM: depth,
       progress: this.t / curve.seconds,
-      seconds: this.t,
+      seconds: this.clock - this.preroll,
       fast: this.hold,
       leaving: this.t > curve.approachAt + curve.shape.approachS * 0.62 || this.skipAt !== null,
       light: waterColour(depth).b / 0.64,
-      memorial: this.t > curve.approachAt - 5 && this.t < curve.approachAt + 1.2,
+      memorial: this.t > curve.approachAt - 5 && this.t < curve.approachAt + 0.4,
       waiting: !this.arrival && this.t > curve.approachAt - 0.8,
     });
     if (this.t >= curve.seconds && this.arrival) this.finish();
@@ -330,6 +337,12 @@ export class Fall {
         this.shotRotation.slerp(goal.rotation, blend);
         fov += (this.arrival.fov - fov) * blend;
       }
+    }
+
+    // Once under, the picture stays under.
+    if (this.lastDepth > 3) {
+      const ceiling = this.lastDepth + SUB_DRAFT_M - 4 * smoothstep(3, 9, this.lastDepth);
+      this.shotPosition.y = Math.min(this.shotPosition.y, ceiling);
     }
 
     // Boat frame to stage frame: undo nothing, just turn by the boat's heading there.

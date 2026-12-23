@@ -34,8 +34,8 @@ export function createPointerSystem(): GameSystem {
         ).keyboard;
         if (disposed || !document.fullscreenElement || !keyboard?.lock) return;
         try {
-          await keyboard.lock(['ControlLeft', 'ControlRight', 'KeyW']);
           keyboardLocked = true;
+          await keyboard.lock(['ControlLeft', 'ControlRight', 'KeyW']);
           // A gesture may finish after the page's runtime has been torn down.
           if (disposed) keyboard.unlock?.();
         } catch {

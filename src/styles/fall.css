@@ -67,13 +67,18 @@
   letter-spacing: -0.03em;
   margin: 4px 0 8px;
 }
+.fall.is-shallow .fall-place {
+  top: auto;
+  left: 30px;
+  bottom: calc(46px + clamp(44px, 6.4vw, 96px));
+}
 .fall .is-shown {
   opacity: 1;
 }
 .fall-pass {
   position: absolute;
   top: 50%;
-  width: min(27vw, 400px);
+  width: min(24vw, 400px);
   margin-top: -80px !important;
   opacity: 0;
   pointer-events: none;
@@ -190,6 +195,10 @@
     left: 20px;
     right: 20px;
     top: 9vh;
+  }
+  .fall.is-shallow .fall-place {
+    left: 20px;
+    bottom: 128px;
   }
   .fall-hint {
     bottom: 88px;

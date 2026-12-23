@@ -160,11 +160,21 @@ export class Line {
         shown: true,
       };
     });
-    this.places = sorted.map((s) => ({ id: s.id, x: 0, y: 0, width: 1, show: 0, lit: 0, focus: 0 }));
+    this.places = sorted.map((s) => ({
+      id: s.id,
+      x: 0,
+      y: 0,
+      width: 1,
+      show: 0,
+      lit: 0,
+      focus: 0,
+    }));
 
     this.menuToggle.type = 'button';
     this.menuToggle.setAttribute('aria-expanded', 'false');
-    this.menuToggle.addEventListener('click', () => this.setMenu(!root.classList.contains('has-menu')));
+    this.menuToggle.addEventListener('click', () =>
+      this.setMenu(!root.classList.contains('has-menu')),
+    );
     this.menu.setAttribute('aria-label', 'Menu');
     this.daily.type = 'button';
     this.daily.hidden = true;
@@ -313,7 +323,10 @@ export class Line {
     this.freeNote.hidden = !on;
     this.root.classList.toggle('is-free', on);
     this.setMenu(false);
-    if (on && this.scroll.atTop) this.scroll.to(this.sites[0]?.site.depthM ?? 0);
+    if (!on) return;
+    if (this.scroll.atTop) this.scroll.to(this.sites[0]?.site.depthM ?? 0);
+    // Enter should now choose a place, not press "Free dive" again.
+    (document.activeElement as HTMLElement | null)?.blur();
   }
 
   private setMenu(open: boolean): void {
@@ -357,7 +370,8 @@ export class Line {
       'wheel',
       (e) => {
         e.preventDefault();
-        const px = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * 700 : e.deltaY;
+        const px =
+          e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * 700 : e.deltaY;
         this.scroll.push((px / this.m.pxPerM) * 1.7);
       },
       { passive: false },
@@ -524,7 +538,11 @@ export class Line {
     const clear = 170 * m.pxPerM;
     const spots = placeCaptions(
       this.captions.map((c) => ({ y: c.milestone.depth_m * m.pxPerM })),
-      [...blocks, { side: 'left', top: -1e4, bottom: clear }, { side: 'right', top: -1e4, bottom: clear }],
+      [
+        ...blocks,
+        { side: 'left', top: -1e4, bottom: clear },
+        { side: 'right', top: -1e4, bottom: clear },
+      ],
       m.captionH,
       m.portrait ? 10 : 22,
     );
@@ -559,8 +577,10 @@ export class Line {
     // The first screen is the name and one thing to do. Everything else comes with the first scroll.
     const gone = (depth - this.scroll.top) / span;
     const opened = smoothstep(0.015, 0.12, gone);
-    this.primary.style.opacity = (1 - smoothstep(0.06, 0.2, gone)).toFixed(3);
-    this.primary.inert = gone > 0.18;
+    const first = this.free ? 0 : 1 - smoothstep(0.03, 0.105, gone);
+    this.surface.style.opacity = first.toFixed(3);
+    this.primary.style.opacity = first.toFixed(3);
+    this.primary.inert = first < 0.1;
     const fade = (e: HTMLElement, top: number, height: number, foot: number): void => {
       const a =
         opened *
@@ -597,12 +617,19 @@ export class Line {
       const p = this.places[i]!;
       const attended = s === near || s.button.matches(':hover, :focus-visible');
       s.focus += ((attended ? 1 : 0) - s.focus) * (1 - Math.exp(-dt * 6));
-      p.show = shown ? opened * clamp01(1.25 - Math.abs(top + s.place.shift - h * 0.5) / (h * 0.62)) : 0;
+      p.show = shown
+        ? opened * clamp01(1.25 - Math.abs(top + s.place.shift - h * 0.5) / (h * 0.62))
+        : 0;
       if (!shown) return;
       at(s.mark, top);
       s.leader.style.transform = `translate3d(0, ${top.toFixed(1)}px, 0) rotate(var(--turn))`;
       at(s.button, top + s.place.shift);
-      fade(s.button, top + s.place.shift, this.m.labelH, portrait && s.place.side === 'left' ? 70 : 0);
+      fade(
+        s.button,
+        top + s.place.shift,
+        this.m.labelH,
+        portrait && s.place.side === 'left' ? 40 + this.m.labelH * 0.7 : 0,
+      );
       s.leader.style.opacity = s.button.style.opacity;
       const side = s.place.side === 'left' ? -1 : 1;
       const wide = portrait ? w * 0.4 : clamp(w * 0.24, 250, 380);
@@ -621,7 +648,12 @@ export class Line {
       c.root.style.visibility = shown ? '' : 'hidden';
       if (!shown) continue;
       at(c.root, top);
-      fade(c.root, top - 30, this.m.captionH, portrait && c.root.classList.contains('is-left') ? 70 : 0);
+      fade(
+        c.root,
+        top - 30,
+        this.m.captionH,
+        portrait && c.root.classList.contains('is-left') ? 40 + this.m.captionH * 0.7 : 0,
+      );
     }
 
     // Words read dark on the sky and light in the water.
@@ -629,6 +661,7 @@ export class Line {
     this.root.classList.toggle('is-under', surfaceY < 70);
     this.root.classList.toggle('is-dark', light.b < 0.12);
     this.root.classList.toggle('at-top', this.scroll.atTop);
+    this.root.classList.toggle('at-floor', y(SEA_FLOOR_M) < h * 0.75);
     const shownDepth = clamp(depth, 0, SEA_FLOOR_M);
     const text = Math.round(shownDepth).toLocaleString('en-US');
     if (text !== this.lastText) {
@@ -645,7 +678,8 @@ export class Line {
     f.reach = distanceForSpan(span);
     f.speed = 0;
     // Moving through dark water lights it.
-    f.stir += (smoothstep(150, 2600, Math.abs(this.scroll.speed)) * 0.9 - f.stir) * (1 - Math.exp(-dt * 5));
+    f.stir +=
+      (smoothstep(150, 2600, Math.abs(this.scroll.speed)) * 0.9 - f.stir) * (1 - Math.exp(-dt * 5));
     f.line = 0.62;
     this.water.camera.position.set(0, -depth, f.reach);
     this.water.camera.rotation.set(0, 0, 0);

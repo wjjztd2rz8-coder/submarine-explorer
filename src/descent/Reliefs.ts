@@ -56,12 +56,19 @@ void main() {
 }`;
 
 export class Reliefs {
-  private readonly meshes = new Map<string, THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>>();
+  private readonly meshes = new Map<
+    string,
+    THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
+  >();
   private time = 0;
 
   constructor(
     private readonly view: OceanView,
-    meta: { cols: number; rows: number; sites: Array<{ id: string; widthM: number; reliefM: number }> },
+    meta: {
+      cols: number;
+      rows: number;
+      sites: Array<{ id: string; widthM: number; reliefM: number }>;
+    },
     heights: Uint8Array,
   ) {
     const { cols, rows } = meta;
@@ -69,7 +76,10 @@ export class Reliefs {
     const position = new Float32Array(count * 3);
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++)
-        position.set([c / (cols - 1) - 0.5, 0, ((r / (rows - 1) - 0.5) * rows) / cols], (r * cols + c) * 3);
+        position.set(
+          [c / (cols - 1) - 0.5, 0, ((r / (rows - 1) - 0.5) * rows) / cols],
+          (r * cols + c) * 3,
+        );
     const index: number[] = [];
     for (let r = 0; r < rows - 1; r++)
       for (let c = 0; c < cols - 1; c++) {
@@ -124,7 +134,12 @@ export class Reliefs {
       if (!mesh.visible) continue;
       mesh.position.set(p.x, p.y, 0);
       mesh.scale.setScalar(p.width);
-      mesh.rotation.set(0.62, 0.32 * Math.sin(this.time * (this.view.frame.calm ? 0.03 : 0.11) + p.width), 0, 'XYZ');
+      mesh.rotation.set(
+        0.62,
+        0.32 * Math.sin(this.time * (this.view.frame.calm ? 0.03 : 0.11) + p.width),
+        0,
+        'XYZ',
+      );
       const u = mesh.material.uniforms;
       u.uShow!.value = p.show;
       u.uLit!.value = p.lit;
