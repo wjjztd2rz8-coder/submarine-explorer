@@ -157,7 +157,7 @@ export const PING = {
   /** A far objective still answers, no later than this (s). */
   maxDelayS: 3.4,
   /** First ping of a dive, seconds after the player has the controls. */
-  arrivalS: 1.2,
+  arrivalS: 0.4,
   /** After a find, if the player does not ping, one goes out on its own (s). */
   afterFindS: 3.5,
   /** Without getting anywhere: a ping of its own, then words (s). */

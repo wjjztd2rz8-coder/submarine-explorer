@@ -1,12 +1,6 @@
 /* Core HUD: readouts, warning banner and the sonar frame.
    Split out of src/styles.css; the @import order there is the cascade order. */
 
-.mission-select {
-  position: fixed;
-  z-index: 10;
-  pointer-events: none;
-}
-
 .hud {
   pointer-events: none;
 }

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import {
   DeferredStartup,
   type DiveLifetime,
@@ -6,7 +7,7 @@ import {
 } from '../../src/app/deferredStartup.js';
 import { chooseTileId, resolveMissionRoute } from '../../src/game/MissionRouter.js';
 import { dailyDive } from '../../src/game/Daily.js';
-import { missionUrl, tileUrl } from '../../src/ui/MissionSelect.js';
+import { missionUrl, tileUrl } from '../../src/util/navigation.js';
 import titanicMission from '../../data/landmarks/titanic/mission.json';
 
 function pending<T>() {
@@ -346,13 +347,21 @@ describe('deferred dive startup', () => {
 vi.mock('three', async (original) => ({
   ...(await original<typeof import('three')>()),
   WebGLRenderer: vi.fn(function () {
-    return { getContext: () => null, setPixelRatio() {}, setSize() {} };
+    return { debug: {}, getContext: () => null, setPixelRatio() {}, setSize() {} };
   }),
 }));
-vi.mock('../../src/app/boot.js', () => ({ showFatal: vi.fn() }));
+vi.mock('../../src/app/boot.js', () => ({ showFatal: vi.fn(), resolveDive: vi.fn() }));
+vi.mock('../../src/descent/OceanStage.js', () => ({
+  OceanStage: class {
+    dispose() {}
+  },
+}));
 vi.mock('../../src/app/homeStartup.js', async (original) => ({
   ...(await original<typeof import('../../src/app/homeStartup.js')>()),
   createHomeSystems: vi.fn(() => []),
+}));
+vi.mock('../../src/app/systems/audio.js', () => ({
+  createHomeAudioSystem: () => ({ init() {}, frame: { 'play.audio'() {} }, dispose() {} }),
 }));
 vi.mock('../../src/app/systems.js', () => ({ createSystems: vi.fn(() => []) }));
 
@@ -402,7 +411,9 @@ function runtimeSetup(state: 'home' | 'dive' = 'home') {
   const load = vi.fn(async (_id: string, _signal?: AbortSignal) => tile);
   const input = { state: {}, sample: vi.fn(() => ({})) };
   const ctx = {
+    descent: NO_DESCENT,
     app: { state },
+    line: { suggested: null },
     params: new URLSearchParams('tile=lost-city&tier=low'),
     tileId: 'lost-city',
     loader: { load },
@@ -439,9 +450,11 @@ describe('runtime startup capability', () => {
         vi.mocked(factory).mockReturnValue([{ name: 'presentation', dispose: disposeSystem }]);
         const dispose = await startRuntime(h.ctx);
         expect(h.load).toHaveBeenCalledTimes(state === 'dive' ? 1 : 0);
-        expect(h.frames.size).toBe(1);
+        // Home also waits two frames before fetching ahead.
+        const expected = state === 'home' ? 2 : 1;
+        expect(h.frames.size).toBe(expected);
         h.present();
-        expect(h.frames.size).toBe(1);
+        expect(h.frames.size).toBe(expected);
         window.dispatchEvent(new Event('pagehide'));
         expect(disposeSystem).toHaveBeenCalledOnce();
         expect(h.frames.size).toBe(0);
@@ -476,7 +489,6 @@ describe('runtime startup capability', () => {
     expect(h.load).not.toHaveBeenCalled();
     expect(createSystems).not.toHaveBeenCalled();
     expect(window.__gameReady).toBeUndefined();
-    expect(h.nodes).toEqual([]); // No dive loading/briefing surface on Home.
     h.present();
     expect(drawn).toHaveBeenCalledTimes(1);
     expect(window.__gameReady).toBe(true);
@@ -484,7 +496,7 @@ describe('runtime startup capability', () => {
     expect(h.frames.size).toBe(0);
   });
 
-  it('keeps loading visible and systems uninitialized until the selected tile arrives', async () => {
+  it('keeps systems uninitialized until the selected tile arrives', async () => {
     const h = runtimeSetup('dive');
     const held = pending<typeof h.tile>();
     h.load.mockReturnValue(held.promise);
@@ -505,20 +517,16 @@ describe('runtime startup capability', () => {
     );
     expect(init).not.toHaveBeenCalled();
     expect(window.__gameReady).toBeUndefined();
-    expect(h.nodes[0].id).toBe('startup-loading');
-    expect(h.nodes[0].removed).toBe(false);
     held.resolve(h.tile);
     const dispose = await result;
     expect(init).toHaveBeenCalledExactlyOnceWith(h.ctx);
     expect((h.ctx as GameContext).tile).toBe(h.tile);
     expect(window.__gameReady).toBeUndefined();
     expect(ready).not.toHaveBeenCalled();
-    expect(h.nodes[0].removed).toBe(false);
     h.present();
     expect(draw).toHaveBeenCalledTimes(1);
     expect(window.__gameReady).toBe(true);
     expect(ready).toHaveBeenCalledExactlyOnceWith({ tileId: 'lost-city' });
-    expect(h.nodes[0].removed).toBe(true);
     expect(createHomeSystems).not.toHaveBeenCalled();
     dispose();
   });
@@ -537,7 +545,6 @@ describe('runtime startup capability', () => {
     await result;
     expect(init).not.toHaveBeenCalled();
     expect(h.frames.size).toBe(0);
-    expect(h.nodes[0].removed).toBe(true);
     expect(showFatal).not.toHaveBeenCalled();
   });
 
@@ -547,7 +554,7 @@ describe('runtime startup capability', () => {
     const event = new Event('pagehide');
     Object.defineProperty(event, 'persisted', { value: true });
     window.dispatchEvent(event);
-    expect(h.frames.size).toBe(1);
+    expect(h.frames.size).toBe(2);
     h.present();
     expect(window.__gameReady).toBe(true);
     dispose();
@@ -568,7 +575,6 @@ describe('runtime startup capability', () => {
       'Could not start dive "lost-city": offline tile',
     );
     expect(h.frames.size).toBe(0);
-    expect(h.nodes[0].removed).toBe(true);
   });
 
   it('rolls back a partially initialized runtime system on failure', async () => {

@@ -138,7 +138,12 @@ export const pingSystem: GameSystem = {
       const { ping, discovery } = ctx;
       const from = f.renderPosition ?? ctx.sub.position;
       const view = discovery.scanner.view;
-      const playing = ctx.app.state === 'dive' && !f.frozen && !f.blocked && !ctx.photoMode.active;
+      const playing =
+        ctx.app.state === 'dive' &&
+        !ctx.descent.active &&
+        !f.frozen &&
+        !f.blocked &&
+        !ctx.photoMode.active;
       if (playing && discovery.loaded) {
         const wanted = helper.tick(f.dt, {
           recording: view.phase === 'scanning',
@@ -173,7 +178,7 @@ export const pingSystem: GameSystem = {
       OPTICS[4] = ping.origin.x;
       OPTICS[5] = ping.origin.y;
       OPTICS[6] = ping.origin.z;
-      OPTICS[7] = ctx.titleScene.ownsCanvas ? -1 : ping.age;
+      OPTICS[7] = ctx.descent.active ? -1 : ping.age;
       OPTICS[8] = PING.strength * ink * (calm ? 0.6 : 1);
       // Reduced motion: the picture appears at once, without the sweep.
       OPTICS[9] = calm ? 4000 : PING.speedMps;

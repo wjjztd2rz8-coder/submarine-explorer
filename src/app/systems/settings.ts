@@ -26,7 +26,7 @@ export const settingsSystem: GameSystem<ShellContext, unknown> = {
       autoTier: quality.detected.tier,
       activeDetailStrength: settings.detailStrength,
       tierFromUrl: quality.urlForced,
-      canOpen: () => !ctx.globe.isOpen,
+      canOpen: () => !ctx.descent.active,
       isTouch: () => ctx.controlsCard?.device === 'touch',
       onOpen: () => {
         document.exitPointerLock?.();

@@ -89,7 +89,7 @@ export class Terrain {
   readonly group = new THREE.Group();
   readonly meta: TileMeta;
   readonly heights: Float32Array;
-  readonly stats: TerrainStats;
+  stats!: TerrainStats;
   /** The site's seabed palette and scatter table (TerrainBiome.ts). */
   readonly biome: Biome;
   /** Seabed map loads settled, retaining fallbacks after errors; boot stays nonblocking. */
@@ -130,13 +130,29 @@ export class Terrain {
   private readonly textures: THREE.Texture[];
   private readonly material: THREE.Material;
   /** Instanced boulders, corals and mounds streamed around the camera. */
-  readonly scatter: Scatter;
+  scatter!: Scatter;
 
   private readonly frustum = new THREE.Frustum();
   private readonly projScreen = new THREE.Matrix4();
   private readonly sphere = new THREE.Sphere();
 
-  constructor(tile: Tile, config: TerrainConfig, tier: GraphicsTier = 'medium') {
+  /** Meshing still to do when built in slices. */
+  private meshing: Generator<void, void, void> | null = null;
+
+  /** Mesh a tile without holding up the picture: `pause` is awaited between chunks. */
+  static async inSlices(
+    tile: Tile,
+    config: TerrainConfig,
+    tier: GraphicsTier,
+    pause: () => Promise<void> | undefined,
+  ): Promise<Terrain> {
+    const terrain = new Terrain(tile, config, tier, true);
+    while (!terrain.meshing!.next().done) await pause();
+    terrain.meshing = null;
+    return terrain;
+  }
+
+  constructor(tile: Tile, config: TerrainConfig, tier: GraphicsTier = 'medium', inSlices = false) {
     this.meta = tile.meta;
     this.heights = tile.heights;
     this.carve = terrainCarveFor(tile.meta);
@@ -203,7 +219,21 @@ export class Terrain {
     // Local indices must land on integer nodes and align with the coarse lattice.
     const subdiv = this.fidelity ? 2 ** Math.floor(Math.log2(fitted)) : fitted;
     this.baseSubdiv = subdiv;
-    this.stats = this.build(config, tier, subdiv, built.textureSize);
+    const work = this.mesh(tile, config, tier, subdiv, requested, built);
+    if (inSlices) this.meshing = work;
+    else while (!work.next().done);
+  }
+
+  private *mesh(
+    tile: Tile,
+    config: TerrainConfig,
+    tier: GraphicsTier,
+    subdiv: number,
+    requested: number,
+    built: ReturnType<typeof createTerrainMaterial>,
+  ): Generator<void, void, void> {
+    const tierCfg = config.tiers[tier];
+    this.stats = yield* this.build(config, tier, subdiv, built.textureSize);
     this.stats.requestedSubdiv = requested;
 
     const rimTint = this.fidelity?.scour?.tint ?? 0;
@@ -252,6 +282,7 @@ export class Terrain {
           );
         }
         chunk.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        yield;
       }
     }
 
@@ -603,12 +634,12 @@ export class Terrain {
 
   // ----------------------------------------------------------------- meshing
 
-  private build(
+  private *build(
     config: TerrainConfig,
     tier: GraphicsTier,
     subdiv: number,
     textureSize: number,
-  ): TerrainStats {
+  ): Generator<void, TerrainStats, void> {
     const sub = Math.max(1, Math.round(subdiv));
     const chunkCells = Math.max(4, this.fidelity?.chunkCells ?? config.chunkCells);
     this.meshChunkCells = chunkCells;
@@ -685,7 +716,7 @@ export class Terrain {
         for (let c = c0; c < c1; c += chunkCells) this.patchSubdivs.set(`${c}|${r}`, localSub);
       }
       subdivisionCounts[localSub] = (subdivisionCounts[localSub] ?? 0) + 1;
-      const chunk = new TerrainChunk({
+      const options = {
         field,
         material: this.material,
         x0: this.worldXOfCol(c0),
@@ -696,16 +727,24 @@ export class Terrain {
         stepZ: this.dz / localSub,
         normalStepX: this.fidelity ? this.dx / sub : undefined,
         normalStepZ: this.fidelity ? this.dz / sub : undefined,
-        normalStepScaleAt: this.fidelity ? (x, z) => this.normalStepScale(x, z) : undefined,
+        normalStepScaleAt: this.fidelity
+          ? (x: number, z: number) => this.normalStepScale(x, z)
+          : undefined,
         lodStrides:
-          this.fidelity && localSub > sub ? [1, localSub / sub, (localSub * 2) / sub] : undefined,
+          this.fidelity && localSub > sub
+            ? ([1, localSub / sub, (localSub * 2) / sub] as const)
+            : undefined,
         skirtDepthM: config.skirtDepthM,
         name: `chunk_${c0}_${r0}`,
-      });
+      };
+      const chunk = this.meshing
+        ? new TerrainChunk(options, yield* TerrainChunk.sample(options))
+        : new TerrainChunk(options);
       this.group.add(chunk.mesh);
       this.chunks.push(chunk);
       vertices += chunk.vertexCount;
       triangles += chunk.lodTriangles[0] as number;
+      yield;
     }
 
     return {

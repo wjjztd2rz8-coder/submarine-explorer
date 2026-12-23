@@ -149,3 +149,7 @@ Status is kept in the State section.
 - Next: merge in the order W5, W1; then W3 and W4 in parallel; then W8, W9.
 - 17:35: scope cut to Dec 26. Unit suite cut from 199 files (506 s) to 38 (5 s); all Playwright
   specs, golden and Codex tooling removed; three workflows removed, one left.
+- 18:00: W1 merged (gate4 running). Scanner: animals no longer record by themselves before a
+  dive's first find. W3 (small) launched so it ships in milestone 1; W5 still working. Then: merge
+  both, gate, push, test path page. Known: Blue Hole stalls 0.3 to 0.5 s in its fall (stalactite
+  build); fall into Titanic peaks at 790k triangles; quiet stretch 2,100 to 3,000 m.

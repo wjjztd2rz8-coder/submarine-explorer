@@ -11,6 +11,7 @@
 import { createRevealSystem } from './systems/reveal.js';
 import { createControlsSystem } from './systems/controls.js';
 import { createDailySystem } from './systems/daily.js';
+import { createDescentSystem } from './systems/descent.js';
 import { createExploreSystem } from './systems/explore.js';
 import { createProgressSystem } from './systems/progress.js';
 import { inputGateSystem } from './loop.js';
@@ -34,9 +35,8 @@ import { presetsSystem } from './systems/presets.js';
 import { propsSystem } from './systems/props.js';
 import { createQualitySystem } from './systems/quality.js';
 import { renderSystem } from './systems/render.js';
-import { createTitleSystem } from './systems/title.js';
 import { settingsSystem } from './systems/settings.js';
-import { globeSystem, shellKeysSystem, shellSystem } from './systems/shell.js';
+import { shellKeysSystem, shellSystem } from './systems/shell.js';
 import { sonarControlsSystem, sonarSystem } from './systems/sonar.js';
 import { createTouchSystem } from './systems/touch.js';
 import { createSubmarineSystem } from './systems/submarine.js';
@@ -65,9 +65,8 @@ export function createSystems(): GameSystem[] {
     currentsSystem,
     presetsSystem,
     createLifeSystem(),
-    // Shell: home, pause, site lists, then the globes (which open home).
+    // Shell: pause, app state and the way home.
     shellSystem,
-    globeSystem,
     // Input and the controls that need it.
     createInputSystem(),
     cameraControlsSystem,
@@ -85,9 +84,9 @@ export function createSystems(): GameSystem[] {
     // emit (shellKeys); photo mode registers in start and misses that emit.
     audioSystem,
     shellKeysSystem,
-    // Before the render system: its draw branch reads `ctx.titleScene`.
-    createTitleSystem(),
     renderSystem,
+    // Draws the fall's ocean over the frame the render system has just made.
+    createDescentSystem(),
     createQualitySystem(),
     createExploreSystem(),
     createRevealSystem(),

@@ -1,4 +1,5 @@
 import { el, elWithClass } from '../../src/ui/dom.js';
+import { NO_DESCENT } from '../../src/app/systems/descent.js';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { GameContext } from '../../src/app/context.js';
 import { createTouchSystem } from '../../src/app/systems/touch.js';
@@ -195,6 +196,7 @@ it('wires Journal through the action map', () => {
   input.touchEdge = vi.fn();
   const ctx = {
     ...opts,
+    descent: NO_DESCENT,
     app: { state: 'dive' },
     params: new URLSearchParams('touch=1'),
     photoMode: { active: false },

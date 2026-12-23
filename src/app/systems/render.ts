@@ -84,17 +84,19 @@ export const renderSystem: GameSystem = {
   frame: {
     'render.draw': (f, ctx) => {
       const { renderer, scene, rig, post, atmoTier, renderStats, config } = ctx;
-      // F-TITLE-E: the home menu owns the canvas; skip the gameplay draw/post path.
-      setWaterOptics(!ctx.titleScene.ownsCanvas);
-      if (ctx.titleScene.ownsCanvas) {
-        ctx.titleScene.present(renderer);
-        renderStats.calls = ctx.titleScene.calls;
-        renderStats.triangles = ctx.titleScene.triangles;
+      // The fall's ocean hides the site completely; the descent system draws it.
+      if (ctx.descent.covers) {
+        renderStats.calls = renderStats.triangles = 0;
         return;
       }
+      // The ocean of the Line and the Fall is lit without them.
+      setWaterOptics(true);
       // The target decides the output colour space, which is part of a program's key.
       renderer.setRenderTarget(atmoTier.post ? post.target : null);
-      if (warmed < WARM_AT_S.length && ctx.props?.loaded && (warmS += f.dt) >= WARM_AT_S[warmed]!) {
+      // A fall does the first round itself, out of sight.
+      const due = (): boolean =>
+        ctx.descent.rehearse ? warmed === 0 : (warmS += f.dt) >= WARM_AT_S[warmed]!;
+      if (warmed < WARM_AT_S.length && ctx.props?.loaded && due()) {
         warmed += 1;
         renderer.compile(scene, rig.camera);
         if (warmed === 1) {

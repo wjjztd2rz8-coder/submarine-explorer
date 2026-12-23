@@ -65,9 +65,8 @@ export const discoverySystem: GameSystem = {
       // including Home reached by cancelling or leaving this dive runtime.
       const input =
         !globalThis.document?.hidden &&
-        (ctx.discovery.guide.isOpen
-          ? ctx.discovery.guide.isTop
-          : ctx.app.state === 'home' && ctx.home.isTop) &&
+        ctx.discovery.guide.isOpen &&
+        ctx.discovery.guide.isTop &&
         f.sampled.toggleGuide
           ? { ...f.state, toggleGuide: true }
           : f.state;

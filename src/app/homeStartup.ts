@@ -13,11 +13,10 @@ import { createControlsSystem } from './systems/controls.js';
 import { createDailySystem } from './systems/daily.js';
 import { initializeProgressMenus } from './systems/progress.js';
 import { settingsSystem } from './systems/settings.js';
-import { globeSystem, initializeShell, shellKeysSystem, shellSystem } from './systems/shell.js';
+import { createLineSystem } from './systems/line.js';
 import { createQualitySystem } from './systems/quality.js';
-import { createTitleSystem } from './systems/title.js';
 
-/** Only menu capabilities and the decorative title run before selecting a site. */
+/** Home needs the Line, its water and the dialogs: no tile, vehicle or dive simulation. */
 export function createHomeSystems(): GameSystem<
   ShellContext,
   { dt: number; nowMs: number; frozen: boolean }
@@ -58,10 +57,9 @@ export function createHomeSystems(): GameSystem<
           if (
             ctx.input.state.toggleGuide &&
             !ctx.settingsScreen.isOpen &&
-            !ctx.globe.isOpen &&
             !ctx.controlsCard.isOpen &&
             // A covering dialog (including Your sub) owns shortcuts until it closes.
-            (ctx.journal.isOpen ? ctx.journal.isTop : ctx.home.isTop)
+            (ctx.journal.isOpen ? ctx.journal.isTop : ctx.line!.isTop)
           )
             ctx.journal.toggle();
         },
@@ -69,10 +67,10 @@ export function createHomeSystems(): GameSystem<
       },
       dispose: () => cleanup.dispose(),
     },
-    { name: 'shell', init: initializeShell, dispose: shellSystem.dispose },
-    globeSystem,
     settingsSystem,
     createControlsSystem(),
+    // After the dialogs it opens, so they stack above it.
+    createLineSystem(),
     createDailySystem(),
     {
       name: 'menuProgress',
@@ -80,10 +78,8 @@ export function createHomeSystems(): GameSystem<
         initializeProgressMenus(ctx, cleanup);
       },
     },
-    shellKeysSystem,
-    createTitleSystem(),
     {
-      name: 'titleRender',
+      name: 'homeSize',
       init(ctx) {
         ctx.renderStats = { calls: 0, triangles: 0 };
         const resize = () => {
@@ -96,19 +92,12 @@ export function createHomeSystems(): GameSystem<
         cleanup.listen(window, 'resize', resize);
         resize();
       },
-      frame: {
-        'render.draw': (_f, ctx) => {
-          ctx.titleScene.present(ctx.renderer);
-          ctx.renderStats.calls = ctx.titleScene.calls;
-          ctx.renderStats.triangles = ctx.titleScene.triangles;
-        },
-      },
     },
     createQualitySystem(),
   ];
 }
 
-/** The title does not need a vehicle, camera rig, physics frame or post pass. */
+/** Home's own frame loop. */
 export function startHomeLoop(
   ctx: ShellContext,
   frame: (f: { dt: number; nowMs: number; frozen: boolean }) => void,
@@ -119,7 +108,7 @@ export function startHomeLoop(
   function draw(nowMs: number): void {
     ctx.input.sample();
     time.tick(nowMs);
-    frame({ dt: time.frameDelta, nowMs, frozen: true });
+    frame({ dt: time.frameDelta, nowMs, frozen: false });
     if (!ready) {
       ready = true;
       window.__gameReady = true;

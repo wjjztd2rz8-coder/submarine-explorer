@@ -73,6 +73,7 @@ export function createHomeAudioSystem(): GameSystem<AudioContextNeeds, unknown> 
 }
 
 const cleanup = new Disposables();
+let wasFalling = false;
 
 export const audioSystem: GameSystem = {
   name: 'audio',
@@ -88,7 +89,10 @@ export const audioSystem: GameSystem = {
   frame: {
     'play.audio': (f, ctx) => {
       // Photo mode freezes physics but keeps its shutter and ambience available.
-      const covered = f.shellFrozen && !(ctx.audio.isFalling && ctx.app.state !== 'pause');
+      const falling = ctx.audio.isFalling;
+      // The fall ends part way through a frame that began frozen; that frame must not duck the sound.
+      const covered = f.shellFrozen && !((falling || wasFalling) && ctx.app.state !== 'pause');
+      wasFalling = falling;
       ctx.audio.setPaused(covered || ctx.discovery.debrief.isOpen);
       if (f.frozen) {
         ctx.audio.idle();

@@ -143,15 +143,15 @@ served from a sub-path, so the deploy workflow builds with
     PW_OUTDIR=dist-base PW_PORT=4197 npx playwright test tests/e2e/base-url.spec.ts
   ```
 
-  The browser test checks the tile and content requests, fixture GLBs, and
-  globe texture under the project path; it saves globe and dive screenshots in
+  The browser test checks the tile and content requests, and fixture
+  GLBs under the project path; it saves Line and dive screenshots in
   `test-results/`.
 
-Runtime requests for tiles, content, models, decoder files, the globe texture,
+Runtime requests for tiles, content, models, decoder files
 and local guide links use `import.meta.env.BASE_URL`. Authored JSON keeps
 site-relative paths such as `"model": "/assets/models/x.glb"`; the loader
 resolves those paths under the deployment base. An explicit URL supplied to a
-tile loader or the globe texture setting stays under caller control.
+tile loader stays under caller control.
 
 ## 4. What ships, and how big it is
 
@@ -167,7 +167,7 @@ tile loader or the globe texture setting stays under caller control.
 `npm run dev` and `vite preview` are unchanged. With 14 tiles, `dist/` is about
 **40 MB**: `dist/data` about 29 MB (float32 `heightmap.bin` + `meta.json` per
 tile, plus landmark content), and `dist/assets` about 11 MB (bundle, source
-maps, GLB models, Draco decoder, globe texture). Before the filter,
+maps, GLB models, Draco decoder). Before the filter,
 `dist/data` was 76 MB. GitHub Pages allows a published site of up to 1 GB, and
 individual files in the repository must stay under 100 MB.
 

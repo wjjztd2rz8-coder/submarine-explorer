@@ -13,7 +13,7 @@
  *   override the pose afterwards, because tests depend on them.
  *
  * Flow (`MissionRouter`, constructed once Discovery and Input exist; D-FLOW):
- *   briefing (game frozen) -> Begin dive / Enter -> `mission:started` ->
+ *   the fall (game frozen, `app/systems/descent.ts`) -> `begin()` -> `mission:started` ->
  *   mission checklist and progress tally -> last primary scanned ->
  *   `mission:primaryComplete` -> after `completeDelayS`, the banner "Primary
  *   objectives complete" (Keep exploring / Surface and debrief). The dive only
@@ -23,19 +23,17 @@
  */
 
 import { Progress, type DiveRating } from './Progress.js';
-import { nextSiteAfter } from './Tour.js';
+import { nextSiteAfter, siteName } from './Tour.js';
 import { DiscoveryStore } from './DiscoveryStore.js';
-import { missionUrl } from '../ui/MissionSelect.js';
 import type { GameConfig } from '../core/Config.js';
 import type { EventBus } from '../core/EventBus.js';
 import type { InputState } from '../core/Input.js';
-import { Briefing, type BriefingContent } from '../ui/Briefing.js';
 import { Debrief, type DebriefAction } from '../ui/Debrief.js';
 import { ObjectivesPanel } from '../ui/ObjectivesPanel.js';
 import { hudBar } from '../ui/hudRegions.js';
 import { latLonToWorld, normalizeHeadingDeg } from '../util/geo.js';
 import type { TileMeta } from '../util/types.js';
-import { shellUrl } from '../util/navigation.js';
+import { missionUrl, shellUrl } from '../util/navigation.js';
 import { landmarkIdFor, type FetchJson } from './ContentPath.js';
 import { loadMission, Mission, type MissionDef, type MissionSpawn } from './Mission.js';
 import type { DebriefStats } from './Objectives.js';
@@ -192,7 +190,7 @@ export function missionStartPose(
   return near;
 }
 
-/** Neutral input used while the briefing freezes the game. */
+/** Neutral input used while the game is frozen. */
 export const FROZEN_INPUT: Readonly<InputState> = Object.freeze({
   throttle: 0,
   yaw: 0,
@@ -252,9 +250,7 @@ export interface MissionRouterOptions {
   simSpeed?: number;
   /** Navigate: a URL, or null to reload the current one. */
   navigate?: (url: string | null) => void;
-  /** Debrief "Dive sites": open the site chooser (home). Default: navigate to the home page. */
-  onDiveSites?: () => void;
-  /** Debrief "Home". Default: navigate to the home page. */
+  /** Debrief "Dive sites": back to the Line. Default: navigate to the home page. */
   onHome?: () => void;
   parent?: HTMLElement;
 }
@@ -296,7 +292,6 @@ export function debriefText(
 
 export class MissionRouter {
   readonly mission: Mission;
-  readonly briefing: Briefing | null;
   readonly panel: ObjectivesPanel;
   /** "Finish dive": always on screen once the primaries are done (desktop and touch). */
   readonly finishButton: HTMLButtonElement;
@@ -346,24 +341,9 @@ export class MissionRouter {
         (id) => opts.discovery.store?.isDiscovered(route.landmarkId, id) ?? false,
       );
       this.panel.setObjectives(this.mission.objectives);
-      const contacts = this.mission.objectives.filter((o) => !o.primary && o.resolved);
-      this.briefing?.setContactProgress?.(
-        contacts.filter((o) => o.complete).length,
-        contacts.length,
-      );
     });
 
-    if (route.skipBriefing) {
-      this.briefing = null;
-      this.begin();
-    } else {
-      this.briefing = new Briefing({
-        parent: opts.parent,
-        onBegin: (choice) => this.begin(choice),
-        ...(opts.onHome ? { onCancel: opts.onHome } : {}),
-      });
-      this.briefing.show(this.briefingContent());
-    }
+    if (route.skipBriefing) this.begin();
   }
 
   /** True while the mission debrief is open: main.ts withholds the scan beam. */
@@ -372,8 +352,7 @@ export class MissionRouter {
   }
 
   /**
-   * Freeze until Begin has applied the start pose, including pending content
-   * after the briefing closes, and while the debrief is up.
+   * Freeze until `begin` has applied the start pose, and while the debrief is up.
    */
   get frozen(): boolean {
     return this.mission.state === 'briefing' || this.debriefOpen;
@@ -389,7 +368,7 @@ export class MissionRouter {
     return this.mission.diving && !this.blow;
   }
 
-  /** Close the briefing and start the mission clock. */
+  /** Take the opening pose and start the mission clock. */
   begin(choice?: MissionStartPosition): void {
     const ready = this.opts.startReady
       ? Promise.all([this.opts.discovery.ready, this.opts.startReady])
@@ -397,7 +376,6 @@ export class MissionRouter {
     void ready.then(() => {
       if (this.disposed || this.mission.state !== 'briefing') return;
       this.opts.applyStart?.(choice ?? this.opts.defaultStartPosition ?? 'near-site');
-      this.briefing?.hide();
       this.showPanel();
       this.mission.start(this.opts.meta.id);
     });
@@ -589,7 +567,7 @@ export class MissionRouter {
         ? {
             id: 'next-dive',
             siteId: next,
-            label: `Next dive: ${next.replaceAll('-', ' ')}`,
+            label: `Next dive: ${siteName(next)}`,
             primary: true,
             run: () => this.navigate(missionUrl(window.location.href, next)),
           }
@@ -597,7 +575,7 @@ export class MissionRouter {
             id: 'dive-sites',
             label: 'Choose a dive site',
             primary: true,
-            run: () => this.leave(this.opts.onDiveSites),
+            run: () => this.leave(this.opts.onHome),
           },
     ];
     if (m.canResume) {
@@ -610,9 +588,8 @@ export class MissionRouter {
     actions.push(
       { id: 'dive-again', label: 'Dive again', run: () => this.diveAgain() },
       ...(next
-        ? [{ id: 'dive-sites', label: 'Dive sites', run: () => this.leave(this.opts.onDiveSites) }]
+        ? [{ id: 'dive-sites', label: 'Dive sites', run: () => this.leave(this.opts.onHome) }]
         : []),
-      { id: 'home', label: 'Home', run: () => this.leave(this.opts.onHome) },
       { id: 'journal', label: 'Journal', run: () => discovery.guide.open() },
     );
     this.debrief.exploration = this.exploration;
@@ -621,14 +598,14 @@ export class MissionRouter {
     this.finishButton.hidden = true;
   }
 
-  /** "Dive again": a fresh dive of the same mission (reload: briefing unless the URL skips it). */
+  /** "Dive again": a fresh dive of the same mission (reload: the short fall unless the URL skips it). */
   private diveAgain(): void {
     if (this.disposed || this.mission.state !== 'debrief') return;
     this.mission.restart();
     this.navigate(null);
   }
 
-  /** "Dive sites" / "Home": leave the debrief for the shell, without launching a dive. */
+  /** "Dive sites": leave the debrief for the Line, without launching a dive. */
   private leave(action: (() => void) | undefined): void {
     this.debrief?.hide();
     if (action) action();
@@ -641,42 +618,11 @@ export class MissionRouter {
     else window.location.href = url;
   }
 
-  private briefingContent(): BriefingContent {
-    const { route, config } = this.opts;
-    const def = route.def;
-    const hull = def.hull_class ? config.submarine.hullClasses[def.hull_class] : undefined;
-    const content: BriefingContent = {
-      kicker: `MISSION BRIEFING · ${def.landmark.replaceAll('-', ' ').toUpperCase()}`,
-      title: def.title,
-      summary: def.briefing.summary,
-      meta: [],
-      facts: def.briefing.facts,
-      hazards: def.briefing.hazards,
-      objectives: [...this.mission.objectives]
-        .sort((a, b) => Number(b.primary) - Number(a.primary))
-        .map((o) => ({ title: o.title, primary: o.primary })),
-    };
-    if (def.briefing.depth_m !== undefined) {
-      content.meta.push([
-        'TARGET DEPTH',
-        `${Math.round(def.briefing.depth_m).toLocaleString('en-US')} m`,
-      ]);
-    }
-    if (hull) {
-      const rating = Math.abs(hull.ratedDepth).toLocaleString('en-US');
-      content.meta.push(['HULL', `Safe to ${rating} m`]);
-    }
-    content.startPosition = this.opts.defaultStartPosition ?? 'near-site';
-    if (def.briefing.memorial_note) content.memorialNote = def.briefing.memorial_note;
-    return content;
-  }
-
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
     for (const d of this.disposers) d();
     this.mission.dispose();
-    this.briefing?.dispose();
     this.panel.dispose();
     if (this.finishAttached) this.finishButton.remove();
     this.debrief?.dispose();

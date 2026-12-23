@@ -19,6 +19,7 @@
  */
 
 import * as THREE from 'three';
+import type { Pause } from '../util/pace.js';
 
 /** Frames in the loop: more on the bigger textures, where a short loop would step. */
 const framesFor = (size: number): number => (size >= 256 ? 16 : 10);
@@ -80,11 +81,38 @@ const sharp = (gap: number): number => {
   return v * v;
 };
 
+/** Frames drawn ahead of time, waiting for {@link makeCausticFrames} to take them. */
+let ready: { size: number; frames: THREE.Texture[] } | null = null;
+
+/** Draw the loop between frames of a fall. */
+export async function prepareCausticFrames(size: number, pause: Pause): Promise<void> {
+  if (size <= 0 || ready?.size === size) return;
+  const job = drawCausticFrames(size);
+  let step = job.next();
+  while (!step.done) {
+    await pause();
+    step = job.next();
+  }
+  ready = { size, frames: step.value };
+}
+
 /**
  * Rasterise the frame loop. Returns textures ready to hand to
  * `SpotLight.map`; the caller owns disposal.
  */
 export function makeCausticFrames(size: number): THREE.Texture[] {
+  if (ready?.size === size) {
+    const { frames } = ready;
+    ready = null;
+    return frames;
+  }
+  const job = drawCausticFrames(size);
+  let step = job.next();
+  while (!step.done) step = job.next();
+  return step.value;
+}
+
+function* drawCausticFrames(size: number): Generator<void, THREE.Texture[], void> {
   const out: THREE.Texture[] = [];
   const half = size / 2;
   const frames = framesFor(size);
@@ -136,6 +164,7 @@ export function makeCausticFrames(size: number): THREE.Texture[] {
     tex.magFilter = THREE.LinearFilter;
     tex.generateMipmaps = false;
     out.push(tex);
+    yield;
   }
   return out;
 }

@@ -14,7 +14,6 @@ import type { Landmark, TileMeta } from '../util/types.js';
 
 export interface GameEvents {
   'app:state': { state: 'home' | 'dive' | 'pause' };
-  'app:siteSelected': { missionId: string | null; tileId: string };
   'tile:loaded': { meta: TileMeta };
   'tile:error': { id: string; error: string };
   'terrain:built': { chunks: number; vertices: number };
@@ -86,14 +85,13 @@ export interface GameEvents {
   // --- the line and the fall (plan/DIRECTOR.md) ----------------------------
   /** Home: the depth the Line is scrolled to. Emit while it moves. */
   'line:depth': { depthM: number };
-  /** The fall from the surface to a site. Depths are positive metres. */
+  /** The fall from the surface to a site (`src/descent`). Depths are positive metres. */
   'descent:start': { site: string; toDepthM: number };
   /** Every frame of the fall; `speed01` is 0 at rest, 1 at the fastest. */
   'descent:depth': { depthM: number; speed01: number };
   'descent:milestone': { id: string; depthM: number };
+  /** The player has the controls. */
   'descent:arrive': { site: string };
-  // --- the ping ------------------------------------------------------------
-
   // --- signature moments ---------------------------------------------------
   'moment:start': { site: string; id: string };
   /** 0 calm .. 1 the worst of it. */
@@ -108,13 +106,7 @@ export interface GameEvents {
   'env:current': { dirDeg: number; speedMps: number };
   /** Hadal pressure ambience tick, at intervals that shorten with depth (for audio creaks). */
   'env:trench': { depth: number };
-  // --- globe mission select ---------------------------------------------
-  /** The globe overlay opened (`?globe=1` or the GLOBE button). */
-  'globe:opened': { source: 'url' | 'button' | 'key' | 'api' };
-  /** A launchable pin was chosen (click / Enter), just before navigating. */
-  'globe:pinSelected': { landmarkId: string };
   'game:ready': { tileId: string };
-  'ui:selectTile': { id: string };
   // --- settings ------------------------------------------------------------
   /** One setting changed (docs/settings.md); emitted once per changed key. */
   'settings:changed': { key: string; value: unknown };

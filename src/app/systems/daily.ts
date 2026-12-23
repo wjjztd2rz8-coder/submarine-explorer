@@ -1,8 +1,9 @@
 import { DAILY_MODIFIER_LABELS } from '../../core/config/modes.js';
 import { dailyDive, dailyRatingKey, utcDate } from '../../game/Daily.js';
 import { dailyStreak } from '../../game/DailySave.js';
-import type { MissionSummary } from '../../game/Mission.js';
-import { missionUrl } from '../../ui/MissionSelect.js';
+import { loadMissionSummaries, type MissionSummary } from '../../game/Mission.js';
+import { siteName } from '../../game/Tour.js';
+import { missionUrl } from '../../util/navigation.js';
 import type { TileIndexEntry } from '../../util/types.js';
 import type { ShellContext } from '../context.js';
 import type { GameSystem } from '../System.js';
@@ -23,38 +24,44 @@ export function createDailySystem(): GameSystem<ShellContext, unknown> {
     name: 'daily',
     start(ctx) {
       ctx.progress.recordDailyStreak(ctx.dailySave.get().streak);
+      ctx.expose({ daily: ctx.daily });
+      const { line } = ctx;
+      if (!line) return;
+      let missions: MissionSummary[] = [];
+      void loadMissionSummaries().then((list) => {
+        missions = list;
+        refresh();
+      });
       let display = '';
       const refresh = () => {
         const date = utcDate();
-        const dive = dailyDive(date, unlockedDailySites(ctx.missionSummaries, ctx.index));
+        const dive = dailyDive(date, unlockedDailySites(missions, ctx.index));
         if (!dive) {
           display = '';
-          ctx.home.clearDaily();
+          line.setDaily(null);
           return;
         }
-        const site = ctx.missionSummaries.find((s) => s.id === dive.site)!;
         const best = ctx.progress.rating(dailyRatingKey(dive));
         const streak = dailyStreak(ctx.dailySave.get(), date);
-        const key = `${date}/${site.id}/${best}/${streak}`;
+        const key = `${date}/${dive.site}/${best}/${streak}`;
         if (key === display) return;
         display = key;
-        ctx.home.setDaily(site.title, DAILY_MODIFIER_LABELS[dive.modifier], best, streak, () => {
+        const label = [
+          siteName(dive.site),
+          DAILY_MODIFIER_LABELS[dive.modifier],
+          best ? `${best} of 3 stars` : '',
+          streak > 1 ? `${streak} days in a row` : '',
+        ];
+        line.setDaily(label.filter(Boolean).join(', '), () => {
           const url = new URL(missionUrl(ctx.shellBaseHref(), dive.site));
           url.searchParams.set('daily', date);
-          window.location.href = url.toString();
+          ctx.launch(url.toString());
         });
       };
-      // Catalogues finish loading after shell init; the timer also rolls over at UTC midnight.
-      const timer = window.setInterval(refresh, 1000);
+      // The day rolls over at UTC midnight.
+      const timer = window.setInterval(refresh, 30_000);
       cleanup.add(() => window.clearInterval(timer));
       cleanup.add(ctx.progress.onChange(refresh));
-      cleanup.add(
-        ctx.save.onChange((_next, changed) => {
-          if (changed.includes('gameplayMode')) refresh();
-        }),
-      );
-      refresh();
-      ctx.expose({ daily: ctx.daily });
     },
     dispose: () => cleanup.dispose(),
   };

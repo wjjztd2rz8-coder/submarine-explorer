@@ -12,9 +12,6 @@
   opacity: 1;
 }
 
-.briefing-label,
-.briefing-hint,
-.briefing-objectives li.is-secondary,
 .jr-nav li.is-locked > .jr-nav-item,
 .jr-site-card.is-locked,
 .jr-card-meta,
@@ -24,23 +21,12 @@
 .jr-footer {
   opacity: 1;
 }
-.briefing-label,
-.briefing-hint,
 .jr-card-meta,
 .jr-card-count,
 .jr-figure figcaption,
 .jr-group-tag,
 .jr-footer {
   color: #adc3cc;
-}
-.briefing-cancel {
-  font: inherit;
-  color: var(--b3-text);
-  background: transparent;
-  border: 1px solid var(--b3-hair);
-  border-radius: 2px;
-  padding: 8px 10px;
-  cursor: pointer;
 }
 
 html[data-reduce-motion='true'] *,

@@ -7,26 +7,35 @@
 import { Landmarks } from '../../world/Landmarks.js';
 import { Terrain } from '../../world/Terrain.js';
 import { Disposables } from '../Disposables.js';
+import type { GameContext } from '../context.js';
 import type { GameSystem } from '../System.js';
 
 const terrainCleanup = new Disposables();
 const landmarksCleanup = new Disposables();
 
+const terrainConfig = (ctx: GameContext) => ({
+  ...ctx.config.terrain,
+  detailStrength: ctx.settings.detailStrength,
+});
+function adopt(ctx: GameContext, terrain: Terrain): void {
+  ctx.terrain = terrain;
+  terrainCleanup.add(() => {
+    terrain.dispose();
+    terrain.group.removeFromParent();
+  });
+}
+
 export const terrainSystem: GameSystem = {
   name: 'terrain',
   dispose: () => terrainCleanup.dispose(),
+  async prepare(ctx, pause) {
+    const terrain = await Terrain.inSlices(ctx.tile, terrainConfig(ctx), ctx.tier, pause);
+    adopt(ctx, terrain);
+  },
   init(ctx) {
-    const { tile, meta, config, tier, scene, bus } = ctx;
-    const terrain = new Terrain(
-      tile,
-      { ...config.terrain, detailStrength: ctx.settings.detailStrength },
-      tier,
-    );
-    terrainCleanup.add(() => {
-      terrain.dispose();
-      terrain.group.removeFromParent();
-    });
-    ctx.terrain = terrain;
+    const { tile, meta, tier, scene, bus } = ctx;
+    if (!ctx.terrain) adopt(ctx, new Terrain(tile, terrainConfig(ctx), tier));
+    const { terrain } = ctx;
     scene.add(terrain.group);
     bus.emit('terrain:built', {
       chunks: terrain.stats.chunks,

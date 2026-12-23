@@ -61,21 +61,11 @@ export function createProgressSystem(): GameSystem {
   };
 }
 
-/** The Your sub screen owns the cosmetic picker; site selectors only display best ratings. */
+/** A new discovery shows in an open Journal at once. */
 export function initializeProgressMenus(ctx: ShellContext, cleanup: Disposables): void {
-  const update = (): void => {
-    for (const selector of [ctx.missionSelect, ctx.homeSites]) selector.setProgress(ctx.progress);
-  };
-  update();
-  let ratings = JSON.stringify(ctx.progress.snapshot().ratings);
   let discoveries = ctx.progress.snapshot().awarded.length;
   cleanup.add(
     ctx.progress.onChange(() => {
-      const next = JSON.stringify(ctx.progress.snapshot().ratings);
-      if (next !== ratings) {
-        ratings = next;
-        update();
-      }
       const count = ctx.progress.snapshot().awarded.length;
       if (count !== discoveries) {
         discoveries = count;

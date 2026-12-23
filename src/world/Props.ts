@@ -18,6 +18,7 @@ import type { PropsConfig } from '../core/Config.js';
 import { fetchContentJson } from '../game/ContentPath.js';
 import { bboxContains, latLonToWorld } from '../util/geo.js';
 import type { TileMeta } from '../util/types.js';
+import type { Pause } from '../util/pace.js';
 import { ModelCache, parsePropsDoc, type PropDef } from './PropLoader.js';
 import {
   collideAll,
@@ -236,18 +237,19 @@ export class Props {
     url: string,
     landmarkId: string,
     fetchJson: (url: string) => Promise<unknown> = fetchContentJson,
+    pause?: Pause,
   ): Promise<PropsStats> {
     if (this.disposed) return this.stats;
     this.stats = emptyStats(landmarkId);
     const doc = await fetchJson(url);
     if (this.disposed) return this.stats;
-    if (doc !== null && doc !== undefined) await this.placeAll(doc, landmarkId);
+    if (doc !== null && doc !== undefined) await this.placeAll(doc, landmarkId, pause);
     if (!this.disposed) this.loaded = true;
     return this.stats;
   }
 
   /** Validate and place an already-parsed props.json document. */
-  async placeAll(doc: unknown, landmarkId: string): Promise<PropsStats> {
+  async placeAll(doc: unknown, landmarkId: string, pause?: Pause): Promise<PropsStats> {
     if (this.disposed) return this.stats;
     this.stats = emptyStats(landmarkId);
     const parsed = parsePropsDoc(doc, this.cfg);
@@ -267,6 +269,9 @@ export class Props {
         this.stats.skipped++;
         continue;
       }
+      // Behind a fall, wrecks and vents are built one at a time between frames.
+      await pause?.();
+      if (this.disposed) break;
       jobs.push(
         this.build(def).then(
           (built) => {

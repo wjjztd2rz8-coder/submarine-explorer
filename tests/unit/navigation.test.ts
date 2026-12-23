@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { shellUrl } from '../../src/util/navigation.js';
-import { missionUrl, tileUrl } from '../../src/ui/MissionSelect.js';
+import { missionUrl, tileUrl } from '../../src/util/navigation.js';
 
 describe('touch route preferences', () => {
   const href =

@@ -22,11 +22,11 @@ interface StartupOperations<Request, Tile> {
   /** Release a loaded tile, including one returned after cancellation. */
   release(tile: Tile): void;
   /**
-   * Synchronous like SystemRunner.init. Register rollback before init, and use
-   * the lifetime for any async work started by systems. Do not publish readiness
-   * here: it still belongs to the first presented frame.
+   * Register rollback before init, and use the lifetime for any async work started
+   * by systems. Do not publish readiness here: it still belongs to the first
+   * presented frame. May let frames through while it builds.
    */
-  initialize(request: Request, tile: Tile, lifetime: DiveLifetime): undefined;
+  initialize(request: Request, tile: Tile, lifetime: DiveLifetime): void | Promise<void>;
 }
 
 type DiveResult = 'started' | 'cancelled';
@@ -112,7 +112,7 @@ export class DeferredStartup<Request, Tile> {
     lifetime.addCleanup(() => this.operations.release(tile));
     if (signal.aborted) return 'cancelled';
     try {
-      this.operations.initialize(attempt.selection.request, tile, lifetime);
+      await this.operations.initialize(attempt.selection.request, tile, lifetime);
       return signal.aborted ? 'cancelled' : 'started';
     } catch (error) {
       this.fail(attempt, error);

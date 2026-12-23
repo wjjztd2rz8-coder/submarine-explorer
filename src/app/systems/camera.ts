@@ -75,7 +75,7 @@ export const cameraControlsSystem: GameSystem = {
       }),
     );
     noteControlUse = (s) => {
-      // Home and briefing frames are frozen. Free dives have no mission:started event.
+      // Falling frames are frozen. Free dives have no mission:started event.
       if (!started) startTips();
       if (!tips.moved && firstMove.update(pose(), s)) tips.moved = true;
     };
@@ -94,7 +94,7 @@ export const cameraControlsSystem: GameSystem = {
         ctx.app.state === 'dive' &&
         !ctx.photoMode.active &&
         !ctx.settingsScreen.isOpen &&
-        !ctx.globe.isOpen &&
+        !ctx.descent.active &&
         !(ctx.missionRouter?.frozen ?? false) &&
         // A double-click while looking around a reveal is part of the drag.
         !(ctx.discovery?.reveal?.active ?? false)
