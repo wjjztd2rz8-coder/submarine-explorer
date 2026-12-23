@@ -172,7 +172,7 @@ export function stonyCoral(h: number, seed: number, depth: number, rnd: () => nu
   const dead = new THREE.Color(S.coralDead.color);
   const shade = (_x: number, y: number, _z: number, c: THREE.Color) =>
     c.copy(dead).lerp(live, THREE.MathUtils.smoothstep(y / h, 0.12, 0.5));
-  out.add(limbs(segs, 4), S.coralWhite, undefined, shade);
+  out.add(limbs(segs, 3), S.coralWhite, undefined, shade);
   // The cups: flared calices, darker inside where the polyp sits.
   const cg = lathe(
     [
@@ -180,7 +180,7 @@ export function stonyCoral(h: number, seed: number, depth: number, rnd: () => nu
       [1.05, 1],
       [0.3, 0.55],
     ],
-    5,
+    4,
   );
   for (const [p, d, r] of cups) {
     const q = new THREE.Quaternion().setFromUnitVectors(UP, d);
@@ -249,11 +249,10 @@ export function bubblegum(
   };
   grow(v3(0, 0, 0), UP.clone(), h * 0.2, h * 0.032, 0);
   const s: Surface = { color, rough: 0.7, relief: 0.02, freq: 26, worn: 0.15, sway: 0.015 };
-  b.add(limbs(segs, 7), s, m);
-  const pts: THREE.BufferGeometry[] = [];
+  b.add(limbs(segs, 5), s, m);
   const pos: number[] = [];
   const idx: number[] = [];
-  const base = new THREE.IcosahedronGeometry(1, 1);
+  const base = new THREE.OctahedronGeometry(1, 1);
   const bp = base.getAttribute('position');
   for (const [p, r] of knobs) {
     const o = pos.length / 3;
@@ -263,7 +262,6 @@ export function bubblegum(
     }
   }
   base.dispose();
-  void pts;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   // Round normals on the knobs keep them soft.

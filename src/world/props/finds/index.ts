@@ -60,7 +60,11 @@ export function buildFindSet(input: GeoBuildInput): BuiltProp {
     far.name = `${id}-far`;
     impostor.add(far);
   }
-  if (fine) full.add(fine);
+  if (fine) {
+    // A ledge's worth of coral branches costs more to shadow than the shadows are worth.
+    if (fine.geometry.getAttribute('position').count > 30000) fine.userData.noShadow = true;
+    full.add(fine);
+  }
   for (const o of c.extra) full.add(o);
   // The declared size frames the subject; loose pieces around it do not widen the shot.
   const [w, d, h] = input.dims;

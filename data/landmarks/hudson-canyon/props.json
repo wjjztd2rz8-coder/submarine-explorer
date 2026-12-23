@@ -28,7 +28,7 @@
       "heading_deg": 0,
       "scale": 1,
       "dimensions_m": [24, 8, 7.5],
-      "lod_distance_m": 700,
+      "lod_distance_m": 60,
       "collision": "box",
       "reconstruction": true,
       "note": "Corals and sponges on a rock ledge, the habitat NOAA surveys document in Hudson Canyon. Position and arrangement are composed."
@@ -44,7 +44,7 @@
       "heading_deg": 0,
       "scale": 1,
       "dimensions_m": [26, 8, 9.5],
-      "lod_distance_m": 700,
+      "lod_distance_m": 60,
       "collision": "box",
       "reconstruction": true,
       "note": "Bedded mudstone outcrop on the canyon flank. Position and arrangement are composed."
@@ -60,7 +60,7 @@
       "heading_deg": 0,
       "scale": 1,
       "dimensions_m": [22, 8, 8.5],
-      "lod_distance_m": 700,
+      "lod_distance_m": 60,
       "collision": "box",
       "reconstruction": true,
       "note": "A steep coral-bearing outcrop on the north wall. Position and arrangement are composed."
@@ -76,7 +76,7 @@
       "heading_deg": 0,
       "scale": 1,
       "dimensions_m": [11, 6, 3],
-      "lod_distance_m": 600,
+      "lod_distance_m": 60,
       "collision": "box",
       "reconstruction": true,
       "note": "Blocks fallen from the canyon walls. Position and arrangement are composed.",
@@ -93,7 +93,7 @@
       "heading_deg": 0,
       "scale": 1,
       "dimensions_m": [14, 9, 0.8],
-      "lod_distance_m": 300,
+      "lod_distance_m": 60,
       "collision": "none",
       "reconstruction": true,
       "note": "A sea pen field on canyon mud. Position and arrangement are composed."

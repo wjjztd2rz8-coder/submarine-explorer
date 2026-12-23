@@ -877,7 +877,10 @@ export function buildScarp(id: ScarpPresetId, input: GeoBuildInput): BuiltProp {
   glow(wallMat, 'wall');
   if (fidelity) canyonRockDetail(wallMat, fidelity.normalStrength);
   calmWithDistance(wallMat, P.base);
-  full.add(new THREE.Mesh(wall, wallMat));
+  const wallMesh = new THREE.Mesh(wall, wallMat);
+  // A wall hundreds of metres long is background: it takes shadows but does not cast them.
+  wallMesh.userData.noShadow = W > 100;
+  full.add(wallMesh);
   const tone = new THREE.Color();
   const apronCols = Math.min(220, Math.round(Math.max(24, W * 1.1) * d.meshDensity));
   const apronRows = Math.round(Math.max(14, (P.reach * D * 1.55) / 0.9) * d.meshDensity);
