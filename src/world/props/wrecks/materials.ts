@@ -33,19 +33,19 @@ function cachedMat<T extends THREE.Material>(key: string, make: () => T): T {
 
 /** Wreck palette (art-direction §0 plus the paint colours of the real ships). */
 export const WRECK_COLORS = {
-  rust: 0x7a3b22,
-  rustDark: 0x3e1c10,
-  rustOrange: 0xa2542c,
+  rust: 0x4c2e20,
+  rustDark: 0x2a1811,
+  rustOrange: 0x70442a,
   growth: 0x4e5a3e,
   silt: 0x5e554b,
   mud: 0x3d352e,
   blackPaint: 0x2a2320, // Titanic / Endurance hull
-  whitePaint: 0x9c8468, // Titanic superstructure, a century on: rust-stained tan
+  whitePaint: 0x6f6352, // Titanic superstructure, a century on: rust-stained tan
   greyPaint: 0x5d5e5b, // Kriegsmarine grey
   teak: 0x6f6454, // weathered deck planking
-  oak: 0x4a3a2a, // varnished rails and deckhouses, darkened
+  oak: 0x34291e, // varnished rails and deckhouses, darkened
   interior: 0x120c09, // torn-open decks and holds
-  brass: 0x8a7440,
+  brass: 0x5a4e32,
 } as const;
 
 function withMean(mat: THREE.MeshStandardMaterial, map: THREE.Texture | null): void {
@@ -153,10 +153,10 @@ float sOpen;`,
 #endif
 
   // Colour: scale over rust over whatever paint is left.
-  vec3 umber = vec3(0.024, 0.012, 0.0085);
-  vec3 rust = vec3(0.092, 0.033, 0.013);
-  vec3 bloom = vec3(0.225, 0.078, 0.021);
-  vec3 flake = vec3(0.17, 0.11, 0.062);
+  vec3 umber = vec3(0.0135, 0.0088, 0.0072);
+  vec3 rust = vec3(0.041, 0.0205, 0.0125);
+  vec3 bloom = vec3(0.105, 0.044, 0.017);
+  vec3 flake = vec3(0.075, 0.057, 0.04);
   float t = patchy + 0.09 * (h1 - 0.5);
   vec3 c = mix(umber, rust, smoothstep(0.34, 0.56, t));
   c = mix(c, bloom, smoothstep(0.55, 0.72, t + 0.12 * (n3 - 0.5)) * 0.75);
@@ -176,7 +176,7 @@ float sOpen;`,
   c *= 1.0 - 0.35 * smoothstep(0.02, 0.0, abs(dv - 0.03)) * seamFade;
   c *= 0.72 + 0.56 * n4;
   c *= 1.0 + 0.35 * max(rv, 0.0) + 0.6 * min(rv, 0.0);
-  diffuseColor.rgb = c * (0.9 + 0.2 * h1);
+  diffuseColor.rgb = c * (0.5 + 0.22 * h1);
 
   // Heights in metres: blisters and flaking, pits, laps, rivet heads.
   sHeight = 0.16 * (n1 - 0.5) * (1.0 - smoothstep(0.3, 1.0, px)) + 0.075 * (n2 - 0.5) * (1.0 - smoothstep(0.08, 0.3, px))
@@ -194,7 +194,7 @@ float sOpen;`,
   normal = rBump(-vViewPosition, normal, sHeight, 1.0);
   // Silt lies on whatever faces up, thickest in the hollows.
   float silt = smoothstep(0.5, 0.95, up) * smoothstep(0.25, 0.6, rNoise(vHull * 0.8 + 2.0) - 3.0 * sHeight);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.042, 0.034, 0.026), 0.7 * silt * sOpen);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.062, 0.055, 0.045), 0.8 * silt * sOpen);
 }`,
       )
       .replace(
@@ -207,7 +207,7 @@ float sOpen;`,
 #include <opaque_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => `wreck-steel-rust-${fine}`;
+  mat.customProgramCacheKey = () => `wreck-steel-dark2-${fine}`;
 }
 
 /** Rusted steel: vertex colours carry the paint, the shader the rust, plating and relief. */
@@ -259,9 +259,9 @@ float tHeight;`,
   float broad = rNoise(P * vec3(0.7, 0.9, 0.24) + 7.0);
   float mid = rNoise(P * vec3(3.1, 3.4, 0.9) + 3.0);
   float stain = smoothstep(0.42, 0.7, 0.6 * broad + 0.4 * mid);
-  diffuseColor.rgb *= mix(0.5, 0.11, stain) * (0.6 + 0.8 * grain);
+  diffuseColor.rgb *= mix(0.42, 0.1, stain) * (0.6 + 0.8 * grain);
   // Bare, bleached fibres where the surface has worn.
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.022, 0.017, 0.012), 0.5 * smoothstep(0.62, 0.8, mid) * (1.0 - stain));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.0175, 0.014), 0.4 * smoothstep(0.62, 0.8, mid) * (1.0 - stain));
   float side = 1.0 - smoothstep(0.4, 0.8, abs(vTimberN.y));
   float run = rNoise(vec3((P.x + P.z) * 3.2, P.y * 0.35, 9.0));
   diffuseColor.rgb *= 1.0 - 0.55 * side * smoothstep(0.55, 0.75, run);
@@ -277,7 +277,7 @@ float tHeight;`,
         '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.2;',
       );
   };
-  mat.customProgramCacheKey = () => 'wreck-timber-5';
+  mat.customProgramCacheKey = () => 'wreck-timber-6';
 }
 
 /** Wooden planking (Endurance hull and decks, Bismarck's teak). */

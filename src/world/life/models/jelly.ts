@@ -5,15 +5,7 @@
  */
 
 import type * as THREE from 'three';
-import {
-  Builder,
-  curvePoint,
-  lerp,
-  mixRgb,
-  scaleRgb,
-  smooth,
-  type V3,
-} from './kit.js';
+import { Builder, curvePoint, lerp, mixRgb, scaleRgb, smooth, type V3 } from './kit.js';
 import { col, num, type Look } from './look.js';
 
 export function buildMedusa(look: Look, size: number, detail: 0 | 1 | 2): THREE.BufferGeometry {

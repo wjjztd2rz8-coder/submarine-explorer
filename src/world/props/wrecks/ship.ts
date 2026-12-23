@@ -234,16 +234,22 @@ export function stocklessAnchor(
   const basis = new THREE.Matrix4().makeBasis(n, up, along);
   basis.setPosition(p);
   const s = size;
-  const shank = new THREE.BoxGeometry(0.35 * s, 2.6 * s, 0.45 * s);
-  shank.translate(0.25 * s, 1.3 * s, 0);
+  const shank = new THREE.CylinderGeometry(0.2 * s, 0.3 * s, 3 * s, 8);
+  shank.scale(0.8, 1, 1.15);
+  shank.translate(0.25 * s, 1.5 * s, 0);
   bin.add(shank, color, basis);
-  const crown = new THREE.BoxGeometry(0.55 * s, 0.55 * s, 1.1 * s);
-  crown.translate(0.3 * s, 0.1 * s, 0);
+  const crown = new THREE.CylinderGeometry(0.36 * s, 0.44 * s, 2 * s, 10);
+  crown.rotateX(Math.PI / 2);
+  crown.translate(0.3 * s, 0.05 * s, 0);
   bin.add(crown, color, basis);
   for (const side of [-1, 1]) {
-    const fluke = new THREE.CylinderGeometry(0.05 * s, 0.32 * s, 1.5 * s, 4);
-    fluke.rotateX(side * 0.35);
-    fluke.translate(0.35 * s, 0.75 * s, side * 0.7 * s);
+    // A broad palm tapering to its bill, tilted out over the lip.
+    const fluke = new THREE.CylinderGeometry(0.06 * s, 0.4 * s, 1.75 * s, 4, 3);
+    fluke.rotateY(Math.PI / 4);
+    fluke.scale(0.5, 1, 1.25);
+    fluke.rotateZ(-0.3);
+    fluke.rotateX(side * 0.16);
+    fluke.translate(0.55 * s, 0.95 * s, side * 0.8 * s);
     bin.add(fluke, color, basis);
   }
   // Shackle ring at the top of the shank.

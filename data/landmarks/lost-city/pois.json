@@ -48,10 +48,11 @@
       ],
       "note": "Beehive was a roughly 1 m vent on Poseidon; Aquino et al. 2024 report the chimney was absent by the 2018 visit. This separately scannable marker is placed about 74 m from Poseidon, not at a surveyed Beehive footprint.",
       "reveal": {
-        "distance_m": 3.9,
-        "elevation_deg": 12,
+        "distance_m": 4.6,
+        "elevation_deg": 7,
         "azimuth_deg": 30,
-        "sweep_deg": 24
+        "sweep_deg": 24,
+        "target_offset": [-0.3, 0.35, -0.3]
       }
     },
     {

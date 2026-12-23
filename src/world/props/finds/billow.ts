@@ -10,7 +10,7 @@ const time = { value: 0 };
 
 function material(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
-    color: 0x12100f,
+    color: 0x0c0d0e,
     roughness: 1,
     metalness: 0,
     transparent: true,
@@ -70,11 +70,11 @@ diffuseColor.rgb *= 0.35 + 1.1 * smoothstep(0.3, 0.75, vPuff * 0.6 + bn * 0.4);`
         `float face = abs(dot(normalize(vNormal), normalize(vViewPosition)));
 diffuseColor.a = smoothstep(0.05, 0.75, face) * (1.0 - smoothstep(0.35, 1.0, vRise + 0.35 * (0.5 - bn)))
   * mix(0.96, 0.6, vRise);
-outgoingLight *= 0.6;
+outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight, vec3(0.3, 0.59, 0.11))), 0.8) * 0.55;
 #include <opaque_fragment>`,
       );
   };
-  m.customProgramCacheKey = () => 'billow-1';
+  m.customProgramCacheKey = () => 'billow-2';
   return m;
 }
 

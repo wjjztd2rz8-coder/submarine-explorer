@@ -255,6 +255,8 @@ export class Scatter {
     this.geometries.set(kind, geo);
     mesh = new THREE.InstancedMesh(geo, this.materials.get(def.material), CAP_PER_KIND);
     mesh.name = `scatter:${kind}`;
+    // Fist-sized litter by the thousand: its shadows are too small to see and dear to draw.
+    mesh.userData.noShadow = def.material !== 'rock' || kind === 'dropstone' || kind === 'rubble';
     mesh.count = 0;
     mesh.frustumCulled = false; // instances span the whole stream radius
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

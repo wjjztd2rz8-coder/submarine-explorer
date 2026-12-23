@@ -114,7 +114,7 @@ function memorialPlaque(at: THREE.Vector3): THREE.Mesh {
       m,
       face.clone().multiply(trs(x, y, z)),
     );
-  const plate = mod(S.bronze, { color: 0x6a4d26, relief: 0.004 });
+  const plate = mod(S.bronze, { color: 0x463a26, relief: 0.004 });
   put(1.5, 1, 0.07, 0, 0, 0, plate);
   for (const y of [-0.46, 0.46]) put(1.5, 0.05, 0.06, 0, y, 0.04);
   for (const x of [-0.72, 0.72]) put(0.05, 1, 0.06, x, 0, 0.04);

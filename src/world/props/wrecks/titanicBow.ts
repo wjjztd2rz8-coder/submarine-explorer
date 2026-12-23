@@ -94,6 +94,84 @@ const TITANIC_BOW = {
   rakeEnd: 30,
 } as const;
 
+/** The anchor recess, as stations and heights on the hull: centre s, y and half sizes. */
+const WELL = { s: 9.6, y: 7, hs: 2, hy: 2.3, deep: 1.7 } as const;
+
+/** Drop the side plating where the anchor recesses go; `anchorWell` frames the opening. */
+function cutWells(g: THREE.BufferGeometry, L: number, T: typeof TITANIC_BOW): THREE.BufferGeometry {
+  const p = g.getAttribute('position');
+  const idx = g.index ? Array.from(g.index.array) : Array.from({ length: p.count }, (_, i) => i);
+  const keep: number[] = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    const t = [idx[i]!, idx[i + 1]!, idx[i + 2]!];
+    const y = t.reduce((a, k) => a + p.getY(k) / 3, 0);
+    const z = t.reduce((a, k) => a + p.getZ(k) / 3, 0);
+    // Undo the rake of the stem to get back to the station.
+    let s = z + L / 2;
+    for (let k = 0; k < 4; k++)
+      s = z + L / 2 + T.rake * Math.max(0, y) * Math.pow(Math.max(0, 1 - s / T.rakeEnd), 2);
+    if (Math.abs(s - WELL.s) < WELL.hs + 0.95 && Math.abs(y - WELL.y) < WELL.hy + 0.7) continue;
+    keep.push(...t);
+  }
+  g.setIndex(keep);
+  return g;
+}
+
+/**
+ * One side's anchor in its recess: a doubling plate round the opening, walls going in, the hawse
+ * pipe in the roof with the shank drawn up into it, and the flukes lying against the lip.
+ */
+function anchorWell(hull: PartBin, dark: PartBin, spec: LoftSpec, side: -1 | 1): void {
+  const { s, y, hs, hy, deep } = WELL;
+  const n0 = hullFrame(spec, s, y, side).n;
+  const rim: [number, number][] = [];
+  const N = 6;
+  for (let i = 0; i < N; i++) rim.push([-1 + (2 * i) / N, -1]);
+  for (let i = 0; i < N; i++) rim.push([1, -1 + (2 * i) / N]);
+  for (let i = 0; i < N; i++) rim.push([1 - (2 * i) / N, 1]);
+  for (let i = 0; i < N; i++) rim.push([-1, 1 - (2 * i) / N]);
+  const at = (u: number, v: number, a: number, b: number, off: number): THREE.Vector3 => {
+    const f = hullFrame(spec, s + u * (hs + a), y + v * (hy + b), side);
+    return f.p.addScaledVector(f.n, off);
+  };
+  // Rings from the hull in to the back of the recess.
+  const rings = [
+    rim.map(([u, v]) => at(u, v, 2.1, 1.55, 0.02)),
+    rim.map(([u, v]) => at(u, v, 2, 1.45, 0.09)),
+    rim.map(([u, v]) => at(u, v, 0.32, 0.32, 0.1)),
+    rim.map(([u, v]) => at(u, v, 0.26, 0.26, 0.3)),
+    rim.map(([u, v]) => at(u, v, 0, 0, 0.3)),
+    rim.map(([u, v]) => at(u * 0.96, v * 0.97, 0, 0, 0).addScaledVector(n0, -deep * 0.5)),
+    rim.map(([u, v]) => at(u * 0.88, v * 0.94, 0, 0, 0).addScaledVector(n0, -deep)),
+  ];
+  const tri: number[] = [];
+  const quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3): void => {
+    const q = side > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c];
+    for (const p of q) tri.push(p.x, p.y, p.z);
+  };
+  const M = rim.length;
+  for (let r = 0; r + 1 < rings.length; r++)
+    for (let i = 0; i < M; i++) {
+      const j = (i + 1) % M;
+      quad(rings[r]![j]!, rings[r]![i]!, rings[r + 1]![i]!, rings[r + 1]![j]!);
+    }
+  const back = rings[rings.length - 1]!;
+  const mid = back.reduce((a, p) => a.add(p), v3(0, 0, 0)).divideScalar(M);
+  for (let i = 0; i < M; i++) quad(back[(i + 1) % M]!, back[i]!, mid, mid);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(tri, 3));
+  g.computeVertexNormals();
+  hull.add(g, C.blackPaint);
+
+  // The anchor: Hall's stockless pattern, 7 t, housed with its shank up the pipe.
+  const p = hullFrame(spec, s, y - hy * 0.62, side).p.addScaledVector(n0, -0.35);
+  stocklessAnchor(hull, p, n0, 1.45, C.rustDark);
+  const roof = hullFrame(spec, s, y + hy * 0.72, side).p.addScaledVector(n0, -0.45);
+  const face = facingMatrix(roof, v3(n0.x, -1.1, n0.z).normalize(), 1, 1);
+  hull.add(new THREE.TorusGeometry(0.62, 0.2, 8, 20).applyMatrix4(face), C.rustDark);
+  dark.add(new THREE.CircleGeometry(0.6, 16).applyMatrix4(face), 0);
+}
+
 /** Build the Titanic bow; dims = [length, beam, height] from props.json. */
 export function buildTitanicBow(
   dims: readonly [number, number, number],
@@ -165,7 +243,7 @@ export function buildTitanicBow(
   const white = C.whitePaint;
 
   // ---- hull body: sides, torn-end cap, decks
-  hull.add(loftSides(spec), C.blackPaint);
+  hull.add(cutWells(loftSides(spec), L, T), C.blackPaint);
   hull.add(loftCap(spec, L, 1), C.interior);
   const deckY = (s: number): number => top(s) - 0.02;
   hull.add(deckStrip(spec, 0, T.forecastleEnd, deckY, 0, 3), C.blackPaint);
@@ -431,25 +509,7 @@ export function buildTitanicBow(
   }
 
   // ---- anchor wells: dark recesses in the flare below the forecastle, an anchor resting in each
-  for (const side of [-1, 1] as const) {
-    const well = hullFrame(spec, 9.5, 7.2, side);
-    dark.add(
-      new THREE.PlaneGeometry(3.8, 4.6).applyMatrix4(
-        facingMatrix(well.p.addScaledVector(well.n, 0.12), well.n, 1, 1),
-      ),
-      0,
-    );
-    const { p, n } = hullFrame(spec, 9.5, 5.4, side);
-    p.addScaledVector(n, 0.3);
-    stocklessAnchor(hull, p, n, 1.25, C.rustDark);
-    const hawse = hullFrame(spec, 4.2, 6.2, side);
-    dark.add(
-      new THREE.CircleGeometry(0.5, 12).applyMatrix4(
-        facingMatrix(hawse.p.addScaledVector(hawse.n, 0.05), hawse.n, 1, 1),
-      ),
-      0,
-    );
-  }
+  for (const side of [-1, 1] as const) anchorWell(hull, dark, spec, side);
 
   // ---- bow rail: solid top rail, mid rail and posts in the hull mesh, so it reads at every distance
   const bowRail = (side: -1 | 1): void => {
@@ -739,6 +799,32 @@ export function buildTitanicBow(
             HEAVY_RUSTICLES,
           );
     }
+  // Long curtains from the deck edge down the flare, and a fringe under each anchor recess.
+  for (const side of [-1, 1] as const) {
+    // Each is a bundle of thin strands of uneven length, not one thick cone.
+    const lay = (s: number, y: number, len: number): void => {
+      const n = 2 + Math.round(Math.min(5, len * 1.6));
+      for (let k = 0; k < n; k++) {
+        const f = hullFrame(spec, s + (rnd() - 0.5) * 0.5, y + (rnd() - 0.5) * 0.15, side);
+        const l = len * (k ? 0.3 + 0.6 * rnd() : 1);
+        hangRusticle(rust, f.p.addScaledVector(f.n, 0.1), l, rnd, 0.95 / (1 + 0.9 * l));
+      }
+    };
+    for (let i = 0; i < 150; i++) {
+      const s = 1 + 36 * rnd();
+      const clump = valueNoise3(s * 0.55, side, 2, seed);
+      if (clump < 0.42) continue;
+      lay(s, fcY(s) - 0.1 - rnd() * 0.3, 0.5 + rnd() ** 2 * 5.5 * clump);
+    }
+    for (const y of [9.2, 5.1])
+      for (let i = 0; i < 46; i++) lay(3 + 34 * rnd(), y, 0.3 + rnd() ** 2 * 2.2);
+    for (let i = 0; i < 26; i++)
+      lay(
+        WELL.s + (rnd() - 0.5) * 2 * (WELL.hs + 0.2),
+        WELL.y + (i % 3 ? -WELL.hy - 0.15 : WELL.hy + 0.3),
+        0.3 + rnd() * (i % 3 ? 1.6 : 0.9),
+      );
+  }
   for (let y = 1; y < T.forecastleY; y += 0.6)
     hangRusticle(rust, v3(0, y, -L / 2 - 0.05), 0.3 + rnd() * 0.9, rnd, HEAVY_RUSTICLES);
   for (const p of under)

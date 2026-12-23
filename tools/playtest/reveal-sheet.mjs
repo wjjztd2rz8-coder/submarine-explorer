@@ -1,6 +1,7 @@
 // Fast reveal contact captures: one page per site, cycling every find through
 // the real reveal flow, landscape and phone portrait in one pass.
 // Usage: node tools/playtest/reveal-sheet.mjs <outDir> [site|site/poi ...]
+//   --portrait=no  landscape only   --query=tier=medium  extra page parameters
 //   --base=http://127.0.0.1:4930/  --jobs=3  --poses=<dir with <site>/pois.json to override>
 // Writes <site>__<poi>.jpg and <site>__<poi>__p.jpg plus stats.json (draws, triangles).
 import fs from 'node:fs';
@@ -13,6 +14,8 @@ const base = opt('base', 'http://127.0.0.1:4930/');
 const jobs = +opt('jobs', 3);
 const settle = +opt('settle', 900);
 // Degrees from the camera's bearing to the boat's: which side the lamps come from.
+const query = opt('query', '');
+const portrait = opt('portrait', 'yes') !== 'no';
 const side = +opt('side', 38);
 const pos = args.filter((a) => !a.startsWith('--'));
 const out = pos.shift();
@@ -58,7 +61,7 @@ async function worker() {
       if (/\[props\]|shader|THREE/i.test(m.text())) console.log(site, m.text().slice(0, 400));
     });
     try {
-      await page.goto(`${base}?mission=${site}&skipBriefing=1`);
+      await page.goto(`${base}?mission=${site}&skipBriefing=1${query && '&' + query}`);
       await page.waitForFunction(
         () => window.__game?.props?.loaded && window.__game.discovery?.pois?.length,
         null,
@@ -93,9 +96,11 @@ async function worker() {
           const p = window.__game.perf;
           return { draws: p?.drawCalls ?? p?.calls, tris: p?.triangles };
         });
-        await page.setViewportSize({ width: 390, height: 844 });
-        await page.waitForTimeout(500);
-        await page.screenshot({ path: `${out}/${site}__${id}__p.jpg`, quality: 88 });
+        if (portrait) {
+          await page.setViewportSize({ width: 390, height: 844 });
+          await page.waitForTimeout(500);
+          await page.screenshot({ path: `${out}/${site}__${id}__p.jpg`, quality: 88 });
+        }
         await page.waitForTimeout(150);
         await page.keyboard.press('Enter');
         await page

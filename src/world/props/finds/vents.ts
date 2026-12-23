@@ -40,11 +40,11 @@ const fall = (lo: number, hi: number, v: number): number => 1 - smooth(lo, hi, v
 const C = (hex: number): THREE.Color => new THREE.Color(hex);
 const BLACK = C(0x15110f);
 const GREY = C(0x3d3834);
-const RUST = C(0x5e2f14);
-const OCHRE = C(0x8a5a22);
-const WHITE = C(0xd9d3c6);
-const MAT_BRIGHT = C(0x6e3a12);
-const MAT_DARK = C(0x2e1a0d);
+const RUST = C(0x3a2417);
+const OCHRE = C(0x6a4c26);
+const WHITE = C(0xaaa598);
+const MAT_BRIGHT = C(0x4a2f1b);
+const MAT_DARK = C(0x21160e);
 const LAVA = C(0x25211f);
 
 interface Tip {
@@ -556,7 +556,7 @@ function pipe(
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
-  const Z = [C(0x0a0806), C(0xc98f2c), C(0x3b332c), C(0x5f594f)];
+  const Z = [C(0x0a0806), C(0x8f6a2c), C(0x3b332c), C(0x5f594f)];
   const crustTint = C(0);
   b.add(
     g,

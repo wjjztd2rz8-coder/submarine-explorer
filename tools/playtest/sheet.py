@@ -9,7 +9,8 @@ for s in sites:
     ids = [p['id'] for p in json.load(open(f'data/landmarks/{site}/pois.json'))['pois']]
     rows += [(site, i) for i in ids if not poi or i == poi or i.endswith(poi)]
 H = 400; WL = int(H * 16 / 9); WP = int(H * 390 / 844)
-cw = (WL + WP) * len(dirs); cols = 2 if len(dirs) == 1 and len(rows) > 1 else 1
+if os.environ.get('LANDSCAPE'): WP = 0
+cw = (WL + WP) * len(dirs); cols = (3 if not WP else 2) if len(dirs) == 1 and len(rows) > 1 else 1
 sheet = Image.new('RGB', (cw * cols, (H + 18) * -(-len(rows) // cols)))
 d = ImageDraw.Draw(sheet)
 for n, (site, poi) in enumerate(rows):
@@ -17,6 +18,7 @@ for n, (site, poi) in enumerate(rows):
     for k, dr in enumerate(dirs):
         x = x0 + k * (WL + WP)
         for suf, w in (('', WL), ('__p', WP)):
+            if not w: continue
             f = f'{dr}/{site}__{poi}{suf}.jpg'
             if os.path.exists(f): sheet.paste(Image.open(f).resize((w, H), Image.LANCZOS), (x, y + 18))
             x += w

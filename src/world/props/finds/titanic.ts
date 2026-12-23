@@ -539,12 +539,12 @@ function plaque(c: FindContext): void {
   const face = new THREE.Mesh(
     new THREE.PlaneGeometry(0.98, 0.674).applyMatrix4(m.clone().multiply(trs(0, 0, 0.034))),
     new THREE.MeshStandardMaterial({
-      color: tex ? 0xffffff : 0x9a7436,
+      color: tex ? 0x605b52 : 0x57472c,
       map: tex,
       bumpMap: tex,
       bumpScale: 3,
-      roughness: 0.42,
-      metalness: 0.55,
+      roughness: 0.62,
+      metalness: 0.4,
     }),
   );
   face.name = 'plaque-face';

@@ -25,12 +25,12 @@ type P3 = [number, number, number];
 const PI2 = Math.PI * 2;
 /** 1 below `lo`, 0 above `hi`. */
 const fall = (lo: number, hi: number, v: number): number => 1 - smooth(lo, hi, v);
-const FRESH = new THREE.Color(0xfffdf6);
-const OLD = new THREE.Color(0xb7ae9c);
-const SOOT = new THREE.Color(0x6d675c);
+const FRESH = new THREE.Color(0xd6d3ca);
+const OLD = new THREE.Color(0x8b8579);
+const SOOT = new THREE.Color(0x45413a);
 const SAND = new THREE.Color(0x8b8676);
 
-const CARBONATE = mod(S.carbonate, { color: 0xf4efe2, relief: 0.05, freq: 3.4, worn: 0.42 });
+const CARBONATE = mod(S.carbonate, { color: 0xcfcbc0, relief: 0.05, freq: 3.4, worn: 0.42 });
 
 interface Plan {
   prims: Prim[];
@@ -113,6 +113,46 @@ export function buildCarbonateTower(input: GeoBuildInput, lone = false): BuiltPr
     undefined,
     tint,
   );
+  if (form === 'beehive') {
+    // It grew on the shoulder of something far bigger: old spires stand close behind it.
+    const near: Plan = { prims: [], tips: [], pools: [], solids: [] };
+    for (const [x, z, h, r] of [
+      [-2.7, -1.5, 3.9, 0.8],
+      [-3.7, 1, 5.4, 1.05],
+      [-2.1, 2.9, 2.3, 0.6],
+      [-1.9, -3.4, 1.7, 0.5],
+    ] as const)
+      pinnacle(near, g, rnd, x, z, g(x, z) + h, r, 5);
+    for (const [x, z] of [
+      [-3, -0.4],
+      [-2.4, 1.6],
+    ] as const)
+      near.prims.push(blob([x, g(x, z), z], 1.5, 0.8, 1.4, 0.6));
+    shelf(near, -2.2, g(-2.7, -1.5) + 1.3, -1, 0.6);
+    shelf(near, -2.9, g(-3.7, 1) + 1.9, 0.7, 0.75);
+    const wax = (x: number, y: number, z: number): number =>
+      0.16 *
+      (1.5 * (noise2(x / 0.2, y / 1.3, z / 0.2, seed) - 0.5) +
+        (noise2(x / 1.2, y / 0.3, z / 1.2, seed ^ 5) - 0.5));
+    bin.add(
+      sculpt(near.prims, {
+        min: [-6, g(-3, 0) - 3, -5],
+        max: [0, g(-3.7, 1) + 6.5, 4.6],
+        cell: tier === 'low' ? 0.2 : 0.095,
+        displace: wax,
+        amp: 0.12,
+        floor: (x, z) => g(x, z) - 0.5,
+      }),
+      mod(CARBONATE, { relief: 0.02, freq: 8 }),
+      undefined,
+      (x, y, z, c) => {
+        const run = noise2(x / 0.2, y / 1.3, z / 0.2, seed);
+        c.copy(OLD).lerp(FRESH, 0.6 * smooth(0.5, 0.75, noise2(x, y * 0.5, z, seed ^ 8)));
+        c.lerp(SOOT, 0.7 * fall(0.34, 0.5, run));
+      },
+    );
+    plan.solids.push(...near.solids);
+  }
   // Icicles of fresh carbonate under every shelf lip.
   if (tier !== 'low')
     for (const pool of plan.pools)
@@ -145,7 +185,11 @@ export function buildCarbonateTower(input: GeoBuildInput, lone = false): BuiltPr
   const farBin = new SurfaceBin();
   farBin.add(mesh(Math.max(cell * 2.6, 0.06)), mod(CARBONATE, { relief: 0 }), undefined, tint);
   const impostor = farBin.mesh('carbonate-far')!;
-  const bounds = body.geometry.boundingBox!.clone();
+  // The camera frames the hive, not the spires behind it.
+  const bounds =
+    form === 'beehive'
+      ? boxCH(0, g(0, 0) + H / 2, 0, 0.8, H / 2, 0.8)
+      : body.geometry.boundingBox!.clone();
   return { full, impostor, bounds, colliders: plan.solids };
 }
 
