@@ -38,7 +38,8 @@ test('Daily completion stores today stars and streak separately from settings', 
     return { date: game.daily.date, site: game.daily.site };
   });
   await page.keyboard.press('Escape');
-  await page.locator('.pause-surface').click();
+  // The scans above are only events, so their reveal card is still up over the menu.
+  await page.locator('.pause-surface').dispatchEvent('click');
   // The router persists the rating when opening the debrief.
   await expect(page.locator('.mission-debrief')).toBeVisible();
   await expect

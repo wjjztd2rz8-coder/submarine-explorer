@@ -35,8 +35,11 @@ export async function skipFall(page: Page, pausedClock = false): Promise<void> {
       document.body.dataset.descent === 'true' ||
       (window.__gameReady === true && !!window.__game?.sub),
   );
-  if (await page.evaluate(() => document.body.dataset.descent === 'true'))
-    await page.locator('.fall-skip').click();
+  if (await page.evaluate(() => document.body.dataset.descent === 'true')) {
+    if (await page.evaluate(() => navigator.maxTouchPoints > 0))
+      await page.locator('.fall-skip').tap();
+    else await page.locator('.fall-skip').click();
+  }
   await until(
     () =>
       window.__gameReady === true &&

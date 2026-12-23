@@ -135,7 +135,6 @@ for (const touch of [false, true]) {
       };
       await page.goto('/?mission=titanic', { waitUntil: 'domcontentloaded' });
       await skipFall(page, true);
-      await act(page.locator('.hud'));
       await expect.poll(async () => (await probe(page)).state).toBe('running');
       if (touch) await act(page.locator('.tc-btn-pause'));
       else {
@@ -186,7 +185,6 @@ for (const touch of [false, true]) {
       };
       for (let run = 0; run < 2; run++) {
         await skipFall(page, true);
-        await act(page.locator('.hud'));
         await expect.poll(async () => (await probe(page)).state).toBe('running');
         await verifyMix();
         if (run === 1) break;

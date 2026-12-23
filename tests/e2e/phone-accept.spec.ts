@@ -103,7 +103,7 @@ for (const [viewportIndex, viewport] of [
           await info.attach(name, { path, contentType: 'image/png' });
         };
         await page.goto(`/?tier=low${touch ? '&touch=1' : ''}`, { waitUntil: 'domcontentloaded' });
-        await homeReady(page, true);
+        await homeReady(page, true, false);
         await reachable(page.locator('.line-dive'));
         await shot('home');
         await chooseSite(page, site);
@@ -195,7 +195,7 @@ for (const [viewportIndex, viewport] of [
         const home = debrief.getByRole('button', { name: 'Home', exact: true });
         await home.evaluate((element) => element.scrollIntoView({ block: 'nearest' }));
         await act(home);
-        await homeReady(page, true);
+        await homeReady(page, true, false);
         await reachable(page.locator('.line-dive'));
         expect(errors).toEqual([]);
       });
@@ -455,7 +455,7 @@ for (const viewport of [
     });
     test('Home names the next site and launches that destination', async ({ page }) => {
       await page.goto('/?tier=low&touch=1');
-      await homeReady(page, true);
+      await homeReady(page, true, false);
       const primary = page.locator('.line-dive');
       await expect(primary).toHaveAccessibleName('Dive to the Titanic');
       await reachable(primary);
@@ -466,7 +466,7 @@ for (const viewport of [
         ),
       );
       await page.reload();
-      await homeReady(page, true);
+      await homeReady(page, true, false);
       await expect(primary).toHaveAccessibleName('Dive to Great Blue Hole');
       await reachable(primary);
       await primary.tap();
@@ -494,8 +494,9 @@ for (const viewport of [
       await expect(settings).not.toContainText(keyNames, { useInnerText: true });
       await close.tap();
       await page.reload();
-      await homeReady(page, true);
+      await homeReady(page, true, false);
       await reachable(page.locator('.line-dive'));
+      await homeReady(page, true);
       await reachable(opener);
       await opener.tap();
       await expect(settings.locator('.settings-scale-value')).toHaveText('150%');

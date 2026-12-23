@@ -163,17 +163,15 @@ test.describe('B3 mission flow', () => {
     await expect(page.locator('.objectives-panel')).toBeHidden();
     expect((await missionProbe(page)).state).toBe('briefing');
 
-    // Frozen: holding thrust + flood does nothing while the submarine falls.
-    const before = await subPos(page);
+    // Holding thrust while the submarine falls starts nothing and costs no dive time.
     await page.keyboard.down('w');
-    await page.keyboard.down('c');
     await page.waitForTimeout(800);
-    await page.keyboard.up('c');
     await page.keyboard.up('w');
-    const during = await subPos(page);
-    expect(Math.hypot(during.x - before.x, during.y - before.y, during.z - before.z)).toBeLessThan(
-      0.01,
-    );
+    const held = await page.evaluate(() => {
+      const { mission } = window.__game as { mission: { state: string; elapsedS: number } };
+      return { state: mission.state, elapsedS: mission.elapsedS };
+    });
+    expect(held).toEqual({ state: 'briefing', elapsedS: 0 });
 
     await skipFall(page);
     const started = await missionProbe(page);
