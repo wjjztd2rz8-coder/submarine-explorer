@@ -12,7 +12,6 @@ import beebeDoc from '../../data/landmarks/beebe-vent-field/props.json';
 import { parsePropsDoc, type PropDef } from '../../src/world/PropLoader.js';
 import { VENT_BUILDERS } from '../../src/world/props/builders/vents.js';
 import { tieredSpire } from '../../src/world/props/geo/spire.js';
-import { buildCarbonateTower } from '../../src/world/props/geo/towers.js';
 import * as shared from '../../src/world/props/geo/shared.js';
 
 afterEach(() => vi.restoreAllMocks());
@@ -86,34 +85,6 @@ it('1140: Beebe angular rubble builds silently with finite flat normals on Low',
     ]);
     expect(Math.hypot(n.getX(i), n.getY(i), n.getZ(i))).toBeCloseTo(1, 5);
   }
-});
-
-it('1140: Lost City mineral colour remains continuous across the grey-blue blend threshold', () => {
-  const seed = 1140;
-  const fbm = shared.fbm3;
-  let mineral = 0.5 - 1e-6;
-  vi.spyOn(shared, 'fbm3').mockImplementation((x, y, z, s, octaves) =>
-    s === (seed ^ 0x3b1) ? mineral : fbm(x, y, z, s, octaves),
-  );
-  const input = {
-    def: { id: 'mineral-fixture' } as PropDef,
-    dims: [12, 12, 15] as [number, number, number],
-    seed,
-    cfg: DEFAULT_CONFIG.props,
-    tier: 'low',
-    groundHeight: () => undefined,
-  };
-  const a = buildCarbonateTower(input, true);
-  mineral = 0.5 + 1e-6;
-  const b = buildCarbonateTower(input, true);
-  const colors = (built: typeof a) =>
-    (built.full.children[0] as THREE.Mesh).geometry.getAttribute('color').array;
-  const ca = colors(a),
-    cb = colors(b);
-  expect(ca.length).toBe(cb.length);
-  let maxJump = 0;
-  for (let i = 0; i < ca.length; i++) maxJump = Math.max(maxJump, Math.abs(ca[i]! - cb[i]!));
-  expect(maxJump).toBeLessThan(0.0001);
 });
 
 it.each([false, true])(

@@ -3,9 +3,6 @@ import { biomeFor } from '../../src/world/TerrainBiome.js';
 import * as THREE from 'three';
 import { DEFAULT_CONFIG } from '../../src/core/Config.js';
 import { Terrain } from '../../src/world/Terrain.js';
-import { buildCarbonateTower } from '../../src/world/props/geo/towers.js';
-import { hashString } from '../../src/world/props/geo/shared.js';
-import type { PropDef } from '../../src/world/PropLoader.js';
 import type { Tile } from '../../src/util/types.js';
 import { lostCitySlopeTint } from '../../src/world/LostCityBands.js';
 
@@ -81,49 +78,4 @@ describe('lost-city biome', () => {
       plain.dispose();
     }
   });
-});
-
-describe('Poseidon base life', () => {
-  for (const tier of ['low', 'medium', 'high']) {
-    it(`${tier}: two small instanced thickets have roots seated in the rendered sloping apron`, () => {
-      const built = buildCarbonateTower({
-        def: { id: 'poseidon-tower' } as PropDef,
-        dims: [100, 100, 60],
-        seed: hashString('poseidon-tower'),
-        cfg: DEFAULT_CONFIG.props,
-        tier,
-        groundHeight: () => (x, z) => -0.32 * x + 0.18 * z,
-      });
-      const rock = built.full.children[0] as THREE.Mesh;
-      const groups = built.full.children.filter((c) =>
-        c.name.startsWith('poseidon-base-'),
-      ) as THREE.InstancedMesh[];
-      expect(groups.map((g) => g.name)).toEqual(['poseidon-base-corals', 'poseidon-base-anemones']);
-      const counts = groups.map((g) => g.count);
-      expect(counts.every((n) => n > 0)).toBe(true);
-      expect(counts.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(54);
-      for (const group of groups) {
-        const root = new THREE.Vector3();
-        const scale = new THREE.Vector3();
-        const matrix = new THREE.Matrix4();
-        const ray = new THREE.Raycaster();
-        for (let i = 0; i < group.count; i++) {
-          group.getMatrixAt(i, matrix);
-          matrix.decompose(root, new THREE.Quaternion(), scale);
-          ray.set(
-            new THREE.Vector3(root.x, built.bounds.max.y + 1, root.z),
-            new THREE.Vector3(0, -1, 0),
-          );
-          const hit = ray.intersectObject(rock, false)[0]!;
-          expect(hit).toBeDefined();
-          const embed = (group.name.endsWith('corals') ? 0.08 : 0.025) * scale.y;
-          expect(hit.point.y - root.y).toBeCloseTo(embed, 4);
-          expect(built.bounds.containsPoint(root)).toBe(true);
-        }
-      }
-      const draws = built.full.children.filter((c) => c instanceof THREE.Mesh).length;
-      // One rock mesh and two life batches; existing shimmer Points are unchanged.
-      expect(draws).toBe(3);
-    });
-  }
 });

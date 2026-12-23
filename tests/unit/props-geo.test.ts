@@ -342,6 +342,7 @@ const DIMS: Record<GeoFeatureId, [number, number, number]> = {
   'hadal-scarp': [100, 40, 50],
   'benthic-lander': [3.4, 3.4, 4.6],
   dropstones: [14, 12, 3],
+  'find-set': [4, 4, 2],
 };
 
 function build(feature: GeoFeatureId, tier = 'high', variant?: string) {
@@ -425,7 +426,8 @@ describe('dropstone buffers and terrain grounding', () => {
 });
 
 describe('procedural:geo features', () => {
-  for (const f of GEO_FEATURES) {
+  // The hand-composed sets need a `set` id; tests/unit/finds.test.ts builds each of them.
+  for (const f of GEO_FEATURES.filter((g) => g !== 'find-set')) {
     it(`${f}: builds a finite, non-empty prop with colliders and an impostor`, () => {
       const b = build(f);
       expect(b.bounds.isEmpty()).toBe(false);

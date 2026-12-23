@@ -75,11 +75,11 @@ function tinted(
 }
 
 // Muted sponge palette (sRGB): ochre, pale cream, dusky orange, grey-lilac.
-const SPONGE_HUES = [0xb59a55, 0xc9bfa0, 0xa8663b, 0x8f8290];
+const SPONGE_HUES = [0x7d6a3c, 0x8f8770, 0x74462a, 0x625a64];
 
 // Pale white tubes with the odd red plume.
 // Oxidised sulphide rust: light enough to read outside the lamp pool on a dark plain.
-const STUB_RUST = 0xa8744c;
+const STUB_RUST = 0x3a2417;
 const WORM_HUES = [0xd9d2c4, 0xcfc6b6, 0xd9d2c4, 0xb8584a];
 
 const TUBE_HUES = [0x7d6f9a, 0xb86f55, 0xc7b36a, 0x6a8f93, 0x9c7a8e];
@@ -242,8 +242,8 @@ export const SCATTER_TYPES: Record<ScatterKind, ScatterTypeDef> = {
   chimney: {
     material: 'soft',
     geometry: tubeSpongeGeometry,
-    size: [0.4, 1.0],
-    height: [1.2, 2.4],
+    size: [0.4, 0.75],
+    height: [0.18, 0.4],
     embed: 0.05,
     align: 0.2,
     wobble: 0.15,

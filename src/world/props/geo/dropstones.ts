@@ -1,28 +1,16 @@
 /**
- * `feature: "dropstones"` (polar sites): a scatter of pale, rounded boulders that ice-rafted
- * into the mud. Unlike the dark rock kits they carry a scattered-light lift, so the cluster
- * reads as a lit foreground mass against the dark seabed. dims = [length, width, tallest stone].
+ * Dropstones: rocks the ice carried out and let fall, far from any cliff. Grey, broken and worn
+ * boulders of every size scattered singly over soft mud. dims = [length, width, largest stone].
  */
 
 import * as THREE from 'three';
+import { S, SurfaceBin, mod, rock, trs } from '../finds/kit.js';
+import { anemone } from '../finds/life.js';
 import { geoDetail } from './detail.js';
-import { geoMaterial, vertexGlow } from './materials.js';
-import {
-  boxCH,
-  fbm3,
-  impostorFromBoxes,
-  lump,
-  mergeAll,
-  mulberry32,
-  paint,
-  place,
-  projectUVs,
-  type BuiltProp,
-} from './shared.js';
+import { boxCH, mulberry32, type BuiltProp } from './shared.js';
 import type { GeoBuildInput } from './types.js';
 
-const PALE = new THREE.Color(0xa5a295);
-const WARM = new THREE.Color(0x84816f);
+const TONES = [0x4b4a46, 0x5d564c, 0x37383a, 0x584338];
 
 export function buildDropstones(input: GeoBuildInput): BuiltProp {
   const { dims, seed, tier } = input;
@@ -30,48 +18,45 @@ export function buildDropstones(input: GeoBuildInput): BuiltProp {
   const d = geoDetail(tier);
   const [L, W, H] = dims;
   const rnd = mulberry32(seed);
-  const tmpl = [0, 1, 2, 3].map((k) => lump(d.sphereDetail, seed + k * 23, 0.14, 1.5));
-  const parts: THREE.BufferGeometry[] = [];
+  const bin = new SurfaceBin();
   const colliders: THREE.Box3[] = [];
-  const n = Math.round(10 * d.growth) + 4;
+  const n = Math.round(26 * d.growth) + 6;
   for (let i = 0; i < n; i++) {
-    const a = rnd() * 6.283;
-    // The first stone is the big one at the centre; the rest cluster around it.
-    const rr = i === 0 ? 0 : 0.25 + Math.sqrt(rnd()) * 0.7;
-    const x = Math.cos(a) * rr * L * 0.5;
-    const z = Math.sin(a) * rr * W * 0.5;
-    const s = i === 0 ? H : H * (0.2 + rnd() * rnd() * 0.55);
-    const y = gnd(x, z) + s * 0.3;
-    parts.push(
-      place(tmpl[i % tmpl.length]!.clone(), {
-        x,
-        y,
-        z,
-        ry: rnd() * 6.28,
-        sx: s * (0.9 + rnd() * 0.5),
-        sy: s * 0.7,
-        sz: s * (0.8 + rnd() * 0.4),
-      }),
+    const a = rnd() * Math.PI * 2;
+    const q = i === 0 ? 0 : 0.12 + rnd() ** 0.6 * 0.88;
+    const x = Math.cos(a) * q * L * 0.5;
+    const z = Math.sin(a) * q * W * 0.5;
+    const s = i === 0 ? H : H * (0.07 + rnd() ** 3 * 0.55);
+    const y = gnd(x, z) + s * 0.16;
+    const wide = s * (0.9 + rnd() * 0.6);
+    bin.add(
+      rock(
+        wide,
+        s * (0.6 + rnd() * 0.3),
+        s * (0.8 + rnd() * 0.4),
+        seed + i,
+        7 + (i % 6),
+        s > H * 0.3 ? 9 : 3,
+      ),
+      mod(S.basalt, { color: TONES[i % 4]!, relief: 0.03, freq: 5, worn: 0.6 }),
+      trs(x, y, z, rnd() * 0.5, rnd() * 6.28, rnd() * 0.5),
     );
-    if (s > H * 0.4) colliders.push(boxCH(x, y, z, s * 0.7, s * 0.5, s * 0.7));
+    if (s > 0.8) colliders.push(boxCH(x, y, z, wide * 0.45, s * 0.35, s * 0.45));
+    if (s > H * 0.25)
+      for (let k = 0; k < 3; k++)
+        anemone(
+          bin,
+          trs(x + (rnd() - 0.5) * wide * 0.5, y + s * 0.3, z + (rnd() - 0.5) * s * 0.4),
+          0.06 + rnd() * 0.05,
+          [0xe6d8c4, 0xd9875a, 0xc9b8c8][k]!,
+          rnd,
+        );
   }
-  const geom = mergeAll(parts);
-  for (const t of tmpl) t.dispose();
-  paint(geom, (x, y, z, ny, out) => {
-    const n1 = fbm3(x * 0.6, y * 0.6, z * 0.6, seed ^ 0x51, 3);
-    out
-      .copy(WARM)
-      .lerp(PALE, n1)
-      .multiplyScalar(0.85 + 0.3 * ny);
-  });
-  projectUVs(geom, 2.4);
-  geom.computeBoundingBox();
-  geom.computeBoundingSphere();
-  const mat = geoMaterial('rock', d, { roughness: 0.9, bumpScale: 1.2 });
-  vertexGlow(mat, 0.6, 0xc8d0cc, 0.3);
+  const mesh = bin.mesh('dropstones')!;
   const full = new THREE.Group();
   full.name = 'dropstones';
-  full.add(new THREE.Mesh(geom, mat));
-  const bounds = geom.boundingBox!.clone();
-  return { full, impostor: impostorFromBoxes(colliders, bounds, 0xa9a698), bounds, colliders };
+  full.add(mesh);
+  const impostor = new THREE.Group();
+  impostor.add(new THREE.Mesh(mesh.geometry, mesh.material));
+  return { full, impostor, bounds: mesh.geometry.boundingBox!.clone(), colliders };
 }

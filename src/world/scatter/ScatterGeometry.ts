@@ -111,28 +111,34 @@ export function ledgeGeometry(): THREE.BufferGeometry {
   return g;
 }
 
-/** Slender capsule tube sponge (closed rounded crown, soft base), ~1 unit tall. */
+/** Open-mouthed tube sponge: waisted foot, soft lip, a dark bore; ~1 unit tall. */
 export function tubeSpongeGeometry(): THREE.BufferGeometry {
   const pts = [
-    [0.0, 0.0],
-    [0.14, 0.04],
-    [0.2, 0.3],
-    [0.17, 0.75],
-    [0.12, 0.95],
-    [0.0, 1.0],
+    [0.08, 0.0],
+    [0.07, 0.14],
+    [0.13, 0.5],
+    [0.15, 0.9],
+    [0.135, 1.0],
+    [0.1, 0.95],
+    [0.06, 0.6],
   ].map(([r, y]) => new THREE.Vector2(r as number, y as number));
-  const g = new THREE.LatheGeometry(pts, 6);
+  const g = new THREE.LatheGeometry(pts, 9);
   const pos = g.getAttribute('position');
   for (let i = 0; i < pos.count; i++) {
     const k = 1 + 0.14 * (hash3(pos.getX(i), pos.getY(i), pos.getZ(i), 77) - 0.5);
     pos.setXYZ(i, pos.getX(i) * k, pos.getY(i), pos.getZ(i) * k);
   }
-  return finish(g, 79, 0.12);
+  // Round, not faceted: keep the lathe's smooth normals.
+  g.computeVertexNormals();
+  const round = g.toNonIndexed().getAttribute('normal');
+  const out = finish(g, 79, 0.05);
+  out.setAttribute('normal', round);
+  return out;
 }
 
 /** Smooth rounded stone (glacial dropstone), ~1 unit across. */
 export function dropstoneGeometry(): THREE.BufferGeometry {
-  return lump(2, 23, 0.1, [1.0, 0.7, 0.85], true, 0.1);
+  return lump(1, 23, 0.1, [1.0, 0.7, 0.85], true, 0.1);
 }
 
 /** A pillow-lava lobe: a squat rounded body with a drooping skirt. */

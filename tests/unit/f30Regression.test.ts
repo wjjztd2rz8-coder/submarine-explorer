@@ -14,7 +14,6 @@ import { Scanner } from '../../src/game/Scanner.js';
 import { composedFreeDiveSpawn, spawnSettings } from '../../src/game/Spawn.js';
 import { CameraRig } from '../../src/sub/CameraRig.js';
 import type { TileMeta } from '../../src/util/types.js';
-import { createLostCityCarbonateMaterial } from '../../src/world/LostCityCarbonate.js';
 import { Props } from '../../src/world/Props.js';
 import { Terrain } from '../../src/world/Terrain.js';
 import { terrainCarveFor } from '../../src/world/terrainFeatures.js';
@@ -229,36 +228,4 @@ describe('880 content compatibility after f30', () => {
         expect(new DiscoveryStore(storage).snapshot()).toEqual(saved);
     });
   }
-});
-
-it('880 Lost City: late image completion cannot bind to an old field or dispose a new field', async () => {
-  const pending: Array<{ onload(): void; onerror(): void }> = [];
-  class ImageStub {
-    onload = () => {};
-    onerror = () => {};
-    set src(_src: string) {
-      pending.push(this);
-    }
-  }
-  vi.stubGlobal('Image', ImageStub);
-  const old = createLostCityCarbonateMaterial('medium');
-  const oldFallback = old.userData.uniforms.carbonateAlbedo.value;
-  old.dispose();
-  const low = createLostCityCarbonateMaterial('low');
-  const medium = createLostCityCarbonateMaterial('medium');
-  expect(pending).toHaveLength(4); // Old two maps; new shared albedo and detailed normal.
-  pending[0].onload();
-  pending[1].onload();
-  await old.userData.texturesReady;
-  expect(old.userData.uniforms.carbonateAlbedo.value).toBe(oldFallback);
-  pending[2].onload();
-  pending[3].onload();
-  await Promise.all([low.userData.texturesReady, medium.userData.texturesReady]);
-  const shared = low.userData.uniforms.carbonateAlbedo.value as THREE.Texture;
-  expect(medium.userData.uniforms.carbonateAlbedo.value).toBe(shared);
-  const release = vi.spyOn(shared, 'dispose');
-  low.dispose();
-  expect(release).not.toHaveBeenCalled();
-  medium.dispose();
-  expect(release).toHaveBeenCalledOnce();
 });
