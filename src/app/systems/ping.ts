@@ -24,6 +24,8 @@ let marks: FindMarks;
 let glints: Glints;
 /** 0..1, how much of the pulse shows. */
 let ink = 1;
+/** The landscape on show has had its pulse. */
+let traced = false;
 
 /** Fixed things only: animals keep quiet, or a shoal would light up like a city. */
 function* targets(ctx: GameContext): Generator<PingTarget> {
@@ -154,8 +156,12 @@ export const pingSystem: GameSystem = {
       const { ping, discovery, rig } = ctx;
       const calm = rig.reduceMotion;
       const revealing = !!discovery.reveal?.active;
-      // A find is looked at in lamplight, not through the pulse.
-      ink += ((revealing ? 0 : 1) - ink) * Math.min(1, f.dt * 5);
+      // A find is looked at in lamplight, not through the pulse. Where the find
+      // is the ground itself, a faint pulse draws the shape no lamp could reach.
+      const landscape = !!discovery.reveal?.landscape;
+      if (landscape && !traced) ping.trace(rig.camera.position);
+      traced = landscape;
+      ink += ((revealing ? (landscape ? 0.5 : 0) : 1) - ink) * Math.min(1, f.dt * 5);
       OPTICS[4] = ping.origin.x;
       OPTICS[5] = ping.origin.y;
       OPTICS[6] = ping.origin.z;

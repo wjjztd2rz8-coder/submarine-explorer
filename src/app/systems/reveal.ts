@@ -65,6 +65,10 @@ export function createRevealSystem(): GameSystem {
         get subject() {
           return queue.current ? lookAt : null;
         },
+        /** The find is the lie of the land itself: no set piece stands there. */
+        get landscape() {
+          return !!queue.current && !subject;
+        },
         /**
          * Debug/QA: the reveal subject's on-screen bounds as canvas fractions
          * (y down), or null without a matched prop. Precise; call sparingly.

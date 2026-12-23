@@ -181,6 +181,11 @@ export class LampRig {
     if (point) this.subject.copy(point);
   }
 
+  /** Draw the shadow map on this frame whatever its turn. */
+  refreshShadow(): void {
+    if (this.shadows) this.key.shadow.needsUpdate = true;
+  }
+
   /** @param daylight 0..1: the sun outshines the lamps and hides their beams */
   update(position: THREE.Vector3, forward: THREE.Vector3, dt: number, daylight = 0): void {
     const c = this.config;

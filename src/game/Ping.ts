@@ -73,6 +73,12 @@ export class Ping {
     return true;
   }
 
+  /** A pulse for the picture alone: nothing answers and the next real one is as ready as before. */
+  trace(from: Point): void {
+    this.age = 0;
+    Object.assign(this.origin, { x: from.x, y: from.y, z: from.z });
+  }
+
   /** Advance; calls `heard` once for each target as the pulse reaches it. */
   tick(dt: number, heard: (a: Answer) => void): void {
     this.rechargeS = Math.max(0, this.rechargeS - dt);
