@@ -254,9 +254,9 @@ describe('controls layouts', () => {
       const rows = controlGroups('gamepad', key as never, source).flatMap((group) => group.rows);
       expect(rows).toContainEqual(['D-pad left', 'Journal']);
       expect(rows).toContainEqual(['D-pad down', 'Reset camera']);
-      expect(rows).toContainEqual(['Left bumper', 'Ping; capture photo (in photo mode)']);
+      expect(rows).toContainEqual(['Left bumper', 'Ping; takes the picture in photo mode']);
       expect(rows).toContainEqual(['D-pad up', 'Sim speed']);
-      expect(rows).toContainEqual(['Right bumper', 'Scan (hold)']);
+      expect(rows).toContainEqual(['Right bumper', 'Record at once (hold)']);
       expect(new Set(rows.map(([control]) => control)).size).toBe(rows.length);
     }
     expect(input.getAction('toggleJournal')?.pad).toBe('D-pad left');

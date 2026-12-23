@@ -9,7 +9,7 @@ import { FocusTrap } from '../../src/ui/FocusTrap.js';
 
 // Minimal DOM surface; native EventTarget dispatch exercises real mode-switch listeners.
 class Element extends EventTarget {
-  style = { transform: '', top: '', touchAction: '' };
+  style = { transform: '', top: '', touchAction: '', setProperty: () => {} };
   private classes = new Set<string>();
   children: Element[] = [];
   hidden = false;
@@ -209,7 +209,7 @@ it('wires Journal through the action map', () => {
   const root = touch!.root as unknown as Element;
   expect(root.children.map((child) => child.className)).not.toContain('tc-btn tc-btn-boost');
   expect(root.children[2].children.map((child) => child.className)).toEqual([
-    'tc-btn tc-btn-scan',
+    'tc-btn tc-btn-ping',
     'tc-btn tc-btn-lights',
     'tc-btn tc-btn-sonar',
     'tc-btn tc-btn-photo',
@@ -246,15 +246,12 @@ it.each(['resize', 'orientationchange'])(
     touch.update(true, false);
     const stick = (touch.root as unknown as Element).children[0]!;
     const slider = (touch.root as unknown as Element).children[1]!;
-    const scan = (touch.root as unknown as Element).children[2]!.children[0]!;
     const pointer = (type: string, pointerId: number, clientX = 0, clientY = 0) =>
       Object.assign(new Event(type), { pointerId, pointerType: 'touch', clientX, clientY });
     stick.dispatchEvent(pointer('pointerdown', 1, 60, 0));
     slider.dispatchEvent(pointer('pointerdown', 3, 0, 0));
-    scan.dispatchEvent(pointer('pointerdown', 4));
     expect(input.touchAxes.throttle).toBeGreaterThan(0);
     expect(input.touchAxes.ballast).toBe(1);
-    expect(input.touchHeld.has('scan')).toBe(true);
     // The mock DOM has no bubbling, so feed the canvas event to the window listener.
     const cameraDown = pointer('pointerdown', 2, 50, 50);
     Object.defineProperty(cameraDown, 'target', { value: opts.canvas });
@@ -264,7 +261,6 @@ it.each(['resize', 'orientationchange'])(
     vi.mocked(input.touchLook).mockClear();
     win.dispatchEvent(new Event(event));
     expect(input.touchAxes).toEqual({ throttle: 0, yaw: 0, pitch: 0, ballast: 0 });
-    expect(input.touchHeld.size).toBe(0);
     stick.dispatchEvent(pointer('pointermove', 1, 60, -40));
     slider.dispatchEvent(pointer('pointermove', 3, 0, 160));
     win.dispatchEvent(pointer('pointermove', 2, 70, 70));

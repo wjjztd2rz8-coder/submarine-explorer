@@ -687,7 +687,6 @@ describe('Input action map', () => {
       expect(input.state).toMatchObject({ throttle: 0, yaw: 0, pitch: 0, ballast: 0, scan: false });
       expect(input.actions.map((a) => a.id)).not.toContain('boost');
       expect(input.state).not.toHaveProperty('boost');
-      expect(input.state).not.toHaveProperty('ping');
       expect(input.state).not.toHaveProperty('toggleGlobe');
       input.injectKey('KeyX', true);
       expect(input.sample()).toMatchObject({ resetCamera: true, toggleCamera: false });
@@ -711,7 +710,6 @@ describe('Input action map', () => {
         JSON.stringify({
           version,
           keys: {
-            ping: ['KeyQ', 'Tab'],
             toggleGlobe: ['KeyN', 'KeyH'],
             boost: ['KeyX', 'ShiftLeft', 'KeyI'],
             toggleSonar: ['KeyN'],
@@ -722,11 +720,9 @@ describe('Input action map', () => {
         }),
       );
       const input = makeInput();
-      expect(input.actions.map((a) => a.id)).not.toContain('ping');
       expect(input.actions.map((a) => a.id)).not.toContain('toggleGlobe');
       expect(input.actions.map((a) => a.id)).not.toContain('boost');
       expect(input.getAction('resetCamera')?.keys).toEqual(['KeyX']);
-      expect(input.state).not.toHaveProperty('ping');
       expect(input.state).not.toHaveProperty('toggleGlobe');
       expect(input.getAction('thrustForward')?.keys).toEqual(['KeyI']);
       expect(input.getAction('toggleLights')?.keys).toEqual([]);
@@ -749,7 +745,6 @@ describe('Input action map', () => {
       });
       input.rebind('thrustForward', ['KeyU']);
       const saved = JSON.parse(store.getItem(BINDINGS_STORAGE_KEY)!);
-      expect(saved.keys).not.toHaveProperty('ping');
       expect(saved.keys).not.toHaveProperty('toggleGlobe');
       expect(saved.keys).not.toHaveProperty('boost');
       expect(makeInput().getAction('toggleSonar')?.keys).toEqual(['KeyN']);

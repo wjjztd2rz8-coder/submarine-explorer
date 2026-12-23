@@ -666,90 +666,29 @@ it('binds each authored prop profile once in its owning content pack', () => {
 });
 
 describe('site manifest atmosphere validation', () => {
-  const floor = { depthM: -200, color: 0x879399, intensity: 6 };
-  const hemisphere = { name: 'fill', sky: 0xa8bbc8, ground: 0x493d32, intensity: 3 };
-  const lamps = { intensity: 2, distance: 1.2, fillIntensity: 3, fillDistance: 1.5 };
-  const wrap = (path: string, value: unknown) => ({
-    id: 's',
-    atmosphere: path.startsWith('tiers.')
-      ? { tiers: { [path.slice(6)]: value } }
-      : { [path]: value },
-  });
+  const wrap = (atmosphere: unknown) => ({ id: 's', atmosphere });
   const cases: [string, unknown, string | null][] = [
     ['absent', { id: 's' }, null],
-    ['empty section', { id: 's', atmosphere: {} }, null],
-    ['empty tiers', { id: 's', atmosphere: { tiers: {} } }, null],
-    ['unknown section field', wrap('fog', {}), 'atmosphere.fog: unknown field'],
-    ['unknown tier', wrap('tiers.ultra', floor), 'atmosphere.tiers.ultra: unknown field'],
-    ['zero floor', wrap('tiers.low', { depthM: 0, color: 0, intensity: 0 }), null],
+    ['empty section', wrap({}), null],
+    ['clarity', wrap({ clarity: 3.2 }), null],
+    ['one band override', wrap({ bands: [{ depth: -200, fogColor: 0x12465e }] }), null],
+    ['malformed section', wrap([]), 'atmosphere: expected an object'],
+    ['removed tuning field', wrap({ lamps: { intensity: 2 } }), 'atmosphere.lamps: unknown field'],
+    ['zero clarity', wrap({ clarity: 0 }), 'atmosphere.clarity'],
+    ['malformed bands', wrap({ bands: {} }), 'atmosphere.bands: expected an array'],
+    ['missing band depth', wrap({ bands: [{ fogColor: 0 }] }), 'atmosphere.bands.0.depth'],
+    ['positive band depth', wrap({ bands: [{ depth: 200 }] }), 'atmosphere.bands.0.depth'],
     [
-      'zero lamps',
-      wrap('lamps', { intensity: 0, distance: 0, fillIntensity: 0, fillDistance: 0 }),
-      null,
+      'invalid band color',
+      wrap({ bands: [{ depth: -200, fogColor: 0x1000000 }] }),
+      'atmosphere.bands.0.fogColor',
     ],
-    ['zero fill', wrap('hemisphere', { ...hemisphere, intensity: 0 }), null],
-    ['positive depth', wrap('tiers.low', { ...floor, depthM: 200 }), 'atmosphere.tiers.low.depthM'],
     [
-      'blank light name',
-      wrap('hemisphere', { ...hemisphere, name: ' ' }),
-      'atmosphere.hemisphere.name',
+      'zero fog density',
+      wrap({ bands: [{ depth: -200, fogDensity: 0 }] }),
+      'atmosphere.bands.0.fogDensity',
     ],
   ];
-  for (const value of [null, [], 'water', 1]) {
-    cases.push([
-      'malformed section',
-      { id: 's', atmosphere: value },
-      'atmosphere: expected an object',
-    ]);
-    cases.push(['malformed tiers', wrap('tiers', value), 'atmosphere.tiers: expected an object']);
-  }
-  const rows: [string, Record<string, unknown>][] = [
-    ['hemisphere', hemisphere],
-    ['lamps', lamps],
-    ...(['low', 'medium', 'high'] as const).map((tier): [string, Record<string, unknown>] => [
-      `tiers.${tier}`,
-      floor,
-    ]),
-  ];
-  for (const [path, row] of rows) {
-    cases.push([`${path} alone`, wrap(path, row), null]);
-    for (const value of [null, [], 'invalid'])
-      cases.push([
-        `malformed ${path}`,
-        wrap(path, value),
-        `atmosphere.${path}: expected an object`,
-      ]);
-    cases.push([
-      `unknown ${path} field`,
-      wrap(path, { ...row, typo: 1 }),
-      `atmosphere.${path}.typo: unknown field`,
-    ]);
-    for (const [key, value] of Object.entries(row)) {
-      const field = `atmosphere.${path}.${key}`;
-      cases.push([`missing ${field}`, wrap(path, { ...row, [key]: undefined }), field]);
-      cases.push([
-        `wrong type ${field}`,
-        wrap(path, { ...row, [key]: typeof value === 'number' ? '1' : 1 }),
-        field,
-      ]);
-      if (typeof value !== 'number') continue;
-      for (const invalid of [NaN, Infinity, -Infinity])
-        cases.push([
-          `nonfinite ${field}: ${invalid}`,
-          wrap(path, { ...row, [key]: invalid }),
-          field,
-        ]);
-      if (key === 'depthM') continue;
-      cases.push([`negative ${field}`, wrap(path, { ...row, [key]: -1 }), field]);
-      if (['sky', 'ground', 'color'].includes(key))
-        for (const invalid of [0x1000000, 1.5])
-          cases.push([
-            `invalid color ${field}: ${invalid}`,
-            wrap(path, { ...row, [key]: invalid }),
-            field,
-          ]);
-    }
-  }
   it.each(cases)('%s', (_name, raw, error) => {
     const before = structuredClone(raw);
     if (error === null) validateSiteManifest(raw, 's');
@@ -758,90 +697,11 @@ describe('site manifest atmosphere validation', () => {
   });
 });
 
-const LIFTED_FILL: Record<string, number> = {
-  'blake-plateau-corals': 11,
-  'hunga-tonga-caldera': 9,
-  'axial-seamount-ashes': 14,
-  'hudson-canyon': 15,
-  bismarck: 18,
-};
-
-it('ships exactly the authored atmosphere policies and leaves other sites absent', () => {
-  const low = [
-    'axial-seamount-ashes',
-    'beebe-vent-field',
-    'bismarck',
-    'blake-plateau-corals',
-    'hudson-canyon',
-    'hunga-tonga-caldera',
-    'kamaehuakanaloa',
-    'lost-city',
-    'titanic',
-  ];
-  const allTiers = [
-    'axial-seamount-ashes',
-    'bismarck',
-    'blake-plateau-corals',
-    'hudson-canyon',
-    'hunga-tonga-caldera',
-    'kamaehuakanaloa',
-    'titanic',
-  ];
-  for (const id of ids) {
-    const atmosphere = siteManifest(id)!.atmosphere;
-    if (id === 'monterey-canyon') {
-      expect(atmosphere).toEqual({
-        hemisphere: { name: 'montereyFill', sky: 0xa8bbc8, ground: 0x493d32, intensity: 3 },
-        lamps: { intensity: 2, distance: 1.2, fillIntensity: 3, fillDistance: 1.5 },
-      });
-    } else if (id === 'great-blue-hole') {
-      // A bluer column from the twilight stop down; no extra lights.
-      expect(atmosphere).toEqual({
-        water: { depthM: -20, waterColor: 0x15608c, fogColor: 0x1c4e76 },
-      });
-    } else if (low.includes(id)) {
-      const tiers = allTiers.includes(id) ? ['low', 'medium', 'high'] : ['low'];
-      expect(atmosphere).toEqual({
-        // Beebe lamps sit below Titanic's so close sulfide keeps its texture while the hull and seabed still read.
-        ...(id === 'beebe-vent-field'
-          ? { lamps: { intensity: 2.4, distance: 1.2, fillIntensity: 2.4, fillDistance: 1.3 } }
-          : {}),
-        // Titanic keeps its lamps and a hemisphere fill so the wreck reads from the first frame.
-        ...(id === 'titanic'
-          ? {
-              hemisphere: { name: 'titanicFill', sky: 0x4a6a7a, ground: 0x2a2218, intensity: 6 },
-              key: {
-                name: 'titanicKey',
-                color: 0xc8d8d8,
-                intensity: 4.5,
-                direction: [-1, 0.7, -0.2],
-              },
-              lamps: { intensity: 3, distance: 1.2, fillIntensity: 2.5, fillDistance: 1.3 },
-            }
-          : {}),
-        // Hunga's dim tuff slope gets stronger lamps so the rim and glow read on a phone.
-        ...(id === 'hunga-tonga-caldera'
-          ? {
-              lamps: { intensity: 3, distance: 1.2, fillIntensity: 3.5, fillDistance: 1.4 },
-              // A lighter deep column so the wall crest stands against lit water, not black.
-              water: { depthM: -200, waterColor: 0x12465e, fogColor: 0x1a4a60 },
-            }
-          : {}),
-        tiers: Object.fromEntries(
-          tiers.map((tier) => [
-            tier,
-            // Kamaʻehuakanaloa's spawn hangs in open water over a dark slope, so its fill is lifted.
-            id === 'kamaehuakanaloa'
-              ? { depthM: -200, color: 0x9aa6ad, intensity: 26 }
-              : // Blake, Hunga, Axial and Hudson lift the same fill so the opening bed reads.
-                id in LIFTED_FILL
-                ? { depthM: -200, color: 0x6f8f9e, intensity: LIFTED_FILL[id] }
-                : { depthM: -200, color: 0x879399, intensity: 6 },
-          ]),
-        ),
-      });
-    } else expect(atmosphere).toBeUndefined();
-  }
+it('gives only the shallow caldera its own water; every other site shares the one column', () => {
+  for (const id of ids)
+    expect(siteManifest(id)!.atmosphere, id).toEqual(
+      id === 'hunga-tonga-caldera' ? { clarity: 3.2 } : undefined,
+    );
 });
 
 describe('event anchor validation', () => {

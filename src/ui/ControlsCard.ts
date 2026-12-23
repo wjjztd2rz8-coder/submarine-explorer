@@ -74,12 +74,11 @@ export function controlGroups(device: InputDevice, key: KeyOf, input?: Input): C
       {
         heading: 'Explore',
         rows: [
-          [pad('ping', 'Left bumper'), 'Ping: sound out the dark'],
+          [pad('ping', 'Left bumper'), 'Ping; takes the picture in photo mode'],
           ['Lamps', 'Hold them on a find to record it'],
           [pad('scan', 'Right bumper'), 'Record at once (hold)'],
           [pad('toggleLights', 'X'), 'Headlights'],
           [pad('togglePhotoMode', 'Start'), 'Photo mode'],
-          [pad('capturePhoto', 'Left bumper'), 'Capture photo (in photo mode)'],
           [pad('toggleJournal', 'D-pad left'), 'Journal'],
           [pad('toggleSonar', 'Back'), 'Sonar map'],
           [pad('toggleCamera', 'Y'), 'Camera view'],

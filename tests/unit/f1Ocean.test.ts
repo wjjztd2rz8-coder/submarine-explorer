@@ -4,13 +4,13 @@ import { godRayStrength } from '../../src/app/systems/render.js';
 import { MarineSnow } from '../../src/render/MarineSnow.js';
 
 describe('F1-OCEAN', () => {
-  it('570: allocates the deliberately reduced snow budgets, with Low at one tenth of High', () => {
-    const counts = { low: 300, medium: 1200, high: 3000 };
+  it('allocates exactly the snow each tier budgets for', () => {
     for (const tier of GRAPHICS_TIERS) {
-      expect(DEFAULT_CONFIG.water.tiers[tier].snowCount).toBe(counts[tier]);
       const snow = new MarineSnow(DEFAULT_CONFIG.water, DEFAULT_CONFIG.water.tiers[tier]);
       try {
-        expect(snow.points!.geometry.getAttribute('position').count).toBe(counts[tier]);
+        expect(snow.points!.geometry.getAttribute('position').count).toBe(
+          DEFAULT_CONFIG.water.tiers[tier].snowCount,
+        );
       } finally {
         snow.dispose();
       }

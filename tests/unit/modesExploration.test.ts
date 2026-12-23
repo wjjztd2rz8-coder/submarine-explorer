@@ -358,13 +358,6 @@ it.each([false, true])(
       expect(discovery.overlay.showComplete).toHaveBeenLastCalledWith(
         'Sediment',
         true,
-        {
-          scan: 'F',
-          guide: 'J',
-          rise: 'Space',
-          sink: 'C',
-        },
-        false,
         'Logged in the Journal.',
       );
       expect(secretFound).toHaveBeenCalledTimes(1);
@@ -422,13 +415,6 @@ it.each([false, true])(
       expect(collected).toHaveBeenCalledTimes(2);
       expect(discovery.overlay.showComplete).toHaveBeenLastCalledWith(
         'Sediment',
-        false,
-        {
-          scan: 'F',
-          guide: 'J',
-          rise: 'Space',
-          sink: 'C',
-        },
         false,
         'Logged in the Journal.',
       );

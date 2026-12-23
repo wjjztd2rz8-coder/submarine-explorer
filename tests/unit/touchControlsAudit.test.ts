@@ -168,7 +168,7 @@ it.each(['keyboard', 'gamepad'] as const)(
     const bus = new EventBus();
     const complete = vi.fn();
     bus.on('scan:complete', complete);
-    const scanner = new Scanner(makeConfig().scan, bus);
+    const scanner = new Scanner({ ...makeConfig().scan, aim: undefined }, bus);
     scanner.setTargets([
       {
         id: 'side',

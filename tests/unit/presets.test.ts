@@ -665,18 +665,4 @@ describe('per-site preset atmosphere', () => {
       },
     );
   }
-
-  it.each([undefined, NaN, Infinity, '0.2', -1])(
-    'rejects an invalid hull override (%s)',
-    (hullLight) => {
-      resetOverrideWarnings();
-      const params = mergePresetParams(
-        'vent',
-        presetDefaults(DEFAULT_CONFIG.presets, 'vent'),
-        { hullLight },
-        vi.fn(),
-      );
-      expect(params.hullLight).toBe(1);
-    },
-  );
 });

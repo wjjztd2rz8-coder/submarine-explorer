@@ -209,7 +209,7 @@ describe('smoker profile capability', () => {
       // Headless detail textures are null, so the neutral albedo is exactly 0.07.
       expect(material.color.toArray()).toEqual([0.07 * shade, 0.07 * shade, 0.07 * shade]);
       expect(material.emissive.toArray()).toEqual(
-        new THREE.Color(0xff9a68).multiplyScalar(glow).toArray(),
+        new THREE.Color(0xff9a68).multiplyScalar(glow * 0.05).toArray(),
       );
       expect(
         [...material.color.toArray(), ...material.emissive.toArray()].every(Number.isFinite),

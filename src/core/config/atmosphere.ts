@@ -144,7 +144,7 @@ function band(
 export const DEFAULT_WATER: WaterConfig = {
   surfaceColor: 0x2e6f96,
   lamp: {
-    color: 0xffcf9e,
+    color: 0xffd5aa,
     intensity: 9500,
     angleDeg: 33,
     decay: 1.0,

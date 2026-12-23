@@ -12,7 +12,14 @@ import type { SubInfo } from '../../src/world/life/agent.js';
 import titanicPois from '../../data/landmarks/titanic/pois.json' with { type: 'json' };
 
 const DT = 1 / 60;
-const cfg = { ...DEFAULT_CONFIG.scan, coneHalfAngleDeg: 30, closeRangeM: 10, decayPerSecond: 0.5 };
+// Held control only; recording by steady aim has its own suite (ping.test.ts).
+const cfg = {
+  ...DEFAULT_CONFIG.scan,
+  aim: undefined,
+  coneHalfAngleDeg: 30,
+  closeRangeM: 10,
+  decayPerSecond: 0.5,
+};
 
 type Log = Array<[keyof GameEvents, unknown]>;
 

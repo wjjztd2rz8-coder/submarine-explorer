@@ -29,7 +29,9 @@ describe('game modes', () => {
     expect(modeDescription('arcade')).toMatch(/no battery limit or currents/);
     expect(!realistic.visualHints && realistic.batteryOxygen).toBe(true);
     expect(realistic.currents).toBe('realistic');
-    expect(modeDescription('realistic')).toMatch(/battery, oxygen and currents; no direction hints/);
+    expect(modeDescription('realistic')).toMatch(
+      /battery, oxygen and currents; no direction hints/,
+    );
   });
 });
 

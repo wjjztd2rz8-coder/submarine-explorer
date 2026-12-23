@@ -719,6 +719,7 @@ describe('migrated modal consumers', () => {
         input: { primaryKeyLabel: () => 'G' },
         expose: vi.fn(),
         app: { state: 'dive' },
+        headlights: { on: true },
       } as unknown as GameContext;
       discoverySystem.init?.(ctx);
       cleanup.push(() => discoverySystem.dispose?.());
@@ -877,6 +878,7 @@ describe('migrated modal consumers', () => {
       const setAppState = vi.fn();
       const context = {
         app: { state: 'dive' },
+        headlights: { on: true },
         bus: new EventBus(),
         journal,
         discovery: { guide: journal, debrief: { isOpen: false } },
@@ -1228,6 +1230,7 @@ function shell() {
   const setAppState = vi.fn();
   shellKeysSystem.init?.({
     app: { state: 'dive' },
+    headlights: { on: true },
     bus: new EventBus(),
     setAppState,
   } as unknown as GameContext);
@@ -1313,6 +1316,7 @@ describe('overlay policies across the app', () => {
     (modal) => {
       const ctx = {
         app: { state: 'dive' },
+        headlights: { on: true },
         settingsScreen: { root: html(element('DIV')), isOpen: modal === 'settings' },
         controlsCard: { isOpen: modal === 'controls' },
         globe: { isOpen: modal === 'globe' },
@@ -1408,6 +1412,7 @@ describe('overlay policies across the app', () => {
       const input = new Input({ storage: null });
       const ctx = {
         app: { state: 'home' },
+        headlights: { on: true },
         home,
         discovery: {
           guide,
@@ -1470,6 +1475,7 @@ describe('overlay policies across the app', () => {
     });
     const ctx = {
       discovery: { guide, update, scanner: { setObjective: vi.fn() } },
+      headlights: { on: true },
       rig: {},
     } as unknown as GameContext;
     const frame = () => {
@@ -2975,6 +2981,7 @@ describe('overlay host teardown', () => {
         input,
         bus: new EventBus(),
         app: { state: 'dive' },
+        headlights: { on: true },
         pause: { isOpen: false },
         settingsScreen: { isOpen: false },
         globe: { isOpen: false },
@@ -3036,6 +3043,7 @@ describe('overlay host teardown', () => {
       input,
       bus: new EventBus(),
       app: { state: 'dive' },
+      headlights: { on: true },
       pause: { isOpen: false },
       settingsScreen: { isOpen: false },
       globe: { isOpen: false },
@@ -3088,6 +3096,7 @@ describe('overlay host teardown', () => {
         input,
         bus: new EventBus(),
         app: { state: 'dive' },
+        headlights: { on: true },
         pause: { isOpen: false },
         settingsScreen: { isOpen: false },
         globe: { isOpen: false },
@@ -3182,6 +3191,7 @@ describe('overlay host teardown', () => {
       index: [],
       contentLandmark: 'reef',
       app: { state: 'dive' },
+      headlights: { on: true },
       params: new URLSearchParams(),
       home: { globeSlot: html(element('DIV')) },
       homeSites: { setPending: vi.fn(), highlightSite: vi.fn() },
@@ -3341,6 +3351,8 @@ it.each(
       contentLandmark: 'reef',
       params: new URLSearchParams(),
       app: { state: 'dive' },
+      // Lamps out, so only the held key records; lit, a steady aim carries on by itself.
+      headlights: { on: false },
       globe: { isOpen: false },
       settingsScreen: { isOpen: false },
       photoMode: { active: false },
@@ -3380,7 +3392,12 @@ it.each(
       inputGateSystem,
       {
         name: 'pose',
-        frame: { 'camera.pilot': (f) => f.pilotForward.set(0, 0, -1) },
+        frame: {
+          'camera.pilot': (f) => {
+            f.pilotForward.set(0, 0, -1);
+            f.atmo = { daylight: 0 } as FrameState['atmo'];
+          },
+        },
       },
       { name: 'discovery', frame: discoverySystem.frame },
       { name: 'input', frame: inputSystem.frame },
@@ -3526,6 +3543,7 @@ it.each(['Enter', 'button'] as const)(
     // Hiding the card must not admit physics, scans or dive time before the start pose exists.
     const ctx = {
       app: { state: 'dive' },
+      headlights: { on: true },
       missionRouter: router,
       globe: { isOpen: false },
       settingsScreen: { isOpen: false },
