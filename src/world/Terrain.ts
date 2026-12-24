@@ -296,11 +296,14 @@ export class Terrain {
       }
     }
 
+    const distant = new THREE.Group();
+    distant.name = 'far';
+    this.group.add(distant);
     for (const chunks of this.blocks.values()) {
       if (chunks.length < 2) continue;
       const far = new TerrainFar(chunks, this.material);
       this.far.push(far);
-      this.group.add(far.mesh);
+      distant.add(far.mesh);
       yield;
     }
     this.blocks.clear();
