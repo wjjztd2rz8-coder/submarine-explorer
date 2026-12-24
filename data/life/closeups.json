@@ -3,229 +3,439 @@
   "note": "Words for the scan card and the close view (src/game/Animals.ts). Empty fields fall back to life.json. lengthM draws the size picture and must agree with life.json's length.",
   "species": {
     "blackfin-chromis": {
-      "line": "",
-      "facts": [],
+      "line": "Fathers guard the eggs on bare rock and keep water moving over them.",
+      "facts": [
+        "When blackfin chromis breed, mated pairs lay eggs that cling right to the reef surface.",
+        "The male stays on watch and aerates the eggs, moving fresh water across them for oxygen.",
+        "Outside breeding, groups gather on outer slopes to snap up tiny drifting crustaceans called copepods."
+      ],
       "lengthM": 0.06
     },
     "rainbow-wrasse": {
-      "line": "",
-      "facts": [],
+      "line": "Young fish look nothing like the bright males they grow into.",
+      "facts": [
+        "This fast reef wrasse changes colour completely as it matures.",
+        "Younger fish hug the reef with greenish-brown backs, pale bellies, and a bold dark side stripe.",
+        "Older males develop a blue head and a red body barred in green, feeding higher above the reef."
+      ],
       "lengthM": 0.16
     },
     "blue-tang": {
-      "line": "",
-      "facts": [],
+      "line": "It hides a folding blade on each side of its tail.",
+      "facts": [
+        "This algae-eating fish carries sharp yellow spines tucked flat inside grooves near its tail.",
+        "When cornered, it flips both blades out and whips its tail sideways to slash attackers.",
+        "Left in peace, schools graze algae all day so it cannot overgrow and smother the coral."
+      ],
+      "depth": "2 to 40 m",
       "lengthM": 0.3
     },
     "french-grunt": {
-      "line": "",
-      "facts": [],
+      "line": "It grinds teeth inside its throat to make a clear grunting noise.",
+      "facts": [
+        "By day, thousands of these striped fish pack tightly under coral ledges and rocky overhangs.",
+        "Once darkness falls, they scatter over nearby sand and seagrass to hunt worms and crustaceans.",
+        "Inside their bright red mouths, throat teeth rub together to make the grunt behind their name."
+      ],
+      "depth": "Shallow water to 60 m",
       "lengthM": 0.3
     },
     "stoplight-parrotfish": {
-      "line": "",
-      "facts": [],
+      "line": "It bites straight through dead coral and turns it into white sand.",
+      "facts": [
+        "Its front teeth fuse into a solid beak that scrapes algae right off hard coral rock.",
+        "Flat plates at the back of its throat crush every swallowed bite of rock into fine powder.",
+        "That ground coral passes through the fish and settles onto the reef as white beach sand."
+      ],
       "lengthM": 0.64
     },
     "pacific-hake": {
-      "line": "",
-      "facts": [],
+      "line": "Vast silver schools climb from the dark every night to hunt.",
+      "facts": [
+        "By day, these slender fish hold in deep midwater or rest quietly on the seafloor.",
+        "After dark, they rise toward the surface to chase krill, shrimp, and small schooling fish.",
+        "Each winter they spawn off California, then older fish migrate hundreds of kilometres north to feed."
+      ],
+      "depth": "50 to 500 m",
       "lengthM": 0.6
     },
     "silver-hake": {
-      "line": "",
-      "facts": [],
+      "line": "This fierce night hunter even preys on smaller silver hake.",
+      "facts": [
+        "Silver hake stay close to the sandy seabed by day and rise into open water at night to feed.",
+        "Small ones chase shrimp and krill, while bigger adults switch to squid, herring, and cod relatives.",
+        "A huge head makes up nearly a third of the body, and big adults are known to eat their own kind."
+      ],
       "lengthM": 0.76
     },
     "nassau-grouper": {
-      "line": "",
-      "facts": [],
+      "line": "Tens of thousands once met at one reef under the winter full moon.",
+      "facts": [
+        "For most of the year, this heavy grouper lives alone near reef caves, ambushing fish and crabs.",
+        "Around winter full moons, adults travel to fixed sites in crowds that once reached 30,000 fish.",
+        "That clockwork gathering made them easy to overfish, leaving the species critically endangered."
+      ],
       "lengthM": 1.2
     },
     "wreckfish": {
-      "line": "",
-      "facts": [],
+      "line": "Its young drift all the way to Europe, then swim back as adults.",
+      "facts": [
+        "After hatching off the American coast, wreckfish larvae ride currents clear across the Atlantic.",
+        "Young fish shelter beneath floating debris at the surface before making the long return crossing.",
+        "Adults settle into deep rocky caves and wrecks, living past 70 years with no known predators."
+      ],
       "lengthM": 2
     },
     "rattail": {
-      "line": "",
-      "facts": [],
+      "line": "Its chin feelers sense worms wiggling inside pitch-black mud.",
+      "facts": [
+        "Three sharp senses let this tapered fish hunt just above the lightless seafloor.",
+        "Large eyes catch faint flashes of living light while a keen nose tracks rotting carrion.",
+        "Sensitive chin barbels, whisker-like feelers, brush the mud to locate hidden worms and crustaceans."
+      ],
       "lengthM": 1
     },
     "blob-sculpin": {
-      "line": "",
-      "facts": [],
+      "line": "It guards nests of up to 100,000 pink eggs on deep boulders.",
+      "facts": [
+        "Blob sculpins gather along rocky deep-sea ridges to lay bright pink eggs across the stone.",
+        "Parents stay right beside each nest, likely fanning the eggs with their fins to keep mud off.",
+        "When researchers filmed them, it was the first direct proof of a deep-sea fish guarding eggs."
+      ],
       "lengthM": 0.6
     },
     "cutthroat-eel": {
-      "line": "",
-      "facts": [],
+      "line": "Its gill slits join low under its throat, giving it its name.",
+      "facts": [
+        "Instead of separate side gills, this eel breathes through slit-like openings fused under its throat.",
+        "It cruises slowly over deep continental slopes and volcano flanks in near-freezing water.",
+        "Moving steadily just above the seabed, it picks off small prey and scavenges sunken carrion."
+      ],
       "lengthM": 1.11
     },
     "mariana-snailfish": {
-      "line": "",
-      "facts": [],
+      "line": "No bony fish survives much deeper than this scaleless swimmer.",
+      "facts": [
+        "Small groups of these soft, tadpole-shaped fish cruise the Mariana Trench walls hunting crustaceans.",
+        "They live right at the physical depth limit where fish can survive.",
+        "Females lay eggs almost a centimetre across, among the largest recorded for any bony fish."
+      ],
       "lengthM": 0.226
     },
     "reef-shark": {
-      "line": "",
-      "facts": [],
+      "line": "It rests still on the seabed by day and hunts the reef at dusk.",
+      "facts": [
+        "By day, Caribbean reef sharks often lie motionless on the ocean floor instead of cruising.",
+        "As light fades, they patrol outer reef edges and steep drop-offs to hunt bony reef fish.",
+        "Mothers nourish pups inside the body until live birth, and the species is now listed as endangered."
+      ],
       "lengthM": 2.5
     },
     "blue-shark": {
-      "line": "",
-      "facts": [],
+      "line": "One tagged blue shark swam from New Zealand nearly to Chile.",
+      "facts": [
+        "Long, narrow side fins let this slender shark ride ocean currents across entire basins.",
+        "Among the widest-ranging sharks on Earth, it dives deep after squid and schooling fish.",
+        "Females grow thicker skin than males and can give birth to over a hundred pups in one litter."
+      ],
+      "depth": "Surface to 350 m and deeper",
       "lengthM": 3
     },
     "sixgill-shark": {
-      "line": "",
-      "facts": [],
+      "line": "This six-gilled shark closely matches fossils 200 million years old.",
+      "facts": [
+        "Most sharks have five gill slits, but this ancient deep hunter keeps six and a single back fin.",
+        "It rests near the dark bottom by day, then rises toward shallow water at night to ambush prey.",
+        "Six broad, saw-like teeth line each lower jaw to slice chunks from fish, rays, and whale carrion."
+      ],
       "lengthM": 5
     },
     "sperm-whale": {
-      "line": "",
-      "facts": [],
+      "line": "Its giant head holds an oil sac that focuses booming sonar clicks.",
+      "facts": [
+        "The largest toothed predator on Earth hunts deep squid in total darkness using sound.",
+        "A waxy oil sac fills much of its massive head and aims some of nature's loudest clicks.",
+        "Reading the returning echoes, it stays underwater for over an hour on a single breath."
+      ],
       "lengthM": 16
     },
     "humpback-whale": {
-      "line": "",
-      "facts": [],
+      "line": "Teams blow rising curtains of bubbles to trap fish in a net.",
+      "facts": [
+        "Groups of humpbacks circle beneath schooling fish and krill, blowing rings of rising air bubbles.",
+        "They then lunge straight up through the bubble net, straining water through comb-like mouth plates.",
+        "Well fed, they travel up to 8,000 km to warm seas where males sing long songs and mothers calve."
+      ],
       "lengthM": 18
     },
     "sea-lion": {
-      "line": "",
-      "facts": [],
+      "line": "Mothers find their own pup among hundreds by voice and scent.",
+      "facts": [
+        "A nursing mother leaves her pup ashore for days at a time while she hunts fish and squid at sea.",
+        "Returning to a crowded beach, she picks out her pup's unique call from hundreds of others.",
+        "One quick sniff serves as her final check before she stays ashore to nurse for a day or two."
+      ],
       "lengthM": 2.4
     },
     "whale-shark": {
-      "line": "",
-      "facts": [],
+      "line": "Earth's largest fish feeds on tiny plankton through gill sieves.",
+      "facts": [
+        "Harmless to people, it cruises with its wide mouth open to gulp plankton, fish eggs, and small fish.",
+        "Special sieve-like pads across its gills filter out food while seawater rushes out the slits.",
+        "Every whale shark carries a unique pattern of spots, letting scientists track its yearly returns."
+      ],
       "lengthM": 12
     },
     "weddell-seal": {
-      "line": "",
-      "facts": [],
+      "line": "It saws open breathing holes in Antarctic sea ice with its teeth.",
+      "facts": [
+        "Living under thick Antarctic ice shelters Weddell seals from killer whales and leopard seals.",
+        "To breathe, they must keep rasping new ice from their air holes using their front teeth.",
+        "That constant grinding slowly wears their teeth down until they can no longer feed or open holes."
+      ],
       "lengthM": 3
     },
     "nanomia": {
-      "line": "",
-      "facts": [],
+      "line": "It looks like one jelly, yet dozens of clones share a single stem.",
+      "facts": [
+        "Pulsing bells up front pull a living chain of identical partners built to hunt, defend, or breed.",
+        "Its stinging tentacles dangle knobby tips that look like tiny shrimp, luring hungry plankton close.",
+        "In Monterey Bay, swarms of these colonies eat more krill combined than all the bay's whales."
+      ],
       "lengthM": 0.3
     },
     "atolla": {
-      "line": "",
-      "facts": [],
+      "line": "When bitten, it spins a ring of blue light to summon bigger hunters.",
+      "facts": [
+        "Red light vanishes in the deep sea, so this jelly's crimson bell camouflages it like black paint.",
+        "If a predator attacks anyway, the jelly fires off a whirling pinwheel of bright blue flashes.",
+        "That alarm draws larger hunters toward the commotion, scaring off the attacker while it escapes."
+      ],
+      "depth": "500 to 5,000 m",
       "lengthM": 0.15
     },
     "comb-jelly": {
-      "line": "",
-      "facts": [],
+      "line": "Its swimming paddles split passing light into a moving rainbow.",
+      "facts": [
+        "Eight rows of tiny beating plates propel this fragile drifter smoothly through open water.",
+        "Those rippling plates split light into shifting colours while two broad lobes scoop up plankton.",
+        "Even without physical walls in the open sea, ocean currents isolate related species around the world."
+      ],
       "lengthM": 0.15
     },
     "beebe-shrimp": {
-      "line": "",
-      "facts": [],
+      "line": "It farms bacteria in its gills beside scorching deep-sea vents.",
+      "facts": [
+        "Dense swarms cling to the world's deepest hydrothermal vents, where fluids erupt near 400 °C.",
+        "Bacteria living in each shrimp's enlarged gill chamber turn vent chemicals into food.",
+        "A light-sensing patch on its back sees no images, but may spot the faint glow of hot vents."
+      ],
       "lengthM": 0.06
     },
     "hawaii-shrimp": {
-      "line": "",
-      "facts": [],
+      "line": "It swarms warm vents near the summit of an undersea volcano.",
+      "facts": [
+        "This shrimp crowds mineral-rich vents atop Kamaʻehuakanaloa, a growing Hawaiian undersea volcano.",
+        "Water seeping from those cracks reaches 37 °C while the surrounding sea stays a chilly 4 °C.",
+        "Its shrunken eyes fuse together, and its first scientific name honoured Pele, the volcano goddess."
+      ],
       "lengthM": 0.04
     },
     "hadal-amphipod": {
-      "line": "",
-      "facts": [],
+      "line": "This trench scavenger turns sunken wood straight into sugar.",
+      "facts": [
+        "Living in the ocean's deepest trenches, this crustacean swarms to whatever food sinks from above.",
+        "It produces its own enzyme to break down sunken driftwood and plant scraps into simple sugar.",
+        "Unlike surface enzymes, this digestive chemical works even faster under crushing trench pressure."
+      ],
       "lengthM": 0.05
     },
     "sun-star": {
-      "line": "",
-      "facts": [],
+      "line": "This many-armed sea star reaches up to snatch swimming fish.",
+      "facts": [
+        "With thirteen or more broad arms, it crosses muddy slopes on rows of tiny tube feet.",
+        "Tiny pincers on its skin grip prey, and it lifts arms into currents to catch krill, shrimp, and fish.",
+        "Attacked, it sheds a wiggling arm to distract the hunter, slips away, and regrows the lost limb."
+      ],
       "lengthM": 0.45
     },
     "brittle-star": {
-      "line": "",
-      "facts": []
+      "line": "Grabbed by a predator, it snaps off an arm and rows away.",
+      "facts": [
+        "Unlike gliding sea stars, a brittle star whips its thin arms in a crisp rowing stroke across the mud.",
+        "If a hunter gets hold, the trapped arm breaks cleanly off so the rest of the body can flee.",
+        "The lost limb grows back while the remaining arms sweep fallen scraps toward its central mouth."
+      ],
+      "lengthM": 0.15
     },
     "long-tailed-cucumber": {
-      "line": "",
-      "facts": [],
+      "line": "It raises a tall fleshy sail that may catch deep bottom currents.",
+      "facts": [
+        "This deep-sea cucumber crawls across flat mud, swallowing sediment to digest tiny bits of food.",
+        "A tall tail-like extension stands straight up from its back and may work as a current-catching sail.",
+        "Researchers recently filmed a close relative flexing off the seabed to drift above the mud."
+      ],
       "lengthM": 0.3
     },
     "amperima": {
-      "line": "",
-      "facts": [],
+      "line": "This tiny pink cucumber suddenly multiplied across 100 km of mud.",
+      "facts": [
+        "For years, surveys rarely spotted this tiny sea cucumber on the flat North Atlantic seabed.",
+        "Then in 1996 its numbers surged hundreds of times over across more than 100 km of deep seafloor.",
+        "Extra plant debris sinking from the sunlit surface likely fuelled the boom, reshaping deep-sea mud."
+      ],
       "lengthM": 0.035
     },
     "squat-lobster": {
-      "line": "",
-      "facts": []
+      "line": "Not a true lobster, it scavenges vents, bones, and sunken wood.",
+      "facts": [
+        "Around 300 species in this deep-sea group roam bare mud, hot vents, fallen timber, and bones.",
+        "They tuck their tails under flat bodies, and DNA shows they are closer to hermit crabs than lobsters.",
+        "Many are ghost-white with colourless eyes, picking apart whatever organic scraps reach the bottom."
+      ],
+      "depth": "500 to 4,500 m",
+      "lengthM": 0.09
     },
     "tubeworm": {
-      "line": "",
-      "facts": [],
+      "line": "It has no mouth and no gut, yet grows thick forests at hot vents.",
+      "facts": [
+        "An adult tubeworm never eats a bite because it has no mouth, no stomach, and no digestive tract.",
+        "Its bright red plume pulls oxygen and toxic vent sulfide into its blood and delivers them inside.",
+        "Bacteria packed inside its body turn those chemicals into sugars that keep the worm alive."
+      ],
       "lengthM": 1
     },
     "cold-water-coral": {
-      "line": "",
-      "facts": []
+      "line": "Its white branches are healthy: in the dark, it cannot bleach.",
+      "facts": [
+        "Unlike shallow reef corals, this cold-water builder holds no algae and needs no sunlight to grow.",
+        "Its tiny tentacled polyps filter drifting food from chilly currents, staying naturally pure white.",
+        "Over millennia, fallen skeletons and trapped mud build sprawling mound fields up to 500 km long."
+      ],
+      "depth": "200 to 1,000 m",
+      "lengthM": 1.5
     },
     "brain-coral": {
-      "line": "",
-      "facts": [],
+      "line": "Growing millimetres a year, one big dome can be centuries old.",
+      "facts": [
+        "What looks like one grooved stone is a colony of tiny animals sharing a hard limestone skeleton.",
+        "Together they add only a few millimetres of rock a year, so large domes can live for centuries.",
+        "It builds a rounded dome on shallow reefs, then shifts into a flat crust in deeper water."
+      ],
       "lengthM": 2
     },
     "golden-coral": {
-      "line": "",
-      "facts": []
+      "line": "Its skeleton shines like metal, and colonies grow on the Titanic.",
+      "facts": [
+        "Inside every branch runs a solid core with a metallic or iridescent golden sheen.",
+        "More than 60 species twist into fans, spirals, or bottlebrush crowns from Iceland to Antarctica.",
+        "Tiny tentacled polyps line each branch to catch drifting food from deep rock or sunken steel."
+      ],
+      "depth": "30 to 4,300 m",
+      "lengthM": 0.42
     },
     "deep-coral": {
-      "line": "",
-      "facts": []
+      "line": "A living animal fan, it grips bare rock on dark canyon walls.",
+      "facts": [
+        "Instead of building a stony mound, this deep coral branches into a wide, flexible fan.",
+        "Tiny feeding polyps line every twig, reaching into steady currents to catch passing plankton.",
+        "NOAA surveys have mapped colonies clinging to boulders and steep walls in northwest Atlantic canyons."
+      ],
+      "lengthM": 0.6
     },
     "sea-pen": {
-      "line": "",
-      "facts": []
+      "line": "This quill-shaped animal plants a fleshy root straight into mud.",
+      "facts": [
+        "Most deep corals need hard rock, but a sea pen pushes its fleshy stalk straight down into soft mud.",
+        "What looks like one flower is a whole colony of tiny feeding polyps clustered at the top.",
+        "Held upright above the muddy canyon floor, those polyps comb drifting plankton from passing water."
+      ],
+      "depth": "375 to 1,192 m",
+      "lengthM": 0.25
     },
     "anemone": {
-      "line": "",
-      "facts": []
+      "line": "Stuck to rock or bone by one sticky foot, it can still creep away.",
+      "facts": [
+        "A deep-sea anemone grips rock, wreckage, or bones with a sticky foot while waiting for prey.",
+        "When a small animal drifts close, stinging tentacles grab it and pull it into a central mouth.",
+        "It looks rooted like a plant, yet its muscular column can slowly shift to a new spot."
+      ],
+      "lengthM": 0.3
     },
     "sea-lily": {
-      "line": "",
-      "facts": []
+      "line": "This flower-like animal predates dinosaurs by 300 million years.",
+      "facts": [
+        "Despite its blossom shape, a sea lily is an animal built from hundreds of chalky calcite plates.",
+        "Anchored on a flexible stalk, it bends into currents and opens feathery arms like a net.",
+        "Tiny grooves along each arm carry trapped food particles down to a mouth inside its central cup."
+      ],
+      "depth": "Deep sea, below 200 m",
+      "lengthM": 1
     },
     "glass-sponge": {
-      "line": "",
-      "facts": []
+      "line": "It weaves a house of real glass that outlasts the sponge itself.",
+      "facts": [
+        "Glass sponges weave lacy skeletons from tiny needles of silica, the same mineral as glass.",
+        "Some species trap a young shrimp pair inside until they grow too big to ever leave.",
+        "Long after the living tissue dies, the fused glass lattice stays standing as deep-sea shelter."
+      ],
+      "depth": "Mostly 200 to 1,000 m",
+      "lengthM": 0.3
     },
     "deepwater-octopus": {
-      "line": "",
-      "facts": [],
+      "line": "This deep-sea octopus carries no ink sac for escaping predators.",
+      "facts": [
+        "Clusters of pale, cartilage-like knobs stud its dark skin, with big patches above each eye.",
+        "Every short arm carries only a single row of up to 90 suckers from base to tip.",
+        "Down on the dark North Atlantic slope, females lay unusually large eggs up to 17 mm long."
+      ],
       "lengthM": 0.5
     },
     "dumbo-octopus": {
-      "line": "",
-      "facts": [],
+      "line": "Females keep eggs ready year-round because mates are so rare.",
+      "facts": [
+        "Flapping two ear-like fins to hover above the dark seabed, it steers with webbed arms.",
+        "Hair-like fringes on its arms waft tiny worms and crustaceans toward its mouth.",
+        "In such empty depths, females keep eggs at every stage so they can lay them whenever a mate appears."
+      ],
+      "depth": "400 to 7,000 m",
       "lengthM": 0.4
     },
     "vampire-squid": {
-      "line": "",
-      "facts": [],
+      "line": "Neither a vampire nor a squid, it eats sinking dead plankton.",
+      "facts": [
+        "The sole survivor of an ancient lineage, it drifts in water too low in oxygen for most hunters.",
+        "Rather than chasing prey, it trails two sticky threads to catch marine snow, bits of dead surface life.",
+        "Threatened, it flips its webbed cloak inside out and releases glowing mucus instead of ink."
+      ],
       "lengthM": 0.3
     },
     "giant-squid": {
-      "line": "",
-      "facts": [],
+      "line": "Its dinner-plate eyes can spot a sperm whale from 120 m away.",
+      "facts": [
+        "No animal on Earth has bigger eyes, gathering faint deep light to watch for giant predators.",
+        "It fires two feeding tentacles up to 10 m to snatch fish and squid with toothed suckers.",
+        "Its food pipe runs right through its ring-shaped brain, so its beak grinds every bite tiny first."
+      ],
       "lengthM": 13
     },
     "sablefish": {
-      "line": "",
-      "facts": [],
+      "line": "This deep-sea fish can outlive a person, past 90 years old.",
+      "facts": [
+        "Adults spawn over deep muddy slopes, where eggs take two weeks to hatch before rising to the surface.",
+        "Young fish drift inshore, then migrate more than 3,200 km over their first six or seven years.",
+        "Once mature, they return to cold dark mud bottoms, where some live for more than nine decades."
+      ],
+      "depth": "200 to 2,800 m",
       "lengthM": 0.9
     },
     "black-seadevil": {
-      "line": "",
-      "facts": [],
+      "line": "She dangles a glowing lure right in front of her glassy teeth.",
+      "facts": [
+        "This black anglerfish hangs almost still in dark midwater, holding a glowing rod above her mouth.",
+        "Prey drawn toward that tiny spark swim straight into a mouth lined with long, clear teeth.",
+        "She is so elusive that a deep-sea robot only captured the first live video of one in 2014."
+      ],
       "lengthM": 0.09
     }
   }
