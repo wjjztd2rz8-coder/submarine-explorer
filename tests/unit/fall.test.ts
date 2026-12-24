@@ -43,15 +43,24 @@ describe('the time curve of a fall', () => {
     }
   });
 
-  it('inverts depth to time, and brakes to a stop with no jump where the real site takes over', () => {
+  it('inverts depth to time, with no jump where the real site takes over', () => {
     const curve = curveFor(3768);
     for (const d of [5, 200, 1000, 2500, 3600])
       expect(curve.depthAt(curve.timeAt(d))).toBeCloseTo(d, 0);
     const speed = (t: number): number => (curve.depthAt(t + 0.05) - curve.depthAt(t - 0.05)) / 0.1;
     expect(speed(curve.approachAt + 0.2)).toBeLessThan(speed(curve.approachAt - 0.2) * 1.05);
     expect(speed(curve.approachAt - 0.2)).toBeLessThan(speed(curve.approachAt + 0.2) * 1.4);
-    expect(speed(curve.seconds - 0.1)).toBeLessThan(2);
+    expect(speed(curve.seconds - 0.1)).toBeLessThan(8);
   });
+
+  it.each(ends)(
+    '%s: is still sinking in the last second, and the site shows only briefly',
+    (_id, d) => {
+      const curve = curveFor(d);
+      expect(curve.shape.approachS).toBeLessThan(5);
+      expect(curve.depthAt(curve.seconds) - curve.depthAt(curve.seconds - 1)).toBeGreaterThan(2);
+    },
+  );
 
   it('shows slow speeds as they are and softens fast ones', () => {
     expect(shownSpeed(12)).toBe(12);

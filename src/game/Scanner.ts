@@ -26,6 +26,8 @@ export interface ScanTarget {
   discoveryName?: string;
   landmarkId: string;
   position: Vector3;
+  /** Where it is seen, when that is not `position` (the point under a model). */
+  mark?: Vector3;
   radius: number;
   /** The sub must be at least this deep (m) to scan; absent = any depth. */
   minDepthM?: number;
@@ -354,7 +356,7 @@ export class Scanner {
       animalRangeM < Infinity && v.objectiveId !== null && this.scannedThisDive.size === 0;
     const collect = (target: ScanTarget, geometry: Geometry, animal = false): void => {
       if (this.held || !geometry.inRange || target.arrivalRadiusM !== undefined) return;
-      const off = this.viewAngle?.(target.position) ?? geometry.angleDeg;
+      const off = this.viewAngle?.(target.mark ?? target.position) ?? geometry.angleDeg;
       // On screen is as good as ahead: the camera may look where the boat does not point.
       if (!geometry.facing && !(this.viewAngle && off <= this.config.coneHalfAngleDeg)) return;
       if (animal && (opening || geometry.distance > animalRangeM || off > animalViewDeg)) return;
@@ -597,9 +599,13 @@ export class Scanner {
   }
 
   private geometry(t: ScanTarget, p: Vector3, f: Vector3): Geometry {
-    const dx = t.position.x - p.x;
-    const dy = t.position.y - p.y;
-    const dz = t.position.z - p.z;
+    // A wreck is long: being at the part that is marked is as good as being at its middle.
+    const { mark } = t;
+    const at =
+      mark && mark.distanceToSquared(p) < t.position.distanceToSquared(p) ? mark : t.position;
+    const dx = at.x - p.x;
+    const dy = at.y - p.y;
+    const dz = at.z - p.z;
     const distance = Math.hypot(dx, dy, dz);
     const inRange =
       distance <= resolveScanRadius(t.radius, this.config) && -p.y >= (t.minDepthM ?? 0);

@@ -31,7 +31,8 @@ let traced = false;
 function* targets(ctx: GameContext): Generator<PingTarget> {
   const { scanner } = ctx.discovery;
   for (const list of [scanner.getTargets(), scanner.getSupplementalTargets()])
-    for (const t of list) if (!scanner.isScanned(t.landmarkId, t.id)) yield t;
+    for (const t of list)
+      if (!scanner.isScanned(t.landmarkId, t.id)) yield t.mark ? { id: t.id, position: t.mark } : t;
 }
 
 const eye = new Vector3();
@@ -139,7 +140,7 @@ export const pingSystem: GameSystem = {
           ...discovery.scanner.getSupplementalTargets(),
           ...discovery.scanner.getExtraTargets(),
         ].find((t) => t.id === poiId);
-        if (done) marks.complete(done.position);
+        if (done) marks.complete(done.mark ?? done.position);
       }),
     );
     const restart = (): void => {
@@ -219,7 +220,7 @@ export const pingSystem: GameSystem = {
           ctx.app.state === 'dive' && !ctx.photoMode.active && !ctx.missionRouter?.debriefOpen,
         subject: offered
           ? {
-              position: active.position,
+              position: active.mark ?? active.position,
               name: active.name,
               hint: holdWords(ctx),
               pressed: press.pressing || view.phase === 'scanning',

@@ -22,10 +22,23 @@ interface CameraUpdateOptions {
 }
 
 /** Aim drop (m) at full chase-arm retraction on portrait phones. */
-const PORTRAIT_RETRACTED_AIM_DROP_M = 15;
 
 /** Phones held upright look from this much closer, so the boat still reads on a narrow screen. */
 const PORTRAIT_ARM = 0.85;
+
+/** An opening may be composed from one side; the view falls in astern over this much travel (m). */
+const ASTERN_M = 45;
+/** The chase arm draws in quickly before rising ground and lets out slowly after it (half-lives, s). */
+const ARM_IN_S = 0.24;
+const ARM_OUT_S = 0.55;
+/** While it eases, the eye never comes nearer the ground than this (m). */
+const HARD_CLEARANCE_M = 1.2;
+/** Ground behind her: the eye climbs over it, up to this steep, before the arm shortens. */
+const MAX_CLIMB = 1.15;
+const CLIMB_STEP = 0.12;
+const CLIMB_S = 0.3;
+/** The arm never shortens to less than this: closer is inside the hull. */
+const MIN_ARM_M = 14;
 
 /** Seconds for the reveal's opening move (and the return to the chase view). */
 const REVEAL_MOVE_S = 0.6;
@@ -158,6 +171,15 @@ export class CameraRig {
   private pendingLookElevation = 0;
 
   private bank = 0;
+  /** Share of the chase arm in use, and metres the eye is lifted over the ground: both eased. */
+  private arm = 1;
+  private lift = 0;
+  /** Extra steepness of the chase arm over ground behind the boat (radians), eased. */
+  private climb = 0;
+  /** Metres run since the opening. */
+  private run = 0;
+  /** Something else has the view: the player's look and zoom wait. */
+  held = false;
   /** Mode the camera returns to when photo mode is switched off. */
   private modeBeforeOrbit: CameraMode = 'chase';
 
@@ -390,6 +412,7 @@ export class CameraRig {
     offsetY = 0,
     portraitOffset?: { x: number; y: number; radius?: number },
   ): void {
+    this.run = 0;
     this.chaseRadiusDefault = radius;
     this.chaseRadius = radius;
     this.chaseOffsetX = offsetX;
@@ -413,6 +436,7 @@ export class CameraRig {
 
   /** Drag to orbit in any camera mode; the wheel adjusts chase distance. */
   orbit(dAzimuth: number, dElevation: number, dRadius = 0): void {
+    if (this.held) return;
     if (this.mode === 'orbit') {
       this.orbitAzimuth += dAzimuth;
       this.orbitElevation = clamp(this.orbitElevation + dElevation, -1.4, 1.4);
@@ -470,6 +494,9 @@ export class CameraRig {
     const revealDt = dt;
     if (this.revealShot) dt = 0;
     const c = this.config;
+    // Level travel only: the way down is not the player leaving the opening.
+    const travelled = Math.hypot(this.lastSubPos.x - subPos.x, this.lastSubPos.z - subPos.z);
+    if (dt > 0) this.run += Math.min(4, travelled);
     this.lastSubPos.copy(subPos);
 
     // The boat's orientation as a quaternion (YXZ: yaw then pitch). Physics
@@ -481,6 +508,7 @@ export class CameraRig {
     this.quat.setFromEuler(this.euler);
 
     const speed = opts.velocity ? opts.velocity.length() : 0;
+    let boatY = 0;
 
     if (this.mode === 'orbit') {
       // A fixed sphere around the boat; no smoothing lag, it is a tripod.
@@ -507,7 +535,8 @@ export class CameraRig {
             .multiplyScalar(this.chaseViewRadius());
         } else {
           const portrait = this.camera.aspect < 1 ? this.portraitChaseOffset : null;
-          this.offset.x += portrait?.x ?? this.chaseOffsetX;
+          const side = 1 - THREE.MathUtils.smoothstep(this.run, 0, ASTERN_M);
+          this.offset.x += (portrait?.x ?? this.chaseOffsetX) * side;
           this.offset.y += portrait?.y ?? this.chaseOffsetY;
           this.offset.multiplyScalar(this.chaseViewRadius() / this.offset.length());
           this.offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw);
@@ -516,6 +545,15 @@ export class CameraRig {
         this.offset
           .applyAxisAngle(new THREE.Vector3(0, 1, 0), this.lookAzimuth)
           .applyQuaternion(this.quat);
+      }
+      // Where the boat sits in the open view; it stays there whatever the ground does to the arm.
+      if (this.mode === 'chase' && !this.freeLook) {
+        const flat = Math.hypot(this.offset.x, this.offset.z);
+        const toBoat = Math.atan2(-this.offset.y, flat);
+        const toAim = Math.atan2(c.chaseLookRise - this.offset.y, flat + c.chaseLookAhead);
+        const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+        boatY = Math.tan(toBoat - toAim) / half;
+        this.climbOver(subPos, dt);
       }
       // Retract the whole chase arm as the boat rises, before resolving the
       // terrain. This keeps the view underwater without flattening its angle.
@@ -533,11 +571,18 @@ export class CameraRig {
           const t = clamp(this.freeLookAimElapsed / c.freeLookAimSeconds, 0, 1);
           const eased = t * t * (3 - 2 * t);
           this.desiredTarget.copy(subPos).addScaledVector(this.freeLookTargetOffset, 1 - eased);
-        } else
+        } else {
+          // Ahead along the line of sight, not the heading: an arm set to one side still keeps the
+          // boat in the middle of the picture.
+          const flat = Math.hypot(this.offset.x, this.offset.z) || 1;
           this.desiredTarget
-            .set(0, c.chaseLookRise, -c.chaseLookAhead)
-            .applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw)
+            .set(
+              (-this.offset.x / flat) * c.chaseLookAhead,
+              c.chaseLookRise,
+              (-this.offset.z / flat) * c.chaseLookAhead,
+            )
             .add(subPos);
+        }
       } else {
         this.desiredTarget
           .set(0, 0, -1)
@@ -554,20 +599,15 @@ export class CameraRig {
     this.camera.position.copy(this.desiredPosition);
     this.currentTarget.copy(this.desiredTarget);
 
-    this.clampToTerrain(subPos);
+    this.clampToTerrain(subPos, dt);
     // Keep first-person aim relative to the eye when clearance translates it.
     if (this.mode === 'first-person')
       this.currentTarget.add(this.camera.position).sub(this.desiredPosition);
-    // Tall portrait frames: when the surface or terrain shortens the chase arm, the hull sits
-    // low in a close view and ends up under the phone tutorial card.
-    // Aim lower in proportion to the lost arm so the hull rides up the frame.
-    if (this.mode === 'chase' && !this.freeLook && this.camera.aspect < 0.7) {
-      const wanted = this.chaseViewRadius();
-      const lost =
-        wanted > 0 ? 1 - Math.min(1, this.camera.position.distanceTo(subPos) / wanted) : 0;
-      this.currentTarget.y -= lost * PORTRAIT_RETRACTED_AIM_DROP_M;
-    }
-    this.camera.lookAt(this.currentTarget);
+    if (this.mode === 'chase' && !this.freeLook) {
+      // Closer, she fills more of the picture, so she rides a little higher in it.
+      const near = this.camera.position.distanceTo(subPos) / this.chaseViewRadius();
+      aimAtScreenPoint(this.camera, subPos, 0, boatY * Math.sqrt(clamp(near, 0, 1)));
+    } else this.camera.lookAt(this.currentTarget);
     this.applyBank(opts.roll ?? 0, dt);
     this.updateReveal(revealDt);
   }
@@ -625,7 +665,13 @@ export class CameraRig {
         this.camera.quaternion.slerpQuaternions(user.fromRotation, rotation, b);
       }
     } else {
-      this.placeRevealCamera(shot, this.revealAuthoredAzimuth(shot), shot.elevation, shot.distance);
+      this.placeRevealCamera(
+        shot,
+        this.revealAuthoredAzimuth(shot),
+        shot.elevation,
+        shot.distance,
+        true,
+      );
       const rotation = this.camera.quaternion.clone();
       this.camera.position.lerpVectors(shot.from, this.camera.position.clone(), eased);
       this.camera.quaternion.slerpQuaternions(shot.rotation, rotation, eased);
@@ -695,14 +741,59 @@ export class CameraRig {
     return this.chaseRadius * (closer / this.chaseRadiusDefault);
   }
 
+  /** Steepen the chase arm just enough to see over ground behind the boat. */
+  private climbOver(subPos: THREE.Vector3, dt: number): void {
+    const { terrain, offset } = this;
+    if (!terrain || subPos.y >= 0) return;
+    const r = offset.length();
+    const flat = Math.hypot(offset.x, offset.z);
+    if (flat < 1e-3) return;
+    const [ux, uz] = [offset.x / flat, offset.z / flat];
+    const own = Math.asin(clamp(offset.y / r, -1, 1));
+    // The surface is a lid: no steeper than fits under it.
+    const lid = Math.asin(clamp((-this.config.surfaceClearance - subPos.y) / r, -1, 1));
+    const most = Math.max(0, Math.min(MAX_CLIMB, lid) - own);
+    const clear = (el: number): boolean => {
+      for (let i = 3; i <= 12; i++) {
+        const d = (r * i) / 12;
+        const h = terrain.sampleHeight(
+          subPos.x + ux * Math.cos(el) * d,
+          subPos.z + uz * Math.cos(el) * d,
+        );
+        if (h + this.config.terrainClearance > subPos.y + Math.sin(el) * d) return false;
+      }
+      return true;
+    };
+    let want = 0;
+    if (!clear(own)) {
+      let lo = 0;
+      let hi = CLIMB_STEP;
+      while (hi < most && !clear(own + hi)) {
+        lo = hi;
+        hi += CLIMB_STEP;
+      }
+      hi = Math.min(hi, most);
+      for (let i = 0; i < 6; i++) {
+        const mid = (lo + hi) / 2;
+        if (clear(own + mid)) hi = mid;
+        else lo = mid;
+      }
+      want = hi;
+    }
+    this.climb = dt > 0 ? this.climb + (want - this.climb) * decay(CLIMB_S, dt) : want;
+    const el = own + Math.min(this.climb, most);
+    offset.set(ux * Math.cos(el) * r, Math.sin(el) * r, uz * Math.cos(el) * r);
+  }
+
   /** Never let the camera sit inside (or below) the seabed. */
-  private clampToTerrain(subPos: THREE.Vector3): void {
+  private clampToTerrain(subPos: THREE.Vector3, dt: number): void {
     const p = this.camera.position;
     const ceiling = subPos.y < 0 ? -this.config.surfaceClearance : Infinity;
     // A clear eye alone can still leave the chase arm crossing a submerged
     // ridge. Retract at the first obstruction along the actual arm, including
     // reefs that leave no room below the surface. Refine the boundary so the
     // view stays continuous while turning and ascending on steep banks.
+    let free = 1;
     if (this.terrain && Number.isFinite(ceiling)) {
       const dx = p.x - subPos.x;
       const dz = p.z - subPos.z;
@@ -725,14 +816,28 @@ export class CameraRig {
           if (fits(mid)) lo = mid;
           else hi = mid;
         }
-        p.set(subPos.x + dx * lo, subPos.y + dy * lo, subPos.z + dz * lo);
+        free = lo;
         break;
       }
+      if (this.mode === 'chase')
+        free = Math.max(free, Math.min(1, MIN_ARM_M / Math.max(1, Math.hypot(dx, dy, dz))));
+      // Rough ground moves the obstruction about from frame to frame; the arm follows it smoothly.
+      this.arm =
+        dt > 0
+          ? this.arm + (free - this.arm) * decay(free < this.arm ? ARM_IN_S : ARM_OUT_S, dt)
+          : free;
+      p.set(subPos.x + dx * this.arm, subPos.y + dy * this.arm, subPos.z + dz * this.arm);
     }
     const floor = this.terrain
       ? this.terrain.sampleHeight(p.x, p.z) + this.config.terrainClearance
       : -Infinity;
-    p.y = Math.max(floor, Math.min(p.y, ceiling));
+    const y = Math.min(p.y, ceiling);
+    const lift = Math.max(0, floor - y);
+    this.lift =
+      dt > 0
+        ? this.lift + (lift - this.lift) * decay(lift > this.lift ? ARM_IN_S : ARM_OUT_S, dt)
+        : lift;
+    p.y = Math.max(floor - this.config.terrainClearance + HARD_CLEARANCE_M, y + this.lift);
   }
 
   /**

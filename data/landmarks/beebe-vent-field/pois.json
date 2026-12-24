@@ -48,7 +48,7 @@
       "note": "Real GMRT terrain, -4,979.2 m, ~57 m from the main vent POI, inside the same real vent complex where Nye et al. (2012) described Rimicaris hybisae swarming by the thousand around Beebe's chimneys. `reconstruction: true` because no published survey gives exact individual-shrimp or swarm-density coordinates to place -- the swarm's real presence at this vent field is sourced, its precise mapped position here is not.",
       "reveal": {
         "distance_m": 4.6,
-        "elevation_deg": 8,
+        "elevation_deg": 27,
         "azimuth_deg": 170,
         "sweep_deg": 16,
         "target_offset": [0, -0.5, 0]

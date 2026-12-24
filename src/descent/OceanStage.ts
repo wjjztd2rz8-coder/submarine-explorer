@@ -18,6 +18,7 @@ import { pacer } from '../util/pace.js';
 import type { CosmeticSelection } from '../game/Cosmetics.js';
 import type { Creatures } from './creatures.js';
 import { waterColour } from './daylight.js';
+import { hazeIn } from './hazeIn.js';
 import { OceanView } from './OceanView.js';
 import type { ReliefPlace, Reliefs } from './Reliefs.js';
 import type { SubActor } from './SubActor.js';
@@ -38,11 +39,18 @@ export interface StageFrame {
   sway?: number;
 }
 
+/** Seconds for the boat to come in out of the haze, and to go back into it for another. */
+const SUB_IN_S = 2.6;
+const SUB_OUT_S = 1.1;
+
 type StageLife = typeof import('./stageLife.js');
 
 export class OceanStage {
   readonly view: OceanView;
   sub: SubActor | null = null;
+  /** 0 lost in the haze .. 1 here: nothing on the stage appears from one frame to the next. */
+  private subHere = 0;
+  private subLeaving = false;
   private creatures: Creatures | null = null;
   private reliefs: Reliefs | null = null;
   private life: StageLife | null = null;
@@ -101,8 +109,7 @@ export class OceanStage {
         await this.settleIn(
           sub.group,
           () => {
-            sub.group.visible = true;
-            this.sub = sub;
+            this.seat(sub);
           },
           sub,
         );
@@ -134,7 +141,21 @@ export class OceanStage {
     })());
   }
 
+  private refitting = false;
+
+  /** Swap boats, one at a time, until the one on stage is the one last asked for. */
   private async refit(life: StageLife, cosmetics: CosmeticSelection): Promise<void> {
+    if (this.refitting) return;
+    this.refitting = true;
+    try {
+      while (!this.disposed && this.sub?.hullClass !== this.wantedHull)
+        await this.swap(life, cosmetics);
+    } finally {
+      this.refitting = false;
+    }
+  }
+
+  private async swap(life: StageLife, cosmetics: CosmeticSelection): Promise<void> {
     const hull = this.wantedHull;
     this.buildingHull = hull;
     await nextFrame();
@@ -148,7 +169,12 @@ export class OceanStage {
         }
       : null;
     if (old) {
+      // It swims off before its place is taken.
+      this.subLeaving = true;
+      while (this.subHere > 0 && !this.disposed) await nextFrame();
+      this.subLeaving = false;
       this.sub = null;
+      if (this.disposed) return;
       old.dispose();
       // Give any dive-start audio convolver pieces (0/60/120 ms) room to finish before building the new hull.
       await new Promise((done) => window.setTimeout(done, 200));
@@ -176,12 +202,17 @@ export class OceanStage {
     await this.settleIn(
       next.group,
       () => {
-        next.group.visible = true;
-        this.sub = next;
+        this.seat(next);
       },
       next,
     );
-    if (!this.disposed && this.wantedHull !== hull) void this.refit(life, cosmetics);
+  }
+
+  /** On stage, but still out of sight. */
+  private seat(sub: SubActor): void {
+    sub.group.visible = true;
+    this.sub = sub;
+    this.subHere = 0;
   }
 
   /** Link shaders off the main thread where the browser can, then let the piece be seen. */
@@ -255,6 +286,12 @@ export class OceanStage {
   update(dt: number, frame: StageFrame): void {
     const { view } = this;
     this.resize();
+    if (this.sub) {
+      const step = this.subLeaving ? -dt / SUB_OUT_S : dt / SUB_IN_S;
+      this.subHere = Math.min(1, Math.max(0, this.subHere + step));
+      const { position, scale } = this.sub.group;
+      scale.multiplyScalar(hazeIn(position, view.camera.position, this.subHere));
+    }
     this.sub?.update(
       dt,
       waterColour(view.frame.origin - (this.sub?.group.position.y ?? 0)),

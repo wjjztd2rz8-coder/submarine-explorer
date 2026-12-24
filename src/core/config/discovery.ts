@@ -144,8 +144,8 @@ export const PING = {
   glintS: 9,
   /** A far objective still answers, no later than this (s). */
   maxDelayS: 3.4,
-  /** First ping of a dive, seconds after the player has the controls. */
-  arrivalS: 0.4,
+  /** First ping of a dive, seconds after the player has the controls: the beat that says so. */
+  arrivalS: 0,
   /** Without getting anywhere for this long the goal's direction is given in words (s). */
   helpWordsS: 25,
   /** With nothing in reach for this long the game says how to ping again (s). */

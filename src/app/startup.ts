@@ -99,7 +99,6 @@ function openFall(
     memorial: site.memorial,
     repeat: ctx.progress.rating(site.id) > 0 || visited(store, site.id),
     calm: reducedMotion(ctx),
-    first: !ctx.app.lastSite,
   });
   ctx.descent = descentState(ctx.fall);
 }

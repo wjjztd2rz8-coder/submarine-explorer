@@ -216,10 +216,10 @@ export function avalanche(): Moment {
         camera.lookAt(aim.add(camera.position));
       }
       const shake = s.calm ? 0 : clamp(0.25 * smooth(300 - Math.abs(gap), 0, 300) + inside, 0, 1);
-      roll = shake * inside * Math.sin(clock * 1.1) * 0.16;
+      roll = shake * inside * Math.sin(clock * 1.1) * 0.05;
       camera.rotateZ(roll + shake * 0.0035 * Math.sin(clock * 31));
       camera.rotateX(
-        shake * (0.003 * Math.sin(clock * 27 + 1) + inside * 0.03 * Math.sin(clock * 1.6)),
+        shake * (0.003 * Math.sin(clock * 27 + 1) + inside * 0.01 * Math.sin(clock * 1.6)),
       );
     },
     draw(s, f, hidden) {

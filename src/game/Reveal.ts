@@ -1,4 +1,14 @@
-import { Box3, Camera, MathUtils, Sphere, Vector3 } from 'three';
+import {
+  Box3,
+  Camera,
+  Matrix4,
+  MathUtils,
+  Sphere,
+  Vector3,
+  type InstancedMesh,
+  type Mesh,
+  type Object3D,
+} from 'three';
 import type { PlacedPoi } from './Pois.js';
 
 /** Two complete sentences, within the card's reading budget. */
@@ -138,6 +148,111 @@ export function revealSubjectExtent(
   return { w, h };
 }
 
+/** The set piece a find is about: the nearest one standing at it. */
+export function subjectProp<T extends { root: Object3D; sphere: Sphere }>(
+  placed: readonly T[],
+  poi: PlacedPoi,
+): T | undefined {
+  const { x, z } = poi.position;
+  const off = (p: T): number => p.root.position.distanceToSquared(poi.position);
+  return placed
+    .filter(
+      ({ root, sphere }) =>
+        Math.hypot(root.position.x - x, root.position.z - z) <=
+        Math.max(25, Math.min(80, sphere.radius)),
+    )
+    .sort((a, b) => off(a) - off(b))[0];
+}
+
+/** A few thousand points on the solid surfaces of a set piece, in world space. */
+export function subjectPoints(root: Object3D, budget = 6000): Vector3[] {
+  const meshes: Array<{ mesh: Mesh; copies: number; vertices: number }> = [];
+  root.updateWorldMatrix(true, true);
+  root.traverse((o) => {
+    const mesh = o as Mesh;
+    // Smoke and glow are not the subject, nor is a strip of ground laid around it.
+    if (!mesh.isMesh || mesh.userData.seabed) return;
+    if ([mesh.material].flat().some((m) => m.transparent)) return;
+    const vertices = mesh.geometry.getAttribute('position')?.count ?? 0;
+    const many = mesh as InstancedMesh;
+    if (vertices) meshes.push({ mesh, copies: many.isInstancedMesh ? many.count : 1, vertices });
+  });
+  const all = meshes.reduce((n, m) => n + m.copies * m.vertices, 0);
+  const stride = Math.max(1, Math.floor(all / budget));
+  const out: Vector3[] = [];
+  const at = new Matrix4();
+  for (const { mesh, copies, vertices } of meshes) {
+    const positions = mesh.geometry.getAttribute('position');
+    for (let n = 0; n < copies * vertices; n += stride) {
+      const p = new Vector3().fromBufferAttribute(positions, n % vertices);
+      if ((mesh as InstancedMesh).isInstancedMesh) {
+        (mesh as InstancedMesh).getMatrixAt(Math.floor(n / vertices), at);
+        p.applyMatrix4(at);
+      }
+      out.push(p.applyMatrix4(mesh.matrixWorld));
+    }
+  }
+  return out;
+}
+
+/** What a find's picture is centred on. */
+export function revealTarget(poi: PlacedPoi, sphere?: Sphere): Vector3 {
+  const target = sphere?.center.clone() ?? poi.position.clone().add(new Vector3(0, 5, 0));
+  const offset = poi.def.reveal?.target_offset;
+  return offset ? target.add(new Vector3(...offset)) : target;
+}
+
+/** The point of the subject nearest the middle of its picture, clear of the ground. */
+export function markPoint(
+  points: readonly Vector3[],
+  middle: Vector3,
+  ground: (x: number, z: number) => number,
+): Vector3 | null {
+  let best: Vector3 | null = null;
+  let near = Infinity;
+  for (const p of points) {
+    const d = p.distanceToSquared(middle);
+    if (d < near && p.y > ground(p.x, p.z) + 0.2) [best, near] = [p, d];
+  }
+  return best && best.clone();
+}
+
+/** Air kept between the top of the subject and the top of the picture (normalized coordinates). */
+const REVEAL_TOP = 0.86;
+
+/**
+ * How much farther off the camera must stand for the top of the subject to fit. Only what rises
+ * over the middle of the picture counts: loose pieces around a subject may run out of the frame.
+ */
+export function revealHeadroom(
+  points: readonly Vector3[],
+  target: Vector3,
+  s: { distance: number; azimuth: number; elevation: number; screenY: number; tanHalfV: number },
+): number {
+  const out = new Vector3(
+    Math.sin(s.azimuth) * Math.cos(s.elevation),
+    Math.sin(s.elevation),
+    Math.cos(s.azimuth) * Math.cos(s.elevation),
+  );
+  // Tangents above the line to the target: the picture is tilted so the target sits at `screenY`.
+  const tilt = Math.atan(s.screenY * s.tanHalfV);
+  const limit = Math.tan(Math.atan(REVEAL_TOP * s.tanHalfV) - tilt);
+  const reach = s.distance * 0.3;
+  const v = new Vector3();
+  let need = s.distance;
+  for (const p of points) {
+    v.copy(p).sub(target);
+    const side = v.x * Math.cos(s.azimuth) - v.z * Math.sin(s.azimuth);
+    if (Math.abs(side) > reach || v.y <= 0) continue;
+    const toward = v.dot(out);
+    // Height across the line of sight.
+    const up =
+      v.y * Math.cos(s.elevation) - (toward - v.y * Math.sin(s.elevation)) * Math.tan(s.elevation);
+    need = Math.max(need, up / limit + toward);
+  }
+  return Math.min(1.7, need / s.distance);
+}
+
 export function revealFrame(
   poi: PlacedPoi,
   pilot: Vector3,
@@ -152,11 +267,12 @@ export function revealFrame(
     rect?: RevealViewRect;
     /** The matched prop's bounds, for the subject's real extent. */
     box?: Box3;
+    /** Points on the matched prop, so its top is kept in the picture. */
+    points?: readonly Vector3[];
   },
 ) {
   const settings = poi.def.reveal;
-  const target = sphere?.center.clone() ?? poi.position.clone().add(new Vector3(0, 5, 0));
-  if (settings?.target_offset) target.add(new Vector3(...settings.target_offset));
+  const target = revealTarget(poi, sphere);
   const halfFov = MathUtils.degToRad(fov / 2);
   // Fill most of the frame: wide subjects set the distance in landscape, and
   // portrait accepts cropped ends because the sweep pans across them.
@@ -179,7 +295,15 @@ export function revealFrame(
   const fitView = view
     ? revealViewFit(view.width, view.height, view.baseFovDeg, view.rect, subject)
     : { scale: 1, screen: { x: 0, y: REVEAL_CARD_SHARE } };
-  const distance = authored * fitView.scale;
+  let distance = authored * fitView.scale;
+  if (view?.points)
+    distance *= revealHeadroom(view.points, target, {
+      distance,
+      azimuth: azimuth + sweep / 2,
+      elevation,
+      screenY: fitView.screen.y,
+      tanHalfV: Math.tan(halfFov),
+    });
   // Orbiting must stay clear of the subject: the camera keeps outside most of
   // its bounding sphere (never farther than the authored framing requires).
   const subjectGuard = sphere ? sphere.radius * 0.35 + sphere.center.distanceTo(target) : 0;
@@ -194,7 +318,7 @@ export function revealFrame(
     azimuth,
     sweep,
     /** How much the viewport rule moved the authored distance (QA). */
-    scale: fitView.scale,
+    scale: distance / authored,
   };
 }
 

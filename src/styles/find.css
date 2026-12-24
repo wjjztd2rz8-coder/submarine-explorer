@@ -20,6 +20,8 @@ body[data-app-state='pause'] .find-marks {
   bottom: 100%;
   width: 0;
   display: grid;
+  /* No column as wide as the name: it would push the ring off its subject. */
+  grid-template-columns: 0;
   justify-items: center;
   text-align: center;
   color: #fff3e4;

@@ -120,7 +120,7 @@
       ],
       "note": "Local boiler-field scan marker near the stern. WHOI documents a boiler as the first recognised object in 1985; NOAA maps boilers in the 2010 debris survey. These accounts do not establish this exact marker coordinate or a surveyed boiler count here.",
       "reveal": {
-        "distance_m": 15,
+        "distance_m": 17,
         "elevation_deg": 14,
         "azimuth_deg": 112,
         "sweep_deg": 20,

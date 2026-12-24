@@ -10,7 +10,6 @@ export interface FallScreenOptions {
   memorial?: string | undefined;
   /** Near the surface the boat rides high in the picture, so its name goes below. */
   shallow?: boolean;
-  hint: boolean;
   onSkip(): void;
   onKeyDown(e: KeyboardEvent): void;
 }
@@ -19,8 +18,6 @@ export interface FallScreenFrame {
   depthM: number;
   progress: number;
   seconds: number;
-  /** 0..1 falling faster. */
-  fast: number;
   /** Control is near: the words clear. */
   leaving: boolean;
   /** 0..1 daylight, so type can sit back in the dark. */
@@ -37,14 +34,11 @@ export class FallScreen {
   private readonly depth = el('strong');
   private readonly place = el('div', 'fall-place');
   private readonly memorial = el('p', 'fall-memorial');
-  private readonly hint = el('p', 'fall-hint', 'Hold to fall faster. Drag to look around.');
   private readonly skipButton = el('button', 'fall-skip', 'Skip');
   private readonly passing: Array<{ root: HTMLElement; age: number }> = [];
   private readonly trap: FocusTrap;
   private lastText = '';
   private quieted = false;
-  /** Once something passes, how to fall has been said. */
-  private told = false;
 
   constructor(
     private readonly options: FallScreenOptions,
@@ -63,10 +57,9 @@ export class FallScreen {
     );
     this.memorial.textContent = options.memorial ?? '';
     root.classList.toggle('is-shallow', !!options.shallow);
-    this.hint.hidden = !options.hint;
     this.skipButton.type = 'button';
     this.skipButton.addEventListener('click', options.onSkip);
-    root.append(readout, place, this.memorial, this.hint, this.skipButton);
+    root.append(readout, place, this.memorial, this.skipButton);
     parent.append(root);
     this.trap = new FocusTrap(root, { onEscape: options.onSkip, onKeyDown: options.onKeyDown });
     this.trap.activate();
@@ -75,7 +68,6 @@ export class FallScreen {
   /** A true thing at this depth goes by: up from below, slow where it can be read, then gone. */
   pass(m: Milestone, side: 'left' | 'right'): void {
     if (this.quieted) return;
-    this.told = true;
     const root = el('p', `fall-pass is-${side}`);
     root.append(
       el('span', 'fall-pass-depth', `${Math.round(m.depth_m).toLocaleString('en-US')} m`),
@@ -96,17 +88,15 @@ export class FallScreen {
     if (text !== this.lastText) this.depth.textContent = this.lastText = text;
     const { root } = this;
     root.classList.toggle('is-leaving', f.leaving);
-    root.classList.toggle('is-fast', f.fast > 0.5);
     root.classList.toggle('is-waiting', f.waiting);
     root.classList.toggle('is-dark', f.light < 0.2);
-    this.place.classList.toggle('is-shown', f.seconds > 0.3 && f.seconds < 4.2 && f.fast < 0.5);
-    this.hint.classList.toggle('is-shown', f.seconds > 1.6 && f.seconds < 9 && !this.told);
+    this.place.classList.toggle('is-shown', f.seconds > 0.3 && f.seconds < 4.2);
     this.memorial.classList.toggle(
       'is-shown',
       f.memorial && !!this.options.memorial && !this.quieted,
     );
     for (const p of [...this.passing]) {
-      p.age += dt * (1 + f.fast * 1.4);
+      p.age += dt;
       const x = p.age / PASS_S;
       if (x >= 1 || this.quieted) {
         p.root.remove();
