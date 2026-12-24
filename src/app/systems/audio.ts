@@ -10,12 +10,17 @@ import type { SoundSite } from '../../audio/Ambience.js';
 import { AudioSystem } from '../../audio/AudioSystem.js';
 import { Captions } from '../../ui/Captions.js';
 import { observeKeyboard } from '../../ui/FocusTrap.js';
+import type { Line } from '../../ui/Line.js';
 import type { GameContext } from '../context.js';
 import type { GameSystem } from '../System.js';
 import { Disposables } from '../Disposables.js';
 import { siteManifest } from '../../core/SiteManifest.js';
 
-type AudioContextNeeds = Pick<GameContext, 'config' | 'bus' | 'settings' | 'save' | 'expose'>;
+type AudioContextNeeds = Pick<GameContext, 'config' | 'bus' | 'settings' | 'save' | 'expose'> & {
+  line?: Line;
+};
+
+const isLeaving = (): boolean => !!document.body.dataset.leaving;
 
 /** The system of the running page, and how many of home and the dive are using it. */
 let shared: { audio: AudioSystem; captions: Captions; bus: unknown; users: number } | null = null;
@@ -89,7 +94,14 @@ export function createHomeAudioSystem(): GameSystem<AudioContextNeeds, unknown> 
       audio = acquire(ctx, cleanup).audio;
       ctx.bus.emit('line:depth', { depthM: 0 });
     },
-    frame: { 'play.audio': () => audio.idle() },
+    frame: {
+      'play.audio': (_f, { line }) => {
+        audio.setLeaving(isLeaving());
+        // The Journal, Settings, the boats or the controls lie over the Line.
+        audio.setSunk(!!line?.isOpen && !line.isTop && !audio.isFalling);
+        audio.idle();
+      },
+    },
     dispose: () => cleanup.dispose(),
   };
 }
@@ -104,6 +116,7 @@ export const audioSystem: GameSystem = {
     const { audio, captions } = acquire(ctx, cleanup);
     ctx.audio = audio;
     ctx.captions = captions;
+    audio.setSunk(false);
     audio.setTerrain(ctx.terrain);
     audio.setPaused(ctx.app.state === 'pause');
     cleanup.add(ctx.bus.on('app:state', ({ state }) => audio.setPaused(state === 'pause')));
@@ -120,6 +133,7 @@ export const audioSystem: GameSystem = {
       wasFalling = falling;
       // On the way up, and at the top behind the closing screen, the surface is heard.
       const up = ctx.ascent.active && ctx.app.state !== 'pause';
+      ctx.audio.setLeaving(isLeaving());
       ctx.audio.setPaused(!up && (covered || ctx.discovery.debrief.isOpen));
       if (f.frozen) {
         ctx.audio.idle();

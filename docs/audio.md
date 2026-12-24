@@ -31,8 +31,11 @@ Shapes are in `src/core/EventBus.ts`. Notes for whoever emits them:
 - **Echo timing.** Send each `sonar:return` at once or when the light reaches the object. Sound is timed from
   the ping (`2 x distance / 300 m/s`, at most 4 s), or plays at once if that has passed. Real sound in seawater
   is five times faster, too quick to hear 100 m as a delay.
-- **The Fall.** `descent:start` unpauses audio and menus do not silence it until `descent:arrive`. If
+- **The Fall.** `descent:start` unpauses audio and panels do not sink it until `descent:arrive`. If
   `descent:depth` stops for 4 s of dive frames, the fall is treated as over.
+- **Levels.** Nothing starts, stops or jumps at once. A panel or the pause menu sinks everything to 0.3 over a
+  second and the place plays on behind it; a hidden tab fades out and then suspends; leaving the page fades
+  with the picture. All of it is the master gain in `AudioSystem.fadeMaster`.
 - **Home.** `createHomeAudioSystem()` in `src/app/systems/audio.ts` must be in the home system list. Home and
   the dive share one AudioSystem in one page: dispose of home after the dive has initialised and the sound
   carries across. A page load in between needs a new gesture on iOS; the fall is then joined part way.

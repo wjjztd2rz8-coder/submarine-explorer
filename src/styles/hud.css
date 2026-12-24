@@ -211,6 +211,7 @@ body:not([data-descent]) .fall .fall-depth {
   margin: 0 auto;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
   gap: 10px 26px;
   font-size: clamp(17px, calc(19px * var(--ui-scale)), 26px);
@@ -227,6 +228,30 @@ body:not([data-descent]) .fall .fall-depth {
   border-radius: 6px;
   background: rgba(2, 12, 22, 0.72);
   font: inherit;
+}
+/* The four keys as they lie under the hand. */
+.control-cue:has(.cue-pad) {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+}
+.cue-pad {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 3px;
+}
+.cue-pad kbd {
+  min-width: 1.75em;
+  padding: 0 6px;
+  font-size: 0.86em;
+  line-height: 1.6;
+  text-align: center;
+}
+.cue-pad kbd:first-child {
+  grid-column: 2;
+}
+.cue-pad kbd:nth-child(2) {
+  grid-column: 1;
 }
 
 /* ---- buttons on the water ---- */

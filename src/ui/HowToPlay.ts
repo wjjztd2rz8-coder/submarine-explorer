@@ -28,7 +28,7 @@ const HOW_TO_PLAY: readonly HowToGroup[] = [
     tiles: [
       {
         id: 'stick',
-        label: 'Steer',
+        label: 'Left pad',
         words: 'Drag to move and turn',
         art:
           '<circle cx="32" cy="32" r="25"/><circle class="htp-a htp-f" cx="32" cy="32" r="9"/>' +

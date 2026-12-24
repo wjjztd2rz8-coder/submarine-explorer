@@ -1,31 +1,59 @@
 /**
- * Pre-baked caustic frames for the projector spotlight in `Atmosphere`.
+ * Caustics: sunlight focused by the waves above, drifting over the ground.
  *
- * Why pre-baked: `THREE.SpotLight.map` samples the texture in the light's own
- * projective frame, so a `texture.offset` scroll does nothing -- the pattern
- * has to change in the pixels. Redrawing a canvas every frame from JS is far
- * too slow, so a short loop of frames is rasterised once at load and cycled at
- * `Config.water.causticsFps`. Sixteen 256 px frames cost about 4 MB of VRAM
- * and a couple of hundred milliseconds to generate; the medium tier uses ten
- * 128 px frames.
+ * One small tiling web is drawn once. The caustic light (`Atmosphere`) hands it to every lit material, and
+ * `causticLight` below, put into Three's light loop by `waterOptics`, reads it twice, at two sizes and
+ * angles that slide past each other, and keeps the darker of the two. Bright lines then live only where both
+ * webs agree, so they form, wander, join and part without end; there is no frame to step to and no loop to
+ * notice. A third, broad reading bends the lines and lets some ground be calmer than the rest.
  *
- * The pattern is a two-layer animated Voronoi web. The cell
- * borders (where the gap between the nearest and second-nearest feature point
- * closes) are the bright filaments, which is what focused light on a rippled
- * surface looks like. The earlier interference formula rendered a flat texture
- * at this scale, so caustics were effectively invisible. Each feature point
- * orbits its cell on an integer number of turns per loop, so the loop is
- * seamless, and the cell grid wraps, so the web tiles.
+ * The pattern is fixed to the world, not to the boat, comes in at the angle of the sun, and grows softer and
+ * weaker with every metre of water above it.
  */
 
 import * as THREE from 'three';
-import type { Pause } from '../util/pace.js';
+import { OPTICS } from './waterOptics.js';
 
-/** Frames in the loop: more on the bigger textures, where a short loop would step. */
-const framesFor = (size: number): number => (size >= 256 ? 16 : 10);
+/** Metres one repeat of the web covers, for each of its two readings; no common multiple worth seeing. */
+const TILE_M = [34, 23.3] as const;
+/** How the two readings travel (m/s, along world x and z). */
+const DRIFT = [0.62, 0.34, -0.47, 0.55] as const;
 
-/** Cells across the texture: roughly 26 texels per cell, at least 4. */
-const cellsFor = (size: number): number => Math.max(4, Math.round(size / 26));
+/** Reads `uOptics`, which `waterOptics` declares. `at` is Three's projected light coordinate. */
+export const CAUSTIC_GLSL = /* glsl */ `
+#if NUM_SPOT_LIGHT_MAPS > 0
+vec4 causticLight(sampler2D web, vec4 at) {
+  if (uOptics[4].w <= 0.0) return vec4(0.0);
+  // The light looks straight down through a cone of slope 0.625: undo it for metres on the ground.
+  float down = max(at.w - uOptics[4].z, 0.0);
+  vec2 p = (at.xy - 0.5 * at.w) * 1.25 + uOptics[4].xy + down * vec2(0.34, 0.21);
+  vec3 broad = texture2D(web, p / 131.0 + uOptics[3].xy).rgb;
+  p += (broad.gb - 0.5) * 16.0;
+  float soft = down * 0.03;
+  float a = texture2D(web, p / ${TILE_M[0].toFixed(1)} + uOptics[3].xy, soft).r;
+  float b = texture2D(web, mat2(0.78, -0.62, 0.62, 0.78) * p / ${TILE_M[1].toFixed(1)} + uOptics[3].zw, soft).r;
+  float line = min(a, b);
+  return vec4(vec3((line * line * line * 4.6 + line * 0.25) * (0.45 + 1.1 * broad.g) * exp(-down * 0.018)), 1.0);
+}
+#endif
+`;
+
+const wrap = (v: number): number => v - Math.floor(v);
+
+/** Move the webs on. `light` is where the caustic light stands, `show` 0..1 how much of it is wanted. */
+export function driftCaustics(
+  light: { x: number; y: number; z: number },
+  seconds: number,
+  show: number,
+): void {
+  for (let i = 0; i < 4; i++)
+    OPTICS[12 + i] = wrap((seconds * DRIFT[i as 0 | 1 | 2 | 3]) / TILE_M[i < 2 ? 0 : 1]);
+  // The light's own picture plane has x to the east and y to the north, which is -z.
+  OPTICS[16] = light.x;
+  OPTICS[17] = -light.z;
+  OPTICS[18] = light.y;
+  OPTICS[19] = show;
+}
 
 /** Deterministic per-cell hash in [0, 1). */
 function hash(ix: number, iy: number, seed: number): number {
@@ -35,136 +63,58 @@ function hash(ix: number, iy: number, seed: number): number {
   return (h >>> 0) / 4294967296;
 }
 
-/** Feature points of one layer at loop phase `t` (radians), flattened x,y per cell. */
-function featurePoints(k: number, t: number, seed: number, out: Float32Array): void {
-  for (let cy = 0; cy < k; cy++) {
-    for (let cx = 0; cx < k; cx++) {
-      const a = hash(cx, cy, seed) * Math.PI * 2;
-      const b = hash(cx, cy, seed + 7) * Math.PI * 2;
-      const turns = 1 + Math.floor(hash(cx, cy, seed + 3) * 2);
-      const i = (cy * k + cx) * 2;
-      out[i] = cx + 0.5 + 0.38 * Math.cos(t * turns + a);
-      out[i + 1] = cy + 0.5 + 0.38 * Math.sin(t * turns + b);
-    }
-  }
-}
+const TAU = Math.PI * 2;
+/** Cells across the tile. */
+const CELLS = 6;
 
-/** Gap between the nearest and second-nearest feature point at (x, y) cell units. */
-function borderGap(x: number, y: number, k: number, pts: Float32Array): number {
+/** Slow waves that close on themselves over the tile, 0..1. */
+const swell = (u: number, v: number, s: number): number =>
+  0.5 +
+  0.2 * Math.sin(TAU * (u + 2 * v) + s) +
+  0.17 * Math.sin(TAU * (2 * u - v) + 2.3 * s) +
+  0.13 * Math.sin(TAU * (3 * u + v) + 4.1 * s);
+
+/** Gap between the nearest and second-nearest feature point, in cells. */
+function borderGap(x: number, y: number): number {
   const cx = Math.floor(x);
   const cy = Math.floor(y);
   let f1 = 9;
   let f2 = 9;
-  for (let j = -1; j <= 1; j++) {
-    for (let i = -1; i <= 1; i++) {
-      const gx = cx + i;
-      const gy = cy + j;
-      const wx = ((gx % k) + k) % k;
-      const wy = ((gy % k) + k) % k;
-      const q = (wy * k + wx) * 2;
-      // The point's position is stored for the wrapped cell; shift it back to the neighbour.
-      const dx = pts[q]! + (gx - wx) - x;
-      const dy = pts[q + 1]! + (gy - wy) - y;
-      const d = Math.sqrt(dx * dx + dy * dy);
+  for (let gy = cy - 1; gy <= cy + 1; gy++)
+    for (let gx = cx - 1; gx <= cx + 1; gx++) {
+      const wx = ((gx % CELLS) + CELLS) % CELLS;
+      const wy = ((gy % CELLS) + CELLS) % CELLS;
+      const d = Math.hypot(gx + hash(wx, wy, 1) - x, gy + hash(wx, wy, 8) - y);
       if (d < f1) {
         f2 = f1;
         f1 = d;
       } else if (d < f2) f2 = d;
     }
-  }
   return f2 - f1;
 }
 
-const EDGE_WIDTH = 0.25; // in cell units
-const sharp = (gap: number): number => {
-  const v = Math.max(0, 1 - gap / EDGE_WIDTH);
-  return v * v;
-};
-
-/** Frames drawn ahead of time, waiting for {@link makeCausticFrames} to take them. */
-let ready: { size: number; frames: THREE.Texture[] } | null = null;
-
-/** Draw the loop between frames of a fall. */
-export async function prepareCausticFrames(size: number, pause: Pause): Promise<void> {
-  if (size <= 0 || ready?.size === size) return;
-  const job = drawCausticFrames(size);
-  let step = job.next();
-  while (!step.done) {
-    await pause();
-    step = job.next();
-  }
-  ready = { size, frames: step.value };
-}
-
-/**
- * Rasterise the frame loop. Returns textures ready to hand to
- * `SpotLight.map`; the caller owns disposal.
- */
-export function makeCausticFrames(size: number): THREE.Texture[] {
-  if (ready?.size === size) {
-    const { frames } = ready;
-    ready = null;
-    return frames;
-  }
-  const job = drawCausticFrames(size);
-  let step = job.next();
-  while (!step.done) step = job.next();
-  return step.value;
-}
-
-function* drawCausticFrames(size: number): Generator<void, THREE.Texture[], void> {
-  const out: THREE.Texture[] = [];
-  const half = size / 2;
-  const frames = framesFor(size);
-  const k1 = cellsFor(size);
-  const k2 = Math.round(k1 * 1.6);
-  const p1 = new Float32Array(k1 * k1 * 2);
-  const p2 = new Float32Array(k2 * k2 * 2);
-  for (let f = 0; f < frames; f++) {
-    // 2*pi over the loop keeps the cycle seamless.
-    const phase = (f / frames) * Math.PI * 2;
-    featurePoints(k1, phase, 1, p1);
-    featurePoints(k2, -phase, 5, p2);
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) break;
-    const img = ctx.createImageData(size, size);
-    const data = img.data;
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        // Radial falloff so the projected disc has no hard square edge.
-        const rx = (x - half) / half;
-        const ry = (y - half) / half;
-        const fall = Math.max(0, 1 - Math.sqrt(rx * rx + ry * ry));
-        let value = 0;
-        if (fall > 0) {
-          const u = x / size;
-          const v = y / size;
-          const a = sharp(borderGap(u * k1, v * k1, k1, p1));
-          // The second layer is offset so its web does not line up with the first.
-          const b = sharp(borderGap(((u + 0.37) % 1) * k2, ((v + 0.21) % 1) * k2, k2, p2));
-          value = Math.min(1, 0.9 * a + 0.7 * b) * fall * Math.min(1, fall * 2);
-        }
-        const byte = Math.round(255 * Math.min(1, value));
-        const i = (y * size + x) * 4;
-        data[i] = byte;
-        data[i + 1] = byte;
-        data[i + 2] = byte;
-        data[i + 3] = 255;
-      }
+/** The web in red, two broad swells in green and blue. The caller owns disposal. */
+export function makeCausticWeb(size: number): THREE.DataTexture {
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0, i = 0; y < size; y++)
+    for (let x = 0; x < size; x++, i += 4) {
+      const u = x / size;
+      const v = y / size;
+      const g = swell(u, v, 1.7);
+      const b = swell(v, u, 3.9);
+      // Bent, so no line of the web is straight.
+      const gap = borderGap((u + 0.09 * g) * CELLS, (v + 0.09 * b) * CELLS);
+      data[i] = 255 * Math.exp(-gap * 4.2);
+      data[i + 1] = 255 * g;
+      data[i + 2] = 255 * b;
+      data[i + 3] = 255;
     }
-    ctx.putImageData(img, 0, 0);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = THREE.ClampToEdgeWrapping;
-    tex.wrapT = THREE.ClampToEdgeWrapping;
-    tex.minFilter = THREE.LinearFilter;
-    tex.magFilter = THREE.LinearFilter;
-    tex.generateMipmaps = false;
-    out.push(tex);
-    yield;
-  }
-  return out;
+  const tex = new THREE.DataTexture(data, size, size);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
 }

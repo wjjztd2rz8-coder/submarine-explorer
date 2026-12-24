@@ -15,7 +15,8 @@ import type { Answer } from '../game/Ping.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const RING_R = 30;
-const RING_LEN = 2 * Math.PI * RING_R;
+/** The box the ring is drawn in, wide enough for the swell as it closes. */
+const RING_BOX = 100;
 const TICKS = 5;
 /** A press this close to the mark (px) is a press on the subject; dragging farther is looking around. */
 const PRESS_R = 64;
@@ -58,8 +59,9 @@ export class FindMarks {
   private readonly mark: HTMLDivElement;
   private readonly name: HTMLElement;
   private readonly hint: HTMLElement;
-  private readonly ring: SVGSVGElement;
+  private readonly circles: SVGCircleElement[];
   private readonly arc: SVGCircleElement;
+  private radius = RING_R;
   private readonly ticks: Tick[] = [];
   private readonly scratch = new Vector3();
   private hints = true;
@@ -79,26 +81,28 @@ export class FindMarks {
     this.root = document.createElement('div');
     this.root.className = 'find-marks';
     this.root.setAttribute('aria-hidden', 'true');
-    const size = (RING_R + 6) * 2;
-    this.ring = document.createElementNS(SVG_NS, 'svg');
-    this.ring.setAttribute('class', 'find-ring');
-    this.ring.setAttribute('viewBox', `${-size / 2} ${-size / 2} ${size} ${size}`);
-    this.arc = document.createElementNS(SVG_NS, 'circle');
-    const track = document.createElementNS(SVG_NS, 'circle');
-    track.setAttribute('class', 'find-ring-track');
-    this.arc.setAttribute('class', 'find-ring-arc');
-    for (const c of [track, this.arc]) {
+    // Plain circles in whole pixels, one unit to the pixel, with no transform or filter of their own: Safari
+    // drew the old ring's halves in two places. The mark as a whole moves as one layer (find.css).
+    const ring = document.createElementNS(SVG_NS, 'svg');
+    ring.setAttribute('class', 'find-ring');
+    ring.setAttribute('width', String(RING_BOX));
+    ring.setAttribute('height', String(RING_BOX));
+    this.circles = ['shade', 'track', 'arc'].map((part) => {
+      const c = document.createElementNS(SVG_NS, 'circle');
+      c.setAttribute('class', `find-ring-${part}`);
+      c.setAttribute('cx', String(RING_BOX / 2));
+      c.setAttribute('cy', String(RING_BOX / 2));
       c.setAttribute('r', String(RING_R));
-      this.ring.append(c);
-    }
-    this.arc.setAttribute('transform', 'rotate(-90)');
-    this.arc.setAttribute('stroke-dasharray', String(RING_LEN));
+      return c;
+    });
+    this.arc = this.circles[2]!;
+    ring.append(...this.circles);
     this.mark = document.createElement('div');
     this.mark.className = 'find-mark';
     this.mark.hidden = true;
     this.name = document.createElement('b');
     this.hint = document.createElement('span');
-    this.mark.append(this.name, this.hint, this.ring);
+    this.mark.append(this.name, this.hint, ring);
     this.root.append(this.mark);
     for (let i = 0; i < TICKS; i++) {
       const root = document.createElement('div');
@@ -189,15 +193,19 @@ export class FindMarks {
       // The words stand over the ring, clear of the boat; all of it above the guidance and the thumbs.
       const y = Math.min(tall ? 0.56 : 0.7, Math.max(0.24, p.y)) * h;
       this.at = subject && { x, y };
-      const swell = subject ? 1 : 1 + (0.9 - this.closing) * 0.5;
+      const radius = subject ? RING_R : Math.round(RING_R + (0.9 - this.closing) * 15);
       this.mark.style.opacity = subject ? '1' : (this.closing / 0.9).toFixed(2);
-      this.mark.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-      this.ring.style.transform = `scale(${swell.toFixed(3)})`;
+      this.mark.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+      if (radius !== this.radius) {
+        this.radius = radius;
+        for (const c of this.circles) c.setAttribute('r', String(radius));
+      }
       this.mark.classList.toggle('is-pressed', !!subject?.pressed);
-      this.arc.setAttribute(
-        'stroke-dashoffset',
-        (RING_LEN * (1 - (subject?.progress ?? 1))).toFixed(1),
-      );
+      // A circle's outline begins at three o'clock; the dash is moved on three quarters to begin at the top.
+      const length = 2 * Math.PI * radius;
+      const drawn = length * (subject?.progress ?? 1);
+      this.arc.setAttribute('stroke-dasharray', `${drawn} ${length - drawn}`);
+      this.arc.setAttribute('stroke-dashoffset', String(-0.75 * length));
       for (const [el, text] of [
         [this.name, subject?.name ?? ''],
         [this.hint, subject?.hint ?? ''],

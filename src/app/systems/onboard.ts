@@ -41,14 +41,19 @@ export function createOnboardSystem(): GameSystem {
       // "A / cross": the first name is enough in a line this short.
       const pad = (action: ActionId, fallback: string): string =>
         padLabel(action, fallback).split(' / ')[0]!;
-      const pick = (keyboard: string, gamepad: string, touch: string): string =>
+      const pick = <T extends CueWords['control']>(keyboard: T, gamepad: T, touch: T): T =>
         device === 'touch' ? touch : device === 'gamepad' ? gamepad : keyboard;
       switch (id) {
         case 'move': {
-          const keys = (['thrustForward', 'yawPort', 'yawStarboard'] as const).map(key).join(' ');
+          const keys = [
+            key('thrustForward'),
+            key('yawPort'),
+            key('thrustReverse'),
+            key('yawStarboard'),
+          ] as const;
           return {
             verb: pick('Hold', 'Push', 'Drag'),
-            control: pick(keys, 'Left stick', 'the left pad'),
+            control: pick<CueWords['control']>(keys, 'Left stick', 'the left pad'),
             does: 'to move and turn',
           };
         }

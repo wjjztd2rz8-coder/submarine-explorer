@@ -33,7 +33,7 @@ export function controlGroups(device: InputDevice, key: KeyOf, input?: Input): C
       {
         heading: 'Fly',
         rows: [
-          ['Steer', 'Speed and turning'],
+          ['Left pad', 'Move and turn'],
           ['Right slider', 'Rise and sink'],
         ],
       },
@@ -66,7 +66,7 @@ export function controlGroups(device: InputDevice, key: KeyOf, input?: Input): C
       {
         heading: 'Fly',
         rows: [
-          [pad('thrustForward', 'Left stick'), 'Speed and turning'],
+          [pad('thrustForward', 'Left stick'), 'Move and turn'],
           [pad('pitchUp', 'Right stick'), 'Nose up and down'],
           [pad('ballastBlow', 'A'), 'Blow ballast (rise)'],
           [pad('ballastFlood', 'B'), 'Flood ballast (sink)'],
@@ -94,7 +94,7 @@ export function controlGroups(device: InputDevice, key: KeyOf, input?: Input): C
     {
       heading: 'Fly',
       rows: [
-        [pair('thrustForward', 'thrustReverse'), 'Speed ahead and astern'],
+        [pair('thrustForward', 'thrustReverse'), 'Move ahead and back'],
         [pair('yawPort', 'yawStarboard'), 'Turn'],
         [pair('ballastBlow', 'ballastFlood'), 'Rise and sink'],
         [pair('pitchUp', 'pitchDown'), 'Nose up and down'],

@@ -10,11 +10,10 @@
   width: min(1180px, 95vw);
   max-height: 92vh;
   box-sizing: border-box;
-  padding: 20px 26px;
+  padding: 24px 30px;
   pointer-events: auto;
-  background: var(--b1-panel-solid);
-  border: 1px solid var(--b1-hair);
-  border-radius: 8px;
+  background: var(--sheet);
+  border-radius: 16px;
 }
 .ss-header {
   display: flex;
@@ -24,6 +23,7 @@
 }
 .ss-header h2 {
   margin: 0;
+  font-size: clamp(32px, 3.6vw, 46px);
 }
 .ss-close,
 .ss-opt {
@@ -37,6 +37,9 @@
 }
 .ss-close {
   padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(214, 235, 238, 0.11);
 }
 .ss-main {
   flex: 1;
@@ -104,7 +107,6 @@
 .ss-group h3 {
   margin: 8px 0 6px;
   font-size: 1.15em;
-  color: var(--b1-cyan);
 }
 .ss-row {
   display: flex;

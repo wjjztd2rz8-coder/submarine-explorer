@@ -7,7 +7,8 @@ import { hudRegions } from './hudRegions.js';
 export interface CueWords {
   /** "Press", "Hold", "Tap", or nothing. */
   verb: string;
-  control: string;
+  /** One control, or the four keys of a pad: up, then left, down, right. */
+  control: string | readonly [string, string, string, string];
   does: string;
 }
 
@@ -31,7 +32,9 @@ export class ControlCuesView {
       ...rows.map(({ id, verb, control, does }) => {
         const row = el('div', 'control-cue');
         row.dataset.cue = id;
-        row.append(`${verb} `, el('kbd', '', control), ` ${does}`);
+        const name = typeof control === 'string' ? el('kbd', '', control) : el('span', 'cue-pad');
+        if (typeof control !== 'string') name.append(...control.map((key) => el('kbd', '', key)));
+        row.append(`${verb} `, name, ` ${does}`);
         return row;
       }),
     );
