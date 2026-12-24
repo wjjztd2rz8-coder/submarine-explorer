@@ -5,6 +5,7 @@
  */
 import type * as THREE from 'three';
 import type { GraphicsTier } from '../core/Config.js';
+import { compileGently } from '../render/gently.js';
 import { setWaterOptics } from '../render/waterOptics.js';
 import type { CosmeticSelection } from '../game/Cosmetics.js';
 import type { Creatures } from './creatures.js';
@@ -90,10 +91,31 @@ export class OceanStage {
 
   /** Link shaders off the main thread where the browser can, then let the piece be seen. */
   private async settleIn(show: () => void, piece: { dispose(): void }): Promise<void> {
-    const { scene, camera } = this.view;
-    await this.renderer.compileAsync(scene, camera).catch(() => undefined);
+    const { view, renderer } = this;
+    const aimed = (work: () => void): void => view.aimed(renderer, work);
+    await compileGently(renderer, view.scene, view.camera, view.scene, aimed, () => this.disposed);
+    await this.drawHidden();
     if (this.disposed) piece.dispose();
     else show();
+  }
+
+  /** Draw what is not in sight yet once, one piece a frame: some drivers finish a shader only then. */
+  private async drawHidden(): Promise<void> {
+    const { scene, camera, target } = this.view;
+    const hidden: THREE.Mesh[] = [];
+    scene.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && !o.visible) hidden.push(o as THREE.Mesh);
+    });
+    for (const mesh of hidden) {
+      if (this.disposed) return;
+      target.scissor.set(0, 0, 1, 1);
+      target.scissorTest = true;
+      mesh.visible = true;
+      this.view.aimed(this.renderer, () => this.renderer.render(scene, camera));
+      mesh.visible = false;
+      target.scissorTest = false;
+      await new Promise(requestAnimationFrame);
+    }
   }
 
   resize(): void {

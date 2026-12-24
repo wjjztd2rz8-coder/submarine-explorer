@@ -101,6 +101,7 @@ export function createTerrainMaterial(opts: TerrainMaterialOptions): TerrainMate
     uStrata: { value: new THREE.Vector2(biome.strata?.periodM ?? 0, biome.strata?.amount ?? 0) },
     uDepthTint: { value: new THREE.Color(biome.depthShade?.tint ?? 0xffffff) },
     uRockDetail: { value: opts.rockDetailStrength ?? 0 },
+    tHash: { value: hashTexture() },
   };
 
   if (loadable) {
@@ -145,6 +146,7 @@ export function createTerrainMaterial(opts: TerrainMaterialOptions): TerrainMate
   // Shader blocks between //~flow and //~endflow stay out of the source entirely unless the biome asks for them.
   const flowRe = /^\/\/~flow\n([\s\S]*?)^\/\/~endflow\n/gm;
   const frag = splitSections(fragGlsl.replace(flowRe, biome.flow ? '$1' : ''), [
+    '@lit',
     '@albedo',
     '@rough',
     '@normal',
@@ -173,13 +175,51 @@ export function createTerrainMaterial(opts: TerrainMaterialOptions): TerrainMate
     // .glsl header comments win the `String.replace` race.
     shader.vertexShader =
       vert.head + '\n' + after(shader.vertexShader, 'begin_vertex', vert.sections[0] as string);
-    let frg = after(shader.fragmentShader, 'map_fragment', frag.sections[0] as string);
-    frg = after(frg, 'roughnessmap_fragment', frag.sections[1] as string);
-    frg = after(frg, 'normal_fragment_begin', frag.sections[2] as string);
+    let frg = after(shader.fragmentShader, 'lights_pars_begin', frag.sections[0] as string);
+    frg = after(frg, 'map_fragment', frag.sections[1] as string);
+    frg = after(frg, 'roughnessmap_fragment', frag.sections[2] as string);
+    frg = after(frg, 'normal_fragment_begin', frag.sections[3] as string);
     shader.fragmentShader = defines.join('\n') + '\n' + frag.head + '\n' + frg;
   };
 
   return { material, textures, textureSize: tierCfg.textureSize, rockTexture, texturesReady };
+}
+
+let hashes: THREE.DataTexture | null = null;
+
+/**
+ * The shader's `terrainHash` over 512 x 512 lattice points around the tile's centre, each texel holding its
+ * own point and the next one along x, z and both: one fetch where the noise would hash four times.
+ */
+function hashTexture(): THREE.DataTexture {
+  if (hashes) return hashes;
+  const N = 512;
+  const one = new Uint8Array(N * N);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      let a = (Math.imul(x < N / 2 ? x : x - N, 1664525) + 1013904223) | 0;
+      let b = (Math.imul(y < N / 2 ? y : y - N, 1664525) + 1013904223) | 0;
+      a = (a + Math.imul(b, 1664525)) | 0;
+      b = (b + Math.imul(a, 1664525)) | 0;
+      a ^= a >>> 16;
+      b ^= b >>> 16;
+      a = (a + Math.imul(b, 1664525)) | 0;
+      b = (b + Math.imul(a, 1664525)) | 0;
+      a ^= a >>> 16;
+      one[y * N + x] = Math.round(((a >>> 8) / 16777216) * 255);
+    }
+  const data = new Uint8Array(N * N * 4);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const [x1, y1] = [(x + 1) % N, (y + 1) % N];
+      data.set(
+        [one[y * N + x]!, one[y * N + x1]!, one[y1 * N + x]!, one[y1 * N + x1]!],
+        (y * N + x) * 4,
+      );
+    }
+  hashes = new THREE.DataTexture(data, N, N);
+  hashes.needsUpdate = true;
+  return hashes;
 }
 
 /** A 1x1 stand-in shown until the real map arrives. */

@@ -93,7 +93,7 @@ export class OceanView {
   private readonly screenCamera = new THREE.Camera();
   private readonly composite: THREE.ShaderMaterial;
   private readonly blur: THREE.ShaderMaterial;
-  private readonly target: THREE.WebGLRenderTarget;
+  readonly target: THREE.WebGLRenderTarget;
   private readonly bloomA: THREE.WebGLRenderTarget;
   private readonly bloomB: THREE.WebGLRenderTarget;
   private readonly wake: THREE.Vector4[] = [];
@@ -351,6 +351,17 @@ export class OceanView {
     c.uVeil!.value = clamp01(f.veil);
     c.uBloom!.value = this.detail.bloom ? night * 0.85 : 0;
     c.uVignette!.value = 1;
+  }
+
+  /** Do `work` with the renderer set as this view draws, so that shaders compile as they will be used. */
+  aimed(renderer: THREE.WebGLRenderer, work: () => void): void {
+    const { toneMapping } = renderer;
+    const target = renderer.getRenderTarget();
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.setRenderTarget(this.target);
+    work();
+    renderer.setRenderTarget(target);
+    renderer.toneMapping = toneMapping;
   }
 
   /** Draw to the canvas. Below 1, `alpha` lays the ocean over whatever is already there. */

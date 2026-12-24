@@ -7,6 +7,7 @@
  */
 
 import * as THREE from 'three';
+import { sliced, type Steps } from '../../../util/slices.js';
 import { mulberry32 } from './shared.js';
 
 export type GeoTexKind = 'rock' | 'flow' | 'pillow' | 'strata' | 'sediment';
@@ -68,7 +69,7 @@ function pfbm(u: number, v: number, px: number, py: number, octaves: number, see
 }
 
 /** Height field in [0, 1] for a texture kind. */
-function heightField(kind: GeoTexKind, size: number, seed: number): Float32Array {
+function* heightField(kind: GeoTexKind, size: number, seed: number): Steps<Float32Array> {
   const h = new Float32Array(size * size);
   const rnd = mulberry32(seed);
   // Worley points for pillows: a 5 x 5 jittered periodic grid.
@@ -76,6 +77,7 @@ function heightField(kind: GeoTexKind, size: number, seed: number): Float32Array
   const pts: [number, number][] = [];
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) pts.push([i + rnd(), j + rnd()]);
   for (let y = 0; y < size; y++) {
+    if (y % 4 === 0) yield;
     for (let x = 0; x < size; x++) {
       const u = x / size;
       const v = y / size;
@@ -154,7 +156,11 @@ export function detailTexture(kind: GeoTexKind, size: number): THREE.Texture | n
     c.width = c.height = size;
     const ctx = c.getContext('2d');
     if (ctx) {
-      const h = heightField(kind, size, 0x9e01 + kind.length * 101);
+      const h = sliced(
+        () => heightField(kind, size, 0x9e01 + kind.length * 101),
+        (done) => done,
+        key,
+      );
       const contrast = CONTRAST[kind];
       const img = ctx.createImageData(size, size);
       let sum = 0;

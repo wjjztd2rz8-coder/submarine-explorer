@@ -21,6 +21,7 @@
 
 import * as THREE from 'three';
 import { MONTEREY_FIDELITY } from '../../../core/config/terrain.js';
+import { sliced, type Steps } from '../../../util/slices.js';
 import { MONTEREY_RUBBLE, MONTEREY_STRATA } from '../../../core/config/monterey.js';
 import type { GraphicsTier } from '../../../core/Config.js';
 import { canyonRockDetail } from './materials.js';
@@ -402,7 +403,14 @@ interface ExtrudeOpts {
  * metres. The ends pinch down so the wall does not stop abruptly. Returns an
  * indexed, smooth-shaded geometry.
  */
-export function extrudeProfile(
+export function extrudeProfile(...args: Parameters<typeof extrudeSteps>): THREE.BufferGeometry {
+  return sliced(
+    () => extrudeSteps(...args),
+    (g) => g.clone(),
+  );
+}
+
+function* extrudeSteps(
   profile: [number, number][],
   width: number,
   nx: number,
@@ -412,7 +420,7 @@ export function extrudeProfile(
   lift?: (x: number, y: number, z: number) => number,
   edgeStart = 0.4,
   opts: ExtrudeOpts = {},
-): THREE.BufferGeometry {
+): Steps<THREE.BufferGeometry> {
   const pts = resample(profile, ny);
   const pos = new Float32Array((nx + 1) * (ny + 1) * 3);
   const uv = opts.uvTile ? new Float32Array((nx + 1) * (ny + 1) * 2) : null;
@@ -430,6 +438,7 @@ export function extrudeProfile(
     const plan = opts.plan ? opts.plan(x) : 0;
     const sink = opts.sink ? opts.sink(x) : 0;
     for (let j = 0; j <= ny; j++) {
+      if (j % 40 === 0) yield;
       const [y0, z0] = pts[j]!;
       const y = y0 > 0 ? y0 * pinchScale(edge) * skyline : y0;
       const z = (z0 + disp(x, y0, z0) * (1 - edge * 0.6)) * (1 - edge * 0.55) + plan;
@@ -454,6 +463,7 @@ export function extrudeProfile(
       idx.push(a, b, c, b, d, c);
     }
   }
+  yield;
   // Cap both ends so the extrusion is a closed solid (no hollow seen through a pinched end).
   const rings = ny + 1;
   const total = (nx + 1) * rings;
@@ -503,6 +513,7 @@ export function extrudeProfile(
   g.setAttribute('position', new THREE.BufferAttribute(allPos, 3));
   if (allUv) g.setAttribute('uv', new THREE.BufferAttribute(allUv, 2));
   g.setIndex([...idx, ...capIdx]);
+  yield;
   g.computeVertexNormals();
   // The profile runs up the front and down the back, so the winding is outward all round.
   return g;
@@ -1190,7 +1201,12 @@ function crossings(profile: [number, number][], y: number): number[] {
  * each slice is lifted by the terrain under it. The traversable undercut of an
  * overhanging ledge stays open: a slice only spans the profile's own extent.
  */
-export function wallColliders(
+export const wallColliders = (...of: Parameters<typeof wallColliderSteps>): THREE.Box3[] =>
+  sliced(() => wallColliderSteps(...of), copyBoxes);
+
+export const copyBoxes = (boxes: THREE.Box3[]): THREE.Box3[] => boxes.map((box) => box.clone());
+
+function* wallColliderSteps(
   profile: [number, number][],
   W: number,
   _D: number,
@@ -1198,7 +1214,7 @@ export function wallColliders(
   slices: number,
   gnd: (x: number, z: number) => number,
   shape?: WallShape,
-): THREE.Box3[] {
+): Steps<THREE.Box3[]> {
   const out: THREE.Box3[] = [];
   const edgeStart = shape?.edgeStart ?? 0.4;
   const seg = Math.min(22, Math.max(3, Math.ceil(W / 4.5)));
@@ -1210,6 +1226,7 @@ export function wallColliders(
   const solid: [number, number][] =
     profile[0]![0] > -0.12 * H ? [[-0.12 * H, profile[0]![1]], ...profile] : profile;
   for (let k = 0; k < seg; k++) {
+    yield;
     const x0 = (k / seg - 0.5) * W;
     const xc = x0 + segW / 2;
     const xs: number[] = [];

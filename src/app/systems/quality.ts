@@ -105,6 +105,7 @@ export function createQualitySystem(): GameSystem<
         const ms = lastNowMs === null ? 0 : Math.min(250, f.nowMs - lastNowMs);
         lastNowMs = f.nowMs;
         // Exclude interrupted intervals; real stalls still count, with bounded influence.
+        if (f.frozen && !f.resumeFrame && !document.hidden) dynres?.observe(ms);
         if (f.frozen || f.resumeFrame || document.hidden || !(ms > 0)) return;
         frameMs = frameMs ? frameMs + (ms - frameMs) * 0.1 : ms;
         if (!dynres) return;

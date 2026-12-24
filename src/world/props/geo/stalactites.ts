@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { propManifest } from '../../../core/SiteManifest.js';
+import { sliced, type Steps } from '../../../util/slices.js';
 import { geoDetail } from './detail.js';
 import { geoMaterial as baseGeoMaterial, limestoneWeathering, vertexGlow } from './materials.js';
 import {
@@ -17,6 +18,7 @@ import {
   pinchScale,
   endSink,
   extrudeProfile,
+  copyBoxes,
   talusColliders,
   wallColliders,
   wallEnvelope,
@@ -181,12 +183,16 @@ function pendant(o: {
 }
 
 /** Conservative columns of the rendered hood, including its cut roof and bent pendants. */
-function hoodColliders(mesh: THREE.BufferGeometry): THREE.Box3[] {
+const hoodColliders = (mesh: THREE.BufferGeometry): THREE.Box3[] =>
+  sliced(() => hoodColliderSteps(mesh), copyBoxes);
+
+function* hoodColliderSteps(mesh: THREE.BufferGeometry): Steps<THREE.Box3[]> {
   const positions = mesh.getAttribute('position');
   const index = mesh.index;
   const cells = new Map<string, THREE.Box3>();
   const cellM = 1;
   for (let i = 0; i < (index?.count ?? positions.count); i += 3) {
+    if (i % 300 === 0) yield;
     const triangle = [0, 1, 2].map((j) =>
       new THREE.Vector3().fromBufferAttribute(positions, index ? index.getX(i + j) : i + j),
     );

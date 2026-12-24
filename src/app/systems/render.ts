@@ -5,7 +5,18 @@
  * and the `?debugTerrain=1` once-a-second log.
  */
 
-import { Color, Group, InstancedMesh, Matrix4, MeshStandardMaterial, PlaneGeometry } from 'three';
+import {
+  BackSide,
+  Color,
+  DoubleSide,
+  FrontSide,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+} from 'three';
 
 import { smoothstep as smooth } from '../../util/math.js';
 
@@ -29,18 +40,39 @@ let warmed = 0;
 let warmS = 0;
 let specks: Group | null = null;
 
-/** Two invisible instanced casters, with and without colours, to draw the shadow shaders they need. */
-function shadowSpecks(): Group {
+/** Shadow specks are drawn by the fall's warm-up already: do not cast them again. */
+export function skipFirstWarm(): void {
+  warmed = Math.max(warmed, 1);
+}
+
+/** Invisible casters of every kind (plain, instanced, coloured; one- and two-sided), to draw the shadow shaders they need. */
+export function shadowSpecks(): Group {
   const group = new Group();
-  for (const coloured of [false, true]) {
-    const speck = new InstancedMesh(new PlaneGeometry(), new MeshStandardMaterial(), 1);
-    speck.setMatrixAt(0, new Matrix4().makeScale(0, 0, 0));
-    if (coloured) speck.setColorAt(0, new Color());
-    speck.castShadow = true;
-    speck.frustumCulled = false;
-    group.add(speck);
-  }
+  for (const side of [FrontSide, BackSide, DoubleSide])
+    for (const kind of ['plain', 'instanced', 'coloured']) {
+      const parts = [new PlaneGeometry(), new MeshBasicMaterial({ side })] as const;
+      let speck = new Mesh(...parts);
+      if (kind === 'plain') speck.scale.setScalar(0);
+      else {
+        const many = new InstancedMesh(...parts, 1);
+        many.setMatrixAt(0, new Matrix4().makeScale(0, 0, 0));
+        if (kind === 'coloured') many.setColorAt(0, new Color());
+        speck = many;
+      }
+      speck.castShadow = true;
+      speck.frustumCulled = false;
+      group.add(speck);
+    }
   return group;
+}
+
+export function dropSpecks(group: Group): void {
+  group.removeFromParent();
+  for (const speck of group.children as Mesh[]) {
+    speck.geometry.dispose();
+    (speck.material as MeshBasicMaterial).dispose();
+    (speck as Partial<InstancedMesh>).dispose?.();
+  }
 }
 
 /** God-ray strength by camera depth: none above the surface, best in the top tens of metres, gone by the twilight base. */
@@ -131,12 +163,7 @@ export const renderSystem: GameSystem = {
         renderStats.triangles = renderer.info.render.triangles;
       }
       if (specks) {
-        scene.remove(specks);
-        for (const speck of specks.children as InstancedMesh[]) {
-          speck.geometry.dispose();
-          (speck.material as MeshStandardMaterial).dispose();
-          speck.dispose();
-        }
+        dropSpecks(specks);
         specks = null;
       }
     },

@@ -41,6 +41,7 @@
  */
 
 import * as THREE from 'three';
+import { runThrough } from '../util/slices.js';
 
 /** The height field a chunk samples. Implemented by `Terrain`. */
 interface ChunkField {
@@ -76,6 +77,12 @@ interface ChunkOptions {
 const LOD_STRIDES = [1, 2, 4] as const;
 export const LOD_LEVELS = LOD_STRIDES.length;
 
+interface ChunkSurface {
+  ys: Float64Array;
+  normals: Float32Array;
+  cavity: Uint8Array;
+}
+
 export class TerrainChunk {
   readonly mesh: THREE.Mesh;
   readonly geometry: THREE.BufferGeometry;
@@ -92,50 +99,23 @@ export class TerrainChunk {
   private readonly lodIndex: THREE.BufferAttribute[] = [];
   private lod = 0;
 
-  /** The surface heights, one row per step, for a mesh built in slices. */
-  static *sample(opts: ChunkOptions): Generator<void, Float64Array, void> {
+  /** Heights, normals and hollows, a few rows per step, for a mesh built in slices. */
+  static *sample(opts: ChunkOptions): Generator<void, ChunkSurface, void> {
     const { field, nx, nz, x0, z0, stepX, stepZ } = opts;
     const ys = new Float64Array(nx * nz);
     for (let j = 0; j < nz; j++) {
       for (let i = 0; i < nx; i++) ys[j * nx + i] = field.surfaceY(x0 + i * stepX, z0 + j * stepZ);
       if (j % 8 === 7) yield;
     }
-    return ys;
-  }
-
-  constructor(opts: ChunkOptions, sampled?: Float64Array) {
-    const { field, nx, nz, x0, z0, stepX, stepZ, skirtDepthM } = opts;
-
-    const surfaceCount = nx * nz;
-    // Skirt layout: north row, south row, west column, east column. Corners are
-    // duplicated between runs, which costs 4 vertices and keeps indexing trivial.
-    const skirtBase = surfaceCount;
-    const skirtCount = 2 * nx + 2 * nz;
-    const total = surfaceCount + skirtCount;
-
-    const positions = new Float32Array(total * 3);
+    const total = nx * nz + 2 * nx + 2 * nz;
     const normals = new Float32Array(total * 3);
-    const ys = sampled ?? new Float64Array(surfaceCount);
     const cavity = new Uint8Array(total).fill(128);
     const baseNormalX = opts.normalStepX ?? stepX;
     const baseNormalZ = opts.normalStepZ ?? stepZ;
 
-    // --- sample the surface ------------------------------------------------
-    for (let j = 0; j < nz; j++) {
-      const z = z0 + j * stepZ;
-      for (let i = 0; i < nx; i++) {
-        const x = x0 + i * stepX;
-        const k = j * nx + i;
-        const y = sampled ? ys[k]! : field.surfaceY(x, z);
-        ys[k] = y;
-        positions[k * 3] = x;
-        positions[k * 3 + 1] = y;
-        positions[k * 3 + 2] = z;
-      }
-    }
-
     // --- normals from central differences on the height grid ---------------
     for (let j = 0; j < nz; j++) {
+      if (j % 4 === 3) yield;
       const z = z0 + j * stepZ;
       for (let i = 0; i < nx; i++) {
         const k = j * nx + i;
@@ -165,6 +145,32 @@ export class TerrainChunk {
         normals[k * 3] = -gx * inv;
         normals[k * 3 + 1] = inv;
         normals[k * 3 + 2] = -gz * inv;
+      }
+    }
+    return { ys, normals, cavity };
+  }
+
+  constructor(opts: ChunkOptions, surface = runThrough(TerrainChunk.sample(opts))) {
+    const { nx, nz, x0, z0, stepX, stepZ, skirtDepthM } = opts;
+
+    const surfaceCount = nx * nz;
+    // Skirt layout: north row, south row, west column, east column. Corners are
+    // duplicated between runs, which costs 4 vertices and keeps indexing trivial.
+    const skirtBase = surfaceCount;
+    const skirtCount = 2 * nx + 2 * nz;
+    const total = surfaceCount + skirtCount;
+
+    const positions = new Float32Array(total * 3);
+    const { ys, normals, cavity } = surface;
+
+    for (let j = 0; j < nz; j++) {
+      const z = z0 + j * stepZ;
+      for (let i = 0; i < nx; i++) {
+        const x = x0 + i * stepX;
+        const k = j * nx + i;
+        positions[k * 3] = x;
+        positions[k * 3 + 1] = ys[k]!;
+        positions[k * 3 + 2] = z;
       }
     }
 
@@ -292,6 +298,11 @@ export class TerrainChunk {
     this.lod = l;
     this.geometry.setIndex(this.lodIndex[l] as THREE.BufferAttribute);
     return true;
+  }
+
+  /** The coarsest level's triangles, as indices into the shared vertices. */
+  get coarseIndex(): Iterable<number> {
+    return this.lodIndex[this.lodIndex.length - 1]!.array;
   }
 
   /** Triangles actually submitted at the current LOD. */

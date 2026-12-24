@@ -5,6 +5,7 @@
  */
 
 import * as THREE from 'three';
+import { sliced } from '../../../util/slices.js';
 import { boxCH, mulberry32, type BuiltProp } from '../geo/shared.js';
 import type { GeoBuildInput } from '../geo/types.js';
 import { SurfaceBin, type FindContext } from './kit.js';
@@ -34,7 +35,7 @@ const DETAIL: Record<string, number> = { low: 0.4, medium: 0.75, high: 1 };
 export function buildFindSet(input: GeoBuildInput): BuiltProp {
   const id = input.def.raw.set;
   if (!isFindSet(id)) throw new Error(`unknown find set ${JSON.stringify(id)}`);
-  const c: FindContext = {
+  const begun: FindContext = {
     dims: input.dims,
     seed: input.seed,
     rnd: mulberry32(input.seed),
@@ -45,8 +46,17 @@ export function buildFindSet(input: GeoBuildInput): BuiltProp {
     extra: [],
     solids: [],
     raw: input.def.raw,
+    jobs: [],
   };
-  BUILDERS[id](c);
+  BUILDERS[id](begun);
+  // The finished context is what a rerun gets back, so the jobs may draw from its random stream.
+  const c = sliced(
+    function* () {
+      for (const job of begun.jobs) yield* job;
+      return begun;
+    },
+    (done) => done,
+  );
 
   const full = new THREE.Group();
   full.name = `find-${id}`;

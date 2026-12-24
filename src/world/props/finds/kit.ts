@@ -6,6 +6,7 @@
  */
 
 import * as THREE from 'three';
+import { runThrough, sliced, type Steps } from '../../../util/slices.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { fbm3, lump, mulberry32 } from '../geo/shared.js';
 import { relicMaterial } from './material.js';
@@ -98,16 +99,24 @@ export class SurfaceBin {
     const ao = geom.userData.ao as ArrayLike<number> | undefined;
     const surf = new Float32Array(n * 4);
     const fx = new Float32Array(n * 3);
+    const { rough, metal = 0, relief = 0, worn = 0, freq = 10, glow = 0, sway = 0 } = s;
+    // Written value by value: a coral has tens of thousands of these.
     for (let i = 0; i < n; i++) {
       _c.set(s.color);
       tint?.(pos.getX(i), pos.getY(i), pos.getZ(i), _c, i);
       if (ao) _c.multiplyScalar(0.16 + 0.84 * ao[i]!);
-      col.set([_c.r, _c.g, _c.b], i * 3);
-      surf.set([s.rough, s.metal ?? 0, s.relief ?? 0, s.worn ?? 0], i * 4);
-      const lift = s.sway
-        ? Math.hypot(pos.getX(i) - _o.x, pos.getY(i) - _o.y, pos.getZ(i) - _o.z)
-        : 0;
-      fx.set([s.freq ?? 10, s.glow ?? 0, (s.sway ?? 0) * lift], i * 3);
+      col[i * 3] = _c.r;
+      col[i * 3 + 1] = _c.g;
+      col[i * 3 + 2] = _c.b;
+      surf[i * 4] = rough;
+      surf[i * 4 + 1] = metal;
+      surf[i * 4 + 2] = relief;
+      surf[i * 4 + 3] = worn;
+      fx[i * 3] = freq;
+      fx[i * 3 + 1] = glow;
+      if (sway)
+        fx[i * 3 + 2] =
+          sway * Math.hypot(pos.getX(i) - _o.x, pos.getY(i) - _o.y, pos.getZ(i) - _o.z);
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.setAttribute('aSurf', new THREE.BufferAttribute(surf, 4));
@@ -181,16 +190,26 @@ export function tube(
 
 /** Displace along the normal by fractal noise; coincident vertices stay together. */
 export function roughen(g: THREE.BufferGeometry, amp: number, freq: number, seed: number) {
-  const p = g.getAttribute('position');
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i);
-    const y = p.getY(i);
-    const z = p.getZ(i);
-    const a = (fbm3(x * freq, y * freq, z * freq, seed, 3) - 0.5) * 2 * amp;
-    const b = (fbm3(x * freq + 31, y * freq, z * freq, seed ^ 0x5a, 3) - 0.5) * 2 * amp;
-    const c = (fbm3(x * freq, y * freq, z * freq + 17, seed ^ 0xa5, 3) - 0.5) * 2 * amp;
-    p.setXYZ(i, x + a, y + b, z + c);
-  }
+  const p = g.getAttribute('position') as THREE.BufferAttribute;
+  const moved = function* (): Steps<Float32Array> {
+    const out = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) {
+      if (i % 100 === 99) yield;
+      const x = p.getX(i);
+      const y = p.getY(i);
+      const z = p.getZ(i);
+      out[i * 3] = x + (fbm3(x * freq, y * freq, z * freq, seed, 3) - 0.5) * 2 * amp;
+      out[i * 3 + 1] =
+        y + (fbm3(x * freq + 31, y * freq, z * freq, seed ^ 0x5a, 3) - 0.5) * 2 * amp;
+      out[i * 3 + 2] =
+        z + (fbm3(x * freq, y * freq, z * freq + 17, seed ^ 0xa5, 3) - 0.5) * 2 * amp;
+    }
+    return out;
+  };
+  // A set of many small pieces would only be started over many times.
+  const work = p.count < 3000 ? runThrough(moved()) : sliced(moved, (done) => done);
+  (p.array as Float32Array).set(work);
+  p.needsUpdate = true;
   g.computeVertexNormals();
   return g;
 }
@@ -326,4 +345,6 @@ export interface FindContext {
   solids: THREE.Box3[];
   /** Raw props.json entry, for set options. */
   raw: Record<string, unknown>;
+  /** Work to do after the builder, in order, each a little at a time. */
+  jobs: Steps<void>[];
 }

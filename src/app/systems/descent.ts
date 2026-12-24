@@ -5,9 +5,12 @@
  */
 import * as THREE from 'three';
 import { applySettle, type Fall } from '../../descent/Fall.js';
+import { compileGently, programWatch } from '../../render/gently.js';
 import { pacer } from '../../util/pace.js';
+import { inSlices } from '../../util/slices.js';
 import type { GameContext } from '../context.js';
 import type { GameSystem } from '../System.js';
+import { dropSpecks, shadowSpecks, skipFirstWarm } from './render.js';
 
 export interface DescentState {
   /** The player is falling: no HUD, no piloting. */
@@ -170,62 +173,118 @@ function texturesOf(materials: Iterable<THREE.Material | THREE.Material[]>): Set
 async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
   const { renderer, scene, rig } = ctx;
   const pause = pacer(4, () => (ctx.fall?.blackout ?? 0) >= 1);
+  // Every animal that may turn up here, so none is built or compiled on its first appearance.
+  const { life } = ctx;
+  const animals: THREE.InstancedMesh[] = [];
+  for (const { def } of life?.sim.rows ?? []) {
+    const made = await inSlices(() => life!.render.ensure(def, life!.sim), pause);
+    animals.push(made.mesh);
+    if (made.far) animals.push(made.far.mesh);
+    if (cancelled()) return;
+  }
   // Layers, not `visible`: the systems keep running and own that flag.
   const waiting: Array<{ object: THREE.Mesh; mask: number }> = [];
   scene.traverseVisible((object) => {
-    if ((object as THREE.Mesh).isMesh)
+    if ((object as THREE.Mesh).isMesh && !animals.includes(object as THREE.InstancedMesh))
       waiting.push({ object: object as THREE.Mesh, mask: object.layers.mask });
   });
-  // The output colour space is part of a program's key, so warm what the frame will really draw to:
-  // a float target ahead of the post pass, or (Low) one pixel of the canvas, under the ocean.
-  const target = ctx.atmoTier.post
-    ? new THREE.WebGLRenderTarget(48, 48, { type: THREE.HalfFloatType })
-    : null;
+  // Warm the very target the frame draws to, one pixel of it: its colour space is part of a program's
+  // key and its format part of the driver's. Under the ocean nobody sees it.
+  const target = ctx.atmoTier.post ? ctx.post.target : null;
   const aimed = (work: () => void): void => {
     const previous = renderer.getRenderTarget();
+    if (target) {
+      target.scissor.set(0, 0, 1, 1);
+      target.scissorTest = true;
+    }
     renderer.setRenderTarget(target);
     if (!target) {
       renderer.setScissor(0, 0, 1, 1);
       renderer.setScissorTest(true);
     }
     work();
-    if (!target) renderer.setScissorTest(false);
+    if (target) {
+      target.scissor.set(0, 0, target.width, target.height);
+      target.scissorTest = false;
+    } else renderer.setScissorTest(false);
     renderer.setRenderTarget(previous);
   };
-  const compiled = new Set<unknown>();
-  for (const { object } of waiting) {
-    if (compiled.has(object.material)) continue;
-    compiled.add(object.material);
-    aimed(() => renderer.compile(object, rig.camera, scene));
-    await pause();
-    if (cancelled()) return;
-  }
-  let linked: Promise<unknown> = Promise.resolve();
-  aimed(() => (linked = renderer.compileAsync(scene, rig.camera)));
-  await linked.catch(() => undefined);
+  await compileGently(renderer, scene, rig.camera, scene, aimed, cancelled);
   if (cancelled()) return;
-  for (const texture of texturesOf(compiled as Set<THREE.Material | THREE.Material[]>)) {
+  const materials = new Set<THREE.Material | THREE.Material[]>();
+  scene.traverse((o) => {
+    const { material } = o as THREE.Mesh;
+    if (material) materials.add(material);
+  });
+  for (const texture of texturesOf(materials)) {
     renderer.initTexture(texture);
     await pause();
     if (cancelled()) return;
   }
 
+  // What a signature moment or a far view brings out later: one of each material not drawn above.
+  const drawn = new Set([...waiting.map((w) => w.object), ...animals].map((o) => o.material));
+  const later: THREE.Object3D[] = [];
+  scene.traverse((object) => {
+    const { material } = object as THREE.Mesh;
+    if (!material || drawn.has(material) || animals.includes(object as THREE.InstancedMesh)) return;
+    drawn.add(material);
+    later.push(object);
+  });
+  const linked = programWatch(renderer);
+  if (ctx.atmoTier.post) await ctx.post.compile(renderer, linked);
+  if (cancelled()) return;
+  // compile() cannot reach the shadow pass's own shaders: cast one speck of each kind.
+  const specks = shadowSpecks();
+  scene.add(specks);
+  for (const speck of specks.children as THREE.Mesh[])
+    waiting.push({ object: speck, mask: speck.layers.mask });
   for (const w of waiting) w.object.layers.mask = 0;
   const draw = (): void => {
     ctx.headlights.refreshShadow();
     aimed(() => renderer.render(scene, rig.camera));
   };
+  /** Draw one object whether or not the camera or its owner shows it yet: a turn or a cue will. */
+  const drawAlone = (object: THREE.Object3D): void => {
+    const { frustumCulled } = object;
+    const shown: THREE.Object3D[] = [];
+    for (let o: THREE.Object3D | null = object; o; o = o.parent)
+      if (!o.visible) {
+        o.visible = true;
+        shown.push(o);
+      }
+    object.frustumCulled = false;
+    draw();
+    object.frustumCulled = frustumCulled;
+    for (const o of shown) o.visible = false;
+  };
   try {
     for (const w of waiting) {
       w.object.layers.mask = w.mask;
       // Only what is new gets uploaded; the rest of the draw is a few small calls.
-      draw();
+      drawAlone(w.object);
       w.object.layers.mask = 0;
-      await pause();
+      await (linked() ?? pause());
+      if (cancelled()) return;
+    }
+    for (const mesh of animals) {
+      // As many as may come, of no size (all zero until the life system writes them): some drivers
+      // build another shader once a draw is big.
+      const { count } = mesh;
+      mesh.count = mesh.instanceMatrix.count;
+      drawAlone(mesh);
+      mesh.count = count;
+      await (linked() ?? pause());
+      if (cancelled()) return;
+    }
+    for (const object of later) {
+      drawAlone(object);
+      await (linked() ?? pause());
       if (cancelled()) return;
     }
   } finally {
     for (const w of waiting) w.object.layers.mask = w.mask;
-    target?.dispose();
+    dropSpecks(specks);
   }
+  skipFirstWarm();
 }

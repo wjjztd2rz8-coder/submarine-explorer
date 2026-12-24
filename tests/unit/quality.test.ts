@@ -390,6 +390,41 @@ describe('DynamicResolution', () => {
     expect(dr.pixelRatio).toBe(1);
   });
 
+  /** A 120 Hz screen: frames end on its beat. `full` is the unsynced cost at the top ratio. */
+  const at120 = (dr: DynamicResolution, full: number, seconds: number): number[] => {
+    const changes: number[] = [];
+    let done = 0;
+    let shown = 0;
+    for (let t = 0; t < seconds * 1000;) {
+      done = Math.max(done, t) + full * (0.3 + 0.7 * (dr.pixelRatio / dr.maxRatio) ** 2);
+      const next = Math.max(shown + 1, Math.ceil(done / (1000 / 120)));
+      const ms = ((next - shown) * 1000) / 120;
+      shown = next;
+      t += ms;
+      const r = dr.update(ms);
+      if (r !== null) changes.push(r);
+    }
+    return changes;
+  };
+
+  it('spends a little resolution to reach 120 fps on a 120 Hz display, then settles', () => {
+    const dr = new DynamicResolution(cfg, 1.5);
+    at120(dr, 5, 5);
+    const changes = at120(dr, 10.5, 1200);
+    expect(changes[0]).toBe(1.25);
+    expect(dr.pixelRatio).toBeGreaterThanOrEqual(1.2);
+    expect(dr.frameMs).toBeLessThan(9);
+    expect(changes.length).toBeLessThanOrEqual(4);
+  });
+
+  it('keeps full resolution at 60 fps when 120 is out of reach', () => {
+    const dr = new DynamicResolution(cfg, 1.5);
+    at120(dr, 5, 5);
+    const changes = at120(dr, 16, 1200);
+    expect(dr.pixelRatio).toBe(1.5);
+    expect(changes.length).toBeLessThanOrEqual(8);
+  });
+
   it('ignores hidden-tab gaps', () => {
     const dr = new DynamicResolution(cfg, 1);
     expect(dr.update(5000)).toBeNull();

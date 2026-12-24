@@ -19,6 +19,7 @@ import { fetchContentJson } from '../game/ContentPath.js';
 import { bboxContains, latLonToWorld } from '../util/geo.js';
 import type { TileMeta } from '../util/types.js';
 import type { Pause } from '../util/pace.js';
+import { inSlices } from '../util/slices.js';
 import { ModelCache, parsePropsDoc, type PropDef } from './PropLoader.js';
 import {
   collideAll,
@@ -272,25 +273,25 @@ export class Props {
       // Behind a fall, wrecks and vents are built one at a time between frames.
       await pause?.();
       if (this.disposed) break;
-      jobs.push(
-        this.build(def).then(
-          (built) => {
-            if (this.disposed) {
-              this.release(def, built);
-              return;
-            }
-            this.add(def, built);
-            if (def.procedural) this.stats.procedural++;
-            else this.stats.models++;
-          },
-          (err: unknown) => {
-            const msg = `prop "${def.id}" (${def.model}) failed: ${err instanceof Error ? err.message : String(err)}`;
-            console.warn(`[props] ${msg}`);
-            this.problems.push(msg);
-            this.stats.failed++;
-          },
-        ),
+      const job = this.build(def, pause).then(
+        (built) => {
+          if (this.disposed) {
+            this.release(def, built);
+            return;
+          }
+          this.add(def, built);
+          if (def.procedural) this.stats.procedural++;
+          else this.stats.models++;
+        },
+        (err: unknown) => {
+          const msg = `prop "${def.id}" (${def.model}) failed: ${err instanceof Error ? err.message : String(err)}`;
+          console.warn(`[props] ${msg}`);
+          this.problems.push(msg);
+          this.stats.failed++;
+        },
       );
+      jobs.push(job);
+      if (def.procedural) await (pause && job);
     }
     await Promise.all(jobs);
     // Keep file order regardless of which GLB finished first.
@@ -301,19 +302,22 @@ export class Props {
     return this.stats;
   }
 
-  private async build(def: PropDef): Promise<BuiltProp> {
+  private async build(def: PropDef, pause?: Pause): Promise<BuiltProp> {
     const seed = hashString(def.id);
     const dims = def.dimensionsM ?? this.cfg.defaultDimensionsM[def.procedural ?? 'hull-block'];
     // Procedural kinds come from the family registry (props/builders/index.ts).
     if (def.procedural) {
-      return PROCEDURAL_BUILDERS[def.procedural]({
-        def,
-        dims,
-        seed,
-        cfg: this.cfg,
-        tier: this.tier,
-        groundHeight: () => this.debrisHeightFn(def),
-      });
+      const kind = def.procedural;
+      const make = (): BuiltProp =>
+        PROCEDURAL_BUILDERS[kind]({
+          def,
+          dims,
+          seed,
+          cfg: this.cfg,
+          tier: this.tier,
+          groundHeight: () => this.debrisHeightFn(def),
+        });
+      return pause ? inSlices(make, pause) : make();
     }
     // A GLB model.
     const model = await this.models.get(def.model);

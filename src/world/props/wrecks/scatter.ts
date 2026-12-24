@@ -27,6 +27,7 @@
  */
 
 import * as THREE from 'three';
+import { whole } from '../../../util/slices.js';
 import { assembleWreck, type WreckBuilt } from './assemble.js';
 import type { WreckDetail } from './detail.js';
 import {
@@ -102,7 +103,7 @@ const pieceCache = new Map<PieceId, THREE.BufferGeometry>();
 function piece(id: PieceId): THREE.BufferGeometry {
   let g = pieceCache.get(id);
   if (!g) {
-    g = makePiece(id);
+    g = whole(() => makePiece(id));
     pieceCache.set(id, g);
   }
   return g;

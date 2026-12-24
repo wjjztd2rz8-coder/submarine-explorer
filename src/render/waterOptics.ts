@@ -196,6 +196,16 @@ export function installWaterOptics(surfacePing: boolean): void {
       `$&
 			if ( spotLight.decay > 0.0 ) light.color *= exp( - lightDistance * uOptics[ 0 ].xyz );`,
     );
+  // Outside the lamps' cones, past their reach or facing away, a light adds exactly nothing: say so before
+  // the reflectance is worked out. Most of a deep frame is like that.
+  c.lights_physical_pars_fragment = patch(
+    c.lights_physical_pars_fragment!,
+    'vec3 irradiance = dotNL * directLight.color;',
+    `$&
+	#if ! defined( USE_CLEARCOAT ) && ! defined( USE_SHEEN )
+		if ( max( irradiance.r, max( irradiance.g, irradiance.b ) ) <= 0.0 ) return;
+	#endif`,
+  );
   c.lights_fragment_end += /* glsl */ `
 {
   // A filmic shoulder on direct light, hue kept: pale sand under a lamp glows, never clips.
