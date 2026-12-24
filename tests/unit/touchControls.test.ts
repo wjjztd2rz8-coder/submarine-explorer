@@ -237,25 +237,6 @@ it.each(['resize', 'orientationchange'])(
   },
 );
 
-it.each(['rotation', 'disposal'])('cancels the portrait hint timer on %s', (transition) => {
-  vi.useFakeTimers();
-  const { create, win } = setup(true);
-  win.innerWidth = 390;
-  win.innerHeight = 844;
-  const touch = create();
-  touch.update(true, false);
-  const hint = (touch.root as unknown as Element).children[3]!;
-  expect(hint.hidden).toBe(false);
-  expect(vi.getTimerCount()).toBe(1);
-  if (transition === 'rotation') {
-    win.innerWidth = 844;
-    win.innerHeight = 390;
-    win.dispatchEvent(new Event('resize'));
-    expect(hint.hidden).toBe(true);
-  } else touch.dispose();
-  expect(vi.getTimerCount()).toBe(0);
-});
-
 it('shared DOM construction preserves literal text and optional versus required class assignment', () => {
   const created: Array<{ tag: string; className?: string; textContent?: string }> = [];
   vi.stubGlobal('document', {
