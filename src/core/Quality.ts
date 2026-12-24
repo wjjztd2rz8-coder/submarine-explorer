@@ -285,7 +285,7 @@ export class DynamicResolution {
 
   private readonly recent: number[] = [];
   private recentAt = 0;
-  /** Shortest frame that keeps coming (ms), ever and over the last frames. */
+  /** The usual frame (ms): the shortest it has ever been, and over the last frames. */
   private displayMs = Infinity;
   private quickMs = Infinity;
   /** Seconds until the fast display's rate may be tried again. */
@@ -315,12 +315,15 @@ export class DynamicResolution {
     return Math.min(this.maxRatio, this.cfg.minPixelRatio);
   }
 
-  /** Learn the display's rate; every shown frame counts, also in menus. */
+  /**
+   * Learn the display's rate; every shown frame counts, also in menus and the fall. By the middle
+   * frame, not a short one: Safari's frame times jitter by a third on a steady 60 Hz screen.
+   */
   observe(frameMs: number): void {
     if (!(frameMs > 0) || frameMs > 250) return;
     this.recent[this.recentAt++ % DISPLAY_SAMPLES] = frameMs;
     if (this.recentAt % DISPLAY_SAMPLES) return;
-    this.quickMs = [...this.recent].sort((a, b) => a - b)[DISPLAY_SAMPLES >> 3]!;
+    this.quickMs = [...this.recent].sort((a, b) => a - b)[DISPLAY_SAMPLES >> 1]!;
     this.displayMs = Math.max(FASTEST_MS, Math.min(this.displayMs, this.quickMs));
   }
 

@@ -121,7 +121,7 @@ export function createQualitySystem(): GameSystem<
         if (f.frozen || f.resumeFrame || document.hidden || !(ms > 0)) return;
         frameMs = frameMs ? frameMs + (ms - frameMs) * 0.1 : ms;
         // Building a site behind the fall says nothing about what the dive will cost.
-        if (ctx.descent?.active) return;
+        if (ctx.descent?.active) return dynres?.observe(ms);
         pending = dynres?.update(ms) ?? pending;
       },
     },
