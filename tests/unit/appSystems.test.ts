@@ -235,7 +235,8 @@ it('resumes dive clocks and quality sampling without counting paused or hidden t
     // Phone keyboard/share/address-bar interruptions need no visibility event.
     // Pairs before one RAF coalesce; active frames still reach quality sampling.
     ctx.input.touchActive = true;
-    for (let i = 0; i < 40; i++) {
+    // 6.5 s of play: the first four never step the resolution down.
+    for (let i = 0; i < 130; i++) {
       const before = perf.frameMs;
       for (let pair = 0; pair < 3; pair++) {
         win.dispatchEvent(new Event('blur'));
