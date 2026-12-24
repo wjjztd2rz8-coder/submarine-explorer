@@ -3,6 +3,7 @@
 //
 // Sections, in order, separated by marker lines:
 //   (top)        declarations, prepended to the shader source
+//   // @lit      inserted after #include <lights_pars_begin>
 //   // @albedo   inserted after #include <map_fragment>; computes EVERYTHING
 //                (weights, albedo, roughness, perturbed normal) at main() scope
 //   // @rough    inserted after #include <roughnessmap_fragment>
@@ -67,6 +68,7 @@ uniform vec2 uDepthShade;       // surface depth (m) where the dark tint starts 
 uniform vec2 uStrata;           // rock band thickness (m), strength; 0 = off
 uniform vec3 uDepthTint;        // albedo multiplier at full depth shade
 uniform float uRockDetail;
+uniform sampler2D tHash;         // terrainHash of a lattice point and its three neighbours
 
 varying vec3 vTerrainWorldPos;
 varying vec3 vTerrainWorldNormal;
@@ -99,10 +101,11 @@ vec3 terrainNoise(vec2 p) {
   vec2 f = p - i;
   vec2 u = f * f * (3.0 - 2.0 * f);
   vec2 du = 6.0 * f * (1.0 - f);
-  float a = terrainHash(i);
-  float b = terrainHash(i + vec2(1.0, 0.0));
-  float c = terrainHash(i + vec2(0.0, 1.0));
-  float d = terrainHash(i + vec2(1.0, 1.0));
+  vec4 h = texelFetch(tHash, ivec2(i) & 511, 0);
+  float a = h.r;
+  float b = h.g;
+  float c = h.b;
+  float d = h.a;
   float k = a - b - c + d;
   float v = a + (b - a) * u.x + (c - a) * u.y + k * u.x * u.y;
   vec2 g = du * vec2((b - a) + k * u.y, (c - a) + k * u.x);
@@ -118,10 +121,10 @@ vec3 terrainBumps(vec2 p) {
   for (int y = -1; y <= 1; y++) {
     for (int x = -1; x <= 1; x++) {
       vec2 c = i + vec2(float(x), float(y));
-      float h1 = terrainHash(c);
-      float h2 = terrainHash(c + 17.31);
       float h3 = terrainHash(c + 71.7);
       if (h3 < 0.42) continue;                       // not every cell has one
+      float h1 = terrainHash(c);
+      float h2 = terrainHash(c + 17.31);
       vec2 centre = c + 0.2 + 0.6 * vec2(h1, h2);
       float r = 0.32 + 0.22 * terrainHash(c + 5.5);
       vec2 d = p - centre;
@@ -192,10 +195,41 @@ vec4 terrainNormalRough(sampler2D t, vec3 p, vec3 w, float s, vec3 wn, float k) 
   return vec4(n, r);
 }
 
+// @lit
+// Does any lamp or the sun reach this point? Where only the even ambient light does, normals show nothing.
+bool terrainLit(vec3 at) {
+#if NUM_DIR_LIGHTS > 0
+  for (int i = 0; i < NUM_DIR_LIGHTS; i++)
+    if (dot(directionalLights[i].color, vec3(1.0)) > 0.0) return true;
+#endif
+#if NUM_SPOT_LIGHTS > 0
+  for (int i = 0; i < NUM_SPOT_LIGHTS; i++) {
+    vec3 to = spotLights[i].position - at;
+    if (dot(spotLights[i].color, vec3(1.0)) > 0.0 &&
+        dot(to, spotLights[i].direction) > spotLights[i].coneCos * length(to)) return true;
+  }
+#endif
+#if NUM_POINT_LIGHTS > 0
+  for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
+    float reach = pointLights[i].distance;
+    if (dot(pointLights[i].color, vec3(1.0)) > 0.0 &&
+        (reach <= 0.0 || distance(pointLights[i].position, at) < reach)) return true;
+  }
+#endif
+  return false;
+}
+
 // @albedo
 vec3 terrWorldN = normalize(vTerrainWorldNormal);
 float terrRough = 0.92;
-{
+// Less than a ten-thousandth of what lies behind this much water comes through: only its fog shows.
+#ifdef FOG_EXP2
+bool terrSeen = fogDensity * vFogDepth * 0.86 < 3.05;
+#else
+bool terrSeen = true;
+#endif
+if (terrSeen) {
+  bool lit = terrainLit(-vViewPosition);
   vec3 wn = terrWorldN;
   vec3 bw = terrainBlendWeights(wn);
   vec3 P = vTerrainWorldPos;
@@ -239,8 +273,8 @@ float terrRough = 0.92;
   // ground as a whole, so a slope under the lamps has relief from the chase camera too.
   float k = uNormalStrength * (1.0 - smoothstep(uFadeNormal.x, uFadeNormal.y, dist));
   float kFar = uNormalStrength * smoothstep(8.0, 50.0, dist) * (1.0 - smoothstep(260.0, 520.0, dist));
-  bool nearN = k > 0.01;
-  bool farN = kFar > 0.01;
+  bool nearN = lit && k > 0.01;
+  bool farN = lit && kFar > 0.01;
   if (wA > 0.02) {
     vec4 r = nearN ? terrainNormalRough(tNrmA, P, bw, texS, wn, k) : vec4(wn, 0.9);
     if (farN) r.xyz += terrainNormalRough(tNrmA, P, bw, texS * TERRAIN_FAR_SCALE, wn, kFar).xyz - wn;
@@ -269,7 +303,7 @@ float terrRough = 0.92;
   vec2 slope = vec2(0.0);
   float rip = 0.0;
   float rFade = 1.0 - smoothstep(uFadeRipple.x, uFadeRipple.y, dist);
-  if (uRipple > 0.001 && rFade > 0.01 && flatT > 0.01) {
+  if (lit && uRipple > 0.001 && rFade > 0.01 && flatT > 0.01) {
     float warp = (m2 - 0.5) * 3.2 + (terrainNoise(P.xz / 1.9).x - 0.5) * 0.8;
     float ph = (dot(P.xz, uRippleDir) / uRippleLen + warp) * 6.2832;
     ph += 0.55 * sin(ph);                              // stoss/lee asymmetry
@@ -280,7 +314,7 @@ float terrRough = 0.92;
   }
   float bFade = 1.0 - smoothstep(uFadeBurrow.x, uFadeBurrow.y, dist);
   float burrowShade = 0.0;
-  if (uBurrow > 0.001 && bFade > 0.01 && flatT > 0.01) {
+  if (lit && uBurrow > 0.001 && bFade > 0.01 && flatT > 0.01) {
     vec3 b1 = terrainBumps(P.xz / 1.4 + 11.0);         // ~0.6 m mounds and pits
     vec2 g1 = b1.yz / 1.4;
     float t1 = b1.x;

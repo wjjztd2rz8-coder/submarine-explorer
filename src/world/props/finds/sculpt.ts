@@ -9,6 +9,7 @@
  */
 
 import * as THREE from 'three';
+import { sliced, type Steps } from '../../../util/slices.js';
 
 export interface Prim {
   /** Signed distance (m), roughly; negative inside. */
@@ -215,6 +216,13 @@ export interface SculptOptions {
 const B = 6;
 
 export function sculpt(prims: readonly Prim[], o: SculptOptions): THREE.BufferGeometry {
+  return sliced(
+    () => sculptSteps(prims, o),
+    (g) => g.clone(),
+  );
+}
+
+function* sculptSteps(prims: readonly Prim[], o: SculptOptions): Steps<THREE.BufferGeometry> {
   const { min, max, cell } = o;
   const amp = o.displace ? (o.amp ?? 0.5) : 0;
   const n = [0, 1, 2].map((i) => Math.ceil((max[i]! - min[i]!) / cell / B) * B + 1);
@@ -240,7 +248,8 @@ export function sculpt(prims: readonly Prim[], o: SculptOptions): THREE.BufferGe
   };
   // Blocks share their faces, so each fills cells 0..B inclusive.
   for (let bk = 0; bk < nz - 1; bk += B)
-    for (let bj = 0; bj < ny - 1; bj += B)
+    for (let bj = 0; bj < ny - 1; bj += B) {
+      yield;
       for (let bi = 0; bi < nx - 1; bi += B) {
         const cx = min[0] + (bi + B / 2) * cell;
         const cy = min[1] + (bj + B / 2) * cell;
@@ -273,11 +282,13 @@ export function sculpt(prims: readonly Prim[], o: SculptOptions): THREE.BufferGe
                 );
             }
       }
+    }
   // One vertex per cell the surface crosses, at the mean of its edge crossings.
   const vert = new Int32Array(nx * ny * nz).fill(-1);
   const pos: number[] = [];
   const corner = new Float32Array(8);
-  for (let k = 0; k < nz - 1; k++)
+  for (let k = 0; k < nz - 1; k++) {
+    yield;
     for (let j = 0; j < ny - 1; j++)
       for (let i = 0; i < nx - 1; i++) {
         let mask = 0;
@@ -311,6 +322,8 @@ export function sculpt(prims: readonly Prim[], o: SculptOptions): THREE.BufferGe
           min[2] + (k + sz / m) * cell,
         );
       }
+  }
+  yield;
   const hidden = new Uint8Array(pos.length / 3);
   if (o.floor)
     for (let v = 0; v < hidden.length; v++)
@@ -354,7 +367,9 @@ export function sculpt(prims: readonly Prim[], o: SculptOptions): THREE.BufferGe
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
+  yield;
   g.computeVertexNormals();
+  yield;
   g.userData.ao = occlusion(g, field, [nx, ny, nz], min, cell);
   return g;
 }

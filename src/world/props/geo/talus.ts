@@ -8,6 +8,7 @@
  */
 
 import * as THREE from 'three';
+import { sliced, type Steps } from '../../../util/slices.js';
 import { fbm3, lump, mulberry32, place, smooth } from './shared.js';
 
 export interface TalusShape {
@@ -115,7 +116,14 @@ export function talusNormal(
  * Optional metre-scale normal sampling filters small sediment folds independently
  * of grid density; the default keeps the triangulated normals of rubble aprons.
  */
-export function buildTalusMesh(
+export function buildTalusMesh(...args: Parameters<typeof talusMeshSteps>): THREE.BufferGeometry {
+  return sliced(
+    () => talusMeshSteps(...args),
+    (g) => g.clone(),
+  );
+}
+
+function* talusMeshSteps(
   t: TalusShape,
   width: number,
   nx: number,
@@ -123,7 +131,7 @@ export function buildTalusMesh(
   uvRepeat: number,
   colour: (x: number, y: number, z: number, u: number, out: THREE.Color) => void,
   normalSampleM = 0,
-): THREE.BufferGeometry {
+): Steps<THREE.BufferGeometry> {
   const cols = Math.max(2, nx);
   const rows = Math.max(3, ns);
   const pos = new Float32Array((cols + 1) * (rows + 1) * 3);
@@ -147,6 +155,7 @@ export function buildTalusMesh(
     const reach = Math.max(0.4, rawReach);
     const foot = t.foot(x);
     for (let j = 0; j <= rows; j++) {
+      if (j % 24 === 0) yield;
       const s = -1.5 + (j / rows) * (reach + 1.5);
       const z = foot - s;
       const u = Math.max(0, s / reach);
@@ -186,6 +195,7 @@ export function buildTalusMesh(
     const n = new THREE.Vector3();
     const e = normalSampleM;
     for (let k = 0; k < pos.length / 3; k++) {
+      if (k % 100 === 0) yield;
       const x = pos[k * 3]!;
       const z = pos[k * 3 + 2]!;
       n.set(

@@ -141,7 +141,9 @@ float rBroad;`,
   float w = length(fwidth(q));
   float f1 = 1.0 - smoothstep(0.35, 1.1, w);
   float f2 = 1.0 - smoothstep(0.16, 0.5, w);
-  float n1 = rNoise(q), n2 = rNoise(q * 2.7 + 7.0), n3 = rNoise(q * 7.3 + 19.0);
+  // Relief finer than a pixel has already faded out: do not work it out.
+  float n1 = f1 > 0.0 ? rNoise(q) : 0.5, n2 = f1 > 0.0 ? rNoise(q * 2.7 + 7.0) : 0.5;
+  float n3 = f2 > 0.0 ? rNoise(q * 7.3 + 19.0) : 0.5;
   rH = (n1 - 0.5) * f1 + 0.5 * (n2 - 0.5) * f1 + 0.26 * (n3 - 0.5) * f2;
   rBroad = rNoise(vRelic * 0.9 + 3.0) * 0.6 + rNoise(vRelic * 3.1 + 11.0) * 0.4;
   // Hollows hold stain, raised grain is rubbed paler: edge wear without a texture.

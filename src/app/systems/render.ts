@@ -5,7 +5,17 @@
  * and the `?debugTerrain=1` once-a-second log.
  */
 
-import { Color, Group, InstancedMesh, Matrix4, MeshStandardMaterial, PlaneGeometry } from 'three';
+import {
+  Color,
+  DoubleSide,
+  FrontSide,
+  Group,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  PlaneGeometry,
+} from 'three';
 
 import { smoothstep as smooth } from '../../util/math.js';
 
@@ -29,17 +39,24 @@ let warmed = 0;
 let warmS = 0;
 let specks: Group | null = null;
 
-/** Two invisible instanced casters, with and without colours, to draw the shadow shaders they need. */
+/** Invisible casters of every kind (plain, instanced, coloured; one- and two-sided), to draw the shadow shaders they need. */
 function shadowSpecks(): Group {
   const group = new Group();
-  for (const coloured of [false, true]) {
-    const speck = new InstancedMesh(new PlaneGeometry(), new MeshStandardMaterial(), 1);
-    speck.setMatrixAt(0, new Matrix4().makeScale(0, 0, 0));
-    if (coloured) speck.setColorAt(0, new Color());
-    speck.castShadow = true;
-    speck.frustumCulled = false;
-    group.add(speck);
-  }
+  for (const side of [FrontSide, DoubleSide])
+    for (const kind of ['plain', 'instanced', 'coloured']) {
+      const parts = [new PlaneGeometry(), new MeshStandardMaterial({ side })] as const;
+      let speck = new Mesh(...parts);
+      if (kind === 'plain') speck.scale.setScalar(0);
+      else {
+        const many = new InstancedMesh(...parts, 1);
+        many.setMatrixAt(0, new Matrix4().makeScale(0, 0, 0));
+        if (kind === 'coloured') many.setColorAt(0, new Color());
+        speck = many;
+      }
+      speck.castShadow = true;
+      speck.frustumCulled = false;
+      group.add(speck);
+    }
   return group;
 }
 
@@ -132,10 +149,10 @@ export const renderSystem: GameSystem = {
       }
       if (specks) {
         scene.remove(specks);
-        for (const speck of specks.children as InstancedMesh[]) {
+        for (const speck of specks.children as Mesh[]) {
           speck.geometry.dispose();
           (speck.material as MeshStandardMaterial).dispose();
-          speck.dispose();
+          (speck as Partial<InstancedMesh>).dispose?.();
         }
         specks = null;
       }

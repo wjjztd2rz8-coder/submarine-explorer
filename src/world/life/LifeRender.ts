@@ -17,7 +17,7 @@ import type { LifeSim } from './LifeSim.js';
 import { Sparks } from './Sparks.js';
 import { createSpeciesMesh, disposeSpeciesMesh, type SpeciesMesh } from './speciesMesh.js';
 import { bodyLen } from './steer.js';
-import type { LifeTier } from './types.js';
+import type { LifeTier, SpeciesDef } from './types.js';
 
 export class LifeRender {
   reduceMotion = false;
@@ -60,11 +60,12 @@ export class LifeRender {
     return this.meshes.get(id);
   }
 
-  private ensure(a: Agent, sim: LifeSim): SpeciesMesh {
-    let m = this.meshes.get(a.def.id);
+  /** The mesh of a species, built the first time it is asked for. */
+  ensure(def: SpeciesDef, sim: LifeSim): SpeciesMesh {
+    let m = this.meshes.get(def.id);
     if (!m) {
-      m = createSpeciesMesh(a.def, this.tier.detail, sim.capacityOf(a.def));
-      this.meshes.set(a.def.id, m);
+      m = createSpeciesMesh(def, this.tier.detail, sim.capacityOf(def));
+      this.meshes.set(def.id, m);
       this.group.add(m.mesh);
     }
     return m;
@@ -150,7 +151,7 @@ export class LifeRender {
     const m4 = this.m4;
     for (const a of sim.pool) {
       if (!a.alive || a.fade <= 0.002) continue;
-      const sm = this.ensure(a, sim);
+      const sm = this.ensure(a.def, sim);
       const id = a.def.id;
       const i = this.counts.get(id) ?? 0;
       if (i >= sm.capacity) continue;

@@ -17,6 +17,8 @@ import type { AudioConfig } from '../core/Config.js';
 export type BusName = 'outside' | 'sub' | 'ui' | 'sonar' | 'music';
 type DuckedBus = 'outside' | 'sub' | 'music';
 
+const SPACE_PIECES = 3;
+
 export class AudioEngine {
   readonly ctx: AudioContext;
   /** User master volume and mute. */
@@ -32,7 +34,7 @@ export class AudioEngine {
   private readonly ducks: Record<DuckedBus, GainNode>;
   private readonly mix: GainNode;
   private readonly nodes: AudioNode[];
-  private space: { convolver: ConvolverNode; gain: GainNode } | null = null;
+  private space: { input: GainNode; gain: GainNode; nodes: AudioNode[] } | null = null;
   private readonly releases = new Set<() => void>();
   private disposed = false;
 
@@ -155,26 +157,50 @@ export class AudioEngine {
   setSpace(buffer: AudioBuffer): void {
     if (this.disposed) return;
     const { ctx } = this;
-    const convolver = ctx.createConvolver();
-    convolver.normalize = false;
-    convolver.buffer = buffer;
+    const input = ctx.createGain();
     const gain = ctx.createGain();
     gain.gain.value = 0;
     gain.gain.setTargetAtTime(1, this.now, 0.1);
-    convolver.connect(gain).connect(this.mix);
-    this.effectsSend.connect(convolver);
-    this.musicSend.connect(convolver);
+    gain.connect(this.mix);
+    this.effectsSend.connect(input);
+    this.musicSend.connect(input);
     const old = this.space;
-    this.space = { convolver, gain };
+    const space = (this.space = { input, gain, nodes: [input, gain] as AudioNode[] });
+    // Handing a convolver five seconds of response holds the page up for some 30 ms. Thirds of it, each
+    // delayed to its own place, add up to the same sound; the later ones join while the tail fades in.
+    const length = Math.ceil(buffer.length / SPACE_PIECES);
+    const add = (piece: number): void => {
+      if (this.disposed || this.space !== space) return;
+      const from = piece * length;
+      const part = ctx.createBuffer(
+        buffer.numberOfChannels,
+        Math.min(length, buffer.length - from),
+        buffer.sampleRate,
+      );
+      for (let c = 0; c < buffer.numberOfChannels; c++)
+        part.getChannelData(c).set(buffer.getChannelData(c).subarray(from, from + part.length));
+      const convolver = ctx.createConvolver();
+      convolver.normalize = false;
+      convolver.buffer = part;
+      const delay = ctx.createDelay(10);
+      delay.delayTime.value = from / buffer.sampleRate;
+      input.connect(delay).connect(convolver).connect(gain);
+      space.nodes.push(delay, convolver);
+      if (piece + 1 >= SPACE_PIECES) return;
+      // An offline render has no frames to spare, and no time to wait.
+      if (typeof ctx.close === 'function') setTimeout(() => add(piece + 1), 60);
+      else add(piece + 1);
+    };
+    add(0);
     if (!old) return;
-    this.effectsSend.disconnect(old.convolver);
-    this.musicSend.disconnect(old.convolver);
+    this.effectsSend.disconnect(old.input);
+    this.musicSend.disconnect(old.input);
     old.gain.gain.setTargetAtTime(0, this.now, 0.6);
     // A silent source marks the moment the old tail can go; the audio clock also stops on pause.
     const marker = ctx.createConstantSource();
     marker.offset.value = 0;
     marker.connect(ctx.destination);
-    this.manageSources([marker], [old.convolver, old.gain]);
+    this.manageSources([marker], old.nodes);
     marker.start();
     marker.stop(this.now + 4);
   }
@@ -237,7 +263,7 @@ export class AudioEngine {
     if (this.disposed) return;
     this.disposed = true;
     for (const release of [...this.releases]) release();
-    if (this.space) for (const node of [this.space.convolver, this.space.gain]) node.disconnect();
+    if (this.space) for (const node of this.space.nodes) node.disconnect();
     for (const node of this.nodes) node.disconnect();
     if (typeof this.ctx.close === 'function') void this.ctx.close().catch(() => {});
   }

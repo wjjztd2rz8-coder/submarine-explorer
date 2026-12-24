@@ -44,7 +44,7 @@ export const propsSystem: GameSystem = {
         contentUrl(propsLandmark, 'props.json'),
         propsLandmark,
         undefined,
-        ctx.fall ? pacer(1, () => ctx.fall!.blackout >= 1) : undefined,
+        ctx.fall ? pacer(4, () => ctx.fall!.blackout >= 1) : undefined,
       )
       .then((st) => {
         if (disposed) return;

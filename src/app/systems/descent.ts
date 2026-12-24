@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { applySettle, type Fall } from '../../descent/Fall.js';
 import { pacer } from '../../util/pace.js';
+import { inSlices } from '../../util/slices.js';
 import type { GameContext } from '../context.js';
 import type { GameSystem } from '../System.js';
 
@@ -170,6 +171,13 @@ function texturesOf(materials: Iterable<THREE.Material | THREE.Material[]>): Set
 async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
   const { renderer, scene, rig } = ctx;
   const pause = pacer(4, () => (ctx.fall?.blackout ?? 0) >= 1);
+  // Every animal that may turn up here, so none is built or compiled on its first appearance.
+  const { life } = ctx;
+  const animals: THREE.InstancedMesh[] = [];
+  for (const { def } of life?.sim.rows ?? []) {
+    animals.push((await inSlices(() => life!.render.ensure(def, life!.sim), pause)).mesh);
+    if (cancelled()) return;
+  }
   // Layers, not `visible`: the systems keep running and own that flag.
   const waiting: Array<{ object: THREE.Mesh; mask: number }> = [];
   scene.traverseVisible((object) => {
@@ -193,7 +201,7 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
     renderer.setRenderTarget(previous);
   };
   const compiled = new Set<unknown>();
-  for (const { object } of waiting) {
+  for (const object of [...waiting.map((w) => w.object), ...animals]) {
     if (compiled.has(object.material)) continue;
     compiled.add(object.material);
     aimed(() => renderer.compile(object, rig.camera, scene));
@@ -221,6 +229,17 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
       // Only what is new gets uploaded; the rest of the draw is a few small calls.
       draw();
       w.object.layers.mask = 0;
+      await pause();
+      if (cancelled()) return;
+    }
+    for (const mesh of animals) {
+      // One animal of no size: its instances are all zero until the life system writes them.
+      const { visible, count } = mesh;
+      mesh.visible = true;
+      mesh.count = Math.max(1, count);
+      draw();
+      mesh.visible = visible;
+      mesh.count = count;
       await pause();
       if (cancelled()) return;
     }
