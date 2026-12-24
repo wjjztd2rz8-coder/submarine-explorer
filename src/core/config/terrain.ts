@@ -170,6 +170,19 @@ export const DEFAULT_TERRAIN: TerrainConfig = {
   fidelity: {
     'monterey-canyon': MONTEREY_FIDELITY,
     'lost-city': LOST_CITY_FIDELITY,
+    // The sulfide mound (terrain carve): rubble at a grain the survey mesh cannot hold.
+    'beebe-vent-field': {
+      resolveLow: true,
+      focus: { lat: 18.54635, lon: -81.71795, radiusM: 70, fadeM: 40 },
+      chunkCells: 8,
+      nearSubdiv: { low: 5, medium: 10, high: 16 },
+      reliefM: 2.4,
+      reliefWavelengthM: 13,
+      reliefBed: 0,
+      rillStretch: 1,
+      normalStrength: 0.5,
+      wallSegments: { low: [220, 150], medium: [230, 150], high: [220, 150] },
+    },
     // The prow dug some 18 m into the bed and pushed up a mound that reaches its anchors; the
     // section's after end sits almost on top of the mud. The bank is the bed itself, so Low shows it.
     titanic: {
@@ -211,9 +224,9 @@ export const DEFAULT_TERRAIN: TerrainConfig = {
         headingDeg: 20,
         halfLengthM: 125,
         halfWidthM: 18,
-        depthM: 7.5,
-        widthM: 30,
-        rimM: 1.5,
+        depthM: 2.6,
+        widthM: 20,
+        rimM: 0.9,
         tint: 0.45,
       },
       normalStrength: 0,

@@ -1,5 +1,8 @@
 {
   "id": "beebe-vent-field",
+  "terrain": {
+    "carve": "sulfide-mound"
+  },
   "events": {
     "plume": {
       "name": "Vent plume",

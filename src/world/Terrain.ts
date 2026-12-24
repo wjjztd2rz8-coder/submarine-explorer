@@ -239,7 +239,7 @@ export class Terrain {
     const rimTint = this.fidelity?.scour?.tint ?? 0;
     const moatShade = this.fidelity?.scour?.shade ?? 0;
     const pale = this.fidelity?.paleTalus;
-    if (this.biome.vertexTint || rimTint > 0 || moatShade > 0 || pale) {
+    if (this.biome.vertexTint || this.carve?.tint || rimTint > 0 || moatShade > 0 || pale) {
       // Reuse every LOD's existing vertices and draw calls.
       built.material.vertexColors = true;
       if (this.biome.vertexTint)
@@ -289,7 +289,7 @@ export class Terrain {
         1, 1, 1,
       ];
       const sc = this.scourAt(p.x, p.z);
-      let cool = [1, 1, 1];
+      let cool: readonly number[] = this.carve?.tint?.(p.x, p.z) ?? [1, 1, 1];
       let rim = (1 + rimTint * sc.rim) * (1 - moatShade * sc.moat);
       if (pale && this.focus) {
         const near =

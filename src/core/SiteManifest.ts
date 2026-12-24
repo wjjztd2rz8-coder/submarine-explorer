@@ -190,7 +190,7 @@ export interface SiteManifest {
   };
   terrain?: {
     /** Select an analytic reconstruction where the survey grid cannot resolve the feature. */
-    carve?: 'canyon-bend' | 'sinkhole' | 'caldera-rim';
+    carve?: 'canyon-bend' | 'sinkhole' | 'caldera-rim' | 'sulfide-mound';
   };
   sonar?: {
     /** Authored hull POI anchoring scour contours on flat terrain. */
@@ -544,8 +544,13 @@ export function validateSiteManifest(raw: unknown, id: string): SiteManifest {
       {},
       {
         carve: (id, path, value) => {
-          if (value !== 'canyon-bend' && value !== 'sinkhole' && value !== 'caldera-rim')
-            fail(id, path, 'expected canyon-bend, sinkhole or caldera-rim');
+          if (
+            value !== 'canyon-bend' &&
+            value !== 'sinkhole' &&
+            value !== 'caldera-rim' &&
+            value !== 'sulfide-mound'
+          )
+            fail(id, path, 'expected canyon-bend, sinkhole, caldera-rim or sulfide-mound');
         },
       },
     )(id, 'terrain', root.terrain);

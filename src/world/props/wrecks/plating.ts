@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { loftPoint, type LoftSpec } from './kit.js';
 import { hullFrame } from './ship.js';
-import { valueNoise3 } from './shared.js';
+import { mulberry32, valueNoise3 } from './shared.js';
 
 /** Plate length along the hull (m), as the steel shader's grid has it. */
 export const PLATE_M = 8;
@@ -237,5 +237,53 @@ export class HullStains {
       out[i * 2 + 1] = pos.getX(i) > 0 ? 0.5 + v : v;
     }
     g.setAttribute('uv1', new THREE.BufferAttribute(out, 2));
+  }
+}
+
+/** Let a hull weep: from its openings, from the laps it has, and over its deck edge. */
+export function weepHull(
+  stains: HullStains,
+  o: {
+    seed: number;
+    /** Stations the plating covers. */
+    s0: number;
+    s1: number;
+    top: (s: number) => number;
+    /** Openings, as station, height and side. */
+    openings: readonly (readonly [number, number, -1 | 1])[];
+    /** Heights rust starts from at s (laps); empty for a welded hull. */
+    laps: (s: number) => readonly number[];
+    /** Runs per metre of hull and side, over the deck edge. */
+    edge: number;
+  },
+): void {
+  const rnd = mulberry32(o.seed);
+  for (const [s, y, side] of o.openings) {
+    stains.ring(s, y, side, 0.5, 0.75);
+    if (rnd() < 0.8)
+      stains.run(s, y - 0.25, side, 0.8 + 3.2 * rnd() ** 1.6, 0.3, 0.5 + 0.5 * rnd(), rnd);
+  }
+  const len = o.s1 - o.s0;
+  for (const side of [-1, 1] as const) {
+    for (let i = 0; i < len * 3; i++) {
+      const s = o.s0 + rnd() * len;
+      const laps = o.laps(s);
+      if (!laps.length) break;
+      const y = laps[Math.floor(rnd() * laps.length)]!;
+      if (valueNoise3(s * 0.12, y, side, o.seed ^ 0x44) < 0.42) continue;
+      stains.run(s, y, side, 0.4 + 2.4 * rnd() ** 2, 0.12 + 0.3 * rnd(), 0.4 + 0.5 * rnd(), rnd);
+    }
+    for (let i = 0; i < len * o.edge; i++) {
+      const s = o.s0 + rnd() * len;
+      stains.run(
+        s,
+        o.top(s),
+        side,
+        1 + 7 * rnd() ** 2,
+        0.15 + 0.6 * rnd(),
+        0.35 + 0.5 * rnd(),
+        rnd,
+      );
+    }
   }
 }

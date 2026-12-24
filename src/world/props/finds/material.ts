@@ -143,11 +143,18 @@ float rBroad;`,
   float f2 = 1.0 - smoothstep(0.16, 0.5, w);
   float n1 = rNoise(q), n2 = rNoise(q * 2.7 + 7.0), n3 = rNoise(q * 7.3 + 19.0);
   rH = (n1 - 0.5) * f1 + 0.5 * (n2 - 0.5) * f1 + 0.26 * (n3 - 0.5) * f2;
+  // Weathered stone is lumpy well above the size of its grain: knuckles, then a scabbed crust.
+  float m1 = rNoise(q * 0.13 + 31.0), m2 = rNoise(q.zxy * 0.37 + 43.0);
+  float scab = smoothstep(0.42, 0.58, 0.4 * m2 + 0.35 * n1 + 0.25 * n2);
+  rH += vSurf.w * (2.6 * (m1 - 0.5) + 1.5 * (m2 - 0.5) + 0.7 * scab * f1);
+  float flow = rNoise(vec3(q.x * 0.55, q.y * 0.035, q.z * 0.55) + 61.0);
   rBroad = rNoise(vRelic * 0.9 + 3.0) * 0.6 + rNoise(vRelic * 3.1 + 11.0) * 0.4;
   // Hollows hold stain, raised grain is rubbed paler: edge wear without a texture.
   float wear = clamp(rH * 1.6 + 0.5, 0.0, 1.0);
   diffuseColor.rgb *= mix(1.0, mix(0.55, 1.3, wear), clamp(vSurf.w * 1.2, 0.0, 1.0));
   diffuseColor.rgb *= mix(1.0, 0.72 + 0.56 * rBroad, vSurf.w);
+  // Minerals have run down it, dark and pale, and the crust stands off darker stone.
+  diffuseColor.rgb *= mix(1.0, (0.6 + 0.5 * scab) * (0.7 + 0.6 * smoothstep(0.3, 0.7, flow)), 0.8 * vSurf.w);
 }`,
       )
       .replace(
@@ -189,6 +196,6 @@ totalEmissiveRadiance += vColor.rgb * vFx.y;`,
 }`,
       );
   };
-  m.customProgramCacheKey = () => (swims ? 'relic-swarm-2' : 'relic-2');
+  m.customProgramCacheKey = () => (swims ? 'relic-swarm-3' : 'relic-3');
   return m;
 }

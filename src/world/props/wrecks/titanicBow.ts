@@ -74,7 +74,7 @@ import {
   welinDavit,
 } from './ship.js';
 import { mudDrift } from './mudDrift.js';
-import { HullStains, plateRelief, platedSides, type PlatingSpec } from './plating.js';
+import { HullStains, plateRelief, platedSides, weepHull, type PlatingSpec } from './plating.js';
 import { mulberry32, valueNoise3, type LocalHeightFn } from './shared.js';
 
 /** Stations along the bow section (m from the stem). */
@@ -773,50 +773,22 @@ export function buildTitanicBow(
     windows.push(facingMatrix(v3(12.5, bY(s) + 1.7, zOf(s)), v3(1, 0, 0), 1.5, 2.0));
   }
   // ---- where the rust has run: from every opening, the laps, the deck edge, the hawse
-  {
-    const drip = mulberry32(seed ^ 0x5d1);
-    for (const p of under) {
-      const side = p.x > 0 ? 1 : -1;
-      const s = stationOf(p.z, p.y, L);
-      stains.ring(s, p.y, side, 0.5, 0.75);
-      if (drip() < 0.8)
-        stains.run(s, p.y - 0.25, side, 0.8 + 3.2 * drip() ** 1.6, 0.3, 0.5 + 0.5 * drip(), drip);
+  weepHull(stains, {
+    seed: seed ^ 0x5d1,
+    s0: 0,
+    s1: T.tornStart,
+    top,
+    openings: under.map((p) => [stationOf(p.z, p.y, L), p.y, p.x > 0 ? 1 : -1] as const),
+    // Off the lower edge of each outer strake.
+    laps: (s) => plating.seams(s).filter((_, k) => k % 2 === 1 && k < 7),
+    edge: 0.75,
+  });
+  const drip = mulberry32(seed ^ 0x5d2);
+  for (const side of [-1, 1] as const)
+    for (let i = 0; i < 14; i++) {
+      const s = WELL.s + (drip() - 0.5) * 2 * WELL.hs;
+      stains.run(s, WELL.y - WELL.hy, side, 2 + 5 * drip(), 0.4 + 0.5 * drip(), 0.9, drip);
     }
-    for (const side of [-1, 1] as const) {
-      for (let i = 0; i < 420; i++) {
-        const s = drip() * L;
-        const seams = plating.seams(s);
-        // Off the lower edge of an outer strake.
-        const y = seams[1 + 2 * Math.floor(drip() * 3)]!;
-        if (valueNoise3(s * 0.12, y, side, seed ^ 0x44) < 0.42) continue;
-        stains.run(
-          s,
-          y,
-          side,
-          0.4 + 2.4 * drip() ** 2,
-          0.12 + 0.3 * drip(),
-          0.4 + 0.5 * drip(),
-          drip,
-        );
-      }
-      for (let i = 0; i < 90; i++) {
-        const s = drip() * T.tornStart;
-        stains.run(
-          s,
-          top(s),
-          side,
-          1 + 7 * drip() ** 2,
-          0.15 + 0.6 * drip(),
-          0.35 + 0.5 * drip(),
-          drip,
-        );
-      }
-      for (let i = 0; i < 14; i++) {
-        const s = WELL.s + (drip() - 0.5) * 2 * WELL.hs;
-        stains.run(s, WELL.y - WELL.hy, side, 2 + 5 * drip(), 0.4 + 0.5 * drip(), 0.9, drip);
-      }
-    }
-  }
   const stainMap = stains.texture();
   const hullMesh = meshOf(hullGeom, stainedSteel(detail, stainMap), 'titanic-bow-hull')!;
 
@@ -976,7 +948,7 @@ export function buildTitanicBow(
       .add(v3(0, -0.4, 0));
     hangRusticle(rust, p, 0.3 + rnd() * 1.1, rnd, HEAVY_RUSTICLES);
   }
-  rust.thin(detail.growth * 0.65);
+  rust.thin(detail.growth * 0.57);
   const rm = makeInstanced(rusticleGeometry(), rusticleMaterial(), rust, 'titanic-bow-rusticles');
   if (rm) near.push(rm);
 

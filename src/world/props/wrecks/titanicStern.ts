@@ -52,6 +52,7 @@ import {
   rusticleMaterial,
   paintWreck,
   silhouetteMaterial,
+  stainedSteel,
   steelMaterial,
   voidMaterial,
 } from './materials.js';
@@ -63,6 +64,7 @@ import {
   openingRow,
   rusticlesAlong,
 } from './ship.js';
+import { HullStains, plateRelief, platedSides, weepHull, type PlatingSpec } from './plating.js';
 import { mulberry32, valueNoise3 } from './shared.js';
 
 /** Stations along the stern section (m from the torn forward end). */
@@ -150,7 +152,19 @@ export function buildTitanicStern(
   const white = C.whitePaint;
 
   // ---- body
-  hull.add(loftSides(spec), C.blackPaint);
+  const plating: PlatingSpec = {
+    seams: (s) => {
+      const y = top(s);
+      return Array.from({ length: 6 }, (_, k) => -2.5 + ((y + 2.5) * k) / 5);
+    },
+    step: () => 0.7 / d,
+    rows: d > 0.5 ? 2 : 1,
+    // She came down hard and stern first: the whole side is crumpled, worst toward the tear.
+    buckle: (s) => 0.1 + 0.22 * (1 - S(s, 0, 45)),
+    loose: (s, y) => S(top(s) - y, 0.1, 1.2) * (1 - S(s, L - 7, L - 3)),
+  };
+  const sides = platedSides(spec, plating, seed);
+  hull.add(sides.geometry, C.blackPaint);
   const deckY = (s: number): number => top(s) - 0.03;
   hull.add(deckStrip(spec, T.cavity - 2, T.superEnd, deckY, 0, 5), white);
   hull.add(deckStrip(spec, T.superEnd, T.wellEnd, deckY, 0.2, 4), C.blackPaint);
@@ -414,19 +428,64 @@ export function buildTitanicStern(
     shadeAt,
   });
   projectUVs(hullGeom, 8);
-  const hullMesh = meshOf(hullGeom, steelMaterial(detail), 'titanic-stern-hull')!;
+  (hullGeom.getAttribute('uv').array as Float32Array).set(sides.uv);
+  const stains = new HullStains(L, -2.5, 14);
+  stains.attach(hullGeom, sides.uv.length / 2, (z) => z + L / 2);
+  const stainMap = stains.texture();
+  const hullMesh = meshOf(hullGeom, stainedSteel(detail, stainMap), 'titanic-stern-hull')!;
   const voidMesh = meshOf(dark.merge(), voidMaterial(), 'titanic-stern-void')!;
 
   // ---- near detail
   const near: THREE.Object3D[] = [];
+  const seat =
+    (side: -1 | 1) =>
+    (s: number, y: number): number => {
+      const row = Math.min(4, Math.max(0, Math.floor(((y + 2.5) / (top(s) + 2.5)) * 5)));
+      return plateRelief(plating, s, y, side, row, seed) + 0.02;
+    };
   const portholes = new InstanceList();
   const under: THREE.Vector3[] = [];
   for (const side of [-1, 1] as const) {
     under.push(
-      ...openingRow(portholes, spec, side, 16, L - 14, () => 3.2, 2.4, 0.46, 0.46, rnd, 0.35),
-      ...openingRow(portholes, spec, side, 16, T.superEnd, () => 5.6, 2.3, 0.46, 0.46, rnd, 0.3),
+      ...openingRow(
+        portholes,
+        spec,
+        side,
+        16,
+        L - 14,
+        () => 3.2,
+        2.4,
+        0.46,
+        0.46,
+        rnd,
+        0.35,
+        seat(side),
+      ),
+      ...openingRow(
+        portholes,
+        spec,
+        side,
+        16,
+        T.superEnd,
+        () => 5.6,
+        2.3,
+        0.46,
+        0.46,
+        rnd,
+        0.3,
+        seat(side),
+      ),
     );
   }
+  weepHull(stains, {
+    seed: seed ^ 0x5d1,
+    s0: 4,
+    s1: L - 2,
+    top,
+    openings: under.map((p) => [p.z + L / 2, p.y, p.x > 0 ? 1 : -1] as const),
+    laps: (s) => plating.seams(s).filter((_, k) => k % 2 === 1),
+    edge: 0.7,
+  });
   if (detail.openings) {
     const ph = makeInstanced(
       portholeGeometry(),
@@ -539,5 +598,5 @@ export function buildTitanicStern(
     colliders,
     anchors: [cavityOpen],
   };
-  return assembleWreck('titanic-stern', parts, detail);
+  return { ...assembleWreck('titanic-stern', parts, detail), ownedTextures: [stainMap] };
 }

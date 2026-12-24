@@ -56,6 +56,7 @@ import {
   rusticleMaterial,
   paintWreck,
   silhouetteMaterial,
+  stainedSteel,
   steelMaterial,
   voidMaterial,
   woodMaterial,
@@ -68,6 +69,7 @@ import {
   rusticlesAlong,
   stocklessAnchor,
 } from './ship.js';
+import { HullStains, weepHull } from './plating.js';
 import { mulberry32, valueNoise3 } from './shared.js';
 
 /** Teak gone dark brown with tar and rust; paler wood reads as a green-grey slab at depth. */
@@ -222,7 +224,9 @@ export function buildBismarck(
   const grey = C.greyPaint;
 
   // ---- hull, teak deck, torn aft end
-  hull.add(loftSides(spec), grey);
+  const sideGeom = loftSides(spec);
+  const sideCount = sideGeom.getAttribute('position').count;
+  hull.add(sideGeom, grey);
   hull.add(loftCap(spec, endS, 1), C.interior);
   deck.add(
     deckStrip(
@@ -544,6 +548,9 @@ export function buildBismarck(
     shadeAt: endShade,
   });
   projectUVs(hullGeom, 20);
+  const stains = new HullStains(L, -2.5, 18);
+  stains.attach(hullGeom, sideCount, (z) => z + L / 2);
+  const stainMap = stains.texture();
   const deckGeom = deck.merge()!;
   paintWreck(deckGeom, {
     seed: seed ^ 0xd,
@@ -557,7 +564,7 @@ export function buildBismarck(
   });
   projectUVs(deckGeom, 6, true);
   const core = [
-    meshOf(hullGeom, steelMaterial(detail), 'bismarck-hull')!,
+    meshOf(hullGeom, stainedSteel(detail, stainMap, true), 'bismarck-hull')!,
     meshOf(deckGeom, woodMaterial(detail), 'bismarck-deck')!,
     meshOf(dark.merge(), voidMaterial(), 'bismarck-void')!,
     memorialPlaque(v3(13, top(84), zOf(84))),
@@ -585,6 +592,15 @@ export function buildBismarck(
       ),
     );
   }
+  weepHull(stains, {
+    seed: seed ^ 0x5d1,
+    s0: 0,
+    s1: endS - 2,
+    top,
+    openings: under.map((p) => [p.z + L / 2, p.y, p.x > 0 ? 1 : -1] as const),
+    laps: () => [],
+    edge: 1.1,
+  });
   if (detail.openings) {
     const ph = makeInstanced(
       portholeGeometry(),
@@ -698,5 +714,5 @@ export function buildBismarck(
   ];
 
   const parts: WreckParts = { core, near, far, colliders, anchors };
-  return assembleWreck('bismarck', parts, detail);
+  return { ...assembleWreck('bismarck', parts, detail), ownedTextures: [stainMap] };
 }

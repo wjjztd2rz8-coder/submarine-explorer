@@ -69,6 +69,7 @@ function rustedPlates(
   mat: THREE.MeshStandardMaterial,
   fine: boolean,
   stains: THREE.Texture | null,
+  welded: boolean,
 ): void {
   mat.onBeforeCompile = (shader) => {
     if (stains) shader.uniforms.uStains = { value: stains };
@@ -151,9 +152,14 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
   float seamFade = side * (1.0 - smoothstep(0.08, 0.4, gw.y));
   float dv = 1.0 - uvp.y;
   float edge = min(dv, uvp.y); // to the nearest lap, in strakes (about 2 m)
+#ifdef STEEL_WELDED
+  float proud = 0.5; // flush plating: butt welds, no laps and hardly a rivet
+  seamFade *= 0.45;
+#else
   float proud = mod(row, 2.0);
+#endif
   // Outer strakes stand off the inner ones: a step at both edges, and dirt in its corner.
-  float step_ = proud * smoothstep(0.0, 0.006 + gw.y, edge);
+  float step_ = (proud == 0.5 ? 0.0 : proud) * smoothstep(0.0, 0.006 + gw.y, edge);
   float corner = (1.0 - proud) * (1.0 - smoothstep(0.0, 0.05 + gw.y, edge));
   float butt = 1.0 - smoothstep(0.0, 0.0016 + gw.x, min(uvp.x, 1.0 - uvp.x));
   // Frames stand every 0.9 m or so; the plate has sunk a little between them.
@@ -161,7 +167,7 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
   float hollow = (1.0 - ribs * ribs) * smoothstep(0.35, 0.75, 0.6 * n1 + 0.4 * h2) * (1.0 - smoothstep(0.02, 0.08, gw.x));
 
   float rv = 0.0;
-#ifdef STEEL_FINE
+#if defined( STEEL_FINE ) && ! defined( STEEL_WELDED )
   float rf = side * (1.0 - smoothstep(0.0016, 0.006, gw.x)) * (1.0 - smoothstep(0.008, 0.03, gw.y));
   if (rf > 0.0) {
     // Two staggered rows along each lap, and one either side of the butt.
@@ -271,31 +277,37 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
       );
   };
   if (stains) mat.defines = { ...mat.defines, STEEL_STAINS: '' };
-  mat.customProgramCacheKey = () => `wreck-steel-3-${fine}-${stains !== null}`;
+  if (welded) mat.defines = { ...mat.defines, STEEL_WELDED: '' };
+  mat.customProgramCacheKey = () => `wreck-steel-3-${fine}-${stains !== null}-${welded}`;
 }
 
 /** Rusted steel: vertex colours carry the paint, the shader the rust, plating and relief. */
 export function steelMaterial(detail: WreckDetail): THREE.MeshStandardMaterial {
   const fine = detail.textureSize > 256;
-  return cachedMat(`steel:${fine}`, () => newSteel(fine, null));
+  return cachedMat(`steel:${fine}`, () => newSteel(fine, null, false));
 }
 
 /** The same steel for one hull that carries its own stain map. Not cached: the map is its own. */
 export function stainedSteel(
   detail: WreckDetail,
   stains: THREE.Texture,
+  welded = false,
 ): THREE.MeshStandardMaterial {
-  return newSteel(detail.textureSize > 256, stains);
+  return newSteel(detail.textureSize > 256, stains, welded);
 }
 
-function newSteel(fine: boolean, stains: THREE.Texture | null): THREE.MeshStandardMaterial {
+function newSteel(
+  fine: boolean,
+  stains: THREE.Texture | null,
+  welded: boolean,
+): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     vertexColors: true,
     roughness: 0.9,
     metalness: 0.08,
   });
-  rustedPlates(mat, fine, stains);
+  rustedPlates(mat, fine, stains, welded);
   mat.name = 'wreck-steel';
   return mat;
 }
@@ -325,21 +337,35 @@ float tHeight;`,
         '#include <map_fragment>',
         `#include <map_fragment>
 {
-  vec3 P = vTimber + 0.8 * (vec3(rNoise(vTimber * 0.9), rNoise(vTimber * 1.1 + 31.0), rNoise(vTimber * 1.3 + 57.0)) - 0.5);
+  vec3 P = vTimber;
   float px = length(fwidth(P));
   float f1 = 1.0 - smoothstep(0.03, 0.15, px);
-  // Ships' timber runs fore and aft; noise is drawn out along it.
-  float grain = mix(0.5, rNoise(vec3(vTimber.xy * 26.0, vTimber.z * 1.3)), f1);
-  float broad = rNoise(P * vec3(0.7, 0.9, 0.24) + 7.0);
-  float mid = rNoise(P * vec3(3.1, 3.4, 0.9) + 3.0);
-  float stain = smoothstep(0.42, 0.7, 0.6 * broad + 0.4 * mid);
-  diffuseColor.rgb *= mix(0.42, 0.1, stain) * (0.6 + 0.8 * grain);
-  // Bare, bleached fibres where the surface has worn.
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.0175, 0.014), 0.4 * smoothstep(0.62, 0.8, mid) * (1.0 - stain));
+  float f2 = 1.0 - smoothstep(0.01, 0.04, px);
   float side = 1.0 - smoothstep(0.4, 0.8, abs(vTimberN.y));
+  // Planks run fore and aft: a hand's breadth on the hull's sides, narrower on deck.
+  float across = (side > 0.5 ? P.y / 0.26 : P.x / 0.16) + 0.06 * (rNoise(vec3(P.z * 0.8, 3.0, 1.0)) - 0.5);
+  float plank = floor(across), at = fract(across);
+  float own = rHash(vec3(plank, 4.0, 2.0));
+  float butts = P.z / 5.2 + own * 7.0;
+  float own2 = rHash(vec3(plank, floor(butts), 8.0));
+  float gap = 1.0 - smoothstep(0.03, 0.09 + fwidth(across), min(at, 1.0 - at));
+  gap = max(gap, 1.0 - smoothstep(0.002, 0.004 + fwidth(butts), min(fract(butts), 1.0 - fract(butts))));
+  gap *= f1 * (0.45 + 0.55 * smoothstep(0.3, 0.6, rNoise(vec3(P.z * 1.7, plank, 5.0))));
+  // Noise is drawn out along the grain, each plank cut from its own tree.
+  vec3 G = vec3(P.xy * 26.0 + own * 40.0, P.z * 1.3);
+  float grain = mix(0.5, 0.6 * rNoise(G) + 0.4 * rNoise(G * vec3(3.1, 3.1, 2.3)), f1);
+  float broad = rNoise(P * vec3(0.5, 0.7, 0.2) + 7.0);
+  float mid = rNoise(P * vec3(3.1, 3.4, 0.9) + 3.0);
+  float stain = smoothstep(0.35, 0.8, 0.45 * broad + 0.25 * mid + 0.3 * own2);
+  diffuseColor.rgb *= mix(0.4, 0.13, stain) * (0.45 + 1.1 * grain) * (0.7 + 0.6 * own2);
+  // Bare, bleached fibres where the surface has worn.
+  float worn = smoothstep(0.55, 0.75, 0.6 * mid + 0.4 * grain) * (1.0 - stain);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.026, 0.0205), 0.5 * worn);
   float run = rNoise(vec3((P.x + P.z) * 3.2, P.y * 0.35, 9.0));
-  diffuseColor.rgb *= 1.0 - 0.55 * side * smoothstep(0.55, 0.75, run);
-  tHeight = 0.02 * (grain - 0.5) + 0.05 * (mid - 0.5);
+  diffuseColor.rgb *= 1.0 - 0.4 * side * smoothstep(0.5, 0.75, run);
+  diffuseColor.rgb *= 1.0 - 0.7 * gap;
+  float pit = mix(0.5, rNoise(P * vec3(40.0, 40.0, 15.0)), f2);
+  tHeight = 0.012 * (grain - 0.5) + 0.016 * (own2 - 0.5) + 0.02 * (mid - 0.5) - 0.02 * gap + 0.004 * (pit - 0.5);
 }`,
       )
       .replace(
@@ -351,7 +377,7 @@ float tHeight;`,
         '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.2;',
       );
   };
-  mat.customProgramCacheKey = () => 'wreck-timber-6';
+  mat.customProgramCacheKey = () => 'wreck-timber-7';
 }
 
 /** Wooden planking (Endurance hull and decks, Bismarck's teak). */
