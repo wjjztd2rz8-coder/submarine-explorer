@@ -8,6 +8,8 @@
 //   [--cold]    make every shader new to the driver's cache, as on a player's first visit
 //   [--price]   what each shader costs to link and to draw first, one at a time (use with --cold)
 //   [--exp a,b] sets window.__exp for experiment patches      [--black] sample the canvas every frame
+//   [--ring] [--stripes]  pictures: the Hold E ring at a find; a ping at a scaled-down resolution
+//   [--look]    ten seconds of slow drag at the site's --poi (bow), at the display's own rate
 //   [--steady]  Chromium: cost of a frame at the site's --poi (bow), uncapped, and what each part of it takes
 //   [--headless]  Firefox stops drawing in a covered window; headless it draws, on the same GPU
 //   [--sound-check]  only show that the browser is silent   [--shots]   pictures at points of interest                [--out dir] [--label name]
@@ -329,6 +331,33 @@ if (flag('price'))
     const list = (window.__price = []);
     const of = new WeakMap();
     let program = null;
+    // Three tells every object just before it is drawn: that names who asked for a program.
+    let asker = '';
+    let game;
+    Object.defineProperty(window, '__game', {
+      configurable: true,
+      get: () => game,
+      set(g) {
+        game = g;
+        const base = Object.getPrototypeOf(Object.getPrototypeOf(g.scene));
+        const path = (o) => {
+          const names = [];
+          for (let a = o; a && names.length < 4; a = a.parent) if (a.name) names.push(a.name);
+          return `${o.type}${o.isInstancedMesh ? '(instanced)' : ''} ${names.join(' < ')}`;
+        };
+        base.onBeforeRender = function (_r, _s, _c, geometry, m) {
+          if (!m) return; // The scene itself.
+          const maps = Object.keys(m).filter((k) => m[k]?.isTexture);
+          const flags = ['transparent', 'alphaTest', 'vertexColors', 'flatShading'].filter(
+            (k) => m[k],
+          );
+          asker = `${path(this)} | ${m.type} "${m.name}" side ${m.side} ${flags.join(' ')} maps ${maps.join('+') || '-'} | attrs ${Object.keys(geometry.attributes).join('+')} | key ${String(m.customProgramCacheKey?.()).replace(/\s+/g, ' ').slice(0, 60)}`;
+        };
+        base.onBeforeShadow = function (_r, _o, _c, _sc, _g, m) {
+          asker = `SHADOW ${path(this)} | ${m.type}`;
+        };
+      },
+    });
     P.linkProgram = function (p) {
       const src = this.getShaderSource(this.getAttachedShaders(p)[1]) ?? '';
       const item = {
@@ -364,10 +393,33 @@ if (flag('price'))
         f.apply(this, a);
         getError.call(this);
         program.firstMs.push(performance.now() - t);
+        program.asker ??= asker;
+        program.phase ??= document.body.dataset.descent ? 'fall' : document.body.dataset.appState;
       };
     }
   });
+if (BROWSER === 'webkit')
+  // Playwright's WebKit reports no movement with its mouse events, and the game looks round by that.
+  await page.addInitScript(() => {
+    for (const type of ['pointermove', 'mousemove']) {
+      let last = null;
+      window.addEventListener(
+        type,
+        (e) => {
+          const [dx, dy] = last ? [e.clientX - last[0], e.clientY - last[1]] : [0, 0];
+          last = [e.clientX, e.clientY];
+          Object.defineProperties(e, { movementX: { value: dx }, movementY: { value: dy } });
+        },
+        true,
+      );
+    }
+  });
 let cdp;
+if (flag('look') || flag('ring') || flag('stripes')) {
+  await (flag('look') ? look() : flag('ring') ? ring() : stripes());
+  await browser.close();
+  process.exit(0);
+}
 if (flag('steady')) {
   await steady();
   await browser.close();
@@ -461,11 +513,10 @@ try {
         `${LABEL} ${lit ? 'lit' : 'other'} shaders ${l.length}: link median ${mid(link).toFixed(0)} worst ${Math.max(...link).toFixed(0)}; first draw median ${mid(first).toFixed(0)} worst ${Math.max(...first).toFixed(0)}; all ${[...link, ...first].reduce((a, b) => a + b, 0).toFixed(0)} ms`,
       );
     }
-    for (const x of [...list]
-      .sort((a, b) => (b.firstMs[0] ?? 0) - (a.firstMs[0] ?? 0))
-      .slice(0, 12))
+    const cost = (x) => x.linkMs + (x.firstMs[0] ?? 0);
+    for (const x of [...list].sort((a, b) => cost(b) - cost(a)).slice(0, 26))
       console.log(
-        `  ${x.name} ${(x.size / 1000).toFixed(0)} kB link ${x.linkMs.toFixed(0)} draws ${x.firstMs.map((m) => m.toFixed(0)).join(' ')}`,
+        `  ${(x.size / 1000).toFixed(0)} kB link ${x.linkMs.toFixed(0)} first ${(x.firstMs[0] ?? 0).toFixed(0)} ${x.name} [${x.phase}] ${x.asker}`,
       );
     throw null;
   }
@@ -479,13 +530,9 @@ try {
       await page.waitForTimeout(5000);
     }
     await mark('look');
-    await page.mouse.move(720, 450);
-    await page.mouse.down();
-    for (let i = 0; i < 120; i++)
-      await page.mouse.move(720 + 500 * Math.sin(i / 19), 450 + 60 * Math.sin(i / 11));
-    await page.mouse.up();
+    await drag(Date.now() + 10000);
     await mark('look end');
-    await page.waitForTimeout(Math.max(0, PLAY_S - 24) * 1000);
+    await page.waitForTimeout(Math.max(0, PLAY_S - 27) * 1000);
   } else await page.waitForTimeout(PLAY_S * 1000);
   await shot('end');
   const data = await page.evaluate(() => {
@@ -619,7 +666,7 @@ async function steady() {
     }
   });
   const poi = opt('poi', 'bow');
-  await page.goto(`${URL_}?mission=${SITE}&poi=${poi}&dynres=0${EXTRA}`);
+  await page.goto(`${URL_}?mission=${SITE}&poi=${opt('spawn', 'bow')}&dynres=0${EXTRA}`);
   if (opt('sample')) {
     // macOS `sample`: what the browser's GPU process was doing, for so many seconds from 3 s into the fall.
     await page.waitForTimeout(3000);
@@ -646,6 +693,7 @@ async function steady() {
   await page.waitForFunction(() => window.__gameReady && window.__game?.sub, null, {
     timeout: 60000,
   });
+  await beside();
   await page.waitForTimeout(9000);
   const cost = async (name, ms = 2500) => {
     const r = await page.evaluate(
@@ -734,4 +782,171 @@ async function steady() {
     '(__r.setPixelRatio(__p), dispatchEvent(new Event("resize")))',
   );
   await cost('quiet at the end');
+}
+
+/** Looking round, as a player does: a slow drag, a full ten seconds. */
+async function look() {
+  await page.goto(`${URL_}?mission=${SITE}&poi=${opt('poi', 'bow')}&fps=1${EXTRA}`);
+  await page.waitForFunction(() => window.__gameReady && window.__game?.sub, null, {
+    timeout: 60000,
+  });
+  await beside();
+  await page.waitForTimeout(9000);
+  await page.evaluate(() => {
+    window.__turned = 0;
+    let last = null;
+    const f = () => {
+      const q = window.__game.rig.camera.quaternion;
+      if (last) window.__turned += last.angleTo(q);
+      last = q.clone();
+      requestAnimationFrame(f);
+    };
+    f();
+  });
+  const part = async (name, ms, work) => {
+    const t = await page.evaluate(() => ((window.__turned = 0), performance.now()));
+    await work(Date.now() + ms);
+    const r = await page.evaluate((t) => {
+      const g = window.__mp.frames
+        .filter((f) => f.t >= t)
+        .map((f) => f.gap)
+        .sort((a, b) => a - b);
+      const at = (q) => g[Math.floor((g.length - 1) * q)].toFixed(1);
+      const over = (ms) => g.filter((x) => x > ms).length;
+      const { perf } = window.__game;
+      // What the page did inside the longest gap, if it was a hitch.
+      const w = window.__mp.frames.filter((f) => f.t >= t).sort((x, y) => y.gap - x.gap)[0];
+      const did = window.__mp.events.filter((e) => e[0] > w.t - 20 && e[0] <= w.t + w.gap);
+      const worst =
+        w.gap > 40
+          ? ` | longest gap starts ${((w.t - t) / 1000).toFixed(2)} s in: ${JSON.stringify(w)} events ${JSON.stringify(did)}`
+          : '';
+      return `n ${g.length} p50 ${at(0.5)} p95 ${at(0.95)} p99 ${at(0.99)} max ${at(1)} >20:${over(20)} >25:${over(25)} >50:${over(50)} | turned ${((window.__turned * 180) / Math.PI).toFixed(0)} deg | ratio ${perf.pixelRatio} draws ${perf.drawCalls}${worst}`;
+    }, t);
+    console.log(`${LABEL} ${name}: ${r}`);
+  };
+  const wait = (end) => page.waitForTimeout(end - Date.now());
+  await part('still', 4000, wait);
+  if (flag('key-first'))
+    await part('first key', 2000, async (end) => {
+      await page.keyboard.press('ShiftLeft');
+      await wait(end);
+    });
+  await part('look round', 10000, drag);
+  await part('ping', 5000, async (end) => {
+    await page.keyboard.press('KeyE');
+    await wait(end);
+  });
+  await shot('look');
+}
+
+async function near() {
+  await page.goto(`${URL_}?mission=${SITE}&poi=${opt('poi', 'bow')}${EXTRA}`);
+  await page.waitForFunction(() => window.__gameReady && window.__game?.sub, null, {
+    timeout: 60000,
+  });
+  await beside();
+  await page.waitForTimeout(8000);
+}
+
+/** The ring round a find, at rest and at three moments of holding E. */
+async function ring() {
+  await near();
+  const where = () =>
+    page.evaluate(() => {
+      const mark = document.querySelector('.find-mark');
+      const r = document.querySelector('.find-ring')?.getBoundingClientRect();
+      return {
+        shown: !!mark && !mark.hidden,
+        text: mark?.textContent,
+        x: r?.x,
+        y: r?.y,
+        w: r?.width,
+        h: r?.height,
+      };
+    });
+  const snap = async (n) => {
+    const w = await where();
+    console.log(n, JSON.stringify(w));
+    const clip = w.shown && {
+      x: Math.max(0, w.x - 60),
+      y: Math.max(0, w.y - 60),
+      width: w.w + 120,
+      height: w.h + 120,
+    };
+    await page.screenshot({ path: `${OUT}/${LABEL}-${n}.png`, ...(clip ? { clip } : {}) });
+  };
+  // The find is offered once a ping has shown it.
+  await page.keyboard.press('KeyE');
+  await page.waitForTimeout(3500);
+  await snap('rest');
+  await page.keyboard.down('KeyE');
+  for (const n of ['hold1', 'hold2', 'hold3']) {
+    await page.waitForTimeout(450);
+    await snap(n);
+  }
+  await page.keyboard.up('KeyE');
+}
+
+/** Slow frames on purpose bring the resolution down; then a ping, pictured small and at full size. */
+async function stripes() {
+  await near();
+  const ping = async (n) => {
+    await page.keyboard.press('KeyE');
+    for (const ms of [900, 1200]) {
+      await page.waitForTimeout(ms);
+      console.log(
+        n,
+        ms,
+        await page.evaluate(
+          () =>
+            `ratio ${window.__game.perf.pixelRatio} of ${window.__game.perf.maxPixelRatio}, ping age ${window.__game.ping.age?.toFixed(2)}`,
+        ),
+      );
+      await page.screenshot({ path: `${OUT}/${LABEL}-${n}-${ms}.png` });
+    }
+  };
+  await ping('full');
+  await page.waitForTimeout(5000);
+  await page.evaluate(() => {
+    const burn = () => {
+      const t = performance.now();
+      while (performance.now() - t < 34);
+      if (window.__game.perf.resolutionScale > 0.7) requestAnimationFrame(burn);
+    };
+    burn();
+  });
+  await page.waitForFunction(() => window.__game.perf.resolutionScale < 0.7, null, {
+    timeout: 20000,
+  });
+  await ping('small');
+}
+
+/** A slow drag to and fro until `end`: some 180 pixels a second. */
+async function drag(end) {
+  let x = 720;
+  let way = 1;
+  await page.mouse.move(x, 450);
+  await page.mouse.down();
+  for (let t = Date.now(); t < end; t = Date.now()) {
+    x += way * 3;
+    if (x > 1300 || x < 140) way = -way;
+    await page.mouse.move(x, 450 + 40 * Math.sin(t / 900));
+    await page.waitForTimeout(12);
+  }
+  await page.mouse.up();
+}
+
+/** `?poi=` opens at the surface above the place: go down to it, off the find's bow quarter, looking at it. */
+async function beside(metres = +opt('near', '70')) {
+  const at = await page.evaluate(async (d) => {
+    const { __game: g } = window;
+    await g.discovery.ready;
+    const t = g.scanner.getTargets()[0];
+    const [x, z] = [t.position.x + d * 0.45, t.position.z - d * 0.89];
+    const y = Math.max(t.position.y + d * 0.2, g.terrain.sampleHeight(x, z) + 14);
+    g.sub.reset(x, y, z, Math.atan2(x - t.position.x, z - t.position.z));
+    return `${t.id}, ${Math.round(-y)} m deep, ${Math.round(Math.hypot(x - t.position.x, y - t.position.y, z - t.position.z))} m off`;
+  }, metres);
+  console.log(`beside ${at}`);
 }
