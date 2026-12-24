@@ -8,6 +8,7 @@ import { applySettle, type Fall } from '../../descent/Fall.js';
 import {
   caughtUp,
   compileGently,
+  eachSide,
   hasParallelCompile,
   linksDone,
   nextFrame,
@@ -354,7 +355,7 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
   await linksDone(renderer, 0, cancelled);
 
   /** Draw one object whether or not the camera or its owner shows it yet: a turn or a cue will. */
-  const drawAlone = (object: Renderable, mask: number): void => {
+  const drawAlone = (object: Renderable, mask: number, shadowOnly = false): void => {
     const { frustumCulled } = object;
     const shown: THREE.Object3D[] = [];
     const lods: THREE.LOD[] = [];
@@ -377,8 +378,14 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
     else if (count === 0) many.count = Math.min(1, many.instanceMatrix.count);
     object.frustumCulled = false;
     object.layers.mask = mask;
-    if (first.has(object)) ctx.headlights.refreshShadow();
-    aimed(() => renderer.render(scene, rig.camera));
+    if (shadowOnly) {
+      ctx.headlights.refreshShadow();
+      // Leaves after its shadow is cast, before the picture is drawn: the two shaders get a frame each.
+      const { onAfterShadow } = object;
+      object.onAfterShadow = () => (object.layers.mask = 0);
+      aimed(() => renderer.render(scene, rig.camera));
+      object.onAfterShadow = onAfterShadow;
+    } else aimed(() => renderer.render(scene, rig.camera));
     object.layers.mask = 0;
     object.frustumCulled = frustumCulled;
     if (count >= 0) many.count = count;
@@ -434,15 +441,23 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
       if (cancelled()) return;
       doing.now = `first draw: ${object.name || object.parent?.name || object.type}`;
       // One at a time with the ocean's own first draws.
-      await runShaderStep(async () => {
-        if (cancelled()) return;
-        drawAlone(object, mask);
-        bytes += geometryBytes(object);
-        if (isNew(object) || first.has(object)) {
-          bytes = 0;
+      if (first.has(object))
+        await runShaderStep(async () => {
+          if (cancelled()) return;
+          drawAlone(object, mask, true);
           await caughtUp(gl, !skipping());
-        }
-      });
+        });
+      await runShaderStep(() =>
+        eachSide(object.material!, async () => {
+          if (cancelled()) return;
+          drawAlone(object, mask);
+          if (isNew(object)) {
+            bytes = 0;
+            await caughtUp(gl, !skipping());
+          }
+        }),
+      );
+      bytes += geometryBytes(object);
       if (cancelled()) return;
       if (bytes >= BYTES_PER_FRAME) {
         bytes = 0;

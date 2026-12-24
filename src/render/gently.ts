@@ -97,6 +97,33 @@ export function programWatch(renderer: THREE.WebGLRenderer): () => Promise<void>
   };
 }
 
+/**
+ * Run `step` once, or once per side for a two-sided transparent material: three draws the back and the
+ * front with a shader each, and two lit shaders must never meet in one frame.
+ */
+export async function eachSide(
+  material: THREE.Material | THREE.Material[],
+  step: () => Promise<void>,
+): Promise<void> {
+  if (
+    Array.isArray(material) ||
+    !material.transparent ||
+    material.side !== THREE.DoubleSide ||
+    material.forceSinglePass
+  )
+    return step();
+  try {
+    for (const side of [THREE.BackSide, THREE.FrontSide]) {
+      material.side = side;
+      material.needsUpdate = true;
+      await step();
+    }
+  } finally {
+    material.side = THREE.DoubleSide;
+    material.needsUpdate = true;
+  }
+}
+
 /** Compile everything under `root`; `aimed` sets the target it will be drawn to, which shapes the shaders. */
 export async function compileGently(
   renderer: THREE.WebGLRenderer,
@@ -135,29 +162,8 @@ export async function compileGently(
       traverse: (visit: (o: THREE.Object3D) => void) => visit(part),
       traverseVisible: () => undefined,
     } as unknown as THREE.Object3D;
-    const mat = (part as THREE.Mesh).material;
-    // Two-pass transparent DoubleSide materials compile BackSide + FrontSide together in Three.js;
-    // split them across two frames so two heavy PBR shaders never link in the same frame.
-    if (
-      !Array.isArray(mat) &&
-      mat.transparent &&
-      mat.side === THREE.DoubleSide &&
-      !mat.forceSinglePass
-    ) {
-      try {
-        for (const side of [THREE.BackSide, THREE.FrontSide] as const) {
-          mat.side = side;
-          mat.needsUpdate = true;
-          await compileOne(alone);
-          if (cancelled()) return;
-        }
-      } finally {
-        mat.side = THREE.DoubleSide;
-      }
-    } else {
-      await compileOne(alone);
-      if (cancelled()) return;
-    }
+    await eachSide((part as THREE.Mesh).material, () => compileOne(alone));
+    if (cancelled()) return;
   }
   await linksDone(renderer, 0, cancelled);
 }

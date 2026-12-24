@@ -8,6 +8,7 @@ import type { GraphicsTier } from '../core/Config.js';
 import {
   caughtUp,
   compileGently,
+  eachSide,
   nextFrame,
   programWatch,
   runShaderStep,
@@ -219,7 +220,7 @@ export class OceanStage {
       for (const mesh of hidden) {
         if (this.disposed) return;
         const freshMaterial = !this.warmedMaterials.has(mesh.material);
-        await runShaderStep(async () => {
+        const draw = async (): Promise<void> => {
           if (this.disposed) return;
           const { frustumCulled } = mesh;
           const shown: THREE.Object3D[] = [];
@@ -237,9 +238,9 @@ export class OceanStage {
           mesh.frustumCulled = frustumCulled;
           for (const o of shown) o.visible = false;
           this.warmedMaterials.add(mesh.material);
-          const wait = linked() ?? (freshMaterial ? caughtUp(gl) : nextFrame());
-          await wait;
-        });
+          await (linked() ?? (freshMaterial ? caughtUp(gl) : nextFrame()));
+        };
+        await runShaderStep(() => eachSide(mesh.material, draw));
       }
     } finally {
       hidden.forEach((m, i) => (m.visible = savedVis[i]!));
