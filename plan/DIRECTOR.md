@@ -314,3 +314,12 @@ Measured from the logs of Dec 23 and 24, every item over 5 minutes:
 - Helpers, put this in every brief: do not run the gate; run `npx vitest run`, typecheck and Prettier side by side. To look at something, one dive with `TOUR_SKIP_FALL=1`, or a `?moment=1` picture, never a full tour. Compare before and after in the same run, side by side. Any script ends within about a minute; several sites run through `xargs -P`, at most three at once per helper.
 - Hold `/tmp/bathyline-gpu.lock` for one short run at a time and only for timings and gates; plain pictures do not need it. Never `sleep` in a loop for another job: run it in the background and be woken.
 - On the Mac: check one browser first, then all three; two cold falls each, not four, unless the numbers disagree.
+
+### State, Dec 24 afternoon: W25 to W29 published
+
+- Gates: gate27 (all 13 with every fall, Titanic touch, five moments, home entrances, 0 errors), gate28 (Titanic, Blue Hole, Hudson, Monterey, Titanic touch, on the last fix). 1,295 units.
+- W25: smears were the depth occlusion; daylight from above; solid grottos with matching collision; steel hulls. W26: everything enters from off camera (`tools/playtest/entrance-check.mjs`); new humpback and sea lion. W27: the last find asks. W28: animal card, close view, Journal's Animals page; 47 texts by Neon in `data/life/closeups.json`. W29: motion locked to the screen's rhythm (`src/util/frameClock.ts`), weak machine told from a slowed window (`src/util/heldBack.ts`), steady 30, honest Copy report.
+- Mac, WebKit: step error 1.5 to 0.03 to 0.45 ms, turn wobble 14% to 0.2 to 4.5%; falls no slower, none over 50 ms; click to control 27 s Titanic, 14 to 15 s Blue Hole.
+- Unproven: real Safari (its owner's eyes), a real weak GPU, macOS's own slowdown. Watch for: a single 133 ms frame seen in 2 of 6 Chromium dives on the Mac.
+- Weak: Titanic's hull is almost black with lamps off; the whale shark takes about 25 s to show; first opening of the close view takes about 0.2 s; Monterey's avalanche and scenery swaps are not covered by the entrance check.
+- Still on the Mac: the clean worktree on `t3/profile-submarine-freezes`.
