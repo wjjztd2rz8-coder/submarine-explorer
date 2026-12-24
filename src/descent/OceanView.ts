@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import type { GraphicsTier } from '../core/Config.js';
-import { caughtUp, hasParallelCompile, nextFrame } from '../render/gently.js';
+import { caughtUp } from '../render/gently.js';
 import { clamp01, smoothstep } from '../util/math.js';
 import { daylight } from './daylight.js';
 import {
@@ -372,7 +372,7 @@ export class OceanView {
   async warm(renderer: THREE.WebGLRenderer, cancelled: () => boolean): Promise<void> {
     if (this.disposed) return;
     const gl = renderer.getContext() as WebGL2RenderingContext;
-    const wait = (): Promise<void> => (hasParallelCompile(gl) ? nextFrame() : caughtUp(gl));
+    const wait = (): Promise<void> => caughtUp(gl);
     const restoreTone = renderer.toneMapping;
     const restoreTarget = renderer.getRenderTarget();
     const drawPass = (
@@ -430,6 +430,12 @@ export class OceanView {
     this.composite.uniforms.tScene!.value = this.target.texture;
     this.composite.uniforms.tBloom!.value = this.bloomB.texture;
     drawPass(this.composite, null);
+    await wait();
+    // Blended over the site at the end of the fall: another pipeline to the driver.
+    if (this.disposed || cancelled()) return;
+    this.composite.blending = THREE.NormalBlending;
+    drawPass(this.composite, null);
+    this.composite.blending = THREE.NoBlending;
     await wait();
   }
 

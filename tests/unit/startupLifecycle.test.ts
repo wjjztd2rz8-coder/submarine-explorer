@@ -396,7 +396,9 @@ function runtimeSetup(state: 'home' | 'dive' = 'home') {
     'document',
     Object.assign(new EventTarget(), {
       body: { append: (node: (typeof nodes)[number]) => nodes.push(node) },
+      getElementById: () => null,
       createElement: () => ({
+        getContext: () => null,
         id: '',
         removed: false,
         append() {},
@@ -607,7 +609,10 @@ describe('page boot capability', () => {
         innerHeight: 720,
         devicePixelRatio: 1,
       });
-      Object.assign(document, { getElementById: () => ({}), body: { dataset: {} } });
+      Object.assign(document, {
+        getElementById: (id: string) => (id === 'loading' ? null : {}),
+        body: { dataset: {} },
+      });
       const values = new Map<string, string>();
       const storage = {
         getItem: (key: string) => values.get(key) ?? null,
@@ -723,7 +728,10 @@ describe('page boot capability', () => {
         innerHeight: 720,
         devicePixelRatio: 1,
       });
-      Object.assign(document, { getElementById: () => ({}), body: { dataset: {} } });
+      Object.assign(document, {
+        getElementById: (id: string) => (id === 'loading' ? null : {}),
+        body: { dataset: {} },
+      });
       vi.stubGlobal('localStorage', { getItem: () => null, setItem() {} });
       const fetch = vi.fn(async (url: string) => {
         expect(url).toBe('/data/tiles/index.json');

@@ -123,6 +123,8 @@ export class CockpitView {
       m.onBeforeRender = (_r, _s, camera) => this.place(m, camera);
       this.object.add(m);
     });
+    // Any shape will do until it is seen: shaders are linked by what a geometry holds.
+    this.fit(50, 16 / 9);
   }
 
   /** Lock a part to the camera and refit the aperture if the view changed. */

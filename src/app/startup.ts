@@ -19,6 +19,7 @@ import { startLoop } from './loop.js';
 import { SystemRunner } from './System.js';
 import { createHomeAudioSystem } from './systems/audio.js';
 import { descentState } from './systems/descent.js';
+import { loaded } from '../ui/loading.js';
 import { reserveGlowLights } from '../world/presets/shared.js';
 import * as THREE from 'three';
 
@@ -218,7 +219,7 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
       scene: new THREE.Scene(),
       ...makeExposer(),
     };
-    reserveGlowLights(dive.scene);
+    reserveGlowLights(dive.scene, site.id);
     current = dive;
     line.leave();
     home.stop();
@@ -261,6 +262,7 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
         runner.frame(f);
         idle();
       });
+      loaded(1);
       // With the Line up, bring in what the suggested dive needs.
       const { tryNow } = sound;
       cancelAhead = afterFirstFrames(() => {
@@ -279,8 +281,11 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
         ctx.ocean = new OceanStage(ctx.renderer, ctx.tier);
         sound = openSound(ctx);
         void ctx.ocean.load(hullOf(ctx, site, !ctx.route), ctx.progress.cosmetics, false);
+        void systemsReady.then(() => loaded(0.75));
         const [, systems] = await Promise.all([ctx.ocean.subReady, systemsReady]);
         if (disposed) return dispose;
+        loaded(0.9);
+        await nextFrame();
         // Link the site's seabed PBR shader while the screen is still black (~50 ms, zero mid-fall hitch).
         systems.prewarmSeabedShader(ctx.renderer, ctx.tileId, ctx.tier, ctx.config);
         releaseSeabed = systems.releasePrewarmedSeabed;
@@ -289,9 +294,11 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
         await nextFrame();
         if (disposed) return dispose;
         document.body.dataset.descent = 'true';
+        loaded(1);
         stopAlone = fallAlone(ctx, idle);
       }
       await startup.start({ state: 'dive', dive: { key: ctx.params.toString(), request: ctx } });
+      loaded(1);
     }
   } catch (error) {
     failed(error);

@@ -615,7 +615,7 @@ export function buildTitanicBow(
     };
 
   // ---- near detail: openings, railings, rusticles
-  const near: THREE.Object3D[] = [];
+  const near: THREE.InstancedMesh[] = [];
   const portholes = new InstanceList();
   const windows = new InstanceList();
   const under: THREE.Vector3[] = [];

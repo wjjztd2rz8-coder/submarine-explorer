@@ -17,8 +17,18 @@
   pointer-events: none;
   transform: translateX(-50%);
 }
-.fps-readout:empty {
+.fps-readout:has(span:empty) {
   display: none;
+}
+.fps-readout button {
+  margin-left: 8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff3;
+  color: inherit;
+  font: inherit;
+  pointer-events: auto;
 }
 /* Clear of the home menu. */
 body[data-app-state='home'] .fps-readout {
