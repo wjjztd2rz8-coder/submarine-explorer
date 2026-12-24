@@ -56,7 +56,7 @@
     },
     {
       "id": "axial-ashes-minor-chimneys",
-      "name": "Hell, Phoenix and Virgin chimneys",
+      "name": "Hell, Phoenix and Virgin",
       "lat": 45.93391,
       "lon": -130.0136,
       "snap_to_seabed": true,
@@ -104,7 +104,7 @@
     },
     {
       "id": "axial-ashes-vent-life",
-      "name": "Vent life",
+      "name": "Tubeworm bush",
       "lat": 45.93332,
       "lon": -130.01305,
       "snap_to_seabed": true,

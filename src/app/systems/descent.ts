@@ -277,9 +277,7 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
   if (cancelled()) return;
 
   const materials = new Set<THREE.Material | THREE.Material[]>();
-  const lightMaps: Array<THREE.Texture | null | undefined> = [
-    ...(ctx.atmosphere?.causticFrames ?? []),
-  ];
+  const lightMaps: Array<THREE.Texture | null | undefined> = [];
   scene.traverse((o) => {
     const { material } = o as Renderable;
     if (material) materials.add(material);

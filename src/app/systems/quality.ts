@@ -16,6 +16,7 @@
 import { DynamicResolution } from '../../core/Quality.js';
 import type { GameContext, ShellContext } from '../context.js';
 import type { GameSystem } from '../System.js';
+import { drawnPixelRatio, sceneScale } from '../../render/sceneScale.js';
 
 /** The live `window.__game.perf` shape. */
 export interface PerfStats {
@@ -55,11 +56,14 @@ export function createQualitySystem(): GameSystem<
   let dynres: DynamicResolution | null = null;
   let lastNowMs: number | null = null;
   let frameMs = 0;
+  /** Decided after one frame, applied before the next is drawn. */
+  let pending: number | null = null;
   return {
     name: 'quality',
     init(ctx) {
       const { renderer, config, quality, params } = ctx;
       const maxPixelRatio = renderer.getPixelRatio();
+      sceneScale.value = 1;
       if (dynamicResolutionEnabled(params.get('dynres'), quality.source))
         dynres = new DynamicResolution(config.quality.dynamicResolution, maxPixelRatio);
       const perf: PerfStats = {
@@ -79,11 +83,11 @@ export function createQualitySystem(): GameSystem<
           return frameMs;
         },
         get pixelRatio() {
-          return renderer.getPixelRatio();
+          return drawnPixelRatio(renderer);
         },
         maxPixelRatio,
         get resolutionScale() {
-          return renderer.getPixelRatio() / maxPixelRatio;
+          return drawnPixelRatio(renderer) / maxPixelRatio;
         },
         dynamicResolution: dynres !== null,
         get sceneObjects() {
@@ -101,6 +105,14 @@ export function createQualitySystem(): GameSystem<
       ctx.expose({ quality, perf });
     },
     frame: {
+      'gate.shell': (_f, ctx) => {
+        if (pending === null || !dynres) return;
+        // Low draws the dive straight to the canvas; resizing that is safe only here, before a draw.
+        if (ctx.atmoTier?.post === false) ctx.renderer.setPixelRatio(pending);
+        else sceneScale.value = pending / dynres.maxRatio;
+        pending = null;
+        ctx.resize();
+      },
       'late.perf': (f, ctx) => {
         const ms = lastNowMs === null ? 0 : Math.min(250, f.nowMs - lastNowMs);
         lastNowMs = f.nowMs;
@@ -108,12 +120,9 @@ export function createQualitySystem(): GameSystem<
         if (f.frozen && !f.resumeFrame && !document.hidden) dynres?.observe(ms);
         if (f.frozen || f.resumeFrame || document.hidden || !(ms > 0)) return;
         frameMs = frameMs ? frameMs + (ms - frameMs) * 0.1 : ms;
-        if (!dynres) return;
-        const next = dynres.update(ms);
-        if (next !== null) {
-          ctx.renderer.setPixelRatio(next);
-          ctx.resize();
-        }
+        // Building a site behind the fall says nothing about what the dive will cost.
+        if (ctx.descent?.active) return;
+        pending = dynres?.update(ms) ?? pending;
       },
     },
   };

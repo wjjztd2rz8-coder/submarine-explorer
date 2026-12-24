@@ -186,3 +186,8 @@ See `species.json`'s own `note` for the result and any widening applied.
 ## Route markers (2026-11)
 
 `bismarck-memorial` (beside the hull) and `bismarck-skid-trail` ("The seamount flank") were restored so the dive is a short route of four scans. The flank marker moved from about 500 m to about 300 m up-slope (north-east) of the hull, on the same grid slope; its depth reading is in the table above. The turret marker and its prop moved from about 900 m to about 600 m up-slope, on the same line, so the dive's route ends there.
+
+## W21 copy and fact-check update (2026-12-24)
+
+- Added NavWeaps (`https://www.navweaps.com/index_tech/tech-118.php`) alongside USNI Proceedings (June 1991) verifying that all four 38 cm main gun turrets were gravity-mounted without heavy hold-down clips and dropped free when the ship capsized.
+- Kept find card copy aligned with the dive's ~4,219 m terrain depth while retaining the published ~4,790 m survey depth explanation in the Journal.

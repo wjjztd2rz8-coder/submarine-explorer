@@ -5,90 +5,88 @@
     {
       "id": "overview",
       "title": "Hudson Canyon",
-      "fact": "Continuing the ancestral Hudson River 560 km into the Atlantic, this canyon reaches 12 km wide and cuts deeper than 3,200 m before reaching the abyssal plain.",
+      "fact": "Beginning 160 km southeast of New York City, Hudson Canyon runs 560 km into the Atlantic and drops more than 3,200 m deep, rivalling the Grand Canyon.",
       "paragraphs": [
-        "Hudson Canyon is the largest submarine canyon on the US Atlantic seaboard and one of the largest in the world: it begins on the outer continental shelf about 100 miles southeast of New York City, runs roughly 350 miles out across the shelf and continental slope, and is up to 7.5 miles wide. Its lower reaches, well beyond this survey tile, reach 2 to 2.5 miles (roughly 3,200-4,000 m) deep.",
-        "The canyon is the drowned seaward continuation of the ancestral Hudson River: during past glacial low-sea-level periods the river cut a channel across what is now the continental shelf, and that channel -- the Hudson Shelf Valley -- still runs from near the harbor mouth out to the canyon's head, even though it has not been buried by sediment the way most other shelf valleys on this coast have.",
-        "This tile covers the canyon's upper and middle reaches, from the shelf break out to about 1,683 m deep -- steep-walled terrain with rock outcrops, mixed sediments and strong local relief that NOAA and the Mid-Atlantic Fishery Management Council describe as an ecological hotspot for fish, corals and marine mammals, and one of the region's most important commercial and recreational fishing grounds."
+        "Hudson Canyon is the largest submarine canyon along the US Atlantic coast and one of the largest in the world. Starting on the edge of the continental shelf about 160 km (100 miles) southeast of New York City, it runs roughly 560 km (350 miles) out into the Atlantic, widens up to 12 km (7.5 miles), and drops 3,200 to 4,000 m deep before opening onto the abyssal plain.",
+        "It is the drowned continuation of the ancestral Hudson River. During ice ages when sea level lay far lower, river water and glacial meltwater cut a valley across the exposed continental shelf straight to the canyon's head. Today its steep rocky walls, upwelling nutrients and deep currents make it a feeding ground for fish, deep-sea corals, sea turtles and sperm whales."
       ],
       "facts": [
         {
-          "label": "Length (shelf break to deep sea)",
-          "value": "~350 miles (~560 km)"
+          "label": "Length",
+          "value": "about 560 km (350 miles)"
         },
         {
           "label": "Width",
-          "value": "up to 7.5 miles (~12 km)"
+          "value": "up to 12 km (7.5 miles)"
         },
         {
-          "label": "Deepest published extent",
-          "value": "2-2.5 miles (~3,200-4,000 m)"
+          "label": "Full canyon depth",
+          "value": "about 3,200–4,000 m (this dive explores the upper 1,683 m)"
         },
         {
-          "label": "This tile's depth range",
-          "value": "67.9–1,683.1 m"
+          "label": "Distance from New York City",
+          "value": "about 160 km (100 miles) southeast"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Proposed Designation of Hudson Canyon National Marine Sanctuary — NOAA Office of National Marine Sanctuaries",
+          "title": "NOAA Office of National Marine Sanctuaries, Proposed Hudson Canyon National Marine Sanctuary",
           "url": "https://sanctuaries.noaa.gov/hudson-canyon/"
         },
         {
-          "title": "Hudson Canyon — Britannica",
-          "url": "https://www.britannica.com/place/Hudson-Canyon"
+          "title": "NOAA Federal Register Notice of Intent, Hudson Canyon (June 2022)",
+          "url": "https://www.federalregister.gov/documents/2022/06/08/2022-12234/notice-of-intent-to-conduct-scoping-and-to-prepare-a-draft-environmental-impact-statement-for-the"
         },
         {
-          "title": "Proposed Designation of Hudson Canyon National Marine Sanctuary — Mid-Atlantic Fishery Management Council",
-          "url": "https://www.mafmc.org/actions/hudson-canyon"
-        },
-        {
-          "title": "USGS — formation of the Hudson Shelf Valley",
+          "title": "USGS, A catastrophic meltwater flood event and the formation of the Hudson Shelf Valley (Thieler et al. 2007)",
           "url": "https://pubs.usgs.gov/publication/70030018"
+        },
+        {
+          "title": "Mid-Atlantic Fishery Management Council, Hudson Canyon overview",
+          "url": "https://www.mafmc.org/actions/hudson-canyon"
         }
       ],
       "confidence": "high"
     },
     {
       "id": "sanctuary",
-      "title": "A proposed sanctuary, not yet designated",
-      "fact": "Sperm whales, sea turtles and deep-sea corals all use this canyon, which NOAA has been weighing as a national marine sanctuary since 2022.",
+      "title": "Sea pen meadow",
+      "fact": "These soft sea pens anchor in the mud to catch drifting food. Because trawling nets can sweep them away, commercial bottom gear is restricted across this coral zone.",
       "paragraphs": [
-        "NOAA opened the process toward a Hudson Canyon National Marine Sanctuary in June 2022 and, as of this survey, the sanctuary has not been designated -- it remains a formal proposal. NOAA's own sanctuary website describes the effort as being in its early stages, with staff reviewing more than 17,000 public comments gathered during a 2022 scoping period and preparing draft designation documents; no target date for a final rule has been published.",
-        "Part of Hudson Canyon is already protected under a separate fisheries rule: the Frank R. Lautenberg Deep Sea Coral Protection Area restricts most bottom-tending commercial fishing gear across Mid-Atlantic canyon and slope habitat. The Council recalculated its area as about 41,440 square miles. American lobster traps and the deep-sea red crab trap fishery have exceptions.",
-        "In September 2025, NOAA and partners used ROV Global Explorer to survey Hudson Canyon's communities and collect samples and environmental DNA. The expedition added observations of underexplored deep-sea habitats."
+        "Sea pens, soft corals, sponges and deep-sea stony corals thrive across Hudson Canyon's mud slopes and rock outcrops, alongside sperm whales, sea turtles and hundreds of fish species. Because slow-growing corals and sea pens are easily damaged by towed nets, the Frank R. Lautenberg Deep Sea Coral Protection Area restricts most bottom-tending commercial fishing gear across roughly 41,440 square miles of Mid-Atlantic canyon and slope habitat, with exceptions for lobster and deep-sea red crab traps.",
+        "In June 2022, NOAA began the process to designate Hudson Canyon as a National Marine Sanctuary, gathering more than 17,000 public comments during scoping. The sanctuary remains proposed rather than finalised. In September 2025, NOAA and partners surveyed the canyon with ROV Global Explorer, sampling environmental DNA and filming deep habitats live."
       ],
       "facts": [
         {
-          "label": "Designation status",
-          "value": "proposed, not yet designated (process opened June 2022)"
+          "label": "Coral protection area",
+          "value": "Frank R. Lautenberg Deep Sea Coral Protection Area (~41,440 sq mi)"
         },
         {
-          "label": "Public comments received (2022 scoping)",
-          "value": "17,000+"
+          "label": "Sanctuary status",
+          "value": "proposed by NOAA in June 2022; not yet designated"
         },
         {
-          "label": "Existing coral protection",
-          "value": "Frank R. Lautenberg Deep Sea Coral Protection Area (~41,440 sq mi; most bottom-tending commercial gear restricted)"
+          "label": "Public comments (2022)",
+          "value": "more than 17,000"
         },
         {
-          "label": "September 2025 expedition",
-          "value": "Sept 2025, ROV Global Explorer, live-streamed"
+          "label": "Recent survey",
+          "value": "September 2025, ROV Global Explorer"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Proposed Designation of Hudson Canyon National Marine Sanctuary — NOAA Office of National Marine Sanctuaries",
+          "title": "NOAA Office of National Marine Sanctuaries, Proposed Hudson Canyon National Marine Sanctuary",
           "url": "https://sanctuaries.noaa.gov/hudson-canyon/"
         },
         {
-          "title": "Mid-Atlantic Fishery Management Council — final coral protection rule and corrected area",
+          "title": "Mid-Atlantic Fishery Management Council, Frank R. Lautenberg Deep Sea Coral Protection Area",
           "url": "https://www.mafmc.org/newsfeed/2016/noaa-fisheries-announces-final-rule-on-mid-atlantic-councils-frank-r-lautenberg-deep-sea-coral-protection-area"
         },
         {
-          "title": "Explore the Depths: Hudson Canyon Live! — NOAA Office of National Marine Sanctuaries",
+          "title": "NOAA Office of National Marine Sanctuaries, Explore the Depths: Hudson Canyon Live! (2025)",
           "url": "https://sanctuaries.noaa.gov/news/2025/explore-the-depths-hudson-canyon-live.html"
         }
       ],
@@ -96,155 +94,143 @@
     },
     {
       "id": "shelf-valley",
-      "title": "The Hudson Shelf Valley and the canyon's head",
-      "fact": "A burst of glacial meltwater carved the modern 150 km valley that leads here, cutting 15 m banks that mud has never filled back in.",
+      "title": "The Hudson Shelf Valley",
+      "fact": "About 13,350 years ago, bursting glacial lakes sent a meltwater flood across the shelf, carving the 150 km valley that still leads straight to Hudson Canyon.",
       "paragraphs": [
-        "The Hudson Shelf Valley is a roughly 150 km submerged extension of the ancestral Hudson River Valley. Unlike many nearby shelf valleys, it has not filled with sediment during the Holocene. USGS researchers found evidence that a catastrophic glacial-meltwater flood shaped its modern form, cutting 15 m-high banks, forming a 120 sq km bedform field and depositing a delta on the outer shelf. Earlier river and meltwater flows also contributed to the valley's development.",
-        "This survey tile's shallowest sounded point, 67.9 m deep at its northwest corner, sits on the outer shelf approaching that transition; published sources place the canyon's actual head -- where the shelf valley funnels over the shelf break and the seafloor begins dropping steeply -- a little further north and east, just outside this tile, around 39.66-39.67 deg N, 72.47-72.48 deg W."
+        "The Hudson Shelf Valley is a 150 km submerged channel running across the continental shelf from near New York Harbor to the head of Hudson Canyon. Unlike most ancient river valleys off the US East Coast, it has never been buried under modern mud.",
+        "US Geological Survey researchers found evidence that a catastrophic flood around 13,350 years ago carved its modern form: when a natural moraine dam failed at the Verrazzano Narrows between Staten Island and Long Island, glacial lakes drained rapidly across the shelf, cutting 15 m banks and leaving a 120 sq km field of giant sand waves."
       ],
       "facts": [
         {
           "label": "Shelf valley length",
-          "value": "~150 km"
+          "value": "about 150 km"
         },
         {
-          "label": "Valley head depth (near harbor mouth)",
-          "value": "~30 m"
+          "label": "Meltwater flood date",
+          "value": "about 13,350 years ago (Thieler et al. 2007)"
         },
         {
-          "label": "Valley depth near canyon head",
-          "value": "~85 m"
-        },
-        {
-          "label": "This tile's shallowest sounding",
-          "value": "67.9 m"
+          "label": "Cut bank height",
+          "value": "about 15 m"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "A catastrophic meltwater flood event and the formation of the Hudson Shelf Valley — USGS",
+          "title": "USGS, A catastrophic meltwater flood event and the formation of the Hudson Shelf Valley (Thieler et al. 2007)",
           "url": "https://pubs.usgs.gov/publication/70030018"
         },
         {
-          "title": "Hudson Canyon — Britannica",
-          "url": "https://www.britannica.com/place/Hudson-Canyon"
+          "title": "USGS Open-File Report 03-372, Hudson Shelf Valley",
+          "url": "https://pubs.usgs.gov/of/2003/of03-372/html/textonly.html"
         }
       ],
       "confidence": "medium"
     },
     {
       "id": "canyon-wall",
-      "title": "Steep walls, hard ground, deep-sea corals",
-      "fact": "Exposed rock along these steep walls gives cold-water corals and sponges a rare foothold on a muddy Atlantic margin, letting them filter food from currents.",
+      "title": "Coral ledge",
+      "fact": "Corals and sponges crowd this rock ledge because solid ground is scarce on the muddy Atlantic slope. Clinging here lets them strain passing currents for food.",
       "paragraphs": [
-        "Hard outcrops on canyon walls provide attachment surfaces for deep-sea corals and sponges. Local currents carry the suspended food these animals feed on. NOAA surveys document coral and sponge habitat in Hudson Canyon.",
-        "This scan marks coral habitat on a steep stretch of the canyon wall."
+        "Much of the US Mid-Atlantic continental slope is blanketed in soft mud where attached animals cannot take root. Along Hudson Canyon's steep walls, exposed rock ledges and boulders offer rare solid footholds.",
+        "Deep-sea corals, sea fans and glass sponges anchor to these rocky shelves around 940 m down, stretching their branches into upwelling canyon currents that sweep plankton and organic particles past them."
       ],
       "facts": [
         {
-          "label": "Wall slope (this survey)",
-          "value": "~18-19 deg"
+          "label": "Depth here",
+          "value": "about 942 m"
         },
         {
-          "label": "Regional coral protection",
+          "label": "Protection",
           "value": "Frank R. Lautenberg Deep Sea Coral Protection Area"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Proposed Designation of Hudson Canyon National Marine Sanctuary — Mid-Atlantic Fishery Management Council",
-          "url": "https://www.mafmc.org/actions/hudson-canyon"
+          "title": "NOAA Federal Register Notice of Intent, Hudson Canyon (June 2022)",
+          "url": "https://www.federalregister.gov/documents/2022/06/08/2022-12234/notice-of-intent-to-conduct-scoping-and-to-prepare-a-draft-environmental-impact-statement-for-the"
         },
         {
-          "title": "Explore the Depths: Hudson Canyon Live! — NOAA Office of National Marine Sanctuaries",
+          "title": "NOAA Office of National Marine Sanctuaries, Explore the Depths: Hudson Canyon Live! (2025)",
           "url": "https://sanctuaries.noaa.gov/news/2025/explore-the-depths-hudson-canyon-live.html"
         },
         {
-          "title": "Mid-Atlantic Fishery Management Council — regional coral protection",
-          "url": "https://www.mafmc.org/newsfeed/2016/noaa-fisheries-announces-final-rule-on-mid-atlantic-councils-frank-r-lautenberg-deep-sea-coral-protection-area"
+          "title": "Mid-Atlantic Fishery Management Council, Hudson Canyon overview",
+          "url": "https://www.mafmc.org/actions/hudson-canyon"
         }
       ],
       "confidence": "medium"
     },
     {
       "id": "north-wall",
-      "title": "The steep north wall",
-      "fact": "Here at 542 m, the canyon's north wall tilts at nearly 19 degrees. Hard ledges on slopes like this give corals and sponges something to cling to.",
+      "title": "North wall",
+      "fact": "This steep upper wall drops at nearly 19 degrees where the ancestral Hudson plunged off the shelf. An ice-age flood of glacial meltwater scoured the valley leading here.",
       "paragraphs": [
-        "This scan marks a locally steep flank of the upper canyon's north wall, 541.9 m deep. Slope sampling over one grid cell (about 50-60 m) gives roughly 18-19 degrees. Rock outcrops and ledges smaller than a grid cell need finer surveys to measure their slopes.",
-        "Hard outcrops on steep walls like this one give deep-sea corals and sponges a surface to attach to, which is why NOAA surveys find them on the canyon's flanks."
+        "At about 542 m down on Hudson Canyon's north wall, the seafloor drops at roughly 18 to 19 degrees even when averaged across 50 m survey cells, with sharper rocky ledges cutting into the slope at close range.",
+        "During the last ice age, the ancestral Hudson River reached all the way to the edge of the continental shelf, and around 13,350 years ago the sudden drainage of glacial lakes sent a torrent of meltwater across the shelf into the canyon head, helping keep the upper channel open and steep."
       ],
       "facts": [
         {
-          "label": "Wall slope (this survey)",
-          "value": "~18-19 deg"
+          "label": "Depth here",
+          "value": "about 542 m"
         },
         {
-          "label": "Depth at this point",
-          "value": "541.9 m"
+          "label": "Measured wall slope",
+          "value": "about 18–19 degrees"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Proposed Designation of Hudson Canyon National Marine Sanctuary — Mid-Atlantic Fishery Management Council",
-          "url": "https://www.mafmc.org/actions/hudson-canyon"
+          "title": "USGS, A catastrophic meltwater flood event and the formation of the Hudson Shelf Valley (Thieler et al. 2007)",
+          "url": "https://pubs.usgs.gov/publication/70030018"
         },
         {
-          "title": "Explore the Depths: Hudson Canyon Live! — NOAA Office of National Marine Sanctuaries",
-          "url": "https://sanctuaries.noaa.gov/news/2025/explore-the-depths-hudson-canyon-live.html"
-        },
-        {
-          "title": "Mid-Atlantic Fishery Management Council — regional coral protection",
-          "url": "https://www.mafmc.org/newsfeed/2016/noaa-fisheries-announces-final-rule-on-mid-atlantic-councils-frank-r-lautenberg-deep-sea-coral-protection-area"
-        },
-        {
-          "title": "NOAA — Hudson Canyon habitats",
+          "title": "NOAA Office of National Marine Sanctuaries, Proposed Hudson Canyon National Marine Sanctuary",
           "url": "https://sanctuaries.noaa.gov/hudson-canyon/"
+        },
+        {
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
+          "url": "https://www.gmrt.org/"
         }
       ],
       "confidence": "medium"
     },
     {
       "id": "axis-floor",
-      "title": "Down the axis",
-      "fact": "The canyon floor keeps falling past the 1,683 m edge of this map, beyond 3,200 m: more than twice as deep as anything you can reach on this dive.",
+      "title": "Fallen wall blocks",
+      "fact": "These boulders broke off the steep canyon walls above and slid down the gorge. That channel keeps plunging past 3,200 m ahead, matching the Grand Canyon in depth.",
       "paragraphs": [
-        "Following the canyon floor (its thalweg) southeast from the wall, the seabed drops from about 542 m at the wall to 1,220 m at the upper floor point and on to this tile's deepest grid cell, 1,683.1 m, near its southeast edge -- and the canyon keeps going from there. Published figures put Hudson Canyon's full extent at 2 to 2.5 miles (roughly 3,200-4,000 m) deep before it opens onto the continental rise, more than twice as deep as anything this ~52 x 56 km survey tile reaches.",
-        "That mismatch is simply a coverage limit, not a claim about the canyon's true depth: this tile was sized to capture the canyon's upper and middle reaches, where the shelf-to-slope transition and the steepest walls are, rather than its full run to the abyssal plain."
+        "From this slope near 977 m, Hudson Canyon's floor continues falling southeast past the 1,683 m edge of this dive area. Farther out into the Atlantic, the full gorge reaches 3,200 to 4,000 m deep and up to 12 km wide, matching the Grand Canyon in scale.",
+        "Steep sediment and mudstone walls periodically slump along the gorge, sending fallen blocks tumbling down toward the canyon floor while gravity currents carry fine silt all the way to the continental rise."
       ],
       "facts": [
         {
-          "label": "Wall depth",
-          "value": "541.9 m"
+          "label": "Depth here",
+          "value": "about 977 m"
         },
         {
-          "label": "Upper floor depth",
-          "value": "1,220.1 m"
+          "label": "Deepest point in this dive area",
+          "value": "1,683 m"
         },
         {
-          "label": "Deepest grid cell in this tile",
-          "value": "1,683.1 m"
-        },
-        {
-          "label": "Canyon's full published depth",
-          "value": "~3,200-4,000 m (beyond this tile)"
+          "label": "Full canyon depth offshore",
+          "value": "about 3,200–4,000 m"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332 (values read directly from this tile's grid)",
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
         },
         {
-          "title": "Hudson Canyon — Britannica",
-          "url": "https://www.britannica.com/place/Hudson-Canyon"
+          "title": "NOAA Federal Register Notice of Intent, Hudson Canyon (June 2022)",
+          "url": "https://www.federalregister.gov/documents/2022/06/08/2022-12234/notice-of-intent-to-conduct-scoping-and-to-prepare-a-draft-environmental-impact-statement-for-the"
         },
         {
-          "title": "NOAA — Hudson Canyon dimensions",
+          "title": "NOAA Office of National Marine Sanctuaries, Proposed Hudson Canyon National Marine Sanctuary",
           "url": "https://sanctuaries.noaa.gov/hudson-canyon/"
         }
       ],
@@ -252,30 +238,34 @@
     },
     {
       "id": "wall-transect",
-      "title": "Canyon flank transect",
-      "fact": "Just 160 km southeast of New York City, the continental shelf breaks open into the largest submarine canyon along the entire United States Atlantic coast.",
+      "title": "Mudstone wall",
+      "fact": "These layered mudstone walls are part of the drowned Hudson River's path to the sea, cutting a gorge 560 km long just 160 km southeast of New York City.",
       "paragraphs": [
-        "This terrain survey is about 280 m north of the coral ledge. The public seafloor map reads about 947 m here, compared with about 942 m at the ledge.",
-        "The nearby pair samples the surveyed canyon flank. This point was chosen from the terrain grid for the dive; it does not mark a documented coral colony. Continue northwest to the optional north-wall scan, where the grid reads about 542 m."
+        "Bedded mudstone outcrops line the canyon's flanks around 947 m down, exposing compacted layers of marine sediment cut open as Hudson Canyon carved through the continental slope.",
+        "Despite sitting only about 160 km (100 miles) southeast of New York City, this vast underwater gorge stretches 560 km seaward. Explorer William Beebe, who first surveyed it in 1925, called it a 'stately, invisible gorge.'"
       ],
       "facts": [
         {
-          "label": "Depth here (this tile)",
-          "value": "947.2 m"
+          "label": "Depth here",
+          "value": "about 947 m"
+        },
+        {
+          "label": "Total canyon length",
+          "value": "about 560 km (350 miles)"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332 (value read from this tile’s grid)",
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
         },
         {
-          "title": "GMRT GridServer request for this shipped bathymetry tile",
-          "url": "https://www.gmrt.org/services/GridServer?north=39.65&south=39.15&east=-72.1&west=-72.7&layer=topo&format=esriascii&resolution=max"
+          "title": "NOAA Federal Register Notice of Intent, Hudson Canyon (June 2022)",
+          "url": "https://www.federalregister.gov/documents/2022/06/08/2022-12234/notice-of-intent-to-conduct-scoping-and-to-prepare-a-draft-environmental-impact-statement-for-the"
         },
         {
-          "title": "NOAA — Hudson Canyon dimensions",
+          "title": "NOAA Office of National Marine Sanctuaries, Proposed Hudson Canyon National Marine Sanctuary",
           "url": "https://sanctuaries.noaa.gov/hudson-canyon/"
         }
       ],

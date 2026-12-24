@@ -25,13 +25,13 @@
 }
 
 .settings-panel {
-  width: min(720px, 95vw);
+  width: min(760px, 95vw);
   max-height: 92vh;
   overflow: auto;
-  padding: 0 20px 14px;
-  background: var(--b1-panel-solid);
-  border: 1px solid var(--b1-hair);
-  border-radius: 8px;
+  padding: 0 30px 24px;
+  background: #051a29;
+  border-radius: 16px;
+  font-size: 15px;
 }
 
 .settings-panel:focus {
@@ -42,8 +42,8 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 14px 0 4px;
-  background: var(--b1-panel-solid);
+  padding: 20px 0 8px;
+  background: #051a29;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -52,15 +52,12 @@
 
 .settings-title {
   margin: 0;
-  font-size: 20px;
-  font-weight: 400;
+  font-size: clamp(32px, 3.6vw, 46px);
 }
 
 .settings-heading {
-  margin: 14px 0 6px;
-  color: var(--b1-cyan);
-  font-size: 1.15em;
-  font-weight: 400;
+  margin: 28px 0 8px;
+  font-size: 21px;
 }
 
 .settings-row {
@@ -83,18 +80,18 @@
 .settings-note {
   flex-basis: 100%;
   margin: 0;
-  font-size: 11px;
-  color: rgba(214, 235, 238, 0.75);
+  font-size: 13px;
+  color: var(--quiet);
 }
 
 .settings button,
 .settings select {
   font: inherit;
   color: var(--b1-text);
-  background: rgba(214, 235, 238, 0.07);
-  border: 1px solid var(--b1-hair);
-  border-radius: 8px;
-  padding: 3px 10px;
+  background: rgba(214, 235, 238, 0.11);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 7px 14px;
   cursor: pointer;
 }
 
@@ -118,8 +115,8 @@
 }
 
 .settings-binding-pad {
-  font-size: 11px;
-  color: rgba(214, 235, 238, 0.7);
+  font-size: 13px;
+  color: var(--quiet);
 }
 
 .settings-binding-key.is-capturing {
@@ -194,6 +191,9 @@ html.is-touch .captions {
   border-radius: 8px;
 }
 
+.settings input:is([type='range'], [type='checkbox']) {
+  accent-color: var(--lamp);
+}
 /* Volume and mute targets work on a phone without precision taps. */
 .settings-audio input[type='range'] {
   min-height: 44px;
@@ -211,4 +211,9 @@ html.is-touch .captions {
   min-height: 44px;
   display: flex;
   align-items: center;
+}
+
+.settings-header .settings-controls-open {
+  margin-left: auto;
+  margin-right: 10px;
 }

@@ -22,16 +22,16 @@
     "heading_deg": 270
   },
   "briefing": {
-    "summary": "Scan a stalactite gallery, descend through the lower chamber, then survey the eastern gallery. Optional surveys of the reef's outer edges lie several kilometres away.",
+    "summary": "Explore the stalactite cavern, sink to the conch graveyard on the airless floor, and inspect the cave overhang. Optional finds lie on Lighthouse Reef's outer drop-offs.",
     "depth_m": 125,
     "facts": [
       "The Great Blue Hole is about 320 m across and 125 m deep, inside the shallow Lighthouse Reef lagoon.",
       "The reef platform stays shallow for kilometres before dropping sharply into deeper water on either side.",
-      "With a surface start you begin over the eastern slope, facing west toward the reef.",
-      "Blue Hole Natural Monument and Half Moon Caye Natural Monument are components of the Belize Barrier Reef Reserve System, a UNESCO World Heritage Site since 1996."
+      "Below about 90 m, a cloud of hydrogen sulfide strips the water of oxygen.",
+      "Blue Hole Natural Monument and Half Moon Caye Natural Monument are part of the Belize Barrier Reef Reserve System, a UNESCO World Heritage Site since 1996."
     ],
     "hazards": [
-      "Shallow reef structure near the rim -- watch your depth and avoid contact with coral.",
+      "Shallow reef structure near the rim: watch your depth and stay clear of coral.",
       "A steep drop-off from the reef flat to open ocean; currents can be stronger there.",
       "Sunlight fades with depth; use your lights to read the deeper terrain.",
       "Your Class B hull is rated to 6,500 m, clearing the deepest cell in this survey."
@@ -43,24 +43,24 @@
       "type": "scan",
       "poi": "great-blue-hole-stalactites",
       "primary": true,
-      "title": "Stalactite gallery",
-      "hint": "Face the nearby limestone alcove inside the hole."
+      "title": "Stalactite cavern",
+      "hint": "Face the limestone cavern inside the hole."
     },
     {
       "id": "lower-chamber",
       "type": "scan",
       "poi": "great-blue-hole-lower-chamber",
       "primary": true,
-      "title": "Lower chamber",
-      "hint": "Descend into the open centre of the hole."
+      "title": "Conch graveyard",
+      "hint": "Sink into the centre of the hole, down to the mud floor."
     },
     {
       "id": "stalactites-east",
       "type": "scan",
       "poi": "great-blue-hole-stalactites-east",
       "primary": true,
-      "title": "Eastern stalactite gallery",
-      "hint": "Follow the wall a short way south-east to the second limestone alcove."
+      "title": "Cave overhang",
+      "hint": "Follow the wall south-east to the overhanging limestone shelf."
     }
   ],
   "completion": "all_primary"

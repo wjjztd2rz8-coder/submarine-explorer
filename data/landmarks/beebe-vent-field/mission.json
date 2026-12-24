@@ -25,19 +25,18 @@
     "heading_deg": 220
   },
   "briefing": {
-    "summary": "Descend to the Beebe Hydrothermal Vent Field on the Mid-Cayman Spreading Centre and scan its black-smoker chimneys and the Rimicaris shrimp swarms living around them. A western sulfide mound offers another nearby target.",
+    "summary": "Descend nearly 5 km to the Beebe Hydrothermal Vent Field in the Cayman Trough. Inspect the supercritical black smokers and swarming vent shrimp, then explore the toppled chimneys and split lava ridge nearby.",
     "depth_m": 4987.9,
     "facts": [
-      "Beebe lies about 4,960 m deep in the discovery survey (Connelly et al. 2012); its nearby game targets sit on terrain around 4,957–4,988 m.",
-      "Its low-salinity vent fluid has been measured around 401–403 °C at roughly 500 bar, hot and pressurized enough to become supercritical.",
-      "Rimicaris hybisae swarm the chimneys; their enlarged dorsal eyes detect light without forming images, and may sense faint vent light and bioluminescence.",
-      "The field sits on the Mid-Cayman Spreading Centre, the world's deepest and one of its slowest-spreading mid-ocean ridges (~15 mm/yr)."
+      "Beebe is the world's deepest known black-smoker field, surveyed around 4,960 m deep.",
+      "Its fluid emerges at 401 to 403 °C under nearly 500 atmospheres of pressure, turning supercritical without boiling.",
+      "Thousands of pale Rimicaris hybisae shrimp crowd the chimneys, carrying light-sensing organs across their backs.",
+      "The field sits on the Mid-Cayman Spreading Centre, where Earth's crust pulls apart at only about 15 mm a year."
     ],
     "hazards": [
-      "Rated depth: this Class C hull can operate to 11,000 m, giving wide margin here, but treat the pressure at nearly 5,000 m as real and unforgiving.",
-      "Scalding, chemically hostile fluid at the chimney mouths -- some of it supercritical, hotter than 400 degC. Do not linger inside a plume.",
-      "No sunlight reaches this depth; use your lights to read the chimneys and surrounding seabed.",
-      "Von Damm, this ridge's other major vent field, lies about 21 km south-southwest at ~2,300 m -- well outside this survey's tile and not reachable in this mission."
+      "Rated depth: this Class C hull reaches 11,000 m, giving wide margin under the nearly 500 atmospheres of pressure here.",
+      "Scalding, supercritical fluid hotter than 400 °C pours from the chimney mouths. Keep clear of the plumes.",
+      "Total darkness: use your lights to read the chimneys and lava floor."
     ]
   },
   "objectives": [
@@ -62,8 +61,8 @@
       "type": "scan",
       "poi": "bvf-sulfide-mound-west",
       "primary": false,
-      "title": "West mineral mound",
-      "hint": "Head southwest from the main chimneys to the mound, near 4,960 m."
+      "title": "Toppled chimneys",
+      "hint": "Head southwest from the main chimneys to the collapsed mound, near 4,960 m."
     }
   ],
   "completion": "all_primary",

@@ -77,7 +77,7 @@ export class SoundWorld {
     private readonly engine: AudioEngine,
     private readonly bus: EventBus,
     private readonly captions: CaptionBus,
-    /** False while paused or hidden: events then make no sound. */
+    /** False behind a panel or in a hidden tab: events then make no sound. */
     private readonly live: () => boolean = () => true,
   ) {
     this.bank = new Bank(engine.ctx);
@@ -323,9 +323,11 @@ export class SoundWorld {
     this.tick();
   }
 
-  /** Frozen but audible (photo mode, menus over home): the place goes on, the controls do not. */
+  /** Frozen but audible (photo mode, menus and panels): the place goes on, the controls do not. */
   idle(): void {
     if (this.frame) this.frame = { ...this.frame, throttle: 0, ballast: 0, speed: 0 };
+    // A recording that goes on says so with its next progress.
+    this.recording = null;
     this.tick();
   }
 

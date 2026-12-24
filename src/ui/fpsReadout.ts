@@ -47,7 +47,7 @@ export function startFpsReadout(params: URLSearchParams): void {
       const ago = latest
         ? ` · last ${Math.round(latest.ms)} ms, ${Math.round((now - latest.at) / 1000)} s ago (${latest.where})`
         : '';
-      box.textContent = `${Math.round((frames * 1000) / (now - since))} fps · slowest ${Math.round(worst)} ms · ${hitches} hitches${ago}`;
+      box.textContent = `${Math.round((frames * 1000) / (now - since))} fps · slowest ${Math.round(worst)} ms · ${hitches} ${hitches === 1 ? 'hitch' : 'hitches'}${ago}`;
       since = now;
       frames = worst = 0;
     }

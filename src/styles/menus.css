@@ -30,23 +30,20 @@ body[data-app-state='pause'] > .hud-ctrl-tip {
 .pause-detail > button {
   min-height: 52px;
   padding: 11px 16px;
-  border: 1px solid rgba(214, 235, 238, 0.4);
-  border-radius: 8px;
-  background: rgba(214, 235, 238, 0.07);
-  color: #e9fbfc;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(214, 235, 238, 0.11);
+  color: var(--foam);
   font: inherit;
   font-size: 16px;
   font-weight: 600;
   text-align: left;
   cursor: pointer;
-  transition:
-    background 0.15s,
-    border-color 0.15s;
+  transition: background 0.15s;
 }
 .pause-actions button:hover,
 .pause-detail > button:hover {
-  background: rgba(214, 235, 238, 0.14);
-  border-color: var(--hud-accent);
+  background: rgba(214, 235, 238, 0.22);
 }
 .pause-menu button:focus-visible {
   outline: 3px solid var(--hud-accent);
@@ -62,8 +59,7 @@ body[data-app-state='pause'] > .hud-ctrl-tip {
   z-index: 78;
   display: grid;
   place-items: center;
-  background: rgba(1, 8, 15, 0.78);
-  backdrop-filter: blur(9px);
+  background: rgba(1, 8, 15, 0.6);
 }
 .pause-panel {
   width: min(740px, 94vw);
@@ -71,14 +67,12 @@ body[data-app-state='pause'] > .hud-ctrl-tip {
   display: flex;
   flex-direction: column;
   padding: clamp(22px, 4vw, 44px);
-  border: 1px solid var(--b1-hair);
-  border-radius: 9px;
-  background: var(--b1-panel-solid);
-  box-shadow: 0 30px 90px #000b;
+  border-radius: 16px;
+  background: var(--sheet);
 }
 .pause-panel h1 {
   margin: 4px 0 22px;
-  font-size: clamp(32px, 3vw, 48px);
+  font-size: clamp(36px, 4vw, 56px);
 }
 .pause-actions {
   display: grid;
@@ -92,7 +86,6 @@ body[data-app-state='pause'] > .hud-ctrl-tip {
   grid-column: span 2;
 }
 .pause-actions button:first-child {
-  border-color: transparent;
   background: var(--lamp);
   color: #1c1206;
 }
@@ -100,15 +93,11 @@ body[data-app-state='pause'] > .hud-ctrl-tip {
   background: #ffd3a4;
 }
 .pause-actions .pause-surface {
-  border-color: transparent;
   background: var(--foam);
   color: #0a2639;
 }
 .pause-actions .pause-surface:hover {
   background: #fff;
-}
-.pause-actions button:last-child {
-  border-color: var(--b1-hair);
 }
 .pause-detail {
   min-height: 0;
@@ -126,17 +115,14 @@ body[data-app-state='pause'] > .hud-ctrl-tip {
   list-style: none;
 }
 .pause-objectives li {
-  margin-bottom: 10px;
-  padding: 13px;
-  border: 1px solid var(--b1-hair);
-  background: var(--b1-panel-solid);
+  margin-bottom: 20px;
 }
 .pause-objectives li.is-complete {
   opacity: 0.65;
 }
 .pause-objectives strong {
   display: block;
-  font-size: 17px;
+  font: 600 20px/1.25 var(--serif);
 }
 .pause-objectives small {
   color: var(--hud-accent);
@@ -149,9 +135,6 @@ body[data-app-state='pause'] > .hud-ctrl-tip {
 .pause-menu ~ .settings,
 .settings {
   z-index: 90;
-}
-.field-guide {
-  z-index: 95;
 }
 /* The Journal covers the menu it was opened from. The menu leaves layout, not just sight:
    a hidden but laid-out menu still paints its button backgrounds as a ghost box over the Journal. */

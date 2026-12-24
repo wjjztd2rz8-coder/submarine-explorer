@@ -4,82 +4,73 @@
   "entries": [
     {
       "id": "overview",
-      "title": "Kama'ehuakanaloa",
-      "fact": "Thirty kilometres off Hawai'i, the chain's youngest volcano still sits nearly a kilometre underwater. It may need 200,000 years to break the surface.",
+      "title": "Kamaʻehuakanaloa",
+      "fact": "Thirty kilometres off Hawai'i Island, the chain's youngest volcano rises over 3,000 m from the seafloor. Its summit still sits nearly a kilometre under the waves.",
       "paragraphs": [
-        "Kama'ehuakanaloa is an active submarine volcano about 30 km off the southeast shore of the island of Hawai'i, and the youngest volcano in the Hawaiian chain. Its summit remains roughly 975-1,000 m below sea level; this tile's shallowest grid cell reads about 975.2 m.",
-        "Rift zones extend northwest and southeast from the summit, forming a volcanic ridge about 31 km long. Its emergence as a new island depends on future eruption rates; USGS gives a speculative estimate of as much as 200,000 years.",
-        "This mission visits summit terrain and follows the upper south rift."
+        "Kamaʻehuakanaloa is an active submarine volcano about 30 km off the southeast coast of Hawaiʻi Island, and the youngest volcano in the Hawaiian chain. Rising more than 3,000 m from the ocean floor, its summit still sits about 975 m below sea level.",
+        "Eruptions along a 31 km rift zone running northwest and southeast are slowly building the volcano upward. How long it takes to break the surface as a new Hawaiian island depends on future eruption rates; the US Geological Survey speculates it could take as much as 200,000 years."
       ],
       "facts": [
         {
           "label": "Summit depth",
-          "value": "~975-1,000 m"
+          "value": "about 975 m below sea level"
         },
         {
           "label": "Rift system length",
-          "value": "~31 km (USGS)"
+          "value": "about 31 km (USGS)"
         },
         {
           "label": "Time to reach sea level",
-          "value": "uncertain; USGS speculates as much as 200,000 years"
+          "value": "uncertain; USGS estimates up to 200,000 years"
         },
         {
-          "label": "Volcano reference position (USGS)",
-          "value": "18.92°N, 155.27°W"
+          "label": "Location",
+          "value": "about 30 km southeast of Hawaiʻi Island (18.92°N, 155.27°W)"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Volcano Watch: Treasures of the Deep Sea: Lo'ihi Hosts Hydrothermal Vents — USGS Hawaiian Volcano Observatory",
+          "title": "USGS Hawaiian Volcano Observatory, Kamaʻehuakanaloa overview",
+          "url": "https://www.usgs.gov/volcanoes/kama%E2%80%98ehuakanaloa"
+        },
+        {
+          "title": "USGS Volcano Watch, Treasures of the Deep Sea: Lōʻihi Hosts Hydrothermal Vents",
           "url": "https://www.usgs.gov/news/volcano-watch-treasures-deep-sea-loihi-hosts-hydrothermal-vents"
         },
         {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332 (value read directly from this tile's grid)",
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
-        },
-        {
-          "title": "USGS Hawaiian Volcano Observatory — Kama‘ehuakanaloa overview",
-          "url": "https://www.usgs.gov/volcanoes/loihi-seamount"
-        },
-        {
-          "title": "USGS — Kamaʻehuakanaloa volcano, rifts and 1996 collapse",
-          "url": "https://www.usgs.gov/volcanoes/kama%E2%80%98ehuakanaloa"
         }
       ],
       "confidence": "high"
     },
     {
       "id": "renaming",
-      "title": "A name restored: Lo'ihi to Kama'ehuakanaloa",
-      "fact": "Called Lo'ihi from 1955, this volcano became Kama'ehuakanaloa in 2021, a name from Hawaiian chants written down before scientists ever surveyed it.",
+      "title": "From Lōʻihi to Kamaʻehuakanaloa",
+      "fact": "Called Lōʻihi since 1955, this volcano was renamed Kamaʻehuakanaloa in 2021 from Hawaiian chants recorded decades before scientists ever mapped it.",
       "paragraphs": [
-        "For decades this volcano was known on charts as Lo'ihi, Hawaiian for 'long,' a purely descriptive name chosen in 1955. That year, USC geologist Kenneth O. Emery -- after a 1954 bathymetric survey found several seamounts off Hawai'i's south coast -- asked Bishop Museum staff Mary Kawena Pukui and Martha Hohu, together with Hawaiian Volcano Observatory director Gordon A. Macdonald, to name them; they picked 'Lo'ihi' for this one's elongated shape. Emery interpreted it as a volcanic cone formed by Kilauea. Earthquake swarms in the 1970s helped establish that it was an active volcano in its own right.",
-        "In July 2021 the Hawai'i Board on Geographic Names voted unanimously to rename it Kama'ehuakanaloa. The new name is not invented for the occasion -- it comes from mele (chants) documented decades before Emery's 1954 survey, describing an undersea volcano by that name. As Ku'ulei Kanahele of the Edith Kanaka'ole Foundation put it, Kama'ehuakanaloa 'is a powerful name that invokes the name of Pelehonuamea and her birth out of Kanaloa [the ocean]' -- restoring Hawaiian cultural knowledge of the volcano that the 1955 descriptive name had left out entirely."
+        "For decades this volcano appeared on charts as Lōʻihi, Hawaiian for 'long,' a descriptive name chosen in 1955 after a 1954 bathymetric survey found several elongated seamounts south of Hawaiʻi Island. Geologist Kenneth O. Emery asked Bishop Museum scholars Mary Kawena Pukui and Martha Hohu and Hawaiian Volcano Observatory director Gordon Macdonald to name them, thinking at the time it was merely an old cone of Kīlauea. Earthquake swarms in the 1970s proved it was an active volcano of its own.",
+        "In July 2021, the Hawaiʻi Board on Geographic Names voted unanimously to rename it Kamaʻehuakanaloa. The name comes from Hawaiian mele (chants) documented decades before the 1954 survey, describing Kamaʻehu, the red island child born out of Kanaloa, the ocean."
       ],
       "facts": [
         {
           "label": "Renamed",
-          "value": "July 2021, Hawai'i Board on Geographic Names (unanimous)"
+          "value": "July 2021, Hawaiʻi Board on Geographic Names (unanimous)"
         },
         {
           "label": "Former name",
-          "value": "Lo'ihi (\"long\"), given 1955"
-        },
-        {
-          "label": "Namer of the 1955 name",
-          "value": "Kenneth O. Emery, with M.K. Pukui, M. Hohu and G.A. Macdonald"
+          "value": "Lōʻihi (\"long\"), given in 1955"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Volcano Watch: Kama'ehuakanaloa — the volcano formerly known as Lo'ihi Seamount — USGS Hawaiian Volcano Observatory",
+          "title": "USGS Volcano Watch, Kamaʻehuakanaloa, the volcano formerly known as Lōʻihi Seamount",
           "url": "https://www.usgs.gov/observatories/hvo/news/volcano-watch-kamaehuakanaloa-volcano-formerly-known-loihi-seamount"
         },
         {
-          "title": "United States Board on Geographic Names — Undersea Feature Name Proposal, Kama'ehuakanaloa — Hawai'i Board on Geographic Names",
+          "title": "Hawaiʻi Board on Geographic Names, Undersea Feature Name Proposal for Kamaʻehuakanaloa (2021)",
           "url": "https://files.hawaii.gov/dbedt/op/gis/bgn/HBGN_Meeting_20210803-06-ACUF_Kama%CA%BBehuakanaloa.pdf"
         }
       ],
@@ -87,113 +78,116 @@
     },
     {
       "id": "peles-pit",
-      "title": "Pele's Pit: the 1996 collapse",
-      "fact": "In 25 days of 1996, more than 4,000 earthquakes shook this summit and part of it caved in, opening Pele's Pit: 600 m wide and 300 m deep.",
+      "title": "Pele's Pit",
+      "fact": "This fractured cliff marks where the volcano's summit caved in during 1996. Over 4,000 earthquakes shook the peak in 25 days, opening a pit 600 m wide and 300 m deep.",
       "paragraphs": [
-        "More than 4,000 earthquakes were recorded between 16 July and 9 August 1996 during Kama'ehuakanaloa's most intense recorded swarm. Summit collapse formed Pele's Pit, about 600 m across, with its floor about 300 m below the previous surface, destroying the earlier summit vent site.",
-        "Hydrothermal venting did not stop after the collapse; it moved and changed. Diffuse ~30 degC vents that had existed on the pre-collapse summit gave way, within Pele's Pit itself, to much hotter fluids -- around 80 degC soon after the collapse, and exceeding 200 degC by late 1997 during submersible dives -- before settling into the cooler, iron-rich venting the pit hosts today.",
-        "This tile's grid has cells about 58 × 61 m across. The scan points sample summit terrain at the published Hiolo vent depths; the grid does not establish a detailed outline of Pele's Pit's roughly 600 m rim."
+        "Between 16 July and 9 August 1996, more than 4,000 earthquakes shook Kamaʻehuakanaloa, the largest seismic swarm ever recorded at a Hawaiian volcano. As magma drained beneath the summit, part of the peak collapsed into a steep-walled crater named Pele's Pit, roughly 600 m across and 300 m deep.",
+        "The collapse destroyed the older summit vents, and venting shifted onto the new pit floor and walls. Fluids spiked from about 30 °C before the collapse to around 80 °C immediately afterward, and over 200 °C by late 1997, before cooling into the warm iron-rich seeps active inside the pit today."
       ],
       "facts": [
         {
-          "label": "Collapse and seismic swarm",
-          "value": "16 July-9 August 1996; >4,000 earthquakes"
+          "label": "Earthquake swarm",
+          "value": "16 July–9 August 1996; over 4,000 earthquakes"
         },
         {
-          "label": "Pele's Pit diameter / depth",
-          "value": "~600 m / ~300 m"
+          "label": "Pit dimensions",
+          "value": "about 600 m wide, 300 m deep"
         },
         {
-          "label": "Peak post-collapse fluid temperature (1997)",
-          "value": ">200 degC"
+          "label": "Peak post-collapse fluid",
+          "value": "over 200 °C in late 1997"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Volcano Watch: Treasures of the Deep Sea: Lo'ihi Hosts Hydrothermal Vents — USGS Hawaiian Volcano Observatory",
-          "url": "https://www.usgs.gov/news/volcano-watch-treasures-deep-sea-loihi-hosts-hydrothermal-vents"
-        },
-        {
-          "title": "USGS Hawaiian Volcano Observatory — 1996 swarm and Pele’s Pit dimensions",
-          "url": "https://www.usgs.gov/volcanoes/loihi-seamount"
-        },
-        {
-          "title": "USGS — Kamaʻehuakanaloa volcano, rifts and 1996 collapse",
+          "title": "USGS Hawaiian Volcano Observatory, Kamaʻehuakanaloa overview",
           "url": "https://www.usgs.gov/volcanoes/kama%E2%80%98ehuakanaloa"
+        },
+        {
+          "title": "1996 Lōʻihi Science Team, Seismic and Volcanic Event Summary (SOEST, University of Hawaiʻi)",
+          "url": "https://www.soest.hawaii.edu/earthsciences_archive/HCV/loihi-summary.html"
+        },
+        {
+          "title": "USGS Volcano Watch, Treasures of the Deep Sea: Lōʻihi Hosts Hydrothermal Vents",
+          "url": "https://www.usgs.gov/news/volcano-watch-treasures-deep-sea-loihi-hosts-hydrothermal-vents"
         }
       ],
       "confidence": "high"
     },
     {
       "id": "vents",
-      "title": "Pele's and Hiolo vents: iron, not sulfide",
-      "fact": "Because these vents run high in iron and low in sulfide, rust-coloured blankets of iron-eating bacteria thrive here instead of black-smoker chimneys.",
+      "title": "Hiolo iron vents",
+      "fact": "These rusty vents seep warm, iron-rich water at about 40 °C. Bacteria here breathe that dissolved iron for energy, coating the lava in thick orange blankets of rust.",
       "paragraphs": [
-        "Research cruises in 2006, 2008, 2009 and 2013 sampled Hiolo North at roughly 1,300 m and Hiolo South at roughly 1,274 m inside Pele's Pit. Sylvan and colleagues reported a mean Hiolo South fluid temperature of about 47 degC, roughly 7 degC warmer than Hiolo North. These are diffuse, warm-fluid sites.",
-        "The fluids are rich in dissolved iron and CO2 and depleted in sulfide compared with typical mid-ocean-ridge vents. Iron-oxidizing Zetaproteobacteria help form rust-colored iron oxyhydroxide mats. Jesser and colleagues documented mats over small venting chimneys at Hiolo North and cauliflower-shaped mats around an active orifice at Hiolo South. Mineral precipitation builds the sulfide chimneys of black smokers; sulfur-oxidizing microbes use the vent chemicals as an energy source."
+        "At Hiolo North, around 1,300 m down inside Pele's Pit, warm fluids averaging about 40 °C seep gently from fractured basalt. Unlike scalding black smokers on mid-ocean ridges, this water is rich in dissolved iron and carbon dioxide and low in sulfide.",
+        "Iron-oxidising bacteria called Zetaproteobacteria harness the chemical energy of dissolved iron to grow in total darkness. As they process the iron, they leave behind rusty mineral sheaths and twisted stalks that drape the chimneys and surrounding pillow lava in thick orange mats."
       ],
       "facts": [
         {
-          "label": "Hiolo North depth / mean fluid temperature",
-          "value": "~1,300 m / ~40 degC (sampled cruises)"
+          "label": "Hiolo North depth",
+          "value": "about 1,300 m"
         },
         {
-          "label": "Hiolo South depth / mean fluid temperature",
-          "value": "~1,274 m / ~47 degC (sampled cruises)"
+          "label": "Mean fluid temperature",
+          "value": "about 40 °C (Sylvan et al. 2017)"
         },
         {
-          "label": "Characteristic mat microbes",
-          "value": "iron-oxidizing Zetaproteobacteria"
+          "label": "Mat-forming microbes",
+          "value": "iron-oxidising Zetaproteobacteria"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Jesser et al. (2015) — Quantitative PCR Analysis of Functional Genes in Iron-Rich Microbial Mats (Figure 2)",
+          "title": "Jesser et al. 2015, Quantitative PCR Analysis of Functional Genes in Iron-Rich Microbial Mats",
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4393452/"
         },
         {
-          "title": "Volcano Watch: Treasures of the Deep Sea: Lo'ihi Hosts Hydrothermal Vents — USGS Hawaiian Volcano Observatory",
-          "url": "https://www.usgs.gov/news/volcano-watch-treasures-deep-sea-loihi-hosts-hydrothermal-vents"
+          "title": "Sylvan et al. 2017, Evidence for microbial mediation of subseafloor nitrogen redox processes at Lōʻihi Seamount",
+          "url": "https://fire.biol.wwu.edu/cmoyer/research/Sylvan_nitrogen_loihi_geocosmo17.pdf"
         },
         {
-          "title": "Sylvan et al. (2017) — Evidence for microbial mediation of subseafloor nitrogen redox processes at Loihi Seamount, §§1, 3.1 and Table 1",
-          "url": "https://fire.biol.wwu.edu/cmoyer/research/Sylvan_nitrogen_loihi_geocosmo17.pdf"
+          "title": "Fleming et al. 2013, Sheath-forming iron-oxidizing Zetaproteobacteria at Lōʻihi Seamount (FEMS Microbiology Ecology)",
+          "url": "https://academic.oup.com/femsec/article/85/1/116/571737"
         }
       ],
       "confidence": "medium"
     },
     {
       "id": "hiolo-south",
-      "title": "Hiolo South",
-      "fact": "At 1,274 m inside Pele's Pit, warm 47 °C water seeps from Hiolo South, feeding cauliflower-shaped mounds of iron-oxidising microbes around the opening.",
+      "title": "Warm iron mats",
+      "fact": "These cauliflower-shaped microbial mats thrive in 47 °C water, the warmest vents in Pele's Pit. They grow so fast that sampled patches reform within a single day.",
       "paragraphs": [
-        "Research cruises in 2006, 2008, 2009 and 2013 sampled Hiolo South at roughly 1,274 m inside Pele's Pit. Sylvan and colleagues reported a mean fluid temperature of about 47 degC, roughly 7 degC warmer than Hiolo North.",
-        "Jesser and colleagues documented cauliflower-shaped iron-oxidizing mats around an active orifice at Hiolo South."
+        "At Hiolo South, around 1,274 m deep inside Pele's Pit, research cruises measured mean fluid temperatures of about 47 °C, roughly 7 °C warmer than Hiolo North nearby.",
+        "Iron-oxidising microbes build pale and rusty cauliflower-shaped mats directly around the warm openings. The steep walls of Pele's Pit help trap rising nutrients over the vents, and scientists observed cleared patches of mat regrowing within a single day after sampling."
       ],
       "facts": [
         {
-          "label": "Hiolo South depth / mean fluid temperature",
-          "value": "~1,274 m / ~47 degC (sampled cruises)"
+          "label": "Hiolo South depth",
+          "value": "about 1,274 m"
         },
         {
-          "label": "Characteristic mat microbes",
-          "value": "iron-oxidizing Zetaproteobacteria"
+          "label": "Mean fluid temperature",
+          "value": "about 47 °C (Sylvan et al. 2017)"
+        },
+        {
+          "label": "Observed regrowth",
+          "value": "reformed within a day after sampling (1996 Lōʻihi Science Team)"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Jesser et al. (2015) — Quantitative PCR Analysis of Functional Genes in Iron-Rich Microbial Mats (Figure 2)",
+          "title": "1996 Lōʻihi Science Team, Seismic and Volcanic Event Summary (SOEST, University of Hawaiʻi)",
+          "url": "https://www.soest.hawaii.edu/earthsciences_archive/HCV/loihi-summary.html"
+        },
+        {
+          "title": "Jesser et al. 2015, Quantitative PCR Analysis of Functional Genes in Iron-Rich Microbial Mats",
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4393452/"
         },
         {
-          "title": "Volcano Watch: Treasures of the Deep Sea: Lo'ihi Hosts Hydrothermal Vents — USGS Hawaiian Volcano Observatory",
-          "url": "https://www.usgs.gov/news/volcano-watch-treasures-deep-sea-loihi-hosts-hydrothermal-vents"
-        },
-        {
-          "title": "Sylvan et al. (2017) — Evidence for microbial mediation of subseafloor nitrogen redox processes at Loihi Seamount, §§1, 3.1 and Table 1",
+          "title": "Sylvan et al. 2017, Evidence for microbial mediation of subseafloor nitrogen redox processes at Lōʻihi Seamount",
           "url": "https://fire.biol.wwu.edu/cmoyer/research/Sylvan_nitrogen_loihi_geocosmo17.pdf"
         }
       ],
@@ -201,39 +195,39 @@
     },
     {
       "id": "south-rift",
-      "title": "The south rift zone",
-      "fact": "A rift zone 31 km long runs across this volcano, and faint hydrothermal vents even seep from Ula Nui at its base, 5 km below the surface.",
+      "title": "South rift lava",
+      "fact": "Stacked lava flows like these are slowly building Hawai'i's next island along a 31 km rift. The peak still sits nearly a kilometre under the waves.",
       "paragraphs": [
-        "A rift system extends northwest and southeast from the summit for about 31 km in total. This tile's terrain deepens southward, from about 1,269 m at a reference point roughly 1 km south of the summit high to about 1,897 m at 3.4 km. These grid samples follow the general south-rift bearing.",
-        "Hydrothermal activity also occurs away from the summit: research cruises documented ultra-diffuse venting at Ula Nui near the volcano's base, about 5,000 m deep. Venting is not confined to Pele's Pit or the upper south rift."
+        "Like Kīlauea and Mauna Loa on the Big Island, Kamaʻehuakanaloa grows from eruptions along long volcanic rifts extending 31 km northwest and southeast of its summit. Here at about 1,269 m on the upper south rift, pillow lava flows stack downward as the ridge drops past 1,800 m.",
+        "Warm water does not stop near the summit: expeditions found faint, ultra-diffuse iron venting all the way down at Ula Nui near the volcano's base, about 5,000 m below sea level."
       ],
       "facts": [
         {
           "label": "Rift system length",
-          "value": "~31 km total (USGS)"
+          "value": "about 31 km (USGS)"
         },
         {
-          "label": "This tile's south-rift depth at 1 km / 3.4 km from summit",
-          "value": "-1,269 m / -1,897 m"
+          "label": "Depth here",
+          "value": "about 1,269 m"
+        },
+        {
+          "label": "Deepest basal vents (Ula Nui)",
+          "value": "about 5,000 m"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009 (value read directly from this tile's grid)",
-          "url": "https://www.gmrt.org/"
+          "title": "USGS Hawaiian Volcano Observatory, Kamaʻehuakanaloa overview",
+          "url": "https://www.usgs.gov/volcanoes/kama%E2%80%98ehuakanaloa"
         },
         {
-          "title": "USGS Hawaiian Volcano Observatory — rift system dimensions",
-          "url": "https://www.usgs.gov/volcanoes/loihi-seamount"
-        },
-        {
-          "title": "Sylvan et al. (2017) — summit vents and Ula Nui basal venting",
+          "title": "Sylvan et al. 2017, summit vents and Ula Nui basal venting",
           "url": "https://fire.biol.wwu.edu/cmoyer/research/Sylvan_nitrogen_loihi_geocosmo17.pdf"
         },
         {
-          "title": "USGS — Kamaʻehuakanaloa volcano, rifts and 1996 collapse",
-          "url": "https://www.usgs.gov/volcanoes/kama%E2%80%98ehuakanaloa"
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
+          "url": "https://www.gmrt.org/"
         }
       ],
       "confidence": "medium"

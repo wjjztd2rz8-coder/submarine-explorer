@@ -129,3 +129,7 @@ deeper slopes beyond the required tower scans.
   not be reached (expired TLS certificate); a retry later might add a second citation for the coordinate.
 - Chimney colour is now handled by `material_hint: "carbonate"` (see above). No GLB work was needed: no CC0
   pale-mineral-tower model was sought, and the schema already supports procedural chimneys.
+
+## W21 copy and fact-check update (2026-12-24)
+
+- Added NOAA Ocean Explorer 2005 logs for Poseidon (`https://archive.oceanexplorer.noaa.gov/explorations/05lostcity/logs/july31/july31.html`) and IMAX / Beehive regrowth (`https://archive.oceanexplorer.noaa.gov/explorations/05lostcity/logs/july30/july30.html`), alongside Aquino et al. 2024 (`https://agupubs.onlinelibrary.wiley.com/doi/10.1029/2023GC011010`) confirming Beehive's absence in September 2018 and fluid temperatures up to 116 °C.

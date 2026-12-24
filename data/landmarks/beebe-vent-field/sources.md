@@ -147,3 +147,7 @@ $ python3 tools/validate_landmark.py beebe-vent-field --strict
   outlines of specific named structures.
 - No photogrammetric or published shape data for Beebe's actual chimneys was found; the three
   placed chimney props are generic reconstructions.
+
+## W21 copy and fact-check update (2026-12-24)
+
+- Verified 401–403 °C supercritical venting, 2–3 km crust thickness, and gold-rich sulfide deposits (up to 93 ppm Au) in Webber et al. 2015 (`https://agupubs.onlinelibrary.wiley.com/doi/full/10.1002/2015GC005879`), and 1,100 m plume rise height in Connelly et al. 2012 (`https://www.nature.com/articles/ncomms1636`).

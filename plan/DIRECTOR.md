@@ -265,3 +265,9 @@ Screenshots: `.cache/winter/owner-1224/` in the main checkout. Finish by Dec 26.
 **W23 Surfaces** (Opus 5.6, after W19): from afar, above all under a ping, ground and wrecks look flat and repeated; Titanic's china and bottles lie too neatly and too clean.
 
 Liked: E controls, the closing picture, surfaces up close, the Start button is acceptable.
+
+- W19 part 1 (black flash: resolution steps no longer clear the canvas) published after gate16 (Titanic, Blue Hole, Titanic touch; 0 errors). Running: W19, W20, W21, W22; then W23.
+- W22 (Journal, sound fades, WASD, ring, caustics) published after gate17 (Blue Hole, Monterey, Blake; Blue Hole touch; 0 errors). The ring is unproven in Safari.
+- The owner linked their MacBook Air. W24 (Opus) measures freezes there; W19 fixes from its findings, and each step is measured on the Mac. At the end, remove what we left on the Mac.
+- W21 (Neon, all words checked and rewritten) published after gate18 (Axial, Beebe, Challenger; Titanic touch; 0 errors).
+- Known, live: ragged ping lines on the far seabed when the resolution is scaled down (from the black flash fix). Fixed on W19's branch (`ffa9168d`), being measured on the Mac.

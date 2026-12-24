@@ -25,17 +25,17 @@
     "heading_deg": 205
   },
   "briefing": {
-    "summary": "Descend about 1,540 m to the ASHES hydrothermal field, a cluster of black-smoker chimneys near the base of Axial Seamount's western caldera wall. Find and scan the Mushroom and Inferno chimneys, then survey the field's smaller vents and the real caldera terrain around them.",
+    "summary": "Descend about 1,540 m to the ASHES hydrothermal field near the western caldera wall of Axial Seamount. Inspect Mushroom and Inferno, then explore the smaller chimneys, tubeworm bush and fault wall nearby.",
     "depth_m": 1540,
     "facts": [
-      "Axial Seamount erupted in 1998, 2011 and 2015. Scientists use seafloor deformation and earthquakes to track the magma reservoir between eruptions.",
-      "ASHES is wired into the Ocean Observatories Initiative's Regional Cabled Array: sensors transmit measurements to shore in real time, and an HD camera records Mushroom on a scheduled imaging cycle.",
-      "ASHES is a compact field of dark sulfide chimneys on fractured basalt, with tubeworms and pale microbial mats around cooler flow.",
-      "Mushroom and Inferno, the field's two best-documented chimneys, sit only about 10 m apart -- keep an eye on your position so you scan both without leaving the immediate vent cluster."
+      "Axial Seamount erupted in 1998, 2011 and 2015. Scientists use seafloor pressure gauges and earthquakes to track magma refilling between eruptions.",
+      "ASHES is wired into the Ocean Observatories Initiative Regional Cabled Array: sensors stream data to shore in real time, and an HD camera films Mushroom every three hours.",
+      "ASHES is a compact field of dark metal-sulfide chimneys on fractured basalt, with tubeworms and pale microbial mats along cooler cracks.",
+      "Mushroom and Inferno sit only about 10 m apart near the base of the western caldera wall."
     ],
     "hazards": [
-      "Scalding vent fluid: Mushroom and Inferno vent over 275 degC just centimetres from near-freezing seawater.",
-      "Fragile mineral chimneys; keep a respectful distance to avoid damaging delicate spires.",
+      "Scalding vent fluid: Mushroom and Inferno blast water over 275 °C just centimetres from 2 °C seawater.",
+      "Fragile mineral chimneys: keep clear to avoid damaging delicate spires.",
       "Sunlight fades with depth; use your lights to read the deeper terrain.",
       "Active volcanic terrain: inflation, deflation and eruptions reshape the seafloor."
     ]
@@ -55,14 +55,14 @@
       "poi": "axial-ashes-inferno",
       "primary": true,
       "title": "Inferno chimney",
-      "hint": "Inferno stands beside Mushroom near the western wall, around 1,540 m."
+      "hint": "Inferno stands 10 m from Mushroom near the western wall, around 1,540 m."
     },
     {
       "id": "minor-chimneys",
       "type": "scan",
       "poi": "axial-ashes-minor-chimneys",
       "primary": false,
-      "title": "Hell, Phoenix and Virgin chimneys",
+      "title": "Hell, Phoenix and Virgin",
       "hint": "Find the smaller chimney group just east of Mushroom, around 1,540 m."
     },
     {

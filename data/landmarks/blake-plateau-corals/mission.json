@@ -15,18 +15,18 @@
     "heading_deg": 140
   },
   "briefing": {
-    "summary": "Dive to a dense cluster within the Blake Plateau coral mound province. Survey the raised mound terrain, the Desmophyllum pertusum thicket, a neighbouring mound and the channel between mounds.",
+    "summary": "Dive to a dense cluster of deep-sea coral hills on the Blake Plateau. Inspect the raised coral hills and white coral thicket, then explore an older mound and the rubble channel between them.",
     "depth_m": 750,
     "facts": [
-      "NOAA and partners announced this discovery in January 2024 (Sowers et al., Geomatics): a nearly continuous province of cold-water coral mounds stretching about 500 km along the southeastern US coast, covering roughly 6.4 million acres.",
-      "Mapping classified 83,908 individual mound-like peaks across the wider study region. Coral mounds commonly rise tens of metres above nearby seafloor.",
-      "The reef-building coral here is Desmophyllum pertusum (formerly Lophelia pertusa), a stony coral that needs no sunlight and instead filters food from the current.",
-      "By default you start beside the first find. With a surface start you begin at the surface directly above a dense mound cluster. Head south-east (about 140°) and descend."
+      "NOAA and partners announced this discovery in January 2024: a nearly continuous province of cold-water coral mounds stretching about 500 km off the southeastern US, covering roughly 6.4 million acres.",
+      "Sonar mapping counted 83,908 individual mound peaks across the region, many rising tens of metres off the seafloor.",
+      "The main reef-builder here is Desmophyllum pertusum, a stony coral that needs no sunlight and filters drifting food from the current.",
+      "With a surface start, head south-east and descend toward the coral hills."
     ],
     "hazards": [
       "Sunlight fades with depth; use your lights to read the deeper terrain.",
-      "The Gulf Stream runs strong and steady through this area -- expect a persistent current.",
-      "Fragile, slow-growing coral: these mounds took thousands of years to build. Keep a respectful distance and do not touch.",
+      "The Gulf Stream runs steady across the plateau, creating a persistent current.",
+      "Fragile, slow-growing coral: these mounds took thousands of years to build. Keep clear and do not touch.",
       "Moderate pressure: about 75 atmospheres at 750 m. Your Class B hull is rated to 6,500 m, well within margin."
     ]
   },
@@ -37,7 +37,7 @@
       "poi": "blake-mound-field-core",
       "primary": true,
       "title": "Coral hills",
-      "hint": "Find the raised coral hills on the plateau, in the mid-700 m depths."
+      "hint": "Find the raised coral hills on the plateau, near 745 m."
     },
     {
       "id": "coral-thicket",
@@ -45,23 +45,23 @@
       "poi": "blake-coral-thicket",
       "primary": true,
       "title": "White coral thicket",
-      "hint": "Look northeast of the coral hills for the white coral thicket, near 770 m."
+      "hint": "Look northeast of the coral hills for the white coral thicket, near 740 m."
     },
     {
       "id": "second-mound",
       "type": "scan",
       "poi": "blake-second-mound",
       "primary": false,
-      "title": "A neighbouring hill",
-      "hint": "Head southwest from the cluster to the next hill, near 780 m."
+      "title": "Old coral mound",
+      "hint": "Head southwest from the cluster to the older mound, near 775 m."
     },
     {
       "id": "inter-mound-channel",
       "type": "scan",
       "poi": "blake-inter-mound-channel",
       "primary": false,
-      "title": "Channel between the hills",
-      "hint": "Look just northwest of the cluster for the lower channel, near 780 m."
+      "title": "Rubble channel",
+      "hint": "Look northwest of the cluster for the lower rubble channel, near 780 m."
     }
   ],
   "completion": "all_primary"

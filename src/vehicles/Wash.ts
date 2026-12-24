@@ -127,11 +127,10 @@ export class Wash {
     this.points.matrixWorldAutoUpdate = false;
     this.points.renderOrder = 3;
     this.points.visible = count > 0;
-    const size = new THREE.Vector2();
     this.points.onBeforeRender = (renderer, _scene, camera) => {
-      renderer.getDrawingBufferSize(size);
+      const height = renderer.getRenderTarget()?.height ?? renderer.domElement.height;
       const fov = (camera as THREE.PerspectiveCamera).fov ?? 60;
-      this.material.uniforms.uScale!.value = size.y / (2 * Math.tan((fov * Math.PI) / 360));
+      this.material.uniforms.uScale!.value = height / (2 * Math.tan((fov * Math.PI) / 360));
     };
   }
 

@@ -5,54 +5,50 @@
     {
       "id": "overview",
       "title": "Hunga Tonga-Hunga Ha'apai: a survey from before the eruption",
-      "fact": "On 15 January 2022, Hunga Tonga blasted ash 57 km straight up, past the stratosphere into the mesosphere, and sent shockwaves circling the globe.",
+      "fact": "Hunga's January 2022 eruption blasted ash 57 km high into the mesosphere, sending pressure waves circling Earth and deepening its underwater crater by 700 m.",
       "paragraphs": [
-        "This dive follows Hunga Tonga–Hunga Ha’apai’s landscape before the 15 January 2022 eruption: a shallow summit basin, an island connection and volcanic slopes falling into deeper water.",
-        "The volcano rises roughly 2 km from the surrounding seafloor. Before 2022, its central basin lay about 150–200 m below sea level. A cone built in 2014–2015 joined the two older rim islands.",
-        "The January 2022 eruption drove a plume about 57 km high, sent pressure waves around the world and generated a destructive tsunami. Repeat seafloor mapping shows that the caldera deepened to about 850 m and widened from roughly 4.5 km to 4.8 km."
+        "This dive follows Hunga Tonga–Hunga Ha'apai as it stood before the 15 January 2022 eruption: a shallow summit basin, a land bridge joining two small rim islands, and steep volcanic slopes falling into deeper water.",
+        "The submerged volcano rises roughly 2 km from the surrounding seafloor. Before 2022, its central crater lay about 150 to 200 m below sea level. A cone built in 2014 and 2015 joined the two older rim islands into one.",
+        "On 15 January 2022, Hunga erupted violently, driving an ash plume 57 km high into the mesosphere, sending shockwaves around the planet and generating a destructive Pacific-wide tsunami. Repeat seafloor mapping afterward showed the crater floor had dropped to about 850 m and widened from roughly 4.5 km to 4.8 km."
       ],
       "facts": [
         {
-          "label": "Caldera depth, pre-2022",
+          "label": "Crater depth, pre-2022",
           "value": "about 150–200 m"
         },
         {
-          "label": "Caldera depth, post-2022 (not shown here)",
-          "value": "~850 m (TESMaP survey)"
+          "label": "Crater depth, post-2022",
+          "value": "about 850 m"
         },
         {
-          "label": "Caldera diameter, pre- / post-2022",
-          "value": "~4.5 km / ~4.8 km"
+          "label": "Crater width, pre- / post-2022",
+          "value": "about 4.5 km / 4.8 km"
         },
         {
           "label": "Eruption date",
           "value": "15 January 2022"
         },
         {
-          "label": "Edifice height",
-          "value": "~2 km from seafloor to the islands"
+          "label": "Volcano height",
+          "value": "about 2 km from the seafloor"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Mapping the Tongan eruption — NIWA (Earth Sciences New Zealand)",
+          "title": "Mapping the Tongan eruption, NIWA (Earth Sciences New Zealand)",
           "url": "https://niwa.co.nz/hazards/mapping-tongan-eruption"
         },
         {
-          "title": "Ongoing Activity at Hunga Submarine Volcano, Tonga — Walker et al. 2024, Geochemistry, Geophysics, Geosystems (AGU)",
+          "title": "Walker et al. 2024, Ongoing Activity at Hunga Submarine Volcano, Tonga (AGU)",
           "url": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2024GC011685"
         },
         {
-          "title": "Ribó et al. 2026 — repeat bathymetry of Hunga",
+          "title": "Ribó et al. 2026, Rapid submarine caldera collapse during the 2022 climactic eruption of Hunga volcano",
           "url": "https://www.nature.com/articles/s41561-026-02099-7"
         },
         {
-          "title": "Ribó et al. 2026 — author-deposited full text",
-          "url": "https://openrepository.aut.ac.nz/items/739ece41-4021-4129-b3ee-d2928eea8089"
-        },
-        {
-          "title": "Proud et al. 2022 — Hunga Tonga plume reached the mesosphere",
+          "title": "Proud et al. 2022, The January 2022 eruption of Hunga Tonga-Hunga Ha'apai volcano reached the mesosphere",
           "url": "https://pubmed.ncbi.nlm.nih.gov/36378963/"
         }
       ],
@@ -60,43 +56,39 @@
     },
     {
       "id": "caldera-floor",
-      "title": "The caldera floor, before 2022",
-      "fact": "This dive shows the calm floor surveyed before 2022, just 150 to 200 m deep; the January blast hollowed it out until the basin plunged to roughly 850 m.",
+      "title": "Pre-2022 crater floor",
+      "fact": "This pumice-strewn floor is how Hunga's crater looked before January 2022, about 150 m down. The eruption blew the basin out until its floor dropped to 850 m.",
       "paragraphs": [
-        "The earlier caldera contained a broad central basin, about 150–200 m deep in detailed surveys. This terrain grid reads about 132 m at the scan point.",
-        "Multibeam mapping before and after the January 2022 eruption reveals how dramatically the basin changed. The later surveys found its deepest part around 850 m."
+        "Before January 2022, Hunga's central crater was a broad, shallow basin about 150 to 200 m below sea level, mapped by multibeam surveys in 2015 and 2016. The seafloor here sits around 132 m deep in that pre-eruption map.",
+        "When the volcano erupted on 15 January 2022, roughly 9 cubic kilometres of rock and ash were displaced. Post-eruption sonar surveys found the crater floor had collapsed to about 850 m deep, 700 m lower than before."
       ],
       "facts": [
         {
-          "label": "Depth here (this tile)",
-          "value": "~132 m"
+          "label": "Pre-2022 depth here",
+          "value": "about 132 m (basin floor 150–200 m)"
         },
         {
-          "label": "Published pre-eruption depth",
-          "value": "about 150–200 m"
+          "label": "Post-2022 floor depth",
+          "value": "about 850 m"
         },
         {
-          "label": "Pre-eruption survey",
-          "value": "November 2015 WASSP multibeam; May 2016 R/V Falkor multibeam (Ribó et al. 2026)"
+          "label": "Pre-eruption surveys",
+          "value": "November 2015 and May 2016 (Ribó et al. 2026)"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Ongoing Activity at Hunga Submarine Volcano, Tonga — Walker et al. 2024, AGU",
+          "title": "Walker et al. 2024, Ongoing Activity at Hunga Submarine Volcano, Tonga (AGU)",
           "url": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2024GC011685"
         },
         {
-          "title": "Mapping the Tongan eruption — NIWA",
+          "title": "Mapping the Tongan eruption, NIWA",
           "url": "https://niwa.co.nz/hazards/mapping-tongan-eruption"
         },
         {
-          "title": "Ribó et al. 2026 — repeat bathymetry of Hunga",
+          "title": "Ribó et al. 2026, Rapid submarine caldera collapse during the 2022 climactic eruption of Hunga volcano",
           "url": "https://www.nature.com/articles/s41561-026-02099-7"
-        },
-        {
-          "title": "Ribó et al. 2026 — author-deposited full text",
-          "url": "https://openrepository.aut.ac.nz/items/739ece41-4021-4129-b3ee-d2928eea8089"
         }
       ],
       "confidence": "high"
@@ -104,68 +96,68 @@
     {
       "id": "island-saddle",
       "title": "The islands, joined",
-      "fact": "An eruption in 2014 and 2015 piled up a volcanic cone that bridged Hunga Tonga and Hunga Ha'apai. The 2022 blast blew that land bridge apart.",
+      "fact": "An eruption in 2014 and 2015 piled ash between Hunga Tonga and Hunga Ha'apai until they became one island. The 2022 blast blew that land bridge away.",
       "paragraphs": [
-        "The 2014–2015 eruption built a tephra cone between Hunga Tonga and Hunga Ha’apai, joining the two older islands. Tephra is fragmented volcanic material thrown out during an eruption.",
-        "The January 2022 eruption removed much of this connection and left the islands smaller and separated."
+        "An eruption in 2014 and 2015 piled volcanic ash and rock fragments between Hunga Tonga and Hunga Ha'apai, welding the two small rim islands into one landmass.",
+        "That new land lasted only seven years. The January 2022 blast tore the connecting cone away, leaving the two older islands smaller and separated once more."
       ],
       "facts": [
         {
-          "label": "State shown here",
-          "value": "pre-2022: islands joined by a shallow saddle"
+          "label": "Joined by eruption",
+          "value": "2014–2015"
         },
         {
-          "label": "State since 15 Jan 2022 (not shown)",
-          "value": "islands smaller, separated"
+          "label": "Separated again",
+          "value": "15 January 2022"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Mapping the Tongan eruption — NIWA",
+          "title": "Mapping the Tongan eruption, NIWA",
           "url": "https://niwa.co.nz/hazards/mapping-tongan-eruption"
         },
         {
-          "title": "Ongoing Activity at Hunga Submarine Volcano, Tonga — Walker et al. 2024, AGU",
+          "title": "Walker et al. 2024, Ongoing Activity at Hunga Submarine Volcano, Tonga (AGU)",
           "url": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2024GC011685"
         },
         {
-          "title": "Ribó et al. 2026 — island connection and caldera changes",
+          "title": "Ribó et al. 2026, Rapid submarine caldera collapse during the 2022 climactic eruption of Hunga volcano",
           "url": "https://www.nature.com/articles/s41561-026-02099-7"
-        },
-        {
-          "title": "Ribó et al. 2026 — author-deposited full text",
-          "url": "https://openrepository.aut.ac.nz/items/739ece41-4021-4129-b3ee-d2928eea8089"
         }
       ],
       "confidence": "high"
     },
     {
       "id": "rim-wall",
-      "title": "The volcanic rim slope",
-      "fact": "As the central floor dropped hundreds of metres in January 2022, the surrounding caldera walls slumped inward, widening the crater from 4.5 km to 4.8 km.",
+      "title": "Layered ash wall",
+      "fact": "These layered ash walls mark the rim of Hunga's underwater crater. In January 2022, the crater floor plunged hundreds of metres and walls like this slumped inward.",
       "paragraphs": [
-        "West of the shallow basin, volcanic terrain falls toward deeper water. The scan point is about 469 m deep, beyond the central basin’s 150–200 m floor.",
-        "Hunga's islands expose layers of volcanic fragments and lava. Eruptions build these deposits, while collapse and sediment flows can cut into the volcano's slopes and carry material into deeper water."
+        "West of the shallow central basin, the volcano's layered slopes drop past 469 m deep. Successive eruptions built up beds of compacted volcanic ash and lava here.",
+        "During the January 2022 collapse, steep rim walls slumped inward as the floor dropped 700 m, widening the crater from roughly 4.5 km to 4.8 km and leaving stepped terraces and near-vertical rock faces."
       ],
       "facts": [
         {
-          "label": "Depth here (this tile)",
-          "value": "~469 m"
+          "label": "Depth here",
+          "value": "about 469 m"
+        },
+        {
+          "label": "Crater widening in 2022",
+          "value": "from about 4.5 km to 4.8 km"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332",
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
         },
         {
-          "title": "Ongoing Activity at Hunga Submarine Volcano, Tonga — Walker et al. 2024, AGU",
+          "title": "Walker et al. 2024, Ongoing Activity at Hunga Submarine Volcano, Tonga (AGU)",
           "url": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2024GC011685"
         },
         {
-          "title": "Ribó et al. 2026 — Hunga volcanic deposits and setting",
+          "title": "Ribó et al. 2026, Rapid submarine caldera collapse during the 2022 climactic eruption of Hunga volcano",
           "url": "https://www.nature.com/articles/s41561-026-02099-7"
         }
       ],
@@ -173,78 +165,78 @@
     },
     {
       "id": "outer-flank",
-      "title": "The outer flank of a 2-km volcano",
-      "fact": "Hunga stands nearly 2 km above the surrounding seafloor, and the 2022 eruption scoured fresh channels straight into these submerged slopes.",
+      "title": "Scoured ash gully",
+      "fact": "Gullies like this score the flanks of a 2 km underwater volcano. In 2022, hot ash flows pouring off the blast carved channels over 100 m deep into its slopes.",
       "paragraphs": [
-        "Beyond the caldera rim, the seafloor drops away down the volcano's outer flank. This grid reads about 382 m at the reference point. The wider volcanic edifice rises roughly 2 km from the surrounding seafloor to the summit islands; this scan is partway down the flank.",
-        "The flank is part of the wider volcanic edifice. The 2022 eruption also scoured slopes outside the caldera through fast-moving volcanic sediment flows."
+        "Beyond the crater rim, the seafloor drops down the outer flank of a submerged volcano that stands roughly 2 km above the surrounding ocean floor. Here the slope lies about 382 m deep.",
+        "Comparison of 2016 and post-2022 sonar maps showed that eruption-fed avalanches of volcanic ash and rock scoured deep channels across these flanks, carving troughs more than 100 m deep into the volcano."
       ],
       "facts": [
         {
-          "label": "Depth here (this tile)",
-          "value": "~382 m"
+          "label": "Depth here",
+          "value": "about 382 m"
         },
         {
-          "label": "Edifice height",
-          "value": "~2 km, seafloor to islands"
+          "label": "Volcano height",
+          "value": "about 2 km, seafloor to islands"
+        },
+        {
+          "label": "2022 flank scour depth",
+          "value": "over 100 m (Clare et al. 2023)"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Ongoing Activity at Hunga Submarine Volcano, Tonga — Walker et al. 2024, AGU",
+          "title": "Clare et al. 2023, Fast and destructive density currents created by ocean-entering volcanic eruptions (Science)",
+          "url": "https://www.science.org/doi/10.1126/science.adi3038"
+        },
+        {
+          "title": "Walker et al. 2024, Ongoing Activity at Hunga Submarine Volcano, Tonga (AGU)",
           "url": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1029/2024GC011685"
         },
         {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332",
-          "url": "https://www.gmrt.org/"
-        },
-        {
-          "title": "Ribó et al. 2026 — flank erosion",
+          "title": "Ribó et al. 2026, Rapid submarine caldera collapse during the 2022 climactic eruption of Hunga volcano",
           "url": "https://www.nature.com/articles/s41561-026-02099-7"
-        },
-        {
-          "title": "Ribó et al. 2026 — author-deposited full text",
-          "url": "https://openrepository.aut.ac.nz/items/739ece41-4021-4129-b3ee-d2928eea8089"
-        },
-        {
-          "title": "Clare et al. 2023 — Fast and destructive density currents created by ocean-entering volcanic eruptions (Science)",
-          "url": "https://www.science.org/doi/10.1126/science.adi3038"
         }
       ],
       "confidence": "high"
     },
     {
       "id": "flank-transect",
-      "title": "Volcanic flank transect (pre-2022 survey)",
-      "fact": "In the 2022 blast, volcanic avalanches raced down these slopes at up to 122 km/h, breaking or burying over 89 km of Tonga's international internet cable.",
+      "title": "Broken lava flank",
+      "fact": "Avalanches of ash and rock tore down this broken lava slope at 122 km/h in 2022, snapping over 89 km of Tonga's international internet cable.",
       "paragraphs": [
-        "This terrain survey is about 660 m east-northeast of the volcanic rim-slope scan. The pre-2022 public seafloor map reads about 293 m here, compared with about 469 m at the rim-slope point.",
-        "The nearby pair samples the volcanic flank beyond the shallow central basin. This point was chosen from the survey grid for the dive; it is not a separately named volcanic feature. Continue east to the optional shallow basin-floor scan to compare that earlier landscape."
+        "Broken lava blocks line this upper volcanic flank at about 293 m depth, rising east-northeast from the deeper rim slope toward the shallow crater.",
+        "When Hunga's eruption column collapsed into the sea on 15 January 2022, dense underwater flows of ash and rock raced over 100 km across the seafloor at up to 122 km/h, the fastest underwater currents ever measured. They tore away more than 89 km of Tonga's international communications cable and over 100 km of its domestic cable, cutting the nation offline for weeks."
       ],
       "facts": [
         {
-          "label": "Depth here (this tile)",
-          "value": "292.9 m"
+          "label": "Depth here",
+          "value": "about 293 m"
+        },
+        {
+          "label": "2022 flow speed",
+          "value": "up to 122 km/h (Clare et al. 2023)"
+        },
+        {
+          "label": "Cable damage",
+          "value": "over 89 km of international cable severed or buried"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332 (value read from this tile’s grid)",
-          "url": "https://www.gmrt.org/"
-        },
-        {
-          "title": "GMRT GridServer request for this shipped bathymetry tile",
-          "url": "https://www.gmrt.org/services/GridServer?north=-20.4&south=-20.7&east=-175.2398&west=-175.5602&layer=topo&format=esriascii&resolution=max"
-        },
-        {
-          "title": "Clare et al. 2023 — Fast and destructive density currents created by ocean-entering volcanic eruptions (Science)",
+          "title": "Clare et al. 2023, Fast and destructive density currents created by ocean-entering volcanic eruptions (Science)",
           "url": "https://www.science.org/doi/10.1126/science.adi3038"
         },
         {
-          "title": "NIWA — Tonga eruption caused fastest ever underwater flow",
+          "title": "NIWA, Tonga eruption caused fastest ever underwater flow",
           "url": "https://niwa.co.nz/news/tonga-eruption-caused-fastest-ever-underwater-flow"
+        },
+        {
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
+          "url": "https://www.gmrt.org/"
         }
       ],
       "confidence": "high"

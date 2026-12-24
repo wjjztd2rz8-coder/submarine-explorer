@@ -27,7 +27,7 @@
     },
     {
       "id": "titanic-debris-coal",
-      "name": "Coal and china",
+      "name": "China and bottles",
       "lat": 41.7313,
       "lon": -49.9464,
       "depth_m": 3798,
@@ -52,7 +52,7 @@
     },
     {
       "id": "titanic-missing-piece",
-      "name": "The \"missing piece\"",
+      "name": "Broken hull bottom",
       "lat": 41.7285,
       "lon": -49.9473,
       "depth_m": 3797,
@@ -129,7 +129,7 @@
     },
     {
       "id": "titanic-debris-field",
-      "name": "Debris field",
+      "name": "Personal belongings",
       "lat": 41.73,
       "lon": -49.946,
       "depth_m": 3797,
@@ -151,7 +151,7 @@
     },
     {
       "id": "titanic-big-piece",
-      "name": "Where the \"Big Piece\" lay",
+      "name": "Torn hull plating",
       "lat": 41.7252,
       "lon": -49.949,
       "depth_m": 3798,
@@ -195,7 +195,7 @@
     },
     {
       "id": "titanic-channel",
-      "name": "Unnamed seabed channel",
+      "name": "Ice-rafted boulder",
       "lat": 41.7616,
       "lon": -49.99,
       "depth_m": 3865,

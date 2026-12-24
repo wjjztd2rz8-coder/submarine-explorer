@@ -11,6 +11,7 @@ import { SPECIES_BY_ID } from '../../world/life/catalogue.js';
 import { createSpeciesMesh, type SpeciesMesh } from '../../world/life/speciesMesh.js';
 import { NOISE_GLSL } from '../../world/props/finds/material.js';
 import { placeBoat, type Moment, type Stage } from './types.js';
+import { drawnHeight } from '../../render/sceneScale.js';
 
 const LIFT_M = 84;
 /** Metres a second she sinks on her own; the pilot can hurry her. */
@@ -232,7 +233,7 @@ export function touchdown(): Moment {
       siltUniforms.uCalm.value = s.calm ? 0.6 : 1;
       const { renderer, rig } = s.ctx;
       siltUniforms.uScale.value =
-        renderer.domElement.height / (2 * Math.tan((rig.camera.fov * Math.PI) / 360));
+        drawnHeight(renderer) / (2 * Math.tan((rig.camera.fov * Math.PI) / 360));
 
       const h = running ? height(s) : 0;
       const counting = running && landed < 0 && s.t > 0.8 && !hidden && !f.frozen;
