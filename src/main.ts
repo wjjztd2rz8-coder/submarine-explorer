@@ -6,6 +6,7 @@
 
 import { boot, showFatal } from './app/boot.js';
 import { startRuntime } from './app/startup.js';
+import { startFpsReadout } from './ui/fpsReadout.js';
 
 declare global {
   interface Window {
@@ -19,6 +20,7 @@ declare global {
 }
 
 async function main(): Promise<void> {
+  startFpsReadout(new URLSearchParams(window.location.search));
   const bootCtx = await boot();
   if (!bootCtx) return;
   await startRuntime(bootCtx);
