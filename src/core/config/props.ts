@@ -20,6 +20,8 @@ export type ChimneyMaterial = 'basalt' | 'carbonate' | 'sulfide';
 export interface PropsConfig {
   /** Camera distance (m) inside which a prop draws its full mesh, unless the entry sets `lod_distance_m`. */
   defaultLodDistanceM: number;
+  /** Whatever an entry says, no prop swaps to its silhouette closer than this on the tier: a player sees that happen. */
+  fullWithinM: Record<string, number>;
   /** Camera distance (m) beyond which a prop is hidden entirely, impostor included. */
   cullDistanceM: number;
   /** A prop is never culled closer than `lod distance * cullLodFactor`, so big LODs still get an impostor band. */
@@ -119,6 +121,7 @@ export const DEFAULT_PROPS: PropsConfig = {
   // Titanic's fog (abyss band) hides almost everything past ~1.5 km, so
   // full meshes out to 900 m and silhouettes to 2.5 km are invisible swaps.
   defaultLodDistanceM: 900,
+  fullWithinM: { low: 0, medium: 170, high: 220 },
   cullDistanceM: 2500,
   cullLodFactor: 1.5,
   impostorOpacity: 0.55,

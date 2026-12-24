@@ -19,7 +19,7 @@ export interface WreckDetail {
   textureSize: number;
   /** Derive a normal map from the detail texture. */
   normalMap: boolean;
-  /** Distance (m, from the hull's bounding box) at which the near LOD gives way to mid. */
+  /** Distance (m) that near pieces grow in from (`assemble.ts`). */
   nearLodM: number;
   /** Hull grid density multiplier (stations along the length). */
   meshDensity: number;

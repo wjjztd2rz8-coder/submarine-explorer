@@ -15,6 +15,7 @@
  */
 
 import * as THREE from 'three';
+import { growIn } from '../../render/growIn.js';
 import type { Biome, ScatterKind } from '../TerrainBiome.js';
 import {
   placeCell,
@@ -42,10 +43,23 @@ export interface ScatterOptions {
 }
 
 const CELL_M = 64;
+/** The camera moves this far between two gathers, so instances are gathered from this much beyond. */
+const STEP_M = CELL_M * 0.5;
+/** Pieces grow to their size over this share of the draw range, outermost first. */
+const GROW_SHARE = 0.3;
 /** Cells generated per update() call (each is ~100-400 height/normal queries). */
 const CELLS_PER_FRAME = 2;
 /** Hard cap on instances per kind (memory and vertex cost). */
 const CAP_PER_KIND = 4096;
+
+const scatterMaterial = (kind: ScatterMaterialKind): THREE.MeshStandardMaterial =>
+  new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: kind === 'rock' ? 0.88 : 0.85,
+    metalness: 0,
+    vertexColors: true,
+    side: kind === 'rock' ? THREE.FrontSide : THREE.DoubleSide,
+  });
 
 interface ScatterStats {
   cells: number;
@@ -62,7 +76,8 @@ export class Scatter {
   private readonly cells = new Map<string, CellResult>();
   private readonly meshes = new Map<ScatterKind, THREE.InstancedMesh>();
   private readonly geometries = new Map<ScatterKind, THREE.BufferGeometry>();
-  private readonly materials = new Map<ScatterMaterialKind, THREE.MeshStandardMaterial>();
+  private readonly materials = new Map<ScatterKind, THREE.MeshStandardMaterial>();
+  private rockMap: THREE.Texture | null = null;
   private lastX = Number.NaN;
   private lastZ = Number.NaN;
   private dirty = true;
@@ -103,40 +118,17 @@ export class Scatter {
       seed: opts.seed,
       exclude: opts.exclude,
     };
-    if (opts.density > 0 && typeof document !== 'undefined') {
-      this.materials.set(
-        'rock',
-        new THREE.MeshStandardMaterial({
-          color: 0xffffff,
-          roughness: 0.88,
-          metalness: 0,
-          vertexColors: true,
-        }),
-      );
-      this.materials.set(
-        'soft',
-        new THREE.MeshStandardMaterial({
-          color: 0xffffff,
-          roughness: 0.85,
-          metalness: 0,
-          vertexColors: true,
-          side: THREE.DoubleSide,
-        }),
-      );
-      void opts.rockTexture?.then((tex) => {
-        const mat = this.materials.get('rock');
-        if (!tex || !mat || this.disposed) return;
-        // Rock uvs are metre-scale box projections; the map is a luminance
-        // pattern (mean 0.5), so brighten it back to neutral.
-        mat.map = tex;
-        mat.color.setScalar(4.2);
-        mat.needsUpdate = true;
+    if (this.enabled)
+      void opts.rockTexture?.then((map) => {
+        if (!map || this.disposed) return;
+        this.rockMap = map;
+        for (const [kind, material] of this.materials)
+          if (SCATTER_TYPES[kind].material === 'rock') this.dress(material);
       });
-    }
   }
 
   get enabled(): boolean {
-    return this.opts.density > 0 && this.materials.size > 0;
+    return this.opts.density > 0 && typeof document !== 'undefined';
   }
 
   /** Call once per frame with the camera. Cheap when nothing changed. */
@@ -184,7 +176,7 @@ export class Scatter {
     }
 
     const moved = Math.hypot(cx - this.lastX, cz - this.lastZ);
-    if (this.dirty || !(moved < CELL_M * 0.5)) this.rebuild(cx, cz);
+    if (this.dirty || !(moved < STEP_M)) this.rebuild(cx, cz);
   }
 
   /** Gather resident cells into the per-kind instanced meshes. */
@@ -199,8 +191,7 @@ export class Scatter {
 
     for (const kind of perKind.keys()) {
       const def = SCATTER_TYPES[kind];
-      const range = Math.min(R, def.drawRangeM);
-      const r2 = range * range;
+      const r2 = Math.min(R, def.drawRangeM + STEP_M) ** 2;
       const mesh = this.meshFor(kind);
       let n = 0;
       for (const cell of this.cells.values()) {
@@ -233,8 +224,11 @@ export class Scatter {
       }
       mesh.count = n;
       mesh.visible = n > 0;
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      for (const buffer of [mesh.instanceMatrix, mesh.instanceColor!]) {
+        buffer.clearUpdateRanges();
+        buffer.addUpdateRange(0, n * buffer.itemSize);
+        buffer.needsUpdate = n > 0;
+      }
       total += n;
     }
     this.stats.cells = this.cells.size;
@@ -253,7 +247,12 @@ export class Scatter {
         ? fracturedBasaltGeometry(kind, this.opts.biome)
         : def.geometry();
     this.geometries.set(kind, geo);
-    mesh = new THREE.InstancedMesh(geo, this.materials.get(def.material), CAP_PER_KIND);
+    const material = scatterMaterial(def.material);
+    if (def.material === 'rock') this.dress(material);
+    const goneM = Math.min(this.opts.rangeM - STEP_M, def.drawRangeM);
+    growIn(material, goneM * (1 - GROW_SHARE), goneM);
+    this.materials.set(kind, material);
+    mesh = new THREE.InstancedMesh(geo, material, CAP_PER_KIND);
     mesh.name = `scatter:${kind}`;
     // Fist-sized litter by the thousand: its shadows are too small to see and dear to draw.
     mesh.userData.noShadow = def.material !== 'rock' || kind === 'dropstone' || kind === 'rubble';
@@ -265,6 +264,14 @@ export class Scatter {
     this.group.add(mesh);
     this.meshes.set(kind, mesh);
     return mesh;
+  }
+
+  /** Rock uvs are metre-scale box projections; the map is a luminance pattern (mean 0.5), so brighten it back to neutral. */
+  private dress(material: THREE.MeshStandardMaterial): void {
+    if (!this.rockMap || material.map) return;
+    material.map = this.rockMap;
+    material.color.setScalar(4.2);
+    material.needsUpdate = true;
   }
 
   dispose(): void {

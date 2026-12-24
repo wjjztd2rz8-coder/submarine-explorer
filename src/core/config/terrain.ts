@@ -305,7 +305,7 @@ export const DEFAULT_TERRAIN: TerrainConfig = {
       pbrNormals: false,
       textureBreakup: false,
       scatterDensity: 0.25,
-      scatterRangeM: 90,
+      scatterRangeM: 115,
     },
     medium: {
       detailSubdiv: 2,
@@ -315,7 +315,7 @@ export const DEFAULT_TERRAIN: TerrainConfig = {
       pbrNormals: true,
       textureBreakup: true,
       scatterDensity: 0.6,
-      scatterRangeM: 150,
+      scatterRangeM: 180,
     },
     high: {
       detailSubdiv: 3,
@@ -325,7 +325,7 @@ export const DEFAULT_TERRAIN: TerrainConfig = {
       pbrNormals: true,
       textureBreakup: true,
       scatterDensity: 1,
-      scatterRangeM: 220,
+      scatterRangeM: 250,
     },
   },
 };
