@@ -12,6 +12,7 @@ import { qualityPixelRatio, readDeviceCaps, resolveQuality } from '../core/Quali
 import { Save } from '../core/Save.js';
 import { chooseTileId, resolveMissionRoute } from '../game/MissionRouter.js';
 import { installWaterOptics } from '../render/waterOptics.js';
+import { loaded } from '../ui/loading.js';
 import { reserveGlowLights } from '../world/presets/shared.js';
 import { TileLoader } from '../world/TileLoader.js';
 import { makeExposer, type AppState, type BootContext } from './context.js';
@@ -22,6 +23,7 @@ import { shellUrl } from '../util/navigation.js';
 
 /** Show the "Dive aborted" card and record the message for tests. */
 export function showFatal(message: string): void {
+  loaded(1);
   window.__gameError = message;
   const el = document.createElement('div');
   el.className = 'fatal';

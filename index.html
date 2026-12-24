@@ -64,9 +64,42 @@
       crossorigin
     />
     <link rel="stylesheet" href="/src/styles.css" />
+    <style>
+      /* Shown only when the wait passes a second and a half (src/ui/loading.ts). */
+      body {
+        background: #020a12;
+      }
+      #loading {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        z-index: 1;
+        width: 180px;
+        margin-left: -90px;
+        color: #cfe3ea;
+        font:
+          15px/2 system-ui,
+          sans-serif;
+        text-align: center;
+        animation: loading 0.4s 1.5s both;
+      }
+      #loading::after {
+        display: block;
+        height: 2px;
+        background: linear-gradient(currentColor, currentColor) no-repeat #ffffff26;
+        background-size: calc(var(--loaded, 0.1) * 100%) 100%;
+        content: '';
+      }
+      @keyframes loading {
+        from {
+          opacity: 0;
+        }
+      }
+    </style>
   </head>
   <body>
     <canvas id="viewport"></canvas>
+    <div id="loading" role="status">Loading</div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

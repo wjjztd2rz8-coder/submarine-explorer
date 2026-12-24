@@ -6,6 +6,7 @@
 
 import { boot, showFatal } from './app/boot.js';
 import { startRuntime } from './app/startup.js';
+import { loaded } from './ui/loading.js';
 import { startFpsReadout } from './ui/fpsReadout.js';
 
 declare global {
@@ -21,7 +22,9 @@ declare global {
 
 async function main(): Promise<void> {
   startFpsReadout(new URLSearchParams(window.location.search));
+  loaded(0.4);
   const bootCtx = await boot();
+  loaded(0.6);
   if (!bootCtx) return;
   await startRuntime(bootCtx);
 }

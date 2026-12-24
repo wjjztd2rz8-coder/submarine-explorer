@@ -34,6 +34,7 @@ function pending<T>() {
 function diveContext(loader: TileLoader, tileId: string): BootContext {
   vi.stubGlobal('window', new EventTarget());
   vi.stubGlobal('document', {
+    getElementById: () => null,
     body: { append() {} },
     createElement: () => ({ append() {}, setAttribute() {}, remove() {} }),
   });
