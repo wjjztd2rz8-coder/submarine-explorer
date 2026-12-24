@@ -287,3 +287,13 @@ Liked: E controls, the closing picture, surfaces up close, the Start button is a
 - Titanic's bow, ratio 1.5, Chromium uncapped: 4.9 ms quiet, 4.6 ping, 6.2 turning (95th percentile 7.5). Room for 120 fps on an M4. An M1 is not measured, and neither is a 120 Hz screen.
 - Measuring script: `tools/playtest/mac-profile.mjs` on branch `t3/profile-submarine-freezes`. Its worktree is still on the Mac.
 - From here: only fixes from the owner's next play.
+
+### Owner playtest 2, Dec 24 midday (live build): "smooth enough to send"
+
+Pictures: `.cache/winter/owner-1224b/`. Liked: Titanic is "very interesting", the diving music, the look near Titanic. Work starts after the 13:30 budget reset; at most four worktrees at once; finish Dec 26.
+
+- **W25 Light and shape** (Opus): "weird lighting on shallower dives and when the lights aren't on assets. Just feels wrong/fake". Dark grid-like smears on unlit ground and rock (`no-lamp-shading.png`). Suspects: depth occlusion in `src/shaders/underwater.ts`, baked `aCavity`, W23's curvature shading. Switch each off in turn to find the cause before fixing. Then believable daylight on unlit things. Cave overhang edges paper-thin (`thin-edges.png`): real thickness. Titanic's hull flat from afar.
+- **W26 Entrances** (Opus): nothing appears or grows in view, at home, in the fall or in a dive. Animals swim or drift in from outside the picture or out of the dark; the home sub is already there and the camera pans to it (replaces the grow-in of `src/descent/hazeIn.ts`). The humpback (`home-whale.png`) reads as a dolphin with a dragonfly's fins: rebuild it.
+- **W27 Ending** (small, director): at the last find `MissionRouter.showBanner('all')` surfaces at once. Instead a popup: Surface (U) or Keep exploring.
+- **W28 Animals close up** (Opus; words by Neon, facts checked): see a scanned animal close and read more about it, after the scan and in the Journal.
+- **W29 Safari and weak machines** (Opus, on the Mac muted, and here): Safari "noticeably more choppy". Owner's report: 28 hitches at the Blue Hole, a run of 54 to 68 ms frames at 8.3 to 9.3 s, then 639 and 210 ms; it guessed a 78 Hz screen on a 60 Hz one, so frame timing is jittery. Add the spread of frame times to the report. Weak laptop stand-in on this box: slowed CPU, Low quality, software drawing as a worst case; does the automatic quality choose well? This gives a bound, not a promise: no weak GPU here.
