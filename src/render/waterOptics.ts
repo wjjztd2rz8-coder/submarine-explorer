@@ -2,12 +2,12 @@
  * Water optics shared by every material in the scene.
  *
  * Water does not dim light evenly: red dies within a few metres, green much
- * later, blue last. Two of Three's shader chunks are patched once, before the
+ * later, blue last. Three's shader chunks are patched once, before the
  * first program is compiled, so terrain, wrecks, animals and vents all agree:
  *
  *   - lamp light loses red along the way from the lamp to the surface
- *     (`getSpotLightInfo`), and lit surfaces roll off below 1.0 so only true
- *     emitters ever cross the bloom threshold (`lights_fragment_end`);
+ *     (`compactLight.ts`), and lit surfaces roll off below 1.0 so only true
+ *     emitters ever cross the bloom threshold (`compactLight.ts`);
  *   - what a surface sends back loses red again on the way to the eye
  *     (`fog_fragment`): near things are warm and crisp, far ones blue-green.
  *
@@ -22,7 +22,7 @@
 
 import * as THREE from 'three';
 import { BIO, BIO_GLSL, BIO_VEC4 } from './bio.js';
-import { CAUSTIC_GLSL } from './caustics.js';
+import { installCompactLight } from './compactLight.js';
 
 /**
  * vec4[5]:
@@ -190,53 +190,11 @@ export function installWaterOptics(surfacePing: boolean): void {
   c.fog_vertex = FOG_VERT;
   c.fog_pars_fragment = define + FOG_FRAG_PARS;
   c.fog_fragment = FOG_FRAG;
-  c.lights_pars_begin =
-    '#ifndef WATER_OPTICS\n#define WATER_OPTICS\nuniform vec4 uOptics[5];\n#endif\n' +
-    patch(
-      c.lights_pars_begin!,
-      'light.color *= getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay );',
-      // Decay 0 marks the caustic projector, whose sunlight is already filtered.
-      `$&
-			if ( spotLight.decay > 0.0 ) light.color *= exp( - lightDistance * uOptics[ 0 ].xyz );`,
-    );
-  // The caustics' light carries a moving web instead of a picture. See `caustics.ts`.
-  c.lights_fragment_begin = patch(
-    c.lights_fragment_begin!,
-    'spotColor = texture2D( spotLightMap[ SPOT_LIGHT_MAP_INDEX ], spotLightCoord.xy );',
-    'spotColor = causticLight( spotLightMap[ SPOT_LIGHT_MAP_INDEX ], vSpotLightCoord[ i ] );',
-  );
-  c.lights_pars_begin += CAUSTIC_GLSL;
-  // Outside the lamps' cones, past their reach or facing away, a light adds exactly nothing: say so before
-  // the reflectance is worked out. Most of a deep frame is like that.
-  c.lights_physical_pars_fragment = patch(
-    c.lights_physical_pars_fragment!,
-    'vec3 irradiance = dotNL * directLight.color;',
-    `$&
-	#if ! defined( USE_CLEARCOAT ) && ! defined( USE_SHEEN )
-		if ( max( irradiance.r, max( irradiance.g, irradiance.b ) ) <= 0.0 ) return;
-	#endif`,
-  );
-  c.lights_fragment_end += /* glsl */ `
-{
-  // A filmic shoulder on direct light, hue kept: pale sand under a lamp glows, never clips.
-  vec3 lit = reflectedLight.directDiffuse + reflectedLight.directSpecular;
-  float litPeak = max(lit.r, max(lit.g, lit.b));
-  if (uOptics[0].w > 0.0 && litPeak > 0.4) {
-    float litRoll = (0.4 + 0.5 * (1.0 - exp(-(litPeak - 0.4) / 0.5))) / litPeak;
-    reflectedLight.directDiffuse *= litRoll;
-    reflectedLight.directSpecular *= litRoll;
-  }
-}
-`;
+  installCompactLight(c);
   for (const lib of Object.values(THREE.ShaderLib)) {
     if (lib.uniforms && 'fogColor' in lib.uniforms) {
       lib.uniforms.uOptics = { value: OPTICS };
       lib.uniforms.uBio = { value: BIO };
     }
   }
-}
-
-function patch(source: string, find: string, replace: string): string {
-  if (!source.includes(find)) throw new Error('water optics: Three shader chunk changed');
-  return source.replace(find, replace);
 }
