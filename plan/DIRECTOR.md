@@ -214,3 +214,5 @@ The answer column is the director's decision; a builder may find a better route 
 
 **W8 Speed** (added): Firefox on a Mac is locked at 60 with 10 to 15 hitches, mostly mid-dive;
 Blue Hole hitches badly in its dive. The readout vanished during the dive.
+
+- W11 (screens) merged and published after gate8 (Titanic, Blue Hole, Titanic touch; 0 errors). Running: W12, W10, W8. W12 merges next; it may touch `reveal.ts`, `photo.ts`, `systems/audio.ts` too.
