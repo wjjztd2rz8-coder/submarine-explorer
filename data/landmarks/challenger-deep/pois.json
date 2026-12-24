@@ -4,7 +4,7 @@
   "pois": [
     {
       "id": "cd-leggo-amphipod-site",
-      "name": "\"Leggo\" lander site — amphipod bait station",
+      "name": "Where Leggo landed",
       "lat": 11.36854,
       "lon": 142.587517,
       "snap_to_seabed": true,
@@ -30,7 +30,7 @@
     },
     {
       "id": "cd-eastern-floor",
-      "name": "Eastern Pool floor transect",
+      "name": "Eastern Pool floor",
       "lat": 11.3703677489663,
       "lon": 142.59017944335938,
       "snap_to_seabed": true,
@@ -52,7 +52,7 @@
     },
     {
       "id": "cd-north-wall",
-      "name": "North inner wall",
+      "name": "North trench wall",
       "lat": 11.4055,
       "lon": 142.583,
       "snap_to_seabed": true,
@@ -77,7 +77,7 @@
     },
     {
       "id": "cd-central-basin",
-      "name": "Central Pool (second basin)",
+      "name": "Central Pool",
       "lat": 11.3676,
       "lon": 142.427,
       "snap_to_seabed": true,
@@ -102,7 +102,7 @@
     },
     {
       "id": "cd-axis-sill",
-      "name": "Sill between the Central and Eastern Pools",
+      "name": "Ridge between the pools",
       "lat": 11.362,
       "lon": 142.515,
       "snap_to_seabed": true,
@@ -127,7 +127,7 @@
     },
     {
       "id": "cd-published-coordinate",
-      "name": "Catalog coordinate (11°22.4'N 142°35.5'E)",
+      "name": "The old chart mark",
       "lat": 11.3733,
       "lon": 142.5917,
       "snap_to_seabed": true,
@@ -152,7 +152,7 @@
     },
     {
       "id": "cd-kairei-position",
-      "name": "Eastern Pool: 1998/99 Kairei survey position",
+      "name": "The 1998 Kairei sounding",
       "lat": 11.371,
       "lon": 142.593,
       "snap_to_seabed": true,

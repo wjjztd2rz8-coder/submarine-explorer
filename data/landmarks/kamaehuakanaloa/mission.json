@@ -30,7 +30,7 @@
     "heading_deg": 190
   },
   "briefing": {
-    "summary": "Dive on the summit of Kama'ehuakanaloa, the youngest volcano in the Hawaiian chain, then scan the low-temperature, iron-rich hydrothermal vents inside Pele's Pit -- the crater left by the volcano's 1996 summit collapse. Optional objectives trace the south rift zone.",
+    "summary": "Dive on the summit of Kama'ehuakanaloa, the youngest volcano in the Hawaiian chain, then scan the low-temperature, iron-rich hydrothermal vents inside Pele's Pit -- the crater left by the volcano's 1996 summit collapse. An optional stop traces the south rift zone.",
     "depth_m": 1300,
     "facts": [
       "Renamed from Lo'ihi to Kama'ehuakanaloa in July 2021 by the Hawai'i Board on Geographic Names, restoring a name drawn from Hawaiian mele recorded decades before the 1955 descriptive name.",
@@ -50,7 +50,7 @@
       "type": "scan",
       "poi": "kh-hiolo-north",
       "primary": true,
-      "title": "Survey Hiolo North",
+      "title": "Hiolo North vents",
       "hint": "Head southwest of the summit into Pele's Pit, near 1,300 m."
     },
     {
@@ -58,7 +58,7 @@
       "type": "scan",
       "poi": "kh-hiolo-south",
       "primary": true,
-      "title": "Survey Hiolo South",
+      "title": "Hiolo South vents",
       "hint": "Look south of the summit inside Pele's Pit, around 1,275 m."
     },
     {
@@ -66,7 +66,7 @@
       "type": "scan",
       "poi": "kh-south-rift",
       "primary": false,
-      "title": "Trace the south rift",
+      "title": "South rift",
       "hint": "Follow the deepening volcanic slope south from the summit, around 1,280 m here."
     }
   ],

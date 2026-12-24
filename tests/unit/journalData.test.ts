@@ -885,14 +885,14 @@ describe('debrief wording', () => {
     [0, 0, 'Dive summary'],
     [0, 2, 'Dive summary'],
     [1, 2, 'Dive summary'],
-    [2, 2, 'Primaries complete'],
+    [2, 2, 'Main finds complete'],
   ])('keeps counts solely in the metric row (%s of %s primary)', (completed, total, title) => {
     expect(debriefText('surface', { completed, total })).toEqual({ title });
   });
 
   it('distinguishes all objectives and aborts without a second objective tally', () => {
     const primaries = { completed: 2, total: 2 };
-    expect(debriefText('all', primaries)).toEqual({ title: 'All objectives complete' });
+    expect(debriefText('all', primaries)).toEqual({ title: 'All finds complete' });
     expect(debriefText('abort', primaries, -1180)).toEqual({
       title: 'Dive aborted',
       subtitle: 'Hull failure at 1,180 m',

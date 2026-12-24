@@ -3,7 +3,7 @@
   "opening": {
     "mission": {
       "rangeM": 160,
-      "destinationLabel": "the coral mound cluster"
+      "destinationLabel": "the coral hills"
     },
     "freeDive": {
       "hero": "lophelia-mound",

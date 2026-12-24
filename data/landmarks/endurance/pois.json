@@ -4,7 +4,7 @@
   "pois": [
     {
       "id": "endurance-hull",
-      "name": "Endurance: main hull",
+      "name": "The hull",
       "lat": -68.739167,
       "lon": -52.329722,
       "depth_m": 2995,
@@ -31,7 +31,7 @@
     },
     {
       "id": "endurance-stern-nameplate",
-      "name": "Stern: \"ENDURANCE\" and the pole star",
+      "name": "Her name on the stern",
       "lat": -68.739347,
       "lon": -52.329722,
       "depth_m": 2996,

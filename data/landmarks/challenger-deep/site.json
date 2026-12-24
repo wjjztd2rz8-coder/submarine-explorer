@@ -7,7 +7,7 @@
     "mission": {
       "rangeM": 140,
       "yawOffset": 25,
-      "destinationLabel": "Leggo's lander site"
+      "destinationLabel": "where Leggo landed"
     },
     "freeDive": {
       "hero": "leggo-lander-marker",

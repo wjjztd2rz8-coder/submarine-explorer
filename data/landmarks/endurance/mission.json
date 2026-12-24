@@ -20,7 +20,7 @@
     "facts": [
       "Every one of the 28 men aboard survived the sinking; Shackleton got them off onto the ice before she went down. This is a protected monument, not a grave.",
       "Endurance was found upright, intact and \"in a brilliant state of preservation\" by the Endurance22 expedition, 100 years to the day after Shackleton's burial at South Georgia.",
-      "By default you start beside the first objective. With a surface start you begin at the surface about 1.5 km north of the wreck. Head south (about 180°) and descend.",
+      "By default you start beside the first find. With a surface start you begin at the surface about 1.5 km north of the wreck. Head south (about 180°) and descend.",
       "Open bathymetry here has no dedicated survey of the wreck site and falls back to a coarse global fill, far too coarse to show a 44 m wooden ship."
     ],
     "hazards": [
@@ -37,7 +37,7 @@
       "type": "scan",
       "poi": "endurance-hull",
       "primary": true,
-      "title": "Scan the main hull",
+      "title": "The hull",
       "hint": "Find the upright hull on the Weddell Sea floor, around 3,000 m."
     },
     {
@@ -45,15 +45,15 @@
       "type": "scan",
       "poi": "endurance-stern-nameplate",
       "primary": true,
-      "title": "Scan the stern nameplate",
-      "hint": "Look just south of the hull centre for the stern nameplate, around 3,000 m."
+      "title": "Her name on the stern",
+      "hint": "Look just south of the hull centre for the stern, around 3,000 m."
     },
     {
       "id": "helm",
       "type": "scan",
       "poi": "endurance-helm",
       "primary": false,
-      "title": "Find the wheel and marine life",
+      "title": "The ship's wheel",
       "hint": "Look by the stern, just east of the hull centre, near 3,000 m."
     },
     {
@@ -61,8 +61,8 @@
       "type": "scan",
       "poi": "endurance-rigging-debris",
       "primary": false,
-      "title": "Survey the fallen masts and funnel",
-      "hint": "Find the fallen-rigging marker beside the hull, near 3,000 m."
+      "title": "Fallen masts and funnel",
+      "hint": "Look beside the hull for the fallen masts and funnel, near 3,000 m."
     }
   ],
   "completion": "all_primary"

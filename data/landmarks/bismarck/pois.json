@@ -4,7 +4,7 @@
   "pois": [
     {
       "id": "bismarck-hull",
-      "name": "Bismarck: main hull",
+      "name": "The hull",
       "lat": 48.15,
       "lon": -16.117,
       "depth_m": 4213,
@@ -32,7 +32,7 @@
     },
     {
       "id": "bismarck-turret-debris",
-      "name": "Detached main gun turrets",
+      "name": "Fallen gun turrets",
       "lat": 48.15076,
       "lon": -16.109,
       "depth_m": 4164,
@@ -57,7 +57,7 @@
     },
     {
       "id": "bismarck-damage",
-      "name": "Battle damage: shell and torpedo hits",
+      "name": "Battle damage",
       "lat": 48.14978,
       "lon": -16.11772,
       "depth_m": 4212,
@@ -84,7 +84,7 @@
     },
     {
       "id": "bismarck-memorial",
-      "name": "Memorial marker",
+      "name": "Memorial",
       "lat": 48.150176,
       "lon": -16.116717,
       "depth_m": 4212,
@@ -107,7 +107,7 @@
     },
     {
       "id": "bismarck-skid-trail",
-      "name": "The seamount flank",
+      "name": "The volcano slope",
       "lat": 48.15089,
       "lon": -16.11317,
       "snap_to_seabed": true,

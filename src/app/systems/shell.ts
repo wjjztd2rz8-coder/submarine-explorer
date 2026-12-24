@@ -124,7 +124,7 @@ export function initializeShell(ctx: ShellContext): void {
         objectives: () =>
           ctx.missionRouter?.mission.objectives.map((objective) => ({
             title: objective.title,
-            hint: objectiveHints.get(objective.id) ?? 'Explore the site to locate this objective.',
+            hint: objectiveHints.get(objective.id) ?? 'Explore the site to find this.',
             complete: objective.complete,
             primary: objective.primary,
           })) ?? [],

@@ -43,7 +43,7 @@
       "type": "scan",
       "poi": "great-blue-hole-stalactites",
       "primary": true,
-      "title": "Scan the stalactite gallery",
+      "title": "Stalactite gallery",
       "hint": "Face the nearby limestone alcove inside the hole."
     },
     {
@@ -51,7 +51,7 @@
       "type": "scan",
       "poi": "great-blue-hole-lower-chamber",
       "primary": true,
-      "title": "Survey the lower chamber",
+      "title": "Lower chamber",
       "hint": "Descend into the open centre of the hole."
     },
     {
@@ -59,7 +59,7 @@
       "type": "scan",
       "poi": "great-blue-hole-stalactites-east",
       "primary": true,
-      "title": "Scan the eastern stalactite gallery",
+      "title": "Eastern stalactite gallery",
       "hint": "Follow the wall a short way south-east to the second limestone alcove."
     }
   ],

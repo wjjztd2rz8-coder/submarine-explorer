@@ -143,7 +143,7 @@
       ],
       "facts": [
         {
-          "label": "Wall slope (this survey's wall POI)",
+          "label": "Wall slope (this survey)",
           "value": "~18-19 deg"
         },
         {
@@ -178,7 +178,7 @@
       ],
       "facts": [
         {
-          "label": "Wall slope (this survey's wall POI)",
+          "label": "Wall slope (this survey)",
           "value": "~18-19 deg"
         },
         {
@@ -255,7 +255,7 @@
       "title": "Canyon flank transect",
       "fact": "Just 160 km southeast of New York City, the continental shelf breaks open into the largest submarine canyon along the entire United States Atlantic coast.",
       "paragraphs": [
-        "This terrain survey is about 280 m north of the coral-habitat ledge marker. The GMRT grid reads about 947 m here, compared with about 942 m at the ledge marker.",
+        "This terrain survey is about 280 m north of the coral ledge. The public seafloor map reads about 947 m here, compared with about 942 m at the ledge.",
         "The nearby pair samples the surveyed canyon flank. This point was chosen from the terrain grid for the dive; it does not mark a documented coral colony. Continue northwest to the optional north-wall scan, where the grid reads about 542 m."
       ],
       "facts": [

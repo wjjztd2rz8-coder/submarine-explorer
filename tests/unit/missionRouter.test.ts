@@ -614,7 +614,7 @@ describe('MissionRouter completion timing', () => {
     frame(router);
     expect(router.panel.bannerOpen).toBe(false);
     expect(router.debriefOpen).toBe(true);
-    expect(router.debrief?.last?.title).toBe('All objectives complete');
+    expect(router.debrief?.last?.title).toBe('All finds complete');
     expect(events()).toEqual([
       'mission:started',
       'mission:objective',
@@ -712,7 +712,7 @@ describe('MissionRouter completion timing', () => {
     bus.emit('scan:complete', { poiId: 'primary', landmarkId: 'reef', firstTime: false });
     expect(nextScanObjective(router.mission.objectives)?.poiId).toBe('optional');
     expect(router.endDive()).toBe(true);
-    expect(router.debrief?.last?.title).toBe('Primaries complete');
+    expect(router.debrief?.last?.title).toBe('Main finds complete');
     // Optional targets must not dilute primary progress in the debrief.
     expect(router.debrief?.last?.objectives).toEqual({ completed: 1, total: 1 });
     router.keepExploring();
@@ -720,7 +720,7 @@ describe('MissionRouter completion timing', () => {
     advance(router, 3);
     expect(router.panel.bannerOpen).toBe(false);
     expect(router.debriefOpen).toBe(true);
-    expect(router.debrief?.last?.title).toBe('All objectives complete');
+    expect(router.debrief?.last?.title).toBe('All finds complete');
     expect(router.endDive()).toBe(false);
     expect(events().filter((name) => name === 'mission:complete')).toHaveLength(1);
     expect(aborted.counts()).toEqual({ completed: 0, total: 2 });
@@ -750,7 +750,7 @@ describe('MissionRouter completion timing', () => {
       expect(router.panel.bannerOpen).toBe(false);
       expect(router.mission.diving).toBe(false);
       expect(router.debriefOpen).toBe(true);
-      expect(router.debrief?.last?.title).toBe('All objectives complete');
+      expect(router.debrief?.last?.title).toBe('All finds complete');
       expect(events()).toEqual([
         'mission:started',
         'mission:objective',

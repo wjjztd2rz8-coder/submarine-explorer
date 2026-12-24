@@ -171,11 +171,9 @@ export class PhotoMode {
     this.flashTimer = window.setTimeout(() => this.flash.classList.remove('is-active'), 350);
   }
 
-  /** "Titanic · Bow section"; the site alone when nothing is in frame. */
+  /** "Titanic · The bow"; the site alone when nothing is in frame. */
   setCaption(siteName: string, poiName: string | null): void {
-    const text = poiName
-      ? `${siteName} · ${poiName}`
-      : `${siteName} · no point of interest in frame`;
+    const text = poiName ? `${siteName} · ${poiName}` : `${siteName} · open water`;
     if (this.caption.textContent !== text) this.caption.textContent = text;
     this.caption.classList.toggle('is-empty', !poiName);
   }

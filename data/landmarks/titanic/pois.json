@@ -4,7 +4,7 @@
   "pois": [
     {
       "id": "titanic-bow",
-      "name": "Bow section",
+      "name": "The bow",
       "lat": 41.7325,
       "lon": -49.94694,
       "depth_m": 3790,
@@ -27,7 +27,7 @@
     },
     {
       "id": "titanic-debris-coal",
-      "name": "Coal and ceramics scatter",
+      "name": "Coal and china",
       "lat": 41.7313,
       "lon": -49.9464,
       "depth_m": 3798,
@@ -78,7 +78,7 @@
     },
     {
       "id": "titanic-stern",
-      "name": "Stern section",
+      "name": "The stern",
       "lat": 41.72639,
       "lon": -49.94833,
       "depth_m": 3795,
@@ -129,7 +129,7 @@
     },
     {
       "id": "titanic-debris-field",
-      "name": "Debris field (mid-site)",
+      "name": "Debris field",
       "lat": 41.73,
       "lon": -49.946,
       "depth_m": 3797,
@@ -173,7 +173,7 @@
     },
     {
       "id": "titanic-memorial",
-      "name": "Memorial plaque site (stern)",
+      "name": "Stern memorial",
       "lat": 41.726723,
       "lon": -49.94819,
       "depth_m": 3792,

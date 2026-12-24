@@ -205,7 +205,7 @@
         },
         {
           "label": "Deepest cell in the entire tile",
-          "value": "~6,575.3 m (GMRT grid)"
+          "value": "~6,575.3 m (public seafloor map)"
         }
       ],
       "reconstruction": false,

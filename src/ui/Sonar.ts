@@ -1033,7 +1033,7 @@ export class Sonar {
     const ariaLabel = `Sonar map: ${
       this.markers
         .filter((m) => m.visible)
-        .map((m) => `${m.name}, ${m.scanned ? 'scanned' : m.current ? 'objective' : 'contact'}`)
+        .map((m) => `${m.name}, ${m.scanned ? 'recorded' : m.current ? 'next find' : 'contact'}`)
         .join('; ') || 'no contacts in view'
     }${this.showMarkers && this.faintContacts.length ? '; faint unidentified contact' : ''}`;
     if (ariaLabel !== this.ariaLabel) {

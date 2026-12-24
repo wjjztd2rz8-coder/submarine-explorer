@@ -36,16 +36,16 @@
       "type": "scan",
       "poi": "cd-leggo-amphipod-site",
       "primary": true,
-      "title": "Scan Leggo's amphipod bait site",
-      "hint": "Find the Leggo lander site on the Eastern Pool floor, near 10,925 m."
+      "title": "Where Leggo landed",
+      "hint": "Find where the Leggo lander touched down on the Eastern Pool floor, near 10,925 m."
     },
     {
       "id": "eastern-floor",
       "type": "scan",
       "poi": "cd-eastern-floor",
       "primary": true,
-      "title": "Survey the Eastern Pool floor",
-      "hint": "Follow the Eastern Pool floor north from the Leggo site, near 10,920 m."
+      "title": "Eastern Pool floor",
+      "hint": "Follow the Eastern Pool floor north from where Leggo landed, near 10,920 m."
     }
   ],
   "completion": "all_primary",

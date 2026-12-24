@@ -128,7 +128,7 @@ export class SoundWorld {
     on('descent:arrive', ({ site }) => {
       this.setSite(site);
       this.arrive();
-      this.say('arrive', 'Silence', 2);
+      this.say('arrive', 'Still water', 2);
     });
 
     on('sonar:ping', ({ origin }) => {

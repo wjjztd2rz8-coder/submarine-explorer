@@ -4,7 +4,7 @@
   "pois": [
     {
       "id": "blake-mound-field-core",
-      "name": "Dense coral mound cluster",
+      "name": "Coral hills",
       "lat": 30.16033,
       "lon": -79.78982,
       "snap_to_seabed": true,
@@ -29,7 +29,7 @@
     },
     {
       "id": "blake-coral-thicket",
-      "name": "Desmophyllum pertusum thicket",
+      "name": "White coral thicket",
       "lat": 30.16062,
       "lon": -79.78939,
       "snap_to_seabed": true,
@@ -54,7 +54,7 @@
     },
     {
       "id": "blake-second-mound",
-      "name": "A neighbouring mound",
+      "name": "A neighbouring hill",
       "lat": 30.15833,
       "lon": -79.79182,
       "snap_to_seabed": true,
@@ -79,7 +79,7 @@
     },
     {
       "id": "blake-inter-mound-channel",
-      "name": "Channel between mounds",
+      "name": "Channel between the hills",
       "lat": 30.1615,
       "lon": -79.7905,
       "snap_to_seabed": true,

@@ -46,7 +46,7 @@
       "type": "scan",
       "poi": "lost-city-poseidon",
       "primary": true,
-      "title": "Scan Poseidon",
+      "title": "Poseidon tower",
       "hint": "Find the tallest white carbonate tower on the Atlantis Massif, around 775 m."
     },
     {
@@ -54,24 +54,24 @@
       "type": "scan",
       "poi": "lost-city-beehive",
       "primary": false,
-      "title": "Scan Beehive",
-      "hint": "Look northeast of Poseidon for the Beehive marker, near 760 m."
+      "title": "Beehive chimney",
+      "hint": "Look northeast of Poseidon for Beehive, near 760 m."
     },
     {
       "id": "imax-tower",
       "type": "scan",
       "poi": "lost-city-imax-tower",
       "primary": true,
-      "title": "Scan IMAX Tower",
-      "hint": "Look northwest of Poseidon for the IMAX marker, near 790 m."
+      "title": "IMAX Tower",
+      "hint": "Look northwest of Poseidon for IMAX Tower, near 790 m."
     },
     {
       "id": "microbial-mat",
       "type": "scan",
       "poi": "lost-city-microbial-mat",
       "primary": false,
-      "title": "Scan the microbial biofilm site",
-      "hint": "Look beside the carbonate chimneys for the biofilm marker, near 790 m."
+      "title": "Microbe mat",
+      "hint": "Look beside the white chimneys for the microbe mat, near 790 m."
     }
   ],
   "completion": "all_primary"

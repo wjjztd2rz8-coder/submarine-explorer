@@ -46,23 +46,23 @@
       "type": "scan",
       "poi": "bvf-main-vents",
       "primary": true,
-      "title": "Scan the Beebe-125 smokers",
-      "hint": "Find the black-smoker complex on the Mid-Cayman seafloor, near 4,990 m."
+      "title": "Beebe black smokers",
+      "hint": "Find the black smokers on the Mid-Cayman seafloor, near 4,990 m."
     },
     {
       "id": "shrimp",
       "type": "scan",
       "poi": "bvf-shrimp-swarm",
       "primary": true,
-      "title": "Scan the Rimicaris hybisae swarm",
-      "hint": "Look beside the Beebe chimneys for shrimp, around 4,980 m."
+      "title": "Vent shrimp swarm",
+      "hint": "Look beside the Beebe chimneys for swarming shrimp, around 4,980 m."
     },
     {
       "id": "western-mound",
       "type": "scan",
       "poi": "bvf-sulfide-mound-west",
       "primary": false,
-      "title": "Survey the western sulfide mound",
+      "title": "West mineral mound",
       "hint": "Head southwest from the main chimneys to the mound, near 4,960 m."
     }
   ],

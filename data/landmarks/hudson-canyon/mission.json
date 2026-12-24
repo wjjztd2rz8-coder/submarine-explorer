@@ -40,16 +40,16 @@
       "type": "scan",
       "poi": "hc-coral-ledge",
       "primary": true,
-      "title": "Survey the coral ledge",
-      "hint": "Find the coral-habitat ledge on the canyon flank, around 940 m."
+      "title": "Coral ledge",
+      "hint": "Find the coral ledge on the canyon wall, around 940 m."
     },
     {
       "id": "wall-transect",
       "type": "scan",
       "poi": "hc-wall-transect",
       "primary": true,
-      "title": "Survey the nearby canyon flank",
-      "hint": "Follow the canyon flank north from the coral-habitat ledge, near 947 m."
+      "title": "Canyon slope",
+      "hint": "Follow the canyon slope north from the coral ledge, near 947 m."
     }
   ],
   "completion": "all_primary",

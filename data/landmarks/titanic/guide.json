@@ -11,7 +11,7 @@
         "RMS Titanic sank in the early hours of 15 April 1912 on her maiden voyage from Southampton to New York, about two hours and forty minutes after striking an iceberg. About 1,500 of the roughly 2,200 people aboard died.",
         "The wreck lies about 3,800 m down in the North Atlantic. A French–American expedition led by Jean-Louis Michel (IFREMER) and Robert Ballard (WHOI) found it on 1 September 1985. The Argo camera sled, towed from RV Knorr, first revealed a boiler; the team followed the debris north to the ship.",
         "The bow and stern rest about 600 m apart and face opposite ways. Hull fragments, machinery and personal belongings are scattered across the surrounding seabed.",
-        "GMRT survey cells here span about 45 × 61 m. Magellan's proprietary 2022 photogrammetric scan is not used in this dive."
+        "Public seafloor map cells here span about 45 × 61 m. Magellan's proprietary 2022 photogrammetric scan is not used in this dive."
       ],
       "facts": [
         {
@@ -468,12 +468,12 @@
       "paragraphs": [
         "The wreck rests on a nearly flat stretch of seabed south-east of the Grand Banks of Newfoundland. The ground varies by only a few metres over hundreds of metres. About 5 km to the north-west, the open survey data shows a shallow channel running roughly north-north-east to south-south-west. It is about a kilometre wide and 50–60 m deep.",
         "The survey grid records the channel shape and depth. It does not establish when the channel formed or which currents and sediment flows shaped it.",
-        "Unlike the wreck, this feature is real survey data from the GMRT grid (about 45 x 61 m per cell). It has no published name that we could find."
+        "Unlike the wreck, this feature is real survey data from public seafloor maps (about 45 × 61 m per cell). It has no published name that we could find."
       ],
       "facts": [
         {
           "label": "Depth",
-          "value": "about 3,840–3,890 m (GMRT)"
+          "value": "about 3,840–3,890 m (public seafloor map)"
         },
         {
           "label": "Relief",
@@ -485,7 +485,7 @@
         },
         {
           "label": "Data",
-          "value": "GMRT Synthesis, ~45 x 61 m cells"
+          "value": "Public seafloor map, ~45 × 61 m cells"
         }
       ],
       "reconstruction": false,

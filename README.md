@@ -1,67 +1,61 @@
 # Bathyline
 
-Browser game: pilot a research sub over real seafloor bathymetry from
-[GMRT](https://www.gmrt.org), scan famous sites, and read short field-guide facts.
-Play on desktop or phone (keyboard, gamepad, or touch).
+The ocean to scale, from the surface to 10,935 metres down, with thirteen real places hung at their true depths. Pick one, fall through the dark in a submarine, send a sonar ping to see what answers, and light what you find.
 
-**Live build:** https://wjjztd2rz8-coder.github.io/submarine-explorer/
+**[Play in your browser](https://wjjztd2rz8-coder.github.io/submarine-explorer/)** — desktop, phone, keyboard, gamepad, or touch. Requires WebGL2.
 
-## Playing it
+## Three dives to try first
 
-You need a browser with WebGL2.
+- **Titanic (3,800 m)** — Fall nearly four kilometres into the North Atlantic until the bow resolves out of the dark, then follow the trail of coal, china, and boilers across 600 metres of mud to the stern.
+- **Hudson Canyon (940 m)** — Off New York, follow the drowned river channel down steep rocky walls. Send a ping, listen for the clicks that answer back, and stay still when something comes out of the dark to look at you.
+- **Blake Plateau (750 m)** — Cross the largest known deep-sea coral reef on Earth, tens of thousands of snow-white coral hills under the Gulf Stream. Once you make your first find, switch your lamps off and let your eyes adjust.
 
-**Home** offers **Dive** (continues a guided tour from your last progress), **Dive
-sites**, **Free dive**, **Journal**, **Settings**, and **Controls**. The tour has
-thirteen real missions in a fixed order (Titanic first for new players). Each site
-uses a GMRT heightmap tile and its own mission pack under `data/landmarks/`.
+The other ten dives span the Great Blue Hole, Hunga Tonga before the 2022 eruption, Lost City's white carbonate towers, Kamaʻehuakanaloa, Axial Seamount, Monterey Canyon, Shackleton's _Endurance_, _Bismarck_, Beebe's 400 °C black smokers, and Challenger Deep.
 
-A dive starts with a short briefing, then a few minutes of piloting. Sonar lists
-**contacts** along the route; follow them to landmarks, move in range, and hold
-**scan** on a glowing target. A finished scan opens a close-up **reveal** with one
-real fact from the guide data. Progress and Journal entries persist in the browser.
+## Controls
 
-When you surface or finish the route, a **debrief** summarizes the dive and names the
-next tour site. **Esc** opens pause (Resume, objectives, Journal, Settings, data
-credits, quit). Menus freeze the simulation.
+| Action                     | Keyboard & mouse      | Gamepad                       | Touch               |
+| -------------------------- | --------------------- | ----------------------------- | ------------------- |
+| Move and turn              | `W` `A` `S` `D`       | Left stick                    | Left pad            |
+| Rise and sink              | `Space` / `C`         | `A` / `B`                     | Right slider        |
+| Sonar ping                 | Tap `E`               | Tap `LB`                      | Tap **Ping**        |
+| Record a find              | Hold `E` (when close) | Hold `LB`                     | Hold **Ping**       |
+| Lamps on / off             | `L`                   | `X`                           | **Lights**          |
+| Look around / zoom         | Drag / wheel          | Right stick                   | Drag / pinch        |
+| Photo mode / Journal / Map | `P` / `J` / `M`       | `Start` / D-pad left / `Back` | **Photo** / **Map** |
+| Surface (end dive)         | `U`                   | D-pad right                   | **Surface**         |
+| Pause                      | `Esc`                 | —                             | Pause button        |
 
-Gameplay modes (Arcade, Realistic, Custom), URL parameters, and the full control map
-are documented in-game under **Controls** and in `docs/` for developers.
+Full rebinding, Arcade / Realistic modes, captions, and reduced motion are under **Settings** and **Controls**.
 
-## Dive sites
+## What is real, and what is staged
 
-Thirteen landmark missions (see `data/landmarks/index.json`): Great Blue Hole, Hunga
-Tonga caldera, Blake Plateau corals, Lost City, Kamaʻehuakanaloa, Axial Seamount,
-Hudson Canyon, Monterey Canyon, Endurance, Titanic, Bismarck, Beebe vent field, and
-Challenger Deep. Tile details: [`docs/tiles-inventory.md`](docs/tiles-inventory.md).
+Every seafloor is built from real public seafloor maps (the Global Multi-Resolution Topography synthesis), and every fact and depth milestone comes from published science and survey records cited in the in-game **Journal**.
 
-## Setup
+Public seafloor grids are tens of metres per cell, too coarse to hold a ship's railing, a chimney mouth, or a coral head. Wrecks, hydrothermal towers, coral thickets, and markers are recreated from published surveys and tagged **Recreation** in the Journal; staged encounters and wildlife sightings are tagged **Game addition**. Sonar echoes are slowed about five times so you can hear them as separate answers.
 
-Node 22.12+ and Python 3.9+ (stdlib only for tile tools).
+## Run and build
+
+Needs Node 22.12+ and Python 3.9+ (standard library only for data tools).
 
 ```bash
 npm install
-npm run dev    # http://localhost:5173
+npm run dev      # http://localhost:5173
 ```
 
-Heightmaps are checked in; regenerate with `python3 tools/fetch_all.py` and
-`python3 tools/compress_tiles.py` (see `tools/`).
+| Command                 | What it does                              |
+| ----------------------- | ----------------------------------------- |
+| `npm run dev`           | Local Vite dev server                     |
+| `npm run build`         | Typecheck and production build to `dist/` |
+| `npm run preview`       | Serve `dist/` locally                     |
+| `npm test`              | Vitest unit tests                         |
+| `npm run typecheck`     | TypeScript check only                     |
+| `npm run check:content` | Validate all 13 landmark packs            |
 
-## Commands
-
-| Command                        | What it does                     |
-| ------------------------------ | -------------------------------- |
-| `npm run dev`                  | Vite dev server                  |
-| `npm run build`                | Typecheck and production build   |
-| `npm run preview`              | Serve `dist/`                    |
-| `npm test`                     | Vitest unit tests                |
-| `npm run typecheck`            | TypeScript only                  |
-| `npm run gate -- <dir> <port>` | Checks, build and scripted dives |
+Heightmaps are checked in; regenerate with `python3 tools/fetch_all.py` and `python3 tools/compress_tiles.py`.
 
 ## Licence and data credits
 
-Code: [MIT](LICENSE). Game content: [LICENSE-CONTENT.md](LICENSE-CONTENT.md). Asset
-and model credits: [ATTRIBUTION.md](ATTRIBUTION.md).
+Code: [MIT](LICENSE). Game content: [LICENSE-CONTENT.md](LICENSE-CONTENT.md). Asset and model credits: [ATTRIBUTION.md](ATTRIBUTION.md).
 
-Bathymetry: Global Multi-Resolution Topography (GMRT) synthesis —
-[Ryan et al. (2009)](https://doi.org/10.1029/2008GC002332). In-game **Data credits**
-lists the tile source for each dive.
+Bathymetry: Global Multi-Resolution Topography (GMRT) synthesis — [Ryan et al. (2009)](https://doi.org/10.1029/2008GC002332). In-game **Data credits** lists the tile source for each dive.
