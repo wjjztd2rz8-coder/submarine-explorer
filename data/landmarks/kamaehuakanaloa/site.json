@@ -20,8 +20,8 @@
     "mission": {
       "rangeM": 110,
       "yawOffset": 23,
-      "chaseRadius": 45,
-      "chaseOffsetY": -20,
+      "chaseRadius": 22.5,
+      "chaseOffsetY": -10,
       "destinationLabel": "Hiolo North"
     },
     "freeDive": {
@@ -35,7 +35,7 @@
       "altitude": 9,
       "yawOffset": 20,
       "chaseOffsetX": 0,
-      "chaseOffsetY": -10
+      "chaseOffsetY": -5
     }
   }
 }

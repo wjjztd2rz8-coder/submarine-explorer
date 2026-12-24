@@ -93,9 +93,11 @@ export function createDescentSystem(): GameSystem {
     if (disposed) return;
     readView(ctx);
     const { camera } = ctx.rig;
+    // The ocean stages a 26 m boat: from proportionally further off, the two line up exactly.
+    const staged = STAGED_LENGTH_M / ctx.config.submarine.drawnLengthM;
     fall.arrive({
       depthM: -spawn.y,
-      position: view.position.clone(),
+      position: view.position.clone().multiplyScalar(staged),
       quaternion: view.quaternion.clone(),
       fov: camera.fov,
     });
@@ -160,6 +162,8 @@ export function createDescentSystem(): GameSystem {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
+/** Length of the boat in the fall (`SubActor`). */
+const STAGED_LENGTH_M = 26;
 /** Maximum buffer bytes uploaded to the GPU per fall frame once shaders are compiled. */
 const WARM_BYTES_PER_FRAME = 160_000;
 

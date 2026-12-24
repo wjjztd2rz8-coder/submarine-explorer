@@ -19,6 +19,9 @@ const SWARM = { low: 90, medium: 190, high: 280 } as const;
 const PUFFS = 110;
 /** The gathering, from the first arrivals to the full crowd (s of keeping still). */
 const GATHER_S = 9;
+/** The scene on the mud: a circle of light this far off the bow (m), and this wide. */
+const POOL_M = 15;
+const POOL_R = 6.5;
 const { smoothstep: smooth, lerp, clamp } = THREE.MathUtils;
 
 export function touchdown(): Moment {
@@ -64,9 +67,9 @@ export function touchdown(): Moment {
     const k = i * 5;
     const a = seeds[k]! * Math.PI * 2;
     const hop = Math.abs(Math.sin(t * (0.5 + seeds[k + 1]!) + a * 3));
-    const r = 1.2 + 12 * Math.sqrt(seeds[k + 2]!) + 2.2 * Math.sin(t * 0.37 + a * 5);
+    const r = 0.6 + POOL_R * Math.sqrt(seeds[k + 2]!) + 1.2 * Math.sin(t * 0.37 + a * 5);
     const w = a + t * (0.05 + 0.16 * seeds[k + 3]!) * (i % 2 ? 1 : -1);
-    const far = (1 - come) * (30 + 34 * seeds[k + 1]!);
+    const far = (1 - come) * (18 + 20 * seeds[k + 1]!);
     const bend = (1 - come) * 1.1 * (seeds[k + 3]! - 0.5);
     out.set(
       pool.x + Math.cos(w + bend) * (r + far),
@@ -76,9 +79,9 @@ export function touchdown(): Moment {
     const lift = seeds[k + 4]!;
     out.y =
       s.ctx.terrain.sampleHeight(out.x, out.z) +
-      0.25 +
-      hop * (0.5 + 5.2 * lift * lift) +
-      (1 - come) * 5 * lift;
+      0.13 +
+      hop * (0.25 + 2.7 * lift * lift) +
+      (1 - come) * 2.6 * lift;
   };
 
   return {
@@ -137,7 +140,7 @@ export function touchdown(): Moment {
         sub.position.y -= 2.6 * ease * smooth(h, 6, 40) * dt;
         const fastest = -(1 + h * 0.3);
         if (h < 25 && v.y < fastest) v.y += (fastest - v.y) * Math.min(1, dt * 5);
-        if (h < 9 && puff < 0) {
+        if (h < 6 && puff < 0) {
           // The downwash reaches the mud first.
           puff = 0;
           siltUniforms.uAt.value.set(
@@ -154,13 +157,13 @@ export function touchdown(): Moment {
       }
       sub.getForward(ahead).setY(0).normalize();
       beside.set(-ahead.z, 0, ahead.x);
-      if (landed < 0 || still < 0.5) pool.copy(sub.position).addScaledVector(ahead, 29);
+      if (landed < 0 || still < 0.5) pool.copy(sub.position).addScaledVector(ahead, POOL_M);
       spot.copy(pool).setY(terrain.sampleHeight(pool.x, pool.z));
       s.lampTarget = h < 60 ? spot : null;
-      low = 1 - smooth(h, 2, 36);
+      low = 1 - smooth(h, 1, 24);
       s.ink = 0;
       // Close to the mud the full lamps would burn it white.
-      s.ctx.headlights.dim = lerp(1, 0.5, low);
+      s.ctx.headlights.dim = lerp(1, 0.36, 1 - smooth(h, 3, 70));
       s.tension(landed < 0 ? 0.55 * (1 - h / LIFT_M) : Math.max(0, 0.4 - (t - landed) * 0.1));
 
       if (landed < 0) {
@@ -181,22 +184,22 @@ export function touchdown(): Moment {
       const narrow = clamp(1.25 / camera.aspect, 0.8, 1.9);
       // Falling: beside her and a little under, small in all that dark.
       q.copy(boat)
-        .addScaledVector(ahead, 30 * narrow)
-        .addScaledVector(beside, 42 * narrow);
-      q.y -= 9;
+        .addScaledVector(ahead, 15 * narrow)
+        .addScaledVector(beside, 21 * narrow);
+      q.y -= 4.5;
       look.copy(boat);
-      look.y -= 7 * narrow;
+      look.y -= 3.5 * narrow;
       // Down: on the mud with them, off the bow, her lamps coming in from behind.
       const k = low * low * (3 - 2 * low);
       mud
         .copy(pool)
-        .addScaledVector(ahead, 5 * narrow)
-        .addScaledVector(beside, 23 * narrow);
-      mud.y = ground(mud) + 4.4 * narrow;
+        .addScaledVector(ahead, 2.5 * narrow)
+        .addScaledVector(beside, 12 * narrow);
+      mud.y = ground(mud) + 2.3 * narrow;
       q.lerp(mud, k);
-      q.y = Math.max(q.y, ground(q) + 3);
+      q.y = Math.max(q.y, ground(q) + 1.6);
       mud.copy(pool).lerp(boat, 0.3);
-      mud.y = lerp(ground(pool) + 2, boat.y, 0.3);
+      mud.y = lerp(ground(pool) + 1, boat.y, 0.3);
       look.lerp(mud, k);
       const own = (s.calm ? 1 : smooth(s.t, 0, 2.6)) * (1 - smooth(still, 16.4, 18.8));
       from.copy(camera.quaternion);
@@ -241,7 +244,9 @@ export function touchdown(): Moment {
         q.sub(p);
         euler.set(-Math.atan2(q.y, Math.hypot(q.x, q.z)) * 0.35, Math.atan2(q.x, q.z), 0);
         turn.setFromEuler(euler);
-        const big = (8 + 7 * seeds[k + 1]!) * smooth(come, 0.01, 0.25);
+        // None swims right across the lens.
+        const room = smooth(p.distanceTo(rig.camera.position), 3, 6);
+        const big = (4.2 + 3.8 * seeds[k + 1]!) * smooth(come, 0.01, 0.25) * room;
         matrix.compose(p, turn, size.setScalar(Math.max(big, 1e-4)));
         swarm.mesh.setMatrixAt(i, matrix);
         life[i * 3] = clock * (7 + 6 * seeds[k + 1]!) + i;
@@ -290,17 +295,17 @@ void main() {
   float t = max(uAge - aSeed.z * 2.2, 0.0);
   float a = aSeed.x * 6.2832;
   float run = 1.0 - exp(-t * (0.34 + 0.2 * aSeed.y));
-  float r = 5.0 + run * (12.0 + 20.0 * aSeed.y);
+  float r = 2.6 + run * (7.0 + 12.0 * aSeed.y);
   vec3 w = uAt + vec3(cos(a) * r, 0.0, sin(a) * r);
-  w.y += 0.8 + run * (1.5 + 6.5 * aSeed.w * aSeed.w) + sin(t * 0.5 + a) * 0.3;
+  w.y += 0.4 + run * (0.8 + 3.6 * aSeed.w * aSeed.w) + sin(t * 0.5 + a) * 0.3;
   vec4 mv = viewMatrix * vec4(w, 1.0);
   float dist = max(-mv.z, 0.5);
   gl_Position = projectionMatrix * mv;
-  float size = 4.0 + run * (8.0 + 7.0 * aSeed.y);
+  float size = 2.2 + run * (4.5 + 4.0 * aSeed.y);
   gl_PointSize = min(size * uScale / dist, 420.0);
-  vec3 light = min(lampLight(w), vec3(1.4)) * 0.75 + vec3(1.0, 0.85, 0.68) * 0.10 * exp(-distance(w, uAt) * 0.03);
+  vec3 light = min(lampLight(w), vec3(1.4)) * 0.75 + vec3(1.0, 0.85, 0.68) * 0.10 * exp(-distance(w, uAt) * 0.055);
   float alpha = smoothstep(0.0, 0.7, t) * (1.0 - smoothstep(5.0, 17.0 + 6.0 * aSeed.y, t)) * 0.34 * uCalm
-              * smoothstep(3.0, 16.0, dist);
+              * smoothstep(1.6, 9.0, dist);
   vCol = vec4(vec3(0.74, 0.66, 0.53) * light, alpha);
   vSpin = a * 3.0 + run;
   if (alpha < 0.005) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);

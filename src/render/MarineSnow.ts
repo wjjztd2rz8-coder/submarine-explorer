@@ -228,7 +228,7 @@ void main() {
   vec3 d = abs(world - centre) / (0.5 * box);
   float edge = 1.0 - smoothstep(0.7, 1.0, max(d.x, max(d.y, d.z)));
   // Nothing swims across the lens itself.
-  float near = smoothstep(3.0, 14.0, dist);
+  float near = smoothstep(2.0, 9.0, dist);
   vLight = (lamp + uAmbient) * exp(-path * path) * edge * near * cover * step(seed, uDensity);
   if (vLight.r + vLight.g + vLight.b < 0.002) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }

@@ -18,11 +18,11 @@ const SPEED = 8.5;
 /** She steps out of the dark this far off (m), already large. */
 const APPEARS_M = 66;
 /** The lens waits this far beyond the boat (m): she passes it at arm's length, the boat small behind. */
-const LENS_M = 95;
+const LENS_M = 58;
 /** From the lens to her midline as she goes by (m): her flank is wider than the frame. */
 const ASIDE_M = 5.2;
 /** Hull to belly, more or less. */
-const OVER_M = 11;
+const OVER_M = 7.5;
 const { smoothstep: smooth, lerp, clamp } = THREE.MathUtils;
 
 export function whale(): Moment {
@@ -116,7 +116,7 @@ export function whale(): Moment {
     place(ctx) {
       const a = poiAt(ctx, 'hc-coral-ledge');
       const b = poiAt(ctx, 'hc-wall-transect');
-      if (a && b) placeBoat(ctx, lerp(a.x, b.x, 0.35), a.y + 26, lerp(a.z, b.z, 0.35), b);
+      if (a && b) placeBoat(ctx, lerp(a.x, b.x, 0.35), a.y + 18, lerp(a.z, b.z, 0.35), b);
     },
     ready(s) {
       const d = s.ctx.discovery.scanner.view.objectiveDistance;
@@ -194,7 +194,7 @@ export function whale(): Moment {
       if (own <= 0) return;
       // Far behind the boat, facing them both: she comes over it and then close past the lens.
       path(-LENS_M, lens).addScaledVector(across, ASIDE_M * clamp(camera.aspect, 0.7, 1));
-      lens.y = Math.max(boat.y + 4, s.ctx.terrain.sampleHeight(lens.x, lens.z) + 5);
+      lens.y = Math.max(boat.y + 2, s.ctx.terrain.sampleHeight(lens.x, lens.z) + 3);
       camera.position.lerp(lens, own);
       // The look leans up to her but keeps the boat in the corner of its eye.
       path(clamp(along, 7 - LENS_M, 90), w)

@@ -4,6 +4,7 @@ import type { GraphicsTier } from '../core/Config.js';
 import type { CosmeticSelection } from '../game/Cosmetics.js';
 import { SubMesh } from '../sub/SubMesh.js';
 import { smoothstep } from '../util/math.js';
+import type { Pause } from '../util/pace.js';
 import type { OceanView } from './OceanView.js';
 
 /** Low-sodium warm: the lamps in the plan are about 3200 K. */
@@ -46,6 +47,16 @@ export class SubActor {
   yaw = 0;
   /** 1: painted the way the dive paints it, for the moment the real boat takes over. */
   lit = 0;
+
+  /** Shape the boat between frames before constructing it. */
+  static prepare(
+    tier: GraphicsTier,
+    hullClass: string,
+    cosmetics: CosmeticSelection,
+    pause: Pause,
+  ): Promise<void> {
+    return SubMesh.prepare(hullClass, tier, cosmetics, pause);
+  }
 
   constructor(
     private readonly view: OceanView,

@@ -44,9 +44,9 @@
       "altitude": 16,
       "yawOffset": 11,
       "turnWeight": 3,
-      "chaseRadius": 64,
-      "chaseOffsetY": -2,
-      "chaseOffsetX": 14
+      "chaseRadius": 32,
+      "chaseOffsetY": -1,
+      "chaseOffsetX": 7
     }
   },
   "life": {

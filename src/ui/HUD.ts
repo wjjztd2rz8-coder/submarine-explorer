@@ -37,13 +37,13 @@ export interface HudWarnConfig {
 }
 
 const DEFAULT_WARN: HudWarnConfig = {
-  hullRadius: 8,
-  seabedWarnAltitudeM: 15,
+  hullRadius: 4,
+  seabedWarnAltitudeM: 7.5,
   seabedWarnTimeToContactS: 4,
-  seabedApproachAltitudeM: 60,
-  seabedClearAltitudeM: 25,
+  seabedApproachAltitudeM: 45,
+  seabedClearAltitudeM: 13,
   seabedHoldS: 3,
-  contactAltitudeM: 12,
+  contactAltitudeM: 5.5,
 };
 
 /** Per-frame context the physics snapshot does not carry. */

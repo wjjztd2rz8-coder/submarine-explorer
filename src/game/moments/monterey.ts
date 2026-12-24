@@ -98,7 +98,7 @@ export function avalanche(): Moment {
         placeBoat(
           ctx,
           lerp(wall.x, bend.x, 0.42),
-          lerp(wall.y, bend.y, 0.5) + 26,
+          lerp(wall.y, bend.y, 0.5) + 18,
           lerp(wall.z, bend.z, 0.42),
           bend,
         );
@@ -200,16 +200,16 @@ export function avalanche(): Moment {
         turn = Math.atan2(Math.sin(turn), Math.cos(turn)) * look;
         camera.position.set(
           boat.x + Math.sin(a + turn) * r,
-          boat.y + lerp(o.y, 24, look),
+          boat.y + lerp(o.y, 13, look),
           boat.z + Math.cos(a + turn) * r,
         );
-        const floor = s.ctx.terrain.sampleHeight(camera.position.x, camera.position.z) + 5;
+        const floor = s.ctx.terrain.sampleHeight(camera.position.x, camera.position.z) + 3;
         camera.position.y = Math.max(camera.position.y, floor);
         const aim = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
         const to = boat
           .clone()
-          .addScaledVector(FLOW, -80)
-          .setY(boat.y + 6)
+          .addScaledVector(FLOW, -45)
+          .setY(boat.y + 3)
           .sub(camera.position)
           .normalize();
         aim.applyAxisAngle(UP, turn).lerp(to, look);
@@ -395,7 +395,7 @@ void main() {
     float stepM = max(2.0 + t * 0.012, sd * 0.62);
     if (d > 0.002) {
       stepM = min(stepM, hi - t);
-      vec3 to = uBoat + vec3(0.0, 5.0, 0.0) - p;
+      vec3 to = uBoat + vec3(0.0, 2.5, 0.0) - p;
       float l = length(to);
       // One look toward the light and one upward give the heads their form.
       float s2, f2, h2;

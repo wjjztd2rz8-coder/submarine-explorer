@@ -73,7 +73,10 @@ export function alongY(pos: THREE.Vector3Like, dir: THREE.Vector3Like, scale = 1
 }
 
 /** Force a geometry into the kit's attribute layout (non-indexed, pos/normal/uv/color). */
-function normalise(geo: THREE.BufferGeometry, color?: Rgb | Painter): THREE.BufferGeometry {
+function* normalise(
+  geo: THREE.BufferGeometry,
+  color?: Rgb | Painter,
+): Generator<void, THREE.BufferGeometry> {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
   if (!g.getAttribute('normal')) g.computeVertexNormals();
@@ -89,7 +92,7 @@ function normalise(geo: THREE.BufferGeometry, color?: Rgb | Painter): THREE.Buff
   g.clearGroups();
   if (keepColor) return g;
   color ??= PAINT.white;
-  if (typeof color === 'function') return paintSharp(g, color);
+  if (typeof color === 'function') return yield* paintSharp(g, color);
   const colors = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) colors.set(color, i * 3);
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
@@ -104,7 +107,10 @@ type Corner = readonly number[];
  * not the mesh, so a paint line on a coarse hull is as clean as a masked one. Corners are evaluated on
  * the smooth normal; a crossing is found by bisection along each edge, the same from both sides.
  */
-function paintSharp(g: THREE.BufferGeometry, paint: Painter): THREE.BufferGeometry {
+function* paintSharp(
+  g: THREE.BufferGeometry,
+  paint: Painter,
+): Generator<void, THREE.BufferGeometry> {
   const pos = g.getAttribute('position');
   const nrm = g.getAttribute('normal');
   const uvs = g.getAttribute('uv');
@@ -164,7 +170,10 @@ function paintSharp(g: THREE.BufferGeometry, paint: Painter): THREE.BufferGeomet
     uvs.getX(i),
     uvs.getY(i),
   ];
-  for (let i = 0; i + 2 < pos.count; i += 3) cut(corner(i), corner(i + 1), corner(i + 2), 2);
+  for (let i = 0; i + 2 < pos.count; i += 3) {
+    cut(corner(i), corner(i + 1), corner(i + 2), 2);
+    if (i % 96 === 93) yield;
+  }
   g.dispose();
   const painted = new THREE.BufferGeometry();
   painted.setAttribute('position', new THREE.Float32BufferAttribute(out.p, 3));
@@ -180,6 +189,8 @@ function paintSharp(g: THREE.BufferGeometry, paint: Painter): THREE.BufferGeomet
  */
 export class PartBuilder {
   private readonly parts = new Map<Slot, THREE.BufferGeometry[]>();
+  /** Parts not yet painted and placed: most of a hull's cost, so it can be spread (`steps`). */
+  private pending: Array<() => Generator<void>> = [];
   private readonly slotMap: Partial<Record<Slot, Slot | null>>;
 
   constructor(slotMap: Partial<Record<Slot, Slot | null>> = {}) {
@@ -197,20 +208,29 @@ export class PartBuilder {
       geo.dispose();
       return;
     }
-    const g = normalise(geo, color);
-    if (matrix) g.applyMatrix4(matrix);
-    let list = this.parts.get(target);
-    if (!list) this.parts.set(target, (list = []));
-    list.push(g);
+    const { parts } = this;
+    this.pending.push(function* () {
+      const g = yield* normalise(geo, color);
+      if (matrix) g.applyMatrix4(matrix);
+      let list = parts.get(target);
+      if (!list) parts.set(target, (list = []));
+      list.push(g);
+    });
+  }
+
+  /** Paint and place the parts added so far, a little per step. `build` does whatever is left. */
+  *steps(): Generator<void> {
+    for (let part; (part = this.pending.shift()); yield) yield* part();
   }
 
   /** True if nothing has been added. */
   get empty(): boolean {
-    return this.parts.size === 0;
+    return this.parts.size === 0 && this.pending.length === 0;
   }
 
   /** One merged geometry per slot. The builder is emptied. */
   build(): Map<Slot, THREE.BufferGeometry> {
+    for (const _ of this.steps());
     const out = new Map<Slot, THREE.BufferGeometry>();
     for (const [slot, list] of this.parts) {
       const merged = list.length === 1 ? list[0]! : mergeGeometries(list, false);

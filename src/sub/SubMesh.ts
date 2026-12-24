@@ -15,10 +15,12 @@
 import * as THREE from 'three';
 import {
   buildVehicle,
+  prepareVehicle,
   type Vehicle,
   type VehicleDrive,
   type VehicleLook,
 } from '../vehicles/index.js';
+import type { Pause } from '../util/pace.js';
 import { CockpitView } from '../vehicles/cockpit.js';
 import {
   HULL_PAINTS,
@@ -54,7 +56,20 @@ export interface SubMeshOptions {
 /** Camera modes SubMesh distinguishes (mirrors CameraRig's CameraMode). */
 export type SubView = 'chase' | 'first-person' | 'orbit';
 
+const decalText = (cosmetics: CosmeticSelection) =>
+  SUB_DECALS.find((def) => def.id === cosmetics.decal)?.text;
+
 export class SubMesh {
+  /** Shape a boat between frames, so that constructing it next is quick. */
+  static prepare(
+    hullClass: string,
+    tier: string,
+    cosmetics: CosmeticSelection,
+    pause: Pause,
+  ): Promise<void> {
+    return prepareVehicle(hullClass, tier, decalText(cosmetics), pause);
+  }
+
   readonly group = new THREE.Group();
   /** The cockpit viewport frame, visible in the first-person view. */
   readonly cockpit: CockpitView;
@@ -78,7 +93,7 @@ export class SubMesh {
     if (o.rimColor !== undefined) look.rimColor = o.rimColor;
     if (o.rimStrength !== undefined) look.rimStrength = o.rimStrength;
     if (o.emissive !== undefined) look.emissive = o.emissive;
-    const decal = SUB_DECALS.find((def) => def.id === this.cosmetics.decal)?.text;
+    const decal = decalText(this.cosmetics);
     const v = buildVehicle(hullClass, o.tier, {
       scaleFactor: o.length / 26,
       look,

@@ -96,7 +96,7 @@ export function createSubmarineSystem(): GameSystem {
       sub.setSimSpeed(1);
 
       const subMesh = new SubMesh({
-        length: 26,
+        length: config.submarine.drawnLengthM,
         // The fitted hull class picks the model; the tier its detail.
         hullClass: sub.getState().hullClass,
         cosmetics: ctx.progress.cosmetics,

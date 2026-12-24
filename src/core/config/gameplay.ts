@@ -70,12 +70,13 @@ export const DEFAULT_SPEED_PROFILES: Record<'research' | 'fast', SpeedProfile> =
   fast: {
     ballastAccel: 3,
     maxVerticalSpeed: 8,
-    ballastHalfLife: 0.35,
+    ballastHalfLife: 0.42,
     cruiseSpeed: 12,
     maxSpeed: 20.6,
-    thrustAccel: 3,
-    dragLinear: 0.05,
-    dragQuadratic: 0.0165,
+    // Same cruise, reached a little later: a small boat close to the lens looks twitchy otherwise.
+    thrustAccel: 2.55,
+    dragLinear: 0.0425,
+    dragQuadratic: 0.014,
     yawRate: 0.45,
     reverseAccel: 1.4,
     cameraLookAheadPerSpeed: 4,

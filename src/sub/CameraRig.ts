@@ -10,8 +10,8 @@ type CameraMode = 'chase' | 'first-person' | 'orbit';
  * Photo-mode orbit radius limits (metres): close enough to fill the frame with
  * the hull, never so far that the subject is lost in the fog.
  */
-export const PHOTO_ORBIT_MIN_M = 6;
-export const PHOTO_ORBIT_MAX_M = 220;
+export const PHOTO_ORBIT_MIN_M = 4;
+export const PHOTO_ORBIT_MAX_M = 140;
 
 /** Per-frame extras. All optional so a bare `update(pos, yaw, pitch, dt)` works. */
 interface CameraUpdateOptions {
@@ -22,7 +22,10 @@ interface CameraUpdateOptions {
 }
 
 /** Aim drop (m) at full chase-arm retraction on portrait phones. */
-const PORTRAIT_RETRACTED_AIM_DROP_M = 30;
+const PORTRAIT_RETRACTED_AIM_DROP_M = 15;
+
+/** Phones held upright look from this much closer, so the boat still reads on a narrow screen. */
+const PORTRAIT_ARM = 0.85;
 
 /** Seconds for the reveal's opening move (and the return to the chase view). */
 const REVEAL_MOVE_S = 0.6;
@@ -34,6 +37,9 @@ const REVEAL_FLING_HALF_LIFE_S = 0.14;
 /** Reveal orbit elevation limits (radians): a little below level, never overhead. */
 export const REVEAL_MIN_ELEVATION = THREE.MathUtils.degToRad(-8);
 export const REVEAL_MAX_ELEVATION = THREE.MathUtils.degToRad(70);
+/** Wheel zoom limits of the chase view (m). */
+const CHASE_MIN_M = 18;
+const CHASE_MAX_M = 95;
 const REVEAL_TERRAIN_CLEARANCE_M = 4;
 /** Small finds (boots, bottles) are shot from close: the eye may come down with the distance. */
 const revealClearance = (distance: number): number =>
@@ -439,7 +445,7 @@ export class CameraRig {
         this.lookAzimuth += dAzimuth;
         this.lookElevation = clamp(this.lookElevation + dElevation, -1.4, 1.4);
       }
-      this.chaseRadius = clamp(this.chaseRadius * (1 + dRadius), 35, 180);
+      this.chaseRadius = clamp(this.chaseRadius * (1 + dRadius), CHASE_MIN_M, CHASE_MAX_M);
     }
   }
 
@@ -684,10 +690,9 @@ export class CameraRig {
 
   /** Portrait can keep a close authored view while sharing desktop's zoom/reset state. */
   private chaseViewRadius(): number {
-    const portraitRadius = this.camera.aspect < 1 ? this.portraitChaseOffset?.radius : undefined;
-    return (
-      this.chaseRadius * ((portraitRadius ?? this.chaseRadiusDefault) / this.chaseRadiusDefault)
-    );
+    if (this.camera.aspect >= 1) return this.chaseRadius;
+    const closer = this.portraitChaseOffset?.radius ?? this.chaseRadiusDefault * PORTRAIT_ARM;
+    return this.chaseRadius * (closer / this.chaseRadiusDefault);
   }
 
   /** Never let the camera sit inside (or below) the seabed. */

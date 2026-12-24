@@ -45,21 +45,21 @@ export interface CameraConfig {
 }
 
 export const DEFAULT_CAMERA: CameraConfig = {
-  chaseOffset: { x: 0, y: 38, z: 90 },
+  chaseOffset: { x: 0, y: 19, z: 45 },
   rotationHalfLife: 0.12,
   fovDeg: 62,
   near: 0.5,
   far: 60000,
-  firstPersonOffset: { x: 0, y: 4, z: -12 },
-  chaseLookRise: 15,
+  firstPersonOffset: { x: 0, y: 2, z: -6 },
+  chaseLookRise: 7.5,
   freeLookAimSeconds: 0.2,
 
-  chaseLookAhead: 80,
+  chaseLookAhead: 40,
   firstPersonLookAhead: 300,
   lookAheadPerSpeed: 12,
-  terrainClearance: 6,
-  surfaceClearance: 2,
+  terrainClearance: 3,
+  surfaceClearance: 1.5,
   bankFollow: 0.55,
-  orbitRadius: 90,
+  orbitRadius: 45,
   orbitElevation: 0.35,
 };
