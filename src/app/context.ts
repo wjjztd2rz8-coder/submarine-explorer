@@ -215,6 +215,7 @@ export type ShellContext = BootContext &
   Partial<
     Pick<
       GameContext,
+      | 'atmoTier'
       | 'line'
       | 'ascent'
       | 'pause'

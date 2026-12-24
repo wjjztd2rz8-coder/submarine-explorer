@@ -372,22 +372,16 @@ describe('DynamicResolution', () => {
     expect(dr.pixelRatio).toBeLessThan(1);
   });
 
-  it('retries a rejected ratio once the workload gets lighter', () => {
-    const dr = new DynamicResolution(lowFloor, 1);
-    let load = 1;
-    const cost = (r: number): number => 25 * load * (r > 0.9 ? 1 : 0.34);
-    const step = (seconds: number): void => {
-      for (let t = 0; t < seconds * 1000;) {
-        const ms = cost(dr.pixelRatio);
-        t += ms;
-        dr.update(ms);
-      }
-    };
-    step(1200);
-    expect(dr.pixelRatio).toBeLessThan(1);
-    load = 0.4;
-    step(600);
-    expect(dr.pixelRatio).toBe(1);
+  it('gives a ratio up after two failures, however the view swings', () => {
+    // Regression (owner Mac 2026-12-24): a heavy wreck and open water by turns, for ever up and down.
+    const dr = new DynamicResolution(cfg, 1.5);
+    let changes = 0;
+    for (let i = 0; i < 40 * 1800; i++) {
+      const heavy = Math.floor(i / 1800) % 2 === 0 && dr.pixelRatio > 1.3;
+      if (dr.update(heavy ? 25 : 1000 / 60) !== null) changes++;
+    }
+    expect(changes).toBe(3);
+    expect(dr.pixelRatio).toBe(1.25);
   });
 
   /** A 120 Hz screen: frames end on its beat. `full` is the unsynced cost at the top ratio. */
@@ -464,18 +458,16 @@ describe('frame quality sampling', () => {
   function setup() {
     const doc = { hidden: false };
     vi.stubGlobal('document', doc);
-    let ratio = 2;
     let perf!: PerfStats;
     const resize = vi.fn();
+    const canvas = vi.fn();
     const ctx = {
       config: DEFAULT_CONFIG,
       quality: { source: 'auto' },
       params: new URLSearchParams(),
       renderer: {
-        getPixelRatio: () => ratio,
-        setPixelRatio: (next: number) => {
-          ratio = next;
-        },
+        getPixelRatio: () => 2,
+        setPixelRatio: canvas,
       },
       resize,
       expose: (values: { perf: PerfStats }) => {
@@ -484,11 +476,17 @@ describe('frame quality sampling', () => {
     } as unknown as ShellContext;
     const quality = createQualitySystem();
     quality.init!(ctx);
-    const frame = (nowMs: number, flags = {}) =>
-      quality.frame!['late.perf']!({ nowMs, frozen: false, ...flags }, ctx);
+    const f = (nowMs: number, flags = {}) => ({ nowMs, frozen: false, ...flags });
+    const early = (nowMs: number, flags = {}) =>
+      quality.frame!['gate.shell']!(f(nowMs, flags), ctx);
+    const late = (nowMs: number, flags = {}) => quality.frame!['late.perf']!(f(nowMs, flags), ctx);
+    const frame = (nowMs: number, flags = {}) => {
+      early(nowMs, flags);
+      late(nowMs, flags);
+    };
     frame(0);
     frame(16);
-    return { doc, perf, resize, frame };
+    return { doc, perf, resize, canvas, frame, early, late };
   }
 
   // Regression: the cutoff discarded phone stalls, while an unbounded sample would swamp the EMA.
@@ -504,7 +502,7 @@ describe('frame quality sampling', () => {
 
   // Regression: accepting stalls only in telemetry still leaves dynamic resolution blind to load.
   it('lowers resolution when active frames repeatedly stall above the old cutoff', () => {
-    const { perf, resize, frame } = setup();
+    const { perf, resize, canvas, frame } = setup();
     for (let i = 1; i <= 40; i++) frame(16 + i * 500);
     expect(perf.frameMs).toBeGreaterThan(240);
     expect(perf.frameMs).toBeLessThanOrEqual(250);
@@ -513,6 +511,17 @@ describe('frame quality sampling', () => {
       DEFAULT_CONFIG.quality.dynamicResolution.minPixelRatio,
     );
     expect(resize).toHaveBeenCalled();
+    // Resizing the canvas clears it: a black flash. Only the scene's own target may change.
+    expect(canvas).not.toHaveBeenCalled();
+  });
+
+  it('changes resolution only before a frame is drawn, never after', () => {
+    const { resize, late, early } = setup();
+    let now = 16;
+    for (let i = 0; i < 400; i++) late((now += 40));
+    expect(resize).not.toHaveBeenCalled();
+    early(now);
+    expect(resize).toHaveBeenCalledTimes(1);
   });
 
   // Regression: capped hidden/frozen/resume gaps must not pollute either average or lower resolution.

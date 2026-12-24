@@ -189,7 +189,8 @@ uniform sampler2D tSrc;
 uniform vec2 uTexel;      // texel size of the *source*
 varying vec2 vUv;
 vec3 knee(vec3 c) {
-  c = min(c, vec3(9.0));                // no fireflies from a single hot texel
+  // No fireflies from a single hot texel, and no black blots from a broken one (max drops a NaN).
+  c = min(max(c, vec3(0.0)), vec3(9.0));
   float br = max(c.r, max(c.g, c.b));
   return c * smoothstep(0.98, 1.5, br);
 }
