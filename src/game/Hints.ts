@@ -23,7 +23,7 @@ export interface HintLabels {
 
 export const HINT_TEXT: Record<HintId, (l: HintLabels) => string> = {
   'battery-low': (l) => `Battery low. Ascend or turn off lights (${l.lights}).`,
-  'near-hull': () => 'Near hull rating. Ascend to ease pressure.',
+  'near-hull': () => 'Deeper than this sub is built for. Go up.',
   creature: (l) => `Animal nearby. Go close to record it, or use ${l.photo} for a photo.`,
 };
 
@@ -39,7 +39,7 @@ export interface HintContext {
   canShow: boolean;
 }
 
-export const HINT_THRESHOLDS = { battery: 0.3, hull: 0.85 } as const;
+export const HINT_THRESHOLDS = { battery: 0.3, hull: 1 } as const;
 
 /** Depths are negative: a dive already in the warning band needs a new descent. */
 export function hullHintAllowed(

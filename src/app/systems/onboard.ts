@@ -194,7 +194,7 @@ export function createOnboardSystem(): GameSystem {
             !slotBusy(guidance.kind) &&
             !ctx.cameraTips.moved &&
             (ctx.life?.targets.length ?? 0) > 0,
-          canShow: visible.length === 0,
+          canShow: !ctx.moment && visible.length === 0,
         });
         if (id) {
           creatureHint = id === 'creature';

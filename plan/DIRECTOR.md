@@ -216,3 +216,4 @@ The answer column is the director's decision; a builder may find a better route 
 Blue Hole hitches badly in its dive. The readout vanished during the dive.
 
 - W11 (screens) merged and published after gate8 (Titanic, Blue Hole, Titanic touch; 0 errors). Running: W12, W10, W8. W12 merges next; it may touch `reveal.ts`, `photo.ts`, `systems/audio.ts` too.
+- W12 (dive feel) merged and published after gate9 (Titanic, Blue Hole, Beebe, Titanic touch) and all five moments; 0 errors. The hull warning now shows only past the rating and never in a moment. Running: W10, W8.
