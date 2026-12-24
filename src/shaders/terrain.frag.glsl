@@ -83,20 +83,23 @@ vec3 terrainBlendWeights(vec3 n) {
   return w / max(w.x + w.y + w.z, 1e-4);
 }
 
-float terrainHash(vec2 i) {
-  // PCG2D: an XOR-only integer hash leaves lattice-aligned structure.
-  uvec2 v = uvec2(ivec2(i)) * 1664525u + 1013904223u;
-  v.x += v.y * 1664525u;
-  v.y += v.x * 1664525u;
-  v ^= v >> 16u;
-  v.x += v.y * 1664525u;
-  v.y += v.x * 1664525u;
-  v ^= v >> 16u;
-  return float(v.x >> 8u) * (1.0 / 16777216.0);
+// Scalar lattice hash from the precomputed 512x512 PCG2D table (replaces unrolled integer hashes).
+float terrainHash1(ivec2 i) {
+  return texelFetch(tHash, i & 511, 0).r;
 }
 
-// Value noise: x = value in 0..1, yz = analytic derivative.
-vec3 terrainNoise(vec2 p) {
+// Scalar value noise in 0..1 (no derivative math for the common value-only callers).
+float terrainNoise1(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = p - i;
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  vec4 h = texelFetch(tHash, ivec2(i) & 511, 0);
+  return mix(mix(h.r, h.g, u.x), mix(h.b, h.a, u.x), u.y);
+}
+
+//~flow
+// Value noise with analytic derivative: x = value in 0..1, yz = d/dx, d/dz.
+vec3 terrainNoiseGrad(vec2 p) {
   vec2 i = floor(p);
   vec2 f = p - i;
   vec2 u = f * f * (3.0 - 2.0 * f);
@@ -111,26 +114,27 @@ vec3 terrainNoise(vec2 p) {
   vec2 g = du * vec2((b - a) + k * u.y, (c - a) + k * u.x);
   return vec3(v, g);
 }
+//~endflow
 
 // Scattered round bumps and pits (bioturbation): one per lattice cell at a random
 // point, a smooth (1 - r^2)^2 profile, so no lattice direction shows (plain value
 // noise gradients do). Returns height in x and its slope (d/dx, d/dz) in yz.
 vec3 terrainBumps(vec2 p) {
   vec2 i = floor(p);
+  ivec2 ii = ivec2(i);
   vec3 acc = vec3(0.0);
   for (int y = -1; y <= 1; y++) {
     for (int x = -1; x <= 1; x++) {
-      vec2 c = i + vec2(float(x), float(y));
-      float h3 = terrainHash(c + 71.7);
-      if (h3 < 0.42) continue;                       // not every cell has one
-      float h1 = terrainHash(c);
-      float h2 = terrainHash(c + 17.31);
-      vec2 centre = c + 0.2 + 0.6 * vec2(h1, h2);
-      float r = 0.32 + 0.22 * terrainHash(c + 5.5);
+      ivec2 ci = ii + ivec2(x, y);
+      // Stride 2 into tHash gives four non-overlapping lattice hashes per cell in one fetch.
+      vec4 h = texelFetch(tHash, (ci * 2) & 511, 0);
+      if (h.r < 0.42) continue;                      // not every cell has one
+      vec2 centre = i + vec2(float(x), float(y)) + 0.2 + 0.6 * h.gb;
+      float r = 0.32 + 0.22 * h.a;
       vec2 d = p - centre;
       float q = 1.0 - dot(d, d) / (r * r);
       if (q <= 0.0) continue;
-      float amp = h3 > 0.85 ? -0.7 : 1.0;            // some are pits
+      float amp = h.r > 0.85 ? -0.7 : 1.0;           // some are pits
       acc.x += amp * q * q;
       acc.yz += amp * (-4.0 * q / (r * r)) * d;
     }
@@ -143,71 +147,81 @@ vec3 terrainContrast(vec3 s, float c) {
   return max(vec3(1.0) + (s * TERRAIN_ALBEDO_GAIN - 1.0) * c, vec3(0.06));
 }
 
-// One side projection of a slope. The same map again, turned and at another size, takes over in
-// patches, and a much larger sample is multiplied in: neither repeat survives.
-vec3 terrainSide(sampler2D t, vec2 uv, float bias, bool brk) {
+// Top-down projection with optional larger rotated break-up sample (slots A and C).
+vec3 terrainTopBreakup(sampler2D t, vec2 uv, float bias) {
   vec3 a = texture2D(t, uv, bias).rgb;
 #ifdef TERRAIN_BREAKUP
-  if (brk) {
-    vec3 b = texture2D(t, vec2(uv.x * 0.79 + uv.y * 0.61, uv.y * 0.79 - uv.x * 0.61) * 0.57 + 0.31, bias).rgb;
-    float far = texture2D(t, vec2(uv.x * 0.6 - uv.y * 0.8, uv.x * 0.8 + uv.y * 0.6) * 0.17 + 0.53, -0.4).g;
-    a = mix(a, b, smoothstep(0.3, 0.7, terrainNoise(uv * 0.37 + 5.0).x));
-    a *= mix(1.0, far * TERRAIN_ALBEDO_GAIN, 0.7 * step(0.001, uContrast.z));
-  }
+  vec2 uv2 = vec2(uv.x * 0.83 - uv.y * 0.55, uv.x * 0.55 + uv.y * 0.83) * 0.23 + vec2(0.37, 0.71);
+  float b = texture2D(t, uv2, -0.4).g * TERRAIN_ALBEDO_GAIN;
+  a *= mix(1.0, b, 0.7 * step(0.001, uContrast.x)); // contrast 0 = no pattern at all
 #endif
   return a;
 }
 
-// Triplanar albedo pattern (linear, mean ~0.214). `brk` multiplies in a second,
-// larger and rotated sample so the repeat never reads.
-//
-// The gravel-scale pattern leans on smoother mips with distance, where its repeat
-// would show as a houndstooth; the larger break-up sample stays sharp and carries
-// the ground from there.
-vec3 terrainAlbedo(sampler2D t, vec3 p, vec3 w, float s, bool brk, bool rock, float dist) {
-  vec3 c = vec3(0.0);
-  float bias = TERRAIN_FAR_MIP_BIAS * smoothstep(40.0, 160.0, dist) - 0.4;
-  if (w.y > 0.02) {
-    vec2 uv = p.xz * s;
-    vec3 a = texture2D(t, uv, bias).rgb;
+// One side projection of a steep rock slope (slot C only). The same map again, turned and at
+// another size, takes over in patches, and a much larger sample is multiplied in: neither repeat survives.
+vec3 terrainSideRock(sampler2D t, vec2 uv, float bias) {
+  vec3 a = texture2D(t, uv, bias).rgb;
 #ifdef TERRAIN_BREAKUP
-    if (brk) {
-      vec2 uv2 = vec2(uv.x * 0.83 - uv.y * 0.55, uv.x * 0.55 + uv.y * 0.83) * 0.23 + vec2(0.37, 0.71);
-      float b = texture2D(t, uv2, -0.4).g * TERRAIN_ALBEDO_GAIN;
-      a *= mix(1.0, b, 0.7 * step(0.001, uContrast.x)); // contrast 0 = no pattern at all
-    }
+  vec3 b = texture2D(t, vec2(uv.x * 0.79 + uv.y * 0.61, uv.y * 0.79 - uv.x * 0.61) * 0.57 + 0.31, bias).rgb;
+  float far = texture2D(t, vec2(uv.x * 0.6 - uv.y * 0.8, uv.x * 0.8 + uv.y * 0.6) * 0.17 + 0.53, -0.4).g;
+  a = mix(a, b, smoothstep(0.3, 0.7, terrainNoise1(uv * 0.37 + 5.0)));
+  a *= mix(1.0, far * TERRAIN_ALBEDO_GAIN, 0.7 * step(0.001, uContrast.z));
 #endif
-    c += a * w.y;
-  }
-  if (w.x > 0.02) c += terrainSide(t, p.zy * s, bias, rock) * w.x;
-  if (w.z > 0.02) c += terrainSide(t, p.xy * s, bias, rock) * w.z;
+  return a;
+}
+
+// Plain triplanar albedo (slot B: no break-up branches expanded).
+vec3 terrainAlbedoPlain(sampler2D t, vec3 p, vec3 w, float s, float bias) {
+  vec3 c = vec3(0.0);
+  if (w.y > 0.02) c += texture2D(t, p.xz * s, bias).rgb * w.y;
+  if (w.x > 0.02) c += texture2D(t, p.zy * s, bias).rgb * w.x;
+  if (w.z > 0.02) c += texture2D(t, p.xy * s, bias).rgb * w.z;
   return c;
 }
 
-// Triplanar normal/roughness: xyz = weighted UDN-blended world normal
-// (unnormalised), w = weighted roughness.
-vec4 terrainNormalRough(sampler2D t, vec3 p, vec3 w, float s, vec3 wn, float k) {
-  vec3 n = vec3(0.0);
+// Triplanar albedo with top break-up only (slot A: never expands steep-rock side break-up).
+vec3 terrainAlbedoTop(sampler2D t, vec3 p, vec3 w, float s, float bias) {
+  vec3 c = vec3(0.0);
+  if (w.y > 0.02) c += terrainTopBreakup(t, p.xz * s, bias) * w.y;
+  if (w.x > 0.02) c += texture2D(t, p.zy * s, bias).rgb * w.x;
+  if (w.z > 0.02) c += texture2D(t, p.xy * s, bias).rgb * w.z;
+  return c;
+}
+
+// Triplanar albedo with full top + steep-slope side break-up (slot C only).
+vec3 terrainAlbedoRock(sampler2D t, vec3 p, vec3 w, float s, float bias) {
+  vec3 c = vec3(0.0);
+  if (w.y > 0.02) c += terrainTopBreakup(t, p.xz * s, bias) * w.y;
+  if (w.x > 0.02) c += terrainSideRock(t, p.zy * s, bias) * w.x;
+  if (w.z > 0.02) c += terrainSideRock(t, p.xy * s, bias) * w.z;
+  return c;
+}
+
+// Triplanar normal delta and roughness: xyz = weighted UDN perturbation (added to wn by caller),
+// w = weighted roughness.
+vec4 terrainNormalDelta(sampler2D t, vec3 p, vec3 w, float s, float k) {
+  vec3 dn = vec3(0.0);
   float r = 0.0;
   if (w.y > 0.02) {
     vec3 tx = texture2D(t, p.xz * s).rgb;
     vec2 d = (tx.rg * 2.0 - 1.0) * k;
-    n += vec3(wn.x + d.x, wn.y, wn.z + d.y) * w.y;
+    dn += vec3(d.x, 0.0, d.y) * w.y;
     r += tx.b * w.y;
   }
   if (w.x > 0.02) {
     vec3 tx = texture2D(t, p.zy * s).rgb;
     vec2 d = (tx.rg * 2.0 - 1.0) * k;
-    n += vec3(wn.x, wn.y + d.y, wn.z + d.x) * w.x;
+    dn += vec3(0.0, d.y, d.x) * w.x;
     r += tx.b * w.x;
   }
   if (w.z > 0.02) {
     vec3 tx = texture2D(t, p.xy * s).rgb;
     vec2 d = (tx.rg * 2.0 - 1.0) * k;
-    n += vec3(wn.x + d.x, wn.y + d.y, wn.z) * w.z;
+    dn += vec3(d.x, d.y, 0.0) * w.z;
     r += tx.b * w.z;
   }
-  return vec4(n, r);
+  return vec4(dn, r);
 }
 
 // @lit
@@ -252,9 +266,9 @@ if (terrSeen) {
   float texS = 1.0 / uTexScale;
 
   // --- macro fields -------------------------------------------------------
-  vec3 m1 = terrainNoise(P.xz / uMacroScale);
-  float m2 = terrainNoise(P.xz / (uMacroScale * 0.23) + 9.0).x;
-  float macro = m1.x * 0.6 + m2 * 0.4;
+  float m1 = terrainNoise1(P.xz / uMacroScale);
+  float m2 = terrainNoise1(P.xz / (uMacroScale * 0.23) + 9.0);
+  float macro = m1 * 0.6 + m2 * 0.4;
   float cav = clamp(vCavity * 2.0 - 1.0, -1.0, 1.0); // + hollow, - crest
 
   // --- slot weights -------------------------------------------------------
@@ -267,22 +281,23 @@ if (terrSeen) {
   float wC = rockT;
 
   // --- albedo -------------------------------------------------------------
+  // The gravel-scale pattern leans on smoother mips with distance, where its repeat
+  // would show as a houndstooth; the larger break-up sample stays sharp and carries
+  // the ground from there.
+  float mipBias = TERRAIN_FAR_MIP_BIAS * smoothstep(40.0, 160.0, dist) - 0.4;
   vec3 alb = vec3(0.0);
   float lum = 1.0;
   if (wA > 0.02) {
-    vec3 s = terrainAlbedo(tAlbA, P, bw, texS, true, false, dist);
-    vec3 g = terrainContrast(s, uContrast.x);
+    vec3 g = terrainContrast(terrainAlbedoTop(tAlbA, P, bw, texS, mipBias), uContrast.x);
     lum = g.g;
     alb += uColA * g * wA;
   }
-  if (wB > 0.02) alb += uColB * terrainContrast(terrainAlbedo(tAlbB, P, bw, texS * 0.8, false, false, dist), uContrast.y) * wB;
-  if (wC > 0.02) alb += uColC * terrainContrast(terrainAlbedo(tAlbC, P, bw, texS * 1.15, true, true, dist), uContrast.z) * wC;
+  if (wB > 0.02) alb += uColB * terrainContrast(terrainAlbedoPlain(tAlbB, P, bw, texS * 0.8, mipBias), uContrast.y) * wB;
+  if (wC > 0.02) alb += uColC * terrainContrast(terrainAlbedoRock(tAlbC, P, bw, texS * 1.15, mipBias), uContrast.z) * wC;
   alb /= max(wA * step(0.02, wA) + wB * step(0.02, wB) + wC * step(0.02, wC), 0.05);
 
   // --- normals and roughness ---------------------------------------------
-  vec3 nAcc = wn * 0.0;
-  float rAcc = 0.0;
-  float wSum = 0.0;
+  vec3 nAcc = wn;
 #ifdef TERRAIN_PBR_NORMALS
   // Two scales: the map at its own size close by, and five times larger for the
   // ground as a whole, so a slope under the lamps has relief from the chase camera too.
@@ -290,26 +305,29 @@ if (terrSeen) {
   float kFar = uNormalStrength * smoothstep(8.0, 50.0, dist) * (1.0 - smoothstep(260.0, 520.0, dist));
   bool nearN = lit && k > 0.01;
   bool farN = lit && kFar > 0.01;
+  vec3 dnAcc = vec3(0.0);
+  float rAcc = 0.0;
+  float wSum = 0.0;
   if (wA > 0.02) {
-    vec4 r = nearN ? terrainNormalRough(tNrmA, P, bw, texS, wn, k) : vec4(wn, 0.9);
-    if (farN) r.xyz += terrainNormalRough(tNrmA, P, bw, texS * TERRAIN_FAR_SCALE, wn, kFar).xyz - wn;
-    nAcc += r.xyz * wA; rAcc += r.w * wA; wSum += wA;
+    vec4 r = nearN ? terrainNormalDelta(tNrmA, P, bw, texS, k) : vec4(0.0, 0.0, 0.0, 0.9);
+    if (farN) r.xyz += terrainNormalDelta(tNrmA, P, bw, texS * TERRAIN_FAR_SCALE, kFar).xyz;
+    dnAcc += r.xyz * wA; rAcc += r.w * wA; wSum += wA;
   }
   if (wB > 0.02) {
-    vec4 r = nearN ? terrainNormalRough(tNrmB, P, bw, texS * 0.8, wn, k) : vec4(wn, 0.9);
-    if (farN) r.xyz += terrainNormalRough(tNrmB, P, bw, texS * TERRAIN_FAR_SCALE, wn, kFar).xyz - wn;
-    nAcc += r.xyz * wB; rAcc += r.w * wB; wSum += wB;
+    vec4 r = nearN ? terrainNormalDelta(tNrmB, P, bw, texS * 0.8, k) : vec4(0.0, 0.0, 0.0, 0.9);
+    if (farN) r.xyz += terrainNormalDelta(tNrmB, P, bw, texS * TERRAIN_FAR_SCALE, kFar).xyz;
+    dnAcc += r.xyz * wB; rAcc += r.w * wB; wSum += wB;
   }
   if (wC > 0.02) {
-    vec4 r = nearN ? terrainNormalRough(tNrmC, P, bw, texS * 1.15, wn, k * mix(0.35, 1.35, terrainNoise((P.xz - P.y) / 2.9 + 8.0).x)) : vec4(wn, 0.9);
-    if (farN) r.xyz += terrainNormalRough(tNrmC, P, bw, texS * TERRAIN_FAR_SCALE, wn, kFar * mix(0.15, 1.3, terrainNoise((P.xz + P.y) / 6.7).x)).xyz - wn;
-    nAcc += r.xyz * wC; rAcc += r.w * wC; wSum += wC;
+    vec4 r = nearN ? terrainNormalDelta(tNrmC, P, bw, texS * 1.15, k * mix(0.35, 1.35, terrainNoise1((P.xz - P.y) / 2.9 + 8.0))) : vec4(0.0, 0.0, 0.0, 0.9);
+    if (farN) r.xyz += terrainNormalDelta(tNrmC, P, bw, texS * TERRAIN_FAR_SCALE, kFar * mix(0.15, 1.3, terrainNoise1((P.xz + P.y) / 6.7))).xyz;
+    dnAcc += r.xyz * wC; rAcc += r.w * wC; wSum += wC;
   }
-  nAcc /= max(wSum, 0.05);
+  float invW = 1.0 / max(wSum, 0.05);
+  nAcc = wn + dnAcc * invW;
   // Wet grains catch the lamp close by; far off the channel would only speckle.
-  terrRough = mix(0.9, clamp(rAcc / max(wSum, 0.05), 0.35, 1.0), mix(0.6, 0.2, smoothstep(20.0, 90.0, dist)));
+  terrRough = mix(0.9, clamp(rAcc * invW, 0.35, 1.0), mix(0.6, 0.2, smoothstep(20.0, 90.0, dist)));
 #else
-  nAcc = wn;
   terrRough = mix(0.93, 0.8, wC);
 #endif
 
@@ -319,10 +337,10 @@ if (terrSeen) {
   float rip = 0.0;
   float rFade = 1.0 - smoothstep(uFadeRipple.x, uFadeRipple.y, dist);
   if (lit && uRipple > 0.001 && rFade > 0.01 && flatT > 0.01) {
-    float warp = (m2 - 0.5) * 3.2 + (terrainNoise(P.xz / 1.9).x - 0.5) * 0.8;
+    float warp = (m2 - 0.5) * 3.2 + (terrainNoise1(P.xz / 1.9) - 0.5) * 0.8;
     float ph = (dot(P.xz, uRippleDir) / uRippleLen + warp) * 6.2832;
     ph += 0.55 * sin(ph);                              // stoss/lee asymmetry
-    float mask = smoothstep(0.38 - uRippleReach, 0.62 - uRippleReach, macro * 0.7 + terrainNoise(P.xz / 8.0 + 3.0).x * 0.3);
+    float mask = smoothstep(0.38 - uRippleReach, 0.62 - uRippleReach, macro * 0.7 + terrainNoise1(P.xz / 8.0 + 3.0) * 0.3);
     mask *= flatT * uRipple * (0.5 + 0.5 * wB + 0.5 * (1.0 - wC));
     slope += uRippleDir * cos(ph) * 0.34 * mask * rFade;
     rip = sin(ph) * mask * rFade;
@@ -346,8 +364,8 @@ if (terrSeen) {
   float fFade = 1.0 - smoothstep(uFadeRipple.x, uFadeRipple.y, dist);
   float fMask = uFlow * fFade * (1.0 - rockT);
   if (fMask > 0.01) {
-    vec3 n1 = terrainNoise(P.xz / 2.6 + 3.0);
-    float n2 = terrainNoise(P.xz / 0.8 + 9.0).x;
+    vec3 n1 = terrainNoiseGrad(P.xz / 2.6 + 3.0);
+    float n2 = terrainNoise1(P.xz / 0.8 + 9.0);
     float ph = (n1.x * 6.0 + n2 * 0.5) * 6.2832;
     float crease = 1.0 - smoothstep(0.0, 0.1, abs(n1.x - 0.5));
     slope += n1.yz / 2.6 * (0.9 + 0.5 * cos(ph)) * fMask;
@@ -365,8 +383,8 @@ if (terrSeen) {
   vec3 filtered = vec3(1.0) - smoothstep(vec3(0.8), vec3(2.5), filterWidth);
   vec3 grainGrad = cos(phase) * filtered * vec3(0.35, 0.5, 0.35);
   // Warped and swelling along the slope, so beds pinch out instead of ringing it like contours.
-  float bedPhase = (P.y + P.x * 0.07 + P.z * 0.03) * 4.2 + 7.0 * (terrainNoise(P.xz / 5.3 + 2.0).x + terrainNoise(P.xz / 1.7).x * 0.3);
-  float bedSwell = 0.2 + 0.8 * smoothstep(0.3, 0.7, terrainNoise(vec2(P.x + P.z, P.y * 2.0) / 6.1 + 4.0).x);
+  float bedPhase = (P.y + P.x * 0.07 + P.z * 0.03) * 4.2 + 7.0 * (terrainNoise1(P.xz / 5.3 + 2.0) + terrainNoise1(P.xz / 1.7) * 0.3);
+  float bedSwell = 0.2 + 0.8 * smoothstep(0.3, 0.7, terrainNoise1(vec2(P.x + P.z, P.y * 2.0) / 6.1 + 4.0));
   float bedFilter = 1.0 - smoothstep(0.8, 2.5, fwidth(bedPhase));
   vec3 reliefGrad = grainGrad + vec3(0.07, 1.0, 0.03) * cos(bedPhase) * bedFilter * bedSwell;
   reliefGrad -= wn * dot(wn, reliefGrad);
@@ -380,19 +398,19 @@ if (terrSeen) {
   alb *= 1.0 + flowShade;
 //~endflow
   alb *= 1.0 - 0.38 * max(cav, 0.0) + 0.08 * max(-cav, 0.0);
-  alb *= mix(1.0, mix(0.74, 1.26, m1.x) * mix(0.9, 1.1, m2), uMottle);
+  alb *= mix(1.0, mix(0.74, 1.26, m1) * mix(0.9, 1.1, m2), uMottle);
   alb *= mix(vec3(1.0), mix(vec3(1.04, 1.0, 0.95), vec3(0.96, 1.0, 1.05), m2), uMottle);
-  float st = smoothstep(0.5, 0.78, terrainNoise(P.xz / mix(11.0, 3.3, uMottle) + 21.0).x * 0.55 + macro * 0.45);
+  float st = smoothstep(0.5, 0.78, terrainNoise1(P.xz / mix(11.0, 3.3, uMottle) + 21.0) * 0.55 + macro * 0.45);
   st *= uStainAmount * (0.55 + 0.9 * rockT + 0.5 * max(cav, 0.0));
   alb = mix(alb, uStain * lum, clamp(st, 0.0, 0.85));
 
   if (uStrata.y > 0.0) {
     // Horizontal bands on slopes: warm and cool beds of uneven thickness, a thin dark joint between.
     float sd = -P.y / max(uExaggeration, 1e-3);
-    float wob = (terrainNoise(P.xz / 17.0).x - 0.5) * 1.6;
+    float wob = (terrainNoise1(P.xz / 17.0) - 0.5) * 1.6;
     float bandT = sd / uStrata.x + wob;
     float bi = floor(bandT);
-    float bh = terrainHash(vec2(bi, 3.0));
+    float bh = terrainHash1(ivec2(int(bi), 3));
     float joint = smoothstep(0.0, 0.07, fract(bandT));
     float bandMask = smoothstep(0.12, 0.45, sl);
     vec3 bedTint = mix(vec3(1.08, 1.03, 0.9), vec3(0.88, 0.93, 1.0), bh);

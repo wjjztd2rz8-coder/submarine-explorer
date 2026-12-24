@@ -38,14 +38,19 @@ export async function caughtUp(gl: WebGL2RenderingContext): Promise<void> {
   gl.deleteSync(fence);
 }
 
-/** A frame, or a moment in a hidden tab, where none come. */
+/** After the next frame has drawn, or a moment in a hidden tab where none come. */
 export const nextFrame = (): Promise<void> =>
   new Promise((done) => {
-    const late = window.setTimeout(done, 200);
-    requestAnimationFrame(() => {
+    let finished = false;
+    const finish = (): void => {
+      if (finished) return;
+      finished = true;
       window.clearTimeout(late);
       done();
-    });
+    };
+    const late = window.setTimeout(finish, 200);
+    // Defer via setTimeout(0) so the current frame's OceanView.render() submits before shader links.
+    requestAnimationFrame(() => window.setTimeout(finish, 0));
   });
 
 /** After any work that may have made programs: wait as long as this browser needs. */
@@ -79,12 +84,7 @@ export async function compileGently(
   // Start on a clean frame so the first heavy shader (such as seabed) does not stack on prior work.
   await nextFrame();
   if (cancelled()) return;
-  for (const part of parts) {
-    // Only this part: its children come round by themselves, and the lights come from the scene.
-    const alone = {
-      traverse: (visit: (o: THREE.Object3D) => void) => visit(part),
-      traverseVisible: () => undefined,
-    } as unknown as THREE.Object3D;
+  const compileOne = async (alone: THREE.Object3D): Promise<void> => {
     const wait = await runShaderStep(async () => {
       if (cancelled()) return undefined;
       aimed(() => renderer.compile(alone, camera, scene));
@@ -96,7 +96,36 @@ export async function compileGently(
       return pause();
     });
     if (wait) await wait;
-    if (cancelled()) return;
+  };
+  for (const part of parts) {
+    // Only this part: its children come round by themselves, and the lights come from the scene.
+    const alone = {
+      traverse: (visit: (o: THREE.Object3D) => void) => visit(part),
+      traverseVisible: () => undefined,
+    } as unknown as THREE.Object3D;
+    const mat = (part as THREE.Mesh).material;
+    // Two-pass transparent DoubleSide materials compile BackSide + FrontSide together in Three.js;
+    // split them across two frames so two heavy PBR shaders never link in the same frame.
+    if (
+      !Array.isArray(mat) &&
+      mat.transparent &&
+      mat.side === THREE.DoubleSide &&
+      !mat.forceSinglePass
+    ) {
+      try {
+        for (const side of [THREE.BackSide, THREE.FrontSide] as const) {
+          mat.side = side;
+          mat.needsUpdate = true;
+          await compileOne(alone);
+          if (cancelled()) return;
+        }
+      } finally {
+        mat.side = THREE.DoubleSide;
+      }
+    } else {
+      await compileOne(alone);
+      if (cancelled()) return;
+    }
   }
   await runShaderStep(async () => {
     if (cancelled()) return;
