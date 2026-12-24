@@ -50,6 +50,11 @@ export class PartBin {
     this.parts.push(g);
   }
 
+  /** Add a merged bin's geometry, colours and all; the caller keeps its own. */
+  addPainted(geom: THREE.BufferGeometry): void {
+    this.parts.push(geom.clone());
+  }
+
   get size(): number {
     return this.parts.length;
   }

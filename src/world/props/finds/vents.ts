@@ -712,7 +712,7 @@ function splitRidge(c: FindContext): void {
   });
   c.big.add(
     g,
-    mod(S.basaltGlass, { relief: 0.035, freq: 3.2, worn: 0.55 }),
+    mod(S.basaltGlass, { rough: 0.74, relief: 0.075, freq: 3.2, worn: 0.75 }),
     undefined,
     (x, y, z, k) => {
       const inside = Math.abs(z - line(x)) < 1 && y - ground(x, z) < crest(x) * 0.7;

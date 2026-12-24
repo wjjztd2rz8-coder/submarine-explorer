@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { whole } from '../../../util/slices.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { normalise, spanMatrix } from './kit.js';
+import { rusticleMaterial } from './materials.js';
 import { valueNoise3 } from './shared.js';
 
 export class InstanceList {
@@ -102,35 +103,101 @@ function cachedGeo(key: string, make: () => THREE.BufferGeometry): THREE.BufferG
 
 // ------------------------------------------------------------- rusticles
 
-/**
- * A rusticle: a thin, lumpy strand 1 m long hanging from y = 0 to y = -1. It
- * flares at the root where it grips the steel, narrows to a thread, and the tip
- * sags sideways like a drip that ran. Ochre at the root to deep brown at the tip.
- */
-export function rusticleGeometry(): THREE.BufferGeometry {
-  return cachedGeo('rusticle', () => {
-    const g = new THREE.CylinderGeometry(0.5, 0.05, 1, 5, 4, true);
-    g.translate(0, -0.5, 0);
+/** One hanging strand, `n`-sided: root at (x, z), `len` long, swelling below the root and running out ragged. */
+interface Strand {
+  x: number;
+  z: number;
+  /** Height it starts from, 0..-1. */
+  top: number;
+  len: number;
+  r: number;
+  n: number;
+  rings: number;
+  /** Sideways lean over its length. */
+  dx?: number;
+  dz?: number;
+}
+
+function strands(list: readonly Strand[], seed: number): THREE.BufferGeometry {
+  const parts = list.map((s, k) => {
+    const g = new THREE.CylinderGeometry(1, 1, 1, s.n, s.rings, true);
     const pos = g.getAttribute('position');
+    const own = seed + k * 13.7;
     for (let i = 0; i < pos.count; i++) {
+      const t = 0.5 - pos.getY(i);
       const x = pos.getX(i);
-      const y = pos.getY(i);
       const z = pos.getZ(i);
-      const a = Math.atan2(z, x);
-      const t = -y;
-      const bulge = 0.5 + valueNoise3(Math.cos(a) * 1.6, y * 6.1, Math.sin(a) * 1.6, 0x7a3);
-      // Flared root, then beads where new growth has swelled over old.
-      const flare = 1 + 0.35 * Math.pow(1 - Math.min(1, t * 6), 2);
-      const bead = 1 + 0.28 * Math.sin(t * 21) * (1 - t);
-      const k = bulge * flare * bead * (t > 0.99 ? 0.2 : 1);
-      const sway = 0.35 * t * t + 0.12 * Math.sin(t * 8);
-      pos.setXYZ(i, x * k + sway, y, z * k + 0.1 * Math.sin(t * 13));
+      // Knots where new growth has swelled over old, each strand to its own beat.
+      const knot = valueNoise3(own, t * 5.5, 2.5, 0x7a3);
+      const lump = valueNoise3(x * 1.3 + own, t * 7, z * 1.3, 0x4b1);
+      const swell = 0.72 + 0.5 * Math.sin(Math.min(1, t * 2.6 + 0.25) * 2.4);
+      // It thins slowly for most of the way, then breaks off blunt.
+      const taper = 1 - 0.72 * Math.pow(t, 1.25) - 0.16 * Math.max(0, t - 0.85) * 6;
+      const r = s.r * swell * taper * (0.55 + 0.75 * knot) * (0.7 + 0.6 * lump);
+      const wx = (valueNoise3(own, t * 2.6, 9.5, 0x51) - 0.5) * 1.5 * t;
+      const wz = (valueNoise3(own + 4, t * 2.6, 1.5, 0x52) - 0.5) * 1.5 * t;
+      pos.setXYZ(
+        i,
+        s.x + (s.dx ?? 0) * t + wx * 0.5 + x * r,
+        s.top - t * s.len,
+        s.z + (s.dz ?? 0) * t + wz * 0.5 + z * r,
+      );
     }
     g.computeVertexNormals();
-    const root = new THREE.Color(0x443023);
-    const tip = new THREE.Color(0x211710);
+    const root = new THREE.Color(0x211610);
+    const body = new THREE.Color(0x35241b).multiplyScalar(0.65 + 0.6 * ((own * 0.37) % 1));
+    const tip = new THREE.Color(0x1c130d);
     const c = new THREE.Color();
-    return colourise(normalise(g), (_x, y) => c.copy(root).lerp(tip, Math.pow(-y, 0.7)));
+    return colourise(normalise(g), (_x, y) => {
+      const t = Math.min(1, (s.top - y) / s.len);
+      return t < 0.3 ? c.copy(root).lerp(body, t / 0.3) : c.copy(body).lerp(tip, (t - 0.3) / 0.7);
+    });
+  });
+  return mergeGeometries(parts, false)!;
+}
+
+/**
+ * Three growths of rusticle, 1 m long, hanging from y = 0: a lone strand; a curtain of strands of
+ * uneven length grown together at the root; one that has forked on its way down. Radii are in units
+ * of the strand's thickness (the instance scales x and z apart from y).
+ */
+const RUSTICLES: readonly (() => THREE.BufferGeometry)[] = [
+  () => strands([{ x: 0, z: 0, top: 0, len: 1, r: 0.5, n: 5, rings: 6 }], 3),
+  () =>
+    strands(
+      [
+        { x: 0, z: 0.1, top: 0.01, len: 1, r: 0.46, n: 5, rings: 5 },
+        { x: 0.75, z: -0.25, top: 0.02, len: 0.62, r: 0.42, n: 4, rings: 4, dx: 0.2 },
+        { x: -0.7, z: 0.3, top: 0, len: 0.78, r: 0.36, n: 4, rings: 4, dx: -0.15 },
+        { x: -1.35, z: -0.2, top: 0.02, len: 0.34, r: 0.44, n: 4, rings: 3 },
+        { x: 1.4, z: 0.25, top: 0, len: 0.27, r: 0.38, n: 4, rings: 3 },
+      ],
+      21,
+    ),
+  () =>
+    strands(
+      [
+        { x: 0, z: 0, top: 0, len: 0.86, r: 0.52, n: 5, rings: 5 },
+        { x: 0.08, z: 0, top: -0.3, len: 0.7, r: 0.34, n: 4, rings: 4, dx: 1.1, dz: 0.3 },
+        { x: -0.1, z: 0.05, top: -0.46, len: 0.4, r: 0.28, n: 4, rings: 3, dx: -0.9, dz: -0.4 },
+      ],
+      47,
+    ),
+];
+
+/** The rusticles of one wreck: a draw per growth, the kinds mixed by where each hangs. */
+export function makeRusticles(list: InstanceList, name: string): THREE.InstancedMesh[] {
+  const sorted = RUSTICLES.map(() => new InstanceList());
+  list.matrices.forEach((m, i) => {
+    const e = m.elements;
+    const h = Math.abs(Math.sin(e[12]! * 12.9 + e[13]! * 78.2 + e[14]! * 37.7) * 437.5) % 1;
+    const to = sorted[h < 0.42 ? 0 : h < 0.74 ? 1 : 2]!;
+    to.matrices.push(m);
+    to.colors.push(list.colors[i]!);
+  });
+  return sorted.flatMap((l, k) => {
+    const g = cachedGeo(`rusticle-${k}`, RUSTICLES[k]!);
+    return makeInstanced(g, rusticleMaterial(), l, `${name}-rusticles-${k}`) ?? [];
   });
 }
 
@@ -148,7 +215,7 @@ export function hangRusticle(
 ): void {
   const L = len * (0.75 + rnd() * 0.3);
   // Length comes from more rust, not a fatter root: a rusticle is an icicle, never a funnel.
-  const r = Math.min(0.085, Math.max(0.02, L * (0.065 + rnd() * rnd() * 0.1)) * girth);
+  const r = Math.min(0.08, Math.max(0.014, L * (0.034 + rnd() * rnd() * 0.06)) * girth);
   const m = new THREE.Matrix4().compose(
     p,
     new THREE.Quaternion().setFromEuler(
@@ -157,7 +224,7 @@ export function hangRusticle(
     _up.set(r * 2, L, r * 2),
   );
   // Deep ochre to brown, subtle; never neon.
-  const shade = 0.42 + 0.5 * rnd() ** 1.5;
+  const shade = 0.42 + 0.75 * rnd() ** 2;
   const warm = rnd();
   list.push(m, new THREE.Color(shade, shade * (0.74 + warm * 0.2), shade * (0.55 + warm * 0.4)));
 }

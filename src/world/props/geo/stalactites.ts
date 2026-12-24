@@ -8,11 +8,10 @@
  */
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { propManifest } from '../../../core/SiteManifest.js';
 import { sliced, type Steps } from '../../../util/slices.js';
 import { geoDetail } from './detail.js';
-import { geoMaterial as baseGeoMaterial, limestoneWeathering, vertexGlow } from './materials.js';
+import { geoMaterial as baseGeoMaterial, rockSurface, vertexGlow } from './materials.js';
 import {
   endRatio,
   pinchScale,
@@ -499,7 +498,14 @@ export function buildStalactiteCluster(input: GeoBuildInput): BuiltProp {
   wallMat.map = null;
   wallMat.bumpMap = null;
   wallMat.color.multiplyScalar(hood ? 0.62 : 0.8);
-  limestoneWeathering(wallMat, { pits: 0.4, streaks: 0.45, bumps: d.bump ? 0.3 : 0 });
+  rockSurface(wallMat, {
+    depth: d.bump ? 0.16 : 0,
+    beds: 0.7,
+    pits: 0.8,
+    cracks: 0.5,
+    drip: 0,
+    silt: 0.7,
+  });
   full.add(wallMesh);
 
   // --- fallen blocks and sediment blending the foot into the seabed
@@ -638,6 +644,14 @@ diffuseColor.rgb *= 1.0 + 0.05 * siltRipple + 0.1 * (siltGrain - 0.5);`,
     projectUVs(g, 1.2);
     const bm = geoMaterial('rock', d, { roughness: 0.94 });
     bm.flatShading = true;
+    rockSurface(bm, {
+      depth: d.bump ? 0.08 : 0,
+      beds: 0.3,
+      pits: 0.6,
+      cracks: 0.3,
+      drip: 0,
+      silt: 0.7,
+    });
     const rocks = new THREE.InstancedMesh(g, bm, Math.max(1, spots.length));
     const m = new THREE.Matrix4();
     const rockVariation = new THREE.Matrix4();
@@ -675,53 +689,6 @@ diffuseColor.rgb *= 1.0 + 0.05 * siltRipple + 0.1 * (siltGrain - 0.5);`,
     rocks.name = 'fallen-blocks';
     if (spots.length) full.add(rocks);
   }
-
-  /** One soft pale shaft angling through the widest roof gap into the bay: nested additive cones. */
-  const lightShaft = (): THREE.Mesh => {
-    const cx = gapCentres[0]!;
-    const yTop = liftAt(cx) + 0.68 * H * scaleAt(cx);
-    const zTop = footAt(cx) - 0.55 * D;
-    const yBot = Math.max(gnd(cx + 0.1 * W, zTop + 0.4 * D), yTop - 0.7 * H);
-    const cones: THREE.BufferGeometry[] = [];
-    for (const k of [1, 0.75, 0.52, 0.3]) {
-      const g = new THREE.CylinderGeometry(1, 1, 1, 12, 4, true);
-      const pos = g.getAttribute('position');
-      const col = new Float32Array(pos.count * 3);
-      for (let i = 0; i < pos.count; i++) {
-        const t = 0.5 - pos.getY(i); // 0 at the roof gap, 1 at the foot of the shaft
-        const a = Math.atan2(pos.getZ(i), pos.getX(i));
-        const r = (0.05 + 0.13 * t) * W * 0.5 * k;
-        pos.setXYZ(
-          i,
-          cx + Math.cos(a) * r + t * 0.1 * W,
-          yTop + (yBot - yTop) * t,
-          zTop + Math.sin(a) * r * 0.7 + t * 0.4 * D,
-        );
-        const v = 0.03 * Math.sin(Math.PI * t) ** 0.7;
-        col.set([v * 0.75, v * 0.9, v], i * 3);
-      }
-      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      cones.push(g);
-    }
-    // The rock merge helper strips colour attributes before painting; keep the shaft's fade.
-    const geometry = mergeGeometries(cones, false)!;
-    for (const cone of cones) cone.dispose();
-    const shaft = new THREE.Mesh(
-      geometry,
-      new THREE.MeshBasicMaterial({
-        vertexColors: true,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        // Additive faces commute and never write depth; both sides can share one pass.
-        forceSinglePass: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      }),
-    );
-    shaft.name = 'grotto-light-shaft';
-    shaft.frustumCulled = false;
-    return shaft;
-  };
 
   // --- stalactites: clusters of fluted pendants hung from the underside of the shelf
   const colliders = wallColliders(profile, W, D, H, 12, gnd, {
@@ -846,14 +813,21 @@ diffuseColor.rgb *= 1.0 + 0.05 * siltRipple + 0.1 * (siltGrain - 0.5);`,
       void ny;
     });
     projectUVs(stal, 2);
-    const gallery = new THREE.Mesh(
-      stal,
-      surfaceMaterial('flow', d, { roughness: 0.75, bumpScale: 1.2 }),
-    );
+    const dripstone = surfaceMaterial('flow', d, { roughness: 0.75 });
+    dripstone.map = null;
+    dripstone.bumpMap = null;
+    rockSurface(dripstone, {
+      depth: d.bump ? 0.07 : 0,
+      beds: 0,
+      pits: 0.35,
+      cracks: 0.2,
+      drip: 1,
+      silt: 0.2,
+    });
+    const gallery = new THREE.Mesh(stal, dripstone);
     gallery.name = 'stalactite-gallery';
     full.add(gallery);
   }
-  if (hood) full.add(lightShaft());
   longest.sort((a, b) => b.len - a.len);
   for (const s of longest.slice(0, 7)) {
     colliders.push(boxCH(s.x, s.y - s.len * 0.42, s.z, s.r * 0.7, s.len * 0.42, s.r * 0.7));

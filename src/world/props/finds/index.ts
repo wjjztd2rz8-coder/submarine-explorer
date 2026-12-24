@@ -44,6 +44,7 @@ export function buildFindSet(input: GeoBuildInput): BuiltProp {
     big: new SurfaceBin(),
     fine: new SurfaceBin(),
     extra: [],
+    beds: [],
     solids: [],
     raw: input.def.raw,
     jobs: [],
@@ -68,8 +69,13 @@ export function buildFindSet(input: GeoBuildInput): BuiltProp {
   const fine = c.fine.mesh(`${id}-detail`);
   if (big) {
     full.add(big);
-    const far = new THREE.Mesh(big.geometry, big.material);
+    const far = new THREE.Mesh(
+      thinned(big.geometry, Math.min(0.3, Math.max(...input.dims) / 40)),
+      big.material,
+    );
     far.name = `${id}-far`;
+    // Beyond the lamps there is no shadow to see.
+    far.userData.noShadow = true;
     impostor.add(far);
   }
   if (fine) {
@@ -79,9 +85,45 @@ export function buildFindSet(input: GeoBuildInput): BuiltProp {
     full.add(fine);
   }
   for (const o of c.extra) full.add(o);
+  for (const bed of c.beds) {
+    full.add(bed);
+    impostor.add(bed.clone());
+  }
   // The declared size frames the subject; loose pieces around it do not widen the shot.
   const [w, d, h] = input.dims;
   const y = c.ground(0, 0);
   const bounds = boxCH(0, y + h / 2, 0, w / 2, h / 2, d / 2);
   return { full, impostor, bounds, colliders: c.solids };
+}
+
+/** The same vertices with every triangle smaller than `cell` metres collapsed: a distant version. */
+function thinned(g: THREE.BufferGeometry, cell: number): THREE.BufferGeometry {
+  const pos = g.getAttribute('position');
+  const stands = new Uint32Array(pos.count);
+  const first = new Map<number, number>();
+  for (let i = 0; i < pos.count; i++) {
+    const x = Math.round(pos.getX(i) / cell) + 1024;
+    const y = Math.round(pos.getY(i) / cell) + 1024;
+    const z = Math.round(pos.getZ(i) / cell) + 1024;
+    const key = x + 4096 * (y + 4096 * z);
+    const at = first.get(key);
+    if (at === undefined) first.set(key, i);
+    stands[i] = at ?? i;
+  }
+  const n = g.index?.count ?? pos.count;
+  const idx: number[] = [];
+  for (let i = 0; i < n; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => stands[g.index ? g.index.getX(i + k) : i + k]!) as [
+      number,
+      number,
+      number,
+    ];
+    if (a !== b && b !== c && a !== c) idx.push(a, b, c);
+  }
+  const out = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(g.attributes)) out.setAttribute(name, attribute);
+  out.setIndex(idx);
+  out.boundingBox = g.boundingBox;
+  out.boundingSphere = g.boundingSphere;
+  return out;
 }

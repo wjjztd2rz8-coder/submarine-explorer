@@ -128,7 +128,8 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
   vec3 P = vHull;
   sPx = length(fwidth(P));
   float side = 1.0 - smoothstep(0.45, 0.8, abs(vHullN.y));
-  float along = dot(P.xz, vec2(abs(vHullN.z), abs(vHullN.x)));
+  // One axis or the other: weighed by the normal, every dent in a plate would bend the runs round it.
+  float along = abs(vHullN.x) > abs(vHullN.z) ? P.z : P.x;
 
   float n0 = rNoise(P * vec3(0.13, 0.2, 0.13) + 5.0);
   vec3 P1 = S_TURN * P, P2 = S_TURN * P1, P3 = S_TURN * P2;
@@ -279,7 +280,7 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
   };
   if (stains) mat.defines = { ...mat.defines, STEEL_STAINS: '' };
   if (welded) mat.defines = { ...mat.defines, STEEL_WELDED: '' };
-  mat.customProgramCacheKey = () => `wreck-steel-3-${fine}-${stains !== null}-${welded}`;
+  mat.customProgramCacheKey = () => `wreck-steel-4-${fine}-${stains !== null}-${welded}`;
 }
 
 /** Rusted steel: vertex colours carry the paint, the shader the rust, plating and relief. */

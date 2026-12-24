@@ -20,7 +20,7 @@ export interface Surface {
   /** Roughness 0..1. */
   rough: number;
   metal?: number;
-  /** Relief depth (m) and frequency (1/m). */
+  /** Relief depth (m; below 0 the piece is bedded rock) and frequency (1/m). */
   relief?: number;
   freq?: number;
   /** Silt, stain and edge wear, 0..1. */
@@ -51,7 +51,7 @@ export const S = {
   wood: { color: 0x4b3220, rough: 0.88, relief: 0.01, freq: 12, worn: 0.6 },
   mud: { color: 0x544a3c, rough: 1, relief: 0.06, freq: 3, worn: 0.5 },
   basalt: { color: 0x24211f, rough: 0.78, relief: 0.07, freq: 3.2, worn: 0.6 },
-  basaltGlass: { color: 0x121214, rough: 0.35, relief: 0.03, freq: 5, worn: 0.35 },
+  basaltGlass: { color: 0x161516, rough: 0.66, relief: 0.05, freq: 4, worn: 0.6 },
   ash: { color: 0x5d574d, rough: 1, relief: 0.09, freq: 2.2, worn: 0.5 },
   pumice: { color: 0x9c968a, rough: 1, relief: 0.05, freq: 9, worn: 0.6 },
   carbonate: { color: 0xb3ada0, rough: 0.9, relief: 0.05, freq: 4, worn: 0.55 },
@@ -341,6 +341,8 @@ export interface FindContext {
   fine: SurfaceBin;
   /** Anything that needs its own mesh (instances, animated swarms). */
   extra: THREE.Object3D[];
+  /** Seabed heaped against the set (`userData.seabed`): drawn at every distance. */
+  beds: THREE.Mesh[];
   /** Solid boxes for the sub to bump into. */
   solids: THREE.Box3[];
   /** Raw props.json entry, for set options. */

@@ -21,6 +21,7 @@
  */
 
 import * as THREE from 'three';
+import { sliced, type Steps } from '../../../util/slices.js';
 import { assembleWreck, meshOf, type WreckBuilt, type WreckParts } from './assemble.js';
 import type { WreckDetail } from './detail.js';
 import {
@@ -30,7 +31,7 @@ import {
   makeInstanced,
   portholeGeometry,
   railing,
-  rusticleGeometry,
+  makeRusticles,
   windowGeometry,
   facingMatrix,
 } from './instances.js';
@@ -53,7 +54,6 @@ import {
 import {
   WRECK_COLORS as C,
   openingMaterial,
-  rusticleMaterial,
   paintWreck,
   silhouetteMaterial,
   stainedSteel,
@@ -166,7 +166,7 @@ function anchorWell(hull: PartBin, dark: PartBin, spec: LoftSpec, side: -1 | 1):
   const p = hullFrame(spec, s, y - hy * 0.62, side).p.addScaledVector(n0, -0.35);
   stocklessAnchor(hull, p, n0, 1.45, C.rustDark);
   const roof = hullFrame(spec, s, y + hy * 0.72, side).p.addScaledVector(n0, -0.45);
-  const face = facingMatrix(roof, v3(n0.x, -1.1, n0.z).normalize(), 1, 1);
+  const face = facingMatrix(roof, v3(n0.x * 0.5, -1.5, n0.z * 0.5).normalize(), 1, 1);
   hull.add(new THREE.TorusGeometry(0.62, 0.2, 8, 20).applyMatrix4(face), C.rustDark);
   dark.add(new THREE.CircleGeometry(0.6, 16).applyMatrix4(face), 0);
 }
@@ -239,6 +239,22 @@ export function buildTitanicBow(
 
   const hull = new PartBin();
   const dark = new PartBin();
+  /** A costly fitting made once, in a step of its own, however often the builder starts again. */
+  const apart = <T>(work: (to: PartBin, voids: PartBin) => T): T => {
+    const made = sliced(
+      function* () {
+        const to = new PartBin();
+        const voids = new PartBin();
+        const value = work(to, voids);
+        yield;
+        return { solid: to.merge(), hollow: voids.merge(), value };
+      },
+      (m) => m,
+    );
+    if (made.solid) hull.addPainted(made.solid);
+    if (made.hollow) dark.addPainted(made.hollow);
+    return made.value;
+  };
   const fit = C.blackPaint;
   const white = C.whitePaint;
 
@@ -273,7 +289,6 @@ export function buildTitanicBow(
   };
   const sides = [platedSides(spec, plating, seed), platedSides(spec, upper, seed ^ 0x9)];
   for (const part of sides) hull.add(part.geometry, C.blackPaint);
-  hull.add(loftCap(spec, L, 1), C.interior);
   const deckY = (s: number): number => top(s) - 0.02;
   hull.add(deckStrip(spec, 0, T.forecastleEnd, deckY, 0, 3), C.blackPaint);
   hull.add(
@@ -281,7 +296,7 @@ export function buildTitanicBow(
     C.blackPaint,
   );
   hull.add(
-    deckStrip(spec, T.wellEnd, L, deckY, 0, 6, (p, s) => {
+    deckStrip(spec, T.wellEnd, L - BREAK_M, deckY, 0, 6, (p, s) => {
       const t = tornT(s);
       if (t > 0)
         p.y -=
@@ -323,18 +338,20 @@ export function buildTitanicBow(
     const a = v3(hx, fcY(3.2) + 0.15, zOf(3.2));
     const b = v3(side * 2.8, fcY(12) + 0.2, zOf(12));
     const c = v3(side * 1.6, fcY(15.5) + 0.15, zOf(15.5));
-    cable(
-      hull,
-      [
-        a,
-        a
-          .clone()
-          .lerp(b, 0.5)
-          .setY(a.y - 0.05),
-        b,
-        c,
-      ],
-      0.52,
+    apart((to) =>
+      cable(
+        to,
+        [
+          a,
+          a
+            .clone()
+            .lerp(b, 0.5)
+            .setY(a.y - 0.05),
+          b,
+          c,
+        ],
+        0.52,
+      ),
     );
     dark.add(new THREE.CylinderGeometry(0.35, 0.35, 0.1, 8).translate(c.x, c.y - 0.1, c.z), 0);
     for (const s of [8, 20, 33]) {
@@ -347,29 +364,8 @@ export function buildTitanicBow(
   {
     const ay = fcY(3.4) + 0.16;
     const az = zOf(3.6);
-    hull.add(new THREE.BoxGeometry(0.42, 0.4, 3.9, 2, 1, 4).translate(0, ay + 0.35, az + 0.4), fit);
-    hull.add(
-      jitter(new THREE.BoxGeometry(2.7, 0.75, 0.8, 6, 2, 2), 0.06, 1.2, seed).translate(
-        0,
-        ay + 0.35,
-        az - 1.7,
-      ),
-      fit,
-    );
-    for (const x of [-1, 1])
-      hull.add(
-        new THREE.ConeGeometry(0.42, 2.1, 4)
-          .rotateX(Math.PI / 2)
-          .rotateY(x * 0.12)
-          .translate(x * 1.05, ay + 0.6, az - 0.6),
-        fit,
-      );
-    hull.add(
-      new THREE.TorusGeometry(0.42, 0.1, 6, 14)
-        .rotateX(Math.PI / 2)
-        .translate(0, ay + 0.4, az + 2.6),
-      fit,
-    );
+    // It lies on its back, crown to the stem, flukes flat along the shank.
+    stocklessAnchor(hull, v3(0, ay + 0.1, az - 1.6), v3(0, 1, 0), 1.35, fit, v3(0, 0, 1));
   }
   // The windlass bedplates and warping gear between the capstans.
   for (const x of [-2.8, 2.8]) {
@@ -538,12 +534,13 @@ export function buildTitanicBow(
   }
 
   // ---- anchor wells: dark recesses in the flare below the forecastle, an anchor resting in each
-  for (const side of [-1, 1] as const) anchorWell(hull, dark, spec, side);
+  for (const side of [-1, 1] as const) apart((to, voids) => anchorWell(to, voids, spec, side));
 
   // ---- bow rail: solid top rail, mid rail and posts in the hull mesh, so it reads at every distance
   // It has leaned and sagged between its stanchions; a length on the port bow has fallen away.
-  const bars: [THREE.Vector3, THREE.Vector3][] = [];
-  const bowRail = (side: -1 | 1): void => {
+  type Bar = [THREE.Vector3, THREE.Vector3];
+  const bowRail = (to: PartBin, side: -1 | 1): Bar[] => {
+    const bars: Bar[] = [];
     const pts = edgePath(spec, 0.4, T.forecastleEnd, 0.75, fcY, side, 0.3);
     const gone = (p: THREE.Vector3): boolean => {
       const s = stationOf(p.z, p.y, L);
@@ -557,82 +554,28 @@ export function buildTitanicBow(
     };
     for (let i = 0; i < pts.length; i++) {
       if (gone(pts[i]!)) continue;
-      if (i % 2 === 0) hull.add(beam(pts[i]!, at(i, 1.12), 0.07, 0.055, 5), C.whitePaint);
+      if (i % 2 === 0) to.add(beam(pts[i]!, at(i, 1.12), 0.07, 0.055, 5), C.whitePaint);
       if (i + 1 >= pts.length || gone(pts[i + 1]!)) continue;
       for (const [h, r] of [
         [1.1, 0.06],
         [0.74, 0.035],
         [0.38, 0.035],
       ] as const) {
-        const bar: [THREE.Vector3, THREE.Vector3] = [at(i, h), at(i + 1, h)];
+        const bar: Bar = [at(i, h), at(i + 1, h)];
         bars.push(bar);
-        hull.add(beam(...bar, r, r, 5), C.whitePaint);
+        to.add(beam(...bar, r, r, 5), C.whitePaint);
       }
     }
+    return bars;
   };
-  bowRail(-1);
-  bowRail(1);
+  const bars = ([-1, 1] as const).flatMap((side) => apart((to) => bowRail(to, side)));
 
-  // ---- the torn end: deck slabs sagging out of the break, plates peeled outward
-  const tornDecks = [4.2, 6.9, 9.6, 12.3];
-  for (const [i, y] of tornDecks.entries()) {
-    const w = B * (0.35 + rnd() * 0.45);
-    const len = 3 + rnd() * 5;
-    const g = new THREE.BoxGeometry(w, 0.3, len, 4, 1, 6);
-    g.translate(0, 0, len / 2);
-    curl(g, len, -(0.3 + rnd() * 0.8));
-    jitter(g, 0.25, 0.7, seed + i * 7);
-    const s = L - 7 - rnd() * 4;
-    g.applyMatrix4(
-      trs(
-        (rnd() - 0.5) * (B - w) * 0.6,
-        y + pitch(s) - tornT(s) * y * 0.15,
-        zOf(s),
-        0,
-        (rnd() - 0.5) * 0.4,
-      ),
-    );
-    hull.add(g, i === tornDecks.length - 1 ? white : C.blackPaint);
-  }
-  for (let i = 0; i < 8; i++) {
-    const side = (i % 2 === 0 ? -1 : 1) as -1 | 1;
-    const s = L - 4 - rnd() * 12;
-    const y = 3 + rnd() * 9;
-    const { p } = hullFrame(spec, s, y, side);
-    const len = 3 + rnd() * 5;
-    const g = new THREE.BoxGeometry(2 + rnd() * 3, 0.12, len, 3, 1, 6);
-    g.translate(0, 0, len / 2);
-    curl(g, len, side * (0.5 + rnd() * 1.2));
-    jitter(g, 0.12, 1.1, seed ^ (i * 31));
-    // Peel outward and aft from the side.
-    g.applyMatrix4(
-      trs(p.x, p.y, p.z, Math.PI / 2 - 0.2 + rnd() * 0.4, side * (0.4 + rnd() * 0.7), 0),
-    );
-    hull.add(g, C.blackPaint);
-  }
-  // Boat-deck plating curling up at the break.
-  for (let i = 0; i < 3; i++) {
-    const len = 3 + rnd() * 3;
-    const g = new THREE.BoxGeometry(3 + rnd() * 3, 0.1, len, 3, 1, 5);
-    g.translate(0, 0, len / 2);
-    curl(g, len, 0.6 + rnd() * 0.9);
-    const s = L - 12 - rnd() * 6;
-    g.applyMatrix4(trs((rnd() - 0.5) * 16, bY(s) - tornT(s) * 3.5, zOf(s), 0, (rnd() - 0.5) * 0.8));
-    hull.add(g, white);
-  }
-  // Pipes and cables hanging out of the break.
-  for (let i = 0; i < 6; i++) {
-    const s = L - 3 - rnd() * 6;
-    const from = v3((rnd() - 0.5) * B * 0.7, 5 + rnd() * 7, zOf(s));
-    catenary(
-      hull,
-      from,
-      from.clone().add(v3((rnd() - 0.5) * 3, -3 - rnd() * 4, 2 + rnd() * 3)),
-      0.8,
-      0.12,
-      C.rustDark,
-    );
-  }
+  const torn = sliced(
+    () => tornEnd(spec, L - BREAK_M, bY, pitch, halfB, seed),
+    (t) => t,
+  );
+  hull.addPainted(torn.geometry);
+  const { lips } = torn;
 
   // ---- merge + paint
   const hullGeom = hull.merge()!;
@@ -659,7 +602,6 @@ export function buildTitanicBow(
   }
   const stains = new HullStains(L, -2.5, 16);
   stains.attach(hullGeom, platedCount, (z, y) => stationOf(z, y, L));
-  const voidMesh = meshOf(dark.merge(), voidMaterial(), 'titanic-bow-void')!;
 
   /** Seat fittings on the plating as it really lies, not on the fair hull under it. */
   const seat =
@@ -792,6 +734,15 @@ export function buildTitanicBow(
   const stainMap = stains.texture();
   const hullMesh = meshOf(hullGeom, stainedSteel(detail, stainMap), 'titanic-bow-hull')!;
 
+  // Without the modelled ones, plain dark discs in the void's own mesh: no extra draw.
+  if (!detail.openings)
+    for (const [list, sides, r] of [
+      [portholes, 6, 0.5],
+      [windows, 4, 0.62],
+    ] as const)
+      for (const m of list.matrices)
+        dark.add(new THREE.CircleGeometry(r, sides, Math.PI / sides).applyMatrix4(m), 0);
+  const voidMesh = meshOf(dark.merge(), voidMaterial(), 'titanic-bow-void')!;
   if (detail.openings) {
     const ph = makeInstanced(
       portholeGeometry(),
@@ -932,14 +883,17 @@ export function buildTitanicBow(
   for (const p of under)
     if (rnd() < 0.8)
       hangRusticle(rust, p.clone().add(v3(0, -0.28, 0)), 0.25 + rnd() * 0.9, rnd, HEAVY_RUSTICLES);
-  for (let i = 0; i < 160; i++) {
-    const s = L - rnd() * 12;
-    const y = 2 + rnd() * 11;
-    const side = (rnd() < 0.5 ? -1 : 1) as -1 | 1;
-    const p = loftPoint(spec, s, y, side, new THREE.Vector3());
-    p.x *= rnd();
-    hangRusticle(rust, p, 0.3 + rnd() * 1.5, rnd, HEAVY_RUSTICLES);
-  }
+  // From the broken edge of every deck, in clumps.
+  for (const p of lips)
+    if (valueNoise3(p.x * 0.45, p.y, 3.5, seed ^ 0x91) > 0.42)
+      for (let k = 0; k < 3; k++)
+        hangRusticle(
+          rust,
+          p.clone().add(v3((rnd() - 0.5) * 0.7, -0.05, -rnd() * 0.3)),
+          0.2 + rnd() ** 2 * 1.5,
+          rnd,
+          HEAVY_RUSTICLES,
+        );
   for (let i = 0; i < 60; i++) {
     // Along the well-deck crane jibs and the fallen mast.
     const p = mastBase
@@ -949,8 +903,7 @@ export function buildTitanicBow(
     hangRusticle(rust, p, 0.3 + rnd() * 1.1, rnd, HEAVY_RUSTICLES);
   }
   rust.thin(detail.growth * 0.57);
-  const rm = makeInstanced(rusticleGeometry(), rusticleMaterial(), rust, 'titanic-bow-rusticles');
-  if (rm) near.push(rm);
+  near.push(...makeRusticles(rust, 'titanic-bow'));
 
   // ---- far silhouette: coarse loft + the superstructure block
   const coarse: LoftSpec = {
@@ -995,6 +948,221 @@ export function buildTitanicBow(
     anchors: [entry],
   };
   return { ...assembleWreck('titanic-bow', parts, detail), ownedTextures: [stainMap] };
+}
+
+/** How far forward of the nominal end the decks give way (m). */
+const BREAK_M = 13;
+
+interface TornEnd {
+  geometry: THREE.BufferGeometry;
+  /** Points along the broken deck edges. */
+  lips: THREE.Vector3[];
+}
+
+/**
+ * Where the hull broke: the decks have come down on one another like a hand of cards, each running
+ * out further aft than the one above, their edges ragged and folded over, on what is left of the
+ * stanchions and bulkheads that held them apart. Returns points along the broken edges.
+ */
+function* tornEnd(
+  spec: LoftSpec,
+  s0: number,
+  boatY: (s: number) => number,
+  pitch: (s: number) => number,
+  halfB: number,
+  seed: number,
+): Steps<TornEnd> {
+  const bin = new PartBin();
+  const L = spec.L;
+  const rnd = mulberry32(seed ^ 0x7e4);
+  const zOf = (s: number): number => s - L / 2;
+  const S = THREE.MathUtils.smoothstep;
+  // Dark inside, and the backs of the side plating with their frames.
+  bin.add(loftCap(spec, s0 + 0.5, 1), 0x000000);
+  const p = v3(0, 0, 0);
+  for (const side of [-1, 1] as const) {
+    const pos: number[] = [];
+    const n = 9;
+    const m = 8;
+    const at = (i: number, j: number): number[] => {
+      const s = s0 + ((L - s0) * i) / n;
+      loftPoint(spec, s, -2.5 + (spec.top(s) + 2.5) * (j / m), side, p);
+      return [p.x - side * 0.14, p.y, p.z];
+    };
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < m; j++) {
+        const q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)] as const;
+        const o = side > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+        for (const k of o) pos.push(...q[k]!);
+      }
+    yield;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    bin.add(g, C.rustDark);
+    for (let s = s0 + 1; s < L - 1; s += 1.8) {
+      yield;
+      const top = spec.top(s) * (0.72 + 0.26 * rnd());
+      for (let j = 0; j < 4; j++) {
+        const a = loftPoint(spec, s, (top * j) / 4, side, v3(0, 0, 0));
+        const b = loftPoint(spec, s, (top * (j + 1)) / 4, side, v3(0, 0, 0));
+        a.x -= side * 0.3;
+        b.x -= side * 0.3;
+        bin.add(strut(a, b, 0.3, 0.1), C.rustDark);
+      }
+    }
+  }
+
+  /** Decks from the top down: height at s0, how far they fall, where they end, how far they bow. */
+  const decks = [
+    { y: (s: number) => boatY(s) - 0.05, fall: 6.4, end: L - 5.5, color: C.whitePaint },
+    { y: (s: number) => 10.6 + pitch(s), fall: 4.6, end: L - 4, color: C.whitePaint },
+    { y: (s: number) => 8 + pitch(s), fall: 3.1, end: L - 2.4, color: C.blackPaint },
+    { y: (s: number) => 5.4 + pitch(s), fall: 1.7, end: L - 0.8, color: C.blackPaint },
+    { y: (s: number) => 2.9 + pitch(s), fall: 0.9, end: L + 1.6, color: C.blackPaint },
+  ];
+  const edgeOf = (k: number, x: number): number =>
+    decks[k]!.end +
+    5.2 * (valueNoise3(x * 0.16, k * 3.3, 0.5, seed ^ 0x31) - 0.5) +
+    2.2 * (valueNoise3(x * 0.95, k * 7.1, 2.5, seed ^ 0x32) - 0.5);
+  // The whole stack has gone down furthest to one side of the centreline.
+  const drop = (k: number, x: number, s: number): number => {
+    const t = Math.max(0, (s - s0) / (L - s0));
+    const lie = 0.55 + 0.75 * valueNoise3(x * 0.11 + 4, 1.5, 0.5, seed ^ 0x33);
+    const own =
+      0.5 * (valueNoise3(x * 0.35, k * 2.7, s * 0.3, seed ^ 0x34) - 0.5) +
+      0.45 * (valueNoise3(x * 0.85, k * 2.7, s * 0.8, seed ^ 0x37) - 0.5);
+    return decks[k]!.fall * Math.pow(t, 1.35) * lie + own * S(t, 0.05, 0.4);
+  };
+  const nx = 26;
+  const ns = 9;
+  const lips: THREE.Vector3[] = [];
+  for (const [k, d] of decks.entries()) {
+    const wide = (s: number): number => {
+      const y = d.y(Math.min(s, L));
+      return Math.abs(loftPoint(spec, Math.min(s, L), y, 1, p).x) - 0.2;
+    };
+    const point = (i: number, j: number, low: number): THREE.Vector3 => {
+      const u = (i / nx) * 2 - 1;
+      const e = edgeOf(k, u * halfB);
+      const t = j / ns;
+      const s = s0 + (e - s0) * t;
+      const x = u * wide(s);
+      // The last of it is folded: plate bent down, or here and there up.
+      const lip = S(t, 0.8, 1);
+      const fold = 1.7 * (valueNoise3(x * 0.4, k * 5.5, 1.5, seed ^ 0x35) - 0.68);
+      return v3(x, d.y(s0) - drop(k, x, s) + lip * fold - low, zOf(s) - 0.5 * lip * Math.abs(fold));
+    };
+    const pos: number[] = [];
+    const face = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, e: THREE.Vector3): void => {
+      for (const q of [a, b, c, a, c, e]) pos.push(q.x, q.y, q.z);
+    };
+    // A strip here and there has torn right out of the edge.
+    const gap = (i: number, j: number): boolean => {
+      const n = valueNoise3(i * 0.9, k * 4.1, 0.5, seed ^ 0x36);
+      return n > 0.7 && j >= 8 - Math.floor((n - 0.7) * 16);
+    };
+    for (let i = 0; i < nx; i++) {
+      if (i % 3 === 0) yield;
+      for (let j = 0; j < ns; j++) {
+        if (gap(i, j)) continue;
+        const [a, b, c, e] = [
+          point(i, j, 0),
+          point(i, j + 1, 0),
+          point(i + 1, j + 1, 0),
+          point(i + 1, j, 0),
+        ];
+        const h = 0.16;
+        const [a1, b1, c1, e1] = [a, b, c, e].map((q) => v3(q.x, q.y - h, q.z)) as [
+          THREE.Vector3,
+          THREE.Vector3,
+          THREE.Vector3,
+          THREE.Vector3,
+        ];
+        face(a, b, c, e);
+        face(a1, e1, c1, b1);
+        if (j === ns - 1 || gap(i, j + 1)) face(b, b1, c1, c);
+        if (i + 1 === nx || gap(i + 1, j)) face(c, c1, e1, e);
+        if (i === 0 || gap(i - 1, j)) face(a, a1, b1, b);
+        if (j === ns - 1) lips.push(b1);
+      }
+    }
+    yield;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    bin.add(g, d.color);
+    // Deck beams under the plating, snapped off at different lengths.
+    for (let i = 1; i < nx; i += 2) {
+      if (i % 4 === 1) yield;
+      const reach = 5 + Math.floor(rnd() * 5);
+      for (let j = 3; j < Math.min(reach, ns); j++) {
+        const a = point(i, j, 0.3);
+        const b = point(i, j + 1, 0.3);
+        bin.add(strut(a, b, 0.09, 0.26), C.rustDark);
+      }
+    }
+    // What stood between this deck and the next: stanchions and bulkhead plate, leaning and crushed.
+    if (k + 1 === decks.length) continue;
+    for (let i = 0; i < 9; i++) {
+      if (i % 3 === 0) yield;
+      const x = (rnd() * 2 - 1) * halfB * 0.86;
+      const s = s0 + 2.5 + rnd() * (edgeOf(k, x) - s0 - 3.5);
+      const head = v3(x, d.y(s0) - drop(k, x, s) - 0.1, zOf(s));
+      const next = decks[k + 1]!.y(s0);
+      const foot = v3(x + (rnd() - 0.5) * 1.6, 0, zOf(s + (rnd() - 0.5) * 1.8));
+      foot.y = next - drop(k + 1, foot.x, foot.z + L / 2);
+      if (head.y - foot.y < 0.3) continue;
+      if (i % 3) bin.add(beam(foot, head, 0.09, 0.08, 6), C.rustDark);
+      else {
+        const w = 1.4 + rnd() * 2.6;
+        const h = head.y - foot.y;
+        const wall = new THREE.BoxGeometry(w, h, 0.07, 6, 4, 1).translate(0, h / 2, 0);
+        jitter(wall, v3(0.12, 0.05, 0.5), 0.9, seed ^ (k * 31 + i));
+        bin.add(wall, d.color, trs(foot.x, foot.y, foot.z, 0, (rnd() - 0.5) * 1.8, 0));
+      }
+    }
+  }
+
+  // Side plating bent outward, each sheet torn to its own outline.
+  for (let i = 0; i < 6; i++) {
+    yield;
+    const side = (i % 2 === 0 ? -1 : 1) as -1 | 1;
+    const s = L - 5 - rnd() * 6;
+    const { p: at } = hullFrame(spec, s, 2.5 + rnd() * 6.5, side);
+    const len = 3 + rnd() * 3.5;
+    const g = new THREE.BoxGeometry(2.4 + rnd() * 1.8, 0.07, len, 7, 1, 7).translate(0, 0, len / 2);
+    const pos = g.getAttribute('position');
+    for (let q = 0; q < pos.count; q++) {
+      const x = pos.getX(q);
+      const t = pos.getZ(q) / len;
+      pos.setZ(q, pos.getZ(q) * (0.55 + 0.75 * valueNoise3(x * 1.3, i * 3.7, 0.5, seed ^ 0x41)));
+      pos.setX(q, x * (1 - 0.45 * t * valueNoise3(i, t * 3, x > 0 ? 1.5 : 7.5, seed ^ 0x42)));
+    }
+    curl(g, len, side * (0.6 + rnd()));
+    jitter(g, 0.2, 0.8, seed ^ (i * 31));
+    g.applyMatrix4(
+      trs(at.x, at.y, at.z, Math.PI / 2 - 0.3 + rnd() * 0.5, side * (0.2 + rnd() * 0.5), 0),
+    );
+    bin.add(g, C.blackPaint);
+  }
+  // Pipes and cables hanging out of the break, from the edges of the decks.
+  for (let i = 0; i < 11; i++) {
+    if (i % 4 === 0) yield;
+    const from = lips[Math.floor(rnd() * lips.length)]!;
+    const to = from.clone().add(v3((rnd() - 0.5) * 3, -0.8 - rnd() * 2.6, 0.3 + rnd() * 1.8));
+    catenary(
+      bin,
+      from.clone().add(v3(0, 0.05, -0.6)),
+      to,
+      0.35 + rnd() * 0.4,
+      0.035 + rnd() * 0.05,
+      C.rustDark,
+      8,
+    );
+  }
+  yield;
+  return { geometry: bin.merge()!, lips };
 }
 
 /** Anchor cable: real links, alternately on edge, along a curve. */

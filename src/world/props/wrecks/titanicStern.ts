@@ -27,7 +27,7 @@ import {
   makeInstanced,
   portholeGeometry,
   railing,
-  rusticleGeometry,
+  makeRusticles,
 } from './instances.js';
 import {
   PartBin,
@@ -49,7 +49,6 @@ import {
 import {
   WRECK_COLORS as C,
   openingMaterial,
-  rusticleMaterial,
   paintWreck,
   silhouetteMaterial,
   stainedSteel,
@@ -552,8 +551,7 @@ export function buildTitanicStern(
     hangRusticle(rust, p, 0.3 + rnd() * 1.5, rnd, HEAVY_RUSTICLES);
   }
   rust.thin(detail.growth);
-  const rm = makeInstanced(rusticleGeometry(), rusticleMaterial(), rust, 'titanic-stern-rusticles');
-  if (rm) near.push(rm);
+  near.push(...makeRusticles(rust, 'titanic-stern'));
 
   // ---- far silhouette
   const coarse: LoftSpec = {

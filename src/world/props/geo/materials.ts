@@ -128,93 +128,137 @@ export function canyonRockDetail(m: THREE.MeshStandardMaterial, strength: number
   m.customProgramCacheKey = () => `${cacheKey}-canyon-detail-${strength}`;
 }
 
+/** What `rockSurface` cuts into a rock face; strengths are 0..1 unless noted. */
+export interface RockSurface {
+  /** Relief depth (m) of the whole pattern; 0 keeps only the colour (Low). */
+  depth: number;
+  /** Bedding: thin layers etched to different depths. */
+  beds: number;
+  /** Solution scallops and pockets, as in limestone. */
+  pits: number;
+  /** Joints and shrinkage cracks. */
+  cracks: number;
+  /** Runnels and drip rings down a hanging stone. */
+  drip: number;
+  /** Pale silt lying on whatever faces up. */
+  silt: number;
+}
+
 /**
- * Limestone weathering for karst walls and sediment ledges: solution pits at two scales, dark
- * stain streaks running down the face and a paler silt film on shallow slopes. Wall-projected
- * value noise on world position (no UVs, no texture fetches), so it layers over any vertex-painted
- * material. `pits` and `streaks` are albedo strengths; `bumps` > 0 also perturbs the normal
- * (detail tiers only; pass 0 on Low, which keeps just the albedo).
+ * Real relief for the big painted rock faces, which otherwise carry only vertex colours a metre or
+ * more apart. Solid 3D noise on world position, so nothing stretches on a wall, a roof or an
+ * underside, and nothing repeats. Colour and bump come from the same height, so every dark hollow
+ * is a hollow. Each scale fades before it falls under a pixel.
  */
-export function limestoneWeathering(
-  m: THREE.MeshStandardMaterial,
-  o: { pits: number; streaks: number; bumps: number },
-): void {
+export function rockSurface(m: THREE.MeshStandardMaterial, o: RockSurface): void {
   const compile = m.onBeforeCompile;
   const cacheKey = m.customProgramCacheKey();
+  const f = (v: number): string => v.toFixed(3);
   m.onBeforeCompile = (shader, renderer) => {
     compile.call(m, shader, renderer);
     shader.vertexShader =
-      'varying vec3 vKarstPos;\n' +
+      'varying vec3 vRockPos;\n' +
       shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nvKarstPos = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+        '#include <project_vertex>',
+        `#include <project_vertex>
+{
+  vec4 rockAt = vec4(transformed, 1.0);
+#ifdef USE_INSTANCING
+  rockAt = instanceMatrix * rockAt;
+#endif
+  vRockPos = (modelMatrix * rockAt).xyz;
+}`,
       );
     shader.fragmentShader =
-      /* glsl */ `varying vec3 vKarstPos;
-float karstHash(vec2 i) { return fract(sin(dot(i, vec2(127.1, 311.7))) * 43758.5453); }
-float karstNoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(karstHash(i), karstHash(i + vec2(1.0, 0.0)), u.x), mix(karstHash(i + vec2(0.0, 1.0)), karstHash(i + 1.0), u.x), u.y);
+      /* glsl */ `varying vec3 vRockPos;
+float rockHash(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.x + p.y) * p.z);
 }
-// Round pits, one per lattice cell at a random point: x = depth 0..1, yz = slope.
-vec3 karstPits(vec2 p) {
-  // Warp and stretch along the fall line so pockets read as dissolved runnels, not round dimples.
-  p += 1.1 * vec2(karstNoise(p * 0.6 + 2.0), karstNoise(p * 0.6 + 11.0)) - 0.55;
-  p.y *= 0.55;
-  vec2 i = floor(p);
-  vec3 acc = vec3(0.0);
-  for (int y = -1; y <= 1; y++) {
-    for (int x = -1; x <= 1; x++) {
-      vec2 c = i + vec2(float(x), float(y));
-      if (karstHash(c + 71.7) < 0.6) continue;
-      vec2 d = p - (c + 0.2 + 0.6 * vec2(karstHash(c), karstHash(c + 17.31)));
-      float r = 0.3 + 0.45 * karstHash(c + 5.5);
-      float q = 1.0 - dot(d, d) / (r * r);
-      if (q <= 0.0) continue;
-      acc.x += q * q;
-      acc.yz += (-4.0 * q / (r * r)) * d;
-    }
-  }
-  return acc;
+float rockNoise(vec3 p) {
+  vec3 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(rockHash(i), rockHash(i + vec3(1,0,0)), u.x), mix(rockHash(i + vec3(0,1,0)), rockHash(i + vec3(1,1,0)), u.x), u.y),
+             mix(mix(rockHash(i + vec3(0,0,1)), rockHash(i + vec3(1,0,1)), u.x), mix(rockHash(i + vec3(0,1,1)), rockHash(i + vec3(1,1,1)), u.x), u.y), u.z);
 }
 ` +
       shader.fragmentShader.replace(
         '#include <normal_fragment_maps>',
         /* glsl */ `#include <normal_fragment_maps>
 {
-  vec3 kp = vKarstPos;
-  vec3 wn = inverseTransformDirection(normal, viewMatrix);
-  vec2 pw = vec2(abs(wn.z), abs(wn.x));
-  pw /= max(pw.x + pw.y, 1e-3);
-  float kd = length(vViewPosition);
-  float fine = 1.0 - smoothstep(35.0, 110.0, kd);
-  float far = 1.0 - smoothstep(110.0, 300.0, kd);
-  // Pits: ~1 m solution pockets near, ~3.5 m and ~9 m hollows carrying the face at range.
-  vec3 a1 = karstPits(kp.xy * 0.95) * fine, b1 = karstPits(kp.zy * 0.95 + 9.0) * fine;
-  vec3 a2 = karstPits(kp.xy * 0.29 + 40.0), b2 = karstPits(kp.zy * 0.29 + 70.0);
-  vec3 a3 = karstPits(kp.xy * 0.11 + 90.0), b3 = karstPits(kp.zy * 0.11 + 120.0);
-  float steep = smoothstep(0.15, 0.5, 1.0 - abs(wn.y));
-  float pit = (0.6 * (a1.x * pw.x + b1.x * pw.y) + (a2.x * pw.x + b2.x * pw.y) + 1.2 * (a3.x * pw.x + b3.x * pw.y)) * steep;
-  // Streaks: long vertical stains, stretched in height, with a fine broken second layer.
-  float s1 = karstNoise(vec2(kp.x * 0.8, kp.y * 0.07) + 3.7) * pw.x + karstNoise(vec2(kp.z * 0.8, kp.y * 0.07) + 8.1) * pw.y;
-  float s2 = karstNoise(vec2((kp.x + kp.z) * 2.4, kp.y * 0.3) + 1.3);
-  float streak = smoothstep(0.42, 0.68, s1 * 0.7 + s2 * 0.3) * steep * far;
-  // Silt film on shallow slopes, in broad patches.
-  float silt = smoothstep(0.45, 0.2, 1.0 - abs(wn.y)) * smoothstep(0.4, 0.75, karstNoise(kp.xz * 0.21 + 5.0));
-  diffuseColor.rgb *= 1.0 - ${o.pits.toFixed(3)} * smoothstep(0.05, 0.9, pit) * far - ${o.streaks.toFixed(3)} * streak;
-  diffuseColor.rgb *= mix(vec3(1.0), vec3(0.8, 0.85, 0.95), 0.6 * streak);
-  diffuseColor.rgb *= mix(vec3(1.0), vec3(1.14, 1.1, 1.0), 0.5 * silt);
-  if (${o.bumps.toFixed(3)} > 0.0) {
-    vec3 g = vec3((a1.y + 0.3 * a2.y) * pw.x, (a1.z + 0.3 * a2.z) * pw.x + (b1.z + 0.3 * b2.z) * pw.y, (b1.y + 0.3 * b2.y) * pw.y);
-    g = mat3(viewMatrix) * g;
-    g -= normal * dot(normal, g);
-    normal = normalize(normal - g * ${o.bumps.toFixed(3)} * steep * far);
+  vec3 rp = vRockPos;
+  vec3 rn = inverseTransformDirection(normal, viewMatrix);
+  float px = length(fwidth(rp));
+  // Detail of size s (m) is gone by the time a pixel spans half of it.
+  float k1 = 1.0 - smoothstep(0.2, 0.7, px), k2 = 1.0 - smoothstep(0.05, 0.18, px), k3 = 1.0 - smoothstep(0.012, 0.05, px);
+  float broad = rockNoise(rp * 0.31 + 4.0);
+  float mid = mix(0.5, rockNoise(rp * 1.15 + 1.7 * broad), k1);
+  float fine = k2 > 0.0 ? mix(0.5, rockNoise(rp * 4.3 + 7.0), k2) : 0.5;
+  float grain = k3 > 0.0 ? mix(0.5, rockNoise(rp * 17.0 + 3.0), k3) : 0.5;
+  float h = 0.9 * (broad - 0.5) + 0.75 * (mid - 0.5) + 0.36 * (fine - 0.5) + 0.12 * (grain - 0.5);
+  float shade = 1.0;
+#if ${o.beds > 0 ? 1 : 0}
+  {
+    float y = rp.y + 0.9 * broad + 0.05 * rp.x;
+    float b1 = mix(0.5, rockNoise(vec3(rp.x * 0.09, y * 1.9, rp.z * 0.09) + 21.0), k1);
+    float b2 = mix(0.5, rockNoise(vec3(rp.x * 0.3, y * 7.0, rp.z * 0.3) + 31.0), k2);
+    h += ${f(o.beds)} * (1.3 * (smoothstep(0.3, 0.7, b1) - 0.5) + 0.45 * (b2 - 0.5));
+    shade *= 1.0 + ${f(o.beds)} * (0.5 * (b1 - 0.5) + 0.4 * (b2 - 0.5));
   }
+#endif
+#if ${o.pits > 0 ? 1 : 0}
+  {
+    // Scallops: shallow bowls meeting in sharp crests. Pockets: a few bowls dissolved right in.
+    float s1 = smoothstep(0.0, 0.7, abs(rockNoise(rp * vec3(1.9, 1.5, 1.9) + 1.3 * mid + 41.0) - 0.5) * 2.0);
+    float s2 = k2 > 0.0 ? smoothstep(0.0, 0.7, abs(rockNoise(rp * 6.1 + 51.0) - 0.5) * 2.0) : 0.3;
+    float pocket = smoothstep(0.6, 0.86, rockNoise(rp * vec3(1.5, 1.9, 1.5) + 61.0)) * k1;
+    float small = k2 > 0.0 ? smoothstep(0.68, 0.82, rockNoise(rp * 7.7 + 71.0)) * smoothstep(0.4, 0.6, mid) * k2 : 0.0;
+    h -= ${f(o.pits)} * (0.55 * (1.0 - s1) * (1.0 - s1) * k1 + 0.2 * (1.0 - s2) * k2 + 1.3 * pocket + 0.35 * small);
+    shade *= 1.0 - ${f(o.pits)} * (0.65 * pocket + 0.45 * small);
+  }
+#endif
+#if ${o.cracks > 0 ? 1 : 0}
+  {
+    float c1 = abs(rockNoise(rp * vec3(0.7, 0.32, 0.7) + 0.35 * fine + 81.0) - 0.5);
+    float c2 = abs(rockNoise(rp * vec3(3.1, 1.9, 3.1) + 91.0) - 0.5);
+    float crack = (1.0 - smoothstep(0.0, 0.03 + 0.25 * px, c1)) * smoothstep(0.5, 0.66, rockNoise(rp * 0.55 + 17.0)) * k1;
+    crack = max(crack, 0.45 * (1.0 - smoothstep(0.0, 0.07, c2)) * smoothstep(0.5, 0.7, mid) * k2);
+    h -= ${f(o.cracks)} * 0.8 * crack;
+    shade *= 1.0 - ${f(o.cracks)} * 0.6 * crack;
+  }
+#endif
+#if ${o.drip > 0 ? 1 : 0}
+  {
+    float run = rockNoise(vec3(rp.x * 7.0, rp.y * 0.5, rp.z * 7.0) + 13.0);
+    float ring = mix(0.5, rockNoise(vec3(rp.x * 0.8, rp.y * 8.0, rp.z * 0.8) + 23.0), k2);
+    h += ${f(o.drip)} * (0.7 * (run - 0.5) + 0.4 * (ring - 0.5));
+    shade *= 1.0 + ${f(o.drip)} * (0.7 * (run - 0.5) + 0.35 * (ring - 0.5));
+  }
+#endif
+  // Hollows hold dark film, crests are clean stone; warm and cool stains drift over both.
+  shade *= mix(0.6, 1.28, smoothstep(-0.7, 0.7, h));
+  float stain = smoothstep(0.42, 0.68, broad * 0.55 + mid * 0.45);
+  diffuseColor.rgb *= shade * mix(vec3(0.9, 0.97, 1.04), vec3(1.1, 1.02, 0.88), stain);
+  float lies = smoothstep(0.55, 0.9, rn.y) * smoothstep(0.3, 0.6, 0.6 * mid + 0.4 * fine - 0.25 * h);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.15 + 0.025, ${f(o.silt)} * lies);
+  roughnessFactor = clamp(roughnessFactor + 0.12 * (fine - 0.5) + 0.3 * ${f(o.silt)} * lies, 0.0, 1.0);
+#if ${o.depth > 0 ? 1 : 0}
+  h *= ${f(o.depth)} * (1.0 - 0.7 * ${f(o.silt)} * lies) * (1.0 - 0.75 * smoothstep(0.02, 0.2, px));
+  vec3 at = -vViewPosition;
+  vec3 ax = dFdx(at), ay = dFdy(at);
+  vec3 r1 = cross(ay, normal), r2 = cross(normal, ax);
+  float det = dot(ax, r1);
+  vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+  // Soft limit on the slope: a raking lamp should shade a surface, not speckle it.
+  vec3 slope = grad / max(abs(det), 1e-12);
+  normal = normalize(normal - slope / (1.0 + 1.8 * length(slope)));
+#endif
 }
 `,
       );
   };
-  m.customProgramCacheKey = () => `${cacheKey}-karst-${o.pits}-${o.streaks}-${o.bumps}`;
+  const id = [o.depth, o.beds, o.pits, o.cracks, o.drip, o.silt].join(',');
+  m.customProgramCacheKey = () => `${cacheKey}-rock-${id}`;
 }
 
 /**

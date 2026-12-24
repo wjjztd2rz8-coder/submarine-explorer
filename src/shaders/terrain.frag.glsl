@@ -143,13 +143,28 @@ vec3 terrainContrast(vec3 s, float c) {
   return max(vec3(1.0) + (s * TERRAIN_ALBEDO_GAIN - 1.0) * c, vec3(0.06));
 }
 
+// One side projection of a slope. The same map again, turned and at another size, takes over in
+// patches, and a much larger sample is multiplied in: neither repeat survives.
+vec3 terrainSide(sampler2D t, vec2 uv, float bias, bool brk) {
+  vec3 a = texture2D(t, uv, bias).rgb;
+#ifdef TERRAIN_BREAKUP
+  if (brk) {
+    vec3 b = texture2D(t, vec2(uv.x * 0.79 + uv.y * 0.61, uv.y * 0.79 - uv.x * 0.61) * 0.57 + 0.31, bias).rgb;
+    float far = texture2D(t, vec2(uv.x * 0.6 - uv.y * 0.8, uv.x * 0.8 + uv.y * 0.6) * 0.17 + 0.53, -0.4).g;
+    a = mix(a, b, smoothstep(0.3, 0.7, terrainNoise(uv * 0.37 + 5.0).x));
+    a *= mix(1.0, far * TERRAIN_ALBEDO_GAIN, 0.7 * step(0.001, uContrast.z));
+  }
+#endif
+  return a;
+}
+
 // Triplanar albedo pattern (linear, mean ~0.214). `brk` multiplies in a second,
 // larger and rotated sample so the repeat never reads.
 //
 // The gravel-scale pattern leans on smoother mips with distance, where its repeat
 // would show as a houndstooth; the larger break-up sample stays sharp and carries
 // the ground from there.
-vec3 terrainAlbedo(sampler2D t, vec3 p, vec3 w, float s, bool brk, float dist) {
+vec3 terrainAlbedo(sampler2D t, vec3 p, vec3 w, float s, bool brk, bool rock, float dist) {
   vec3 c = vec3(0.0);
   float bias = TERRAIN_FAR_MIP_BIAS * smoothstep(40.0, 160.0, dist) - 0.4;
   if (w.y > 0.02) {
@@ -164,8 +179,8 @@ vec3 terrainAlbedo(sampler2D t, vec3 p, vec3 w, float s, bool brk, float dist) {
 #endif
     c += a * w.y;
   }
-  if (w.x > 0.02) c += texture2D(t, p.zy * s, bias).rgb * w.x;
-  if (w.z > 0.02) c += texture2D(t, p.xy * s, bias).rgb * w.z;
+  if (w.x > 0.02) c += terrainSide(t, p.zy * s, bias, rock) * w.x;
+  if (w.z > 0.02) c += terrainSide(t, p.xy * s, bias, rock) * w.z;
   return c;
 }
 
@@ -255,13 +270,13 @@ if (terrSeen) {
   vec3 alb = vec3(0.0);
   float lum = 1.0;
   if (wA > 0.02) {
-    vec3 s = terrainAlbedo(tAlbA, P, bw, texS, true, dist);
+    vec3 s = terrainAlbedo(tAlbA, P, bw, texS, true, false, dist);
     vec3 g = terrainContrast(s, uContrast.x);
     lum = g.g;
     alb += uColA * g * wA;
   }
-  if (wB > 0.02) alb += uColB * terrainContrast(terrainAlbedo(tAlbB, P, bw, texS * 0.8, false, dist), uContrast.y) * wB;
-  if (wC > 0.02) alb += uColC * terrainContrast(terrainAlbedo(tAlbC, P, bw, texS * 1.15, true, dist), uContrast.z) * wC;
+  if (wB > 0.02) alb += uColB * terrainContrast(terrainAlbedo(tAlbB, P, bw, texS * 0.8, false, false, dist), uContrast.y) * wB;
+  if (wC > 0.02) alb += uColC * terrainContrast(terrainAlbedo(tAlbC, P, bw, texS * 1.15, true, true, dist), uContrast.z) * wC;
   alb /= max(wA * step(0.02, wA) + wB * step(0.02, wB) + wC * step(0.02, wC), 0.05);
 
   // --- normals and roughness ---------------------------------------------
@@ -286,8 +301,8 @@ if (terrSeen) {
     nAcc += r.xyz * wB; rAcc += r.w * wB; wSum += wB;
   }
   if (wC > 0.02) {
-    vec4 r = nearN ? terrainNormalRough(tNrmC, P, bw, texS * 1.15, wn, k * 1.2) : vec4(wn, 0.9);
-    if (farN) r.xyz += terrainNormalRough(tNrmC, P, bw, texS * TERRAIN_FAR_SCALE, wn, kFar * 1.3).xyz - wn;
+    vec4 r = nearN ? terrainNormalRough(tNrmC, P, bw, texS * 1.15, wn, k * mix(0.35, 1.35, terrainNoise((P.xz - P.y) / 2.9 + 8.0).x)) : vec4(wn, 0.9);
+    if (farN) r.xyz += terrainNormalRough(tNrmC, P, bw, texS * TERRAIN_FAR_SCALE, wn, kFar * mix(0.15, 1.3, terrainNoise((P.xz + P.y) / 6.7).x)).xyz - wn;
     nAcc += r.xyz * wC; rAcc += r.w * wC; wSum += wC;
   }
   nAcc /= max(wSum, 0.05);
@@ -349,9 +364,11 @@ if (terrSeen) {
   vec3 filterWidth = fwidth(phase);
   vec3 filtered = vec3(1.0) - smoothstep(vec3(0.8), vec3(2.5), filterWidth);
   vec3 grainGrad = cos(phase) * filtered * vec3(0.35, 0.5, 0.35);
-  float bedPhase = (P.y + P.x * 0.07 + P.z * 0.03) * 4.2;
+  // Warped and swelling along the slope, so beds pinch out instead of ringing it like contours.
+  float bedPhase = (P.y + P.x * 0.07 + P.z * 0.03) * 4.2 + 7.0 * (terrainNoise(P.xz / 5.3 + 2.0).x + terrainNoise(P.xz / 1.7).x * 0.3);
+  float bedSwell = 0.2 + 0.8 * smoothstep(0.3, 0.7, terrainNoise(vec2(P.x + P.z, P.y * 2.0) / 6.1 + 4.0).x);
   float bedFilter = 1.0 - smoothstep(0.8, 2.5, fwidth(bedPhase));
-  vec3 reliefGrad = grainGrad + vec3(0.07, 1.0, 0.03) * cos(bedPhase) * bedFilter;
+  vec3 reliefGrad = grainGrad + vec3(0.07, 1.0, 0.03) * cos(bedPhase) * bedFilter * bedSwell;
   reliefGrad -= wn * dot(wn, reliefGrad);
   nAcc -= reliefGrad * uRockDetail * rockT * (1.0 - smoothstep(45.0, 160.0, dist));
 #endif

@@ -1246,6 +1246,9 @@ export function buildWreckScatter(
       `${id}-${kind.name}`,
     );
     if (!mesh) continue;
+    // Loose bits a hand could lift: too small for the shadow map to hold.
+    if (/^(coal|crockery|bottle|coil|plank|anemone|squirt)$/.test(kind.geom))
+      mesh.userData.noShadow = true;
     if (kind.big) core.push(mesh);
     else near.push(mesh);
   }
