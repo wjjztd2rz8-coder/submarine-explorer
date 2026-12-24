@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { LAMP_GLSL, LAMP_UNIFORMS } from '../render/LampRig.js';
+import { veil } from '../render/waterOptics.js';
 import { EXPLORE_CONFIG } from '../core/config/explore.js';
 import { PartBin, trs } from '../world/props/wrecks/kit.js';
 import { mulberry32 } from '../world/props/builders/shared.js';
@@ -31,7 +33,21 @@ export class EventsVisual {
     });
     // Overlapping soft discs read as billows, rather than square grains. This
     // keeps PointsMaterial's perspective sizing and fog; no texture allocation.
+    veil(material);
     material.onBeforeCompile = (shader) => {
+      // Cloudy water has no light of its own: a trace of the sea's, and what the lamps give it.
+      Object.assign(shader.uniforms, LAMP_UNIFORMS);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\n${LAMP_GLSL}\nvarying vec3 vLit;`)
+        .replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+           vLit = vec3(0.05, 0.07, 0.08) + min(lampLight((modelMatrix * vec4(position, 1.0)).xyz), vec3(1.2)) * 0.32;`,
+        );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 vLit;',
+      );
       // Bound fill work even when the pilot drives into the cloud.
       shader.vertexShader = shader.vertexShader.replace(
         '#include <logdepthbuf_vertex>',
@@ -43,6 +59,7 @@ export class EventsVisual {
         `#include <map_particle_fragment>
          float radius = length(gl_PointCoord - vec2(0.5)) * 2.0;
          if (radius > 1.0) discard;
+         diffuseColor.rgb *= vLit;
          diffuseColor.a *= 1.0 - smoothstep(0.35, 1.0, radius);`,
       );
     };

@@ -4,6 +4,7 @@
  */
 
 import * as THREE from 'three';
+import { veil } from '../../../render/waterOptics.js';
 import { NOISE_GLSL, RELIC_GLSL } from './material.js';
 
 const time = { value: 0 };
@@ -16,6 +17,7 @@ function material(): THREE.MeshStandardMaterial {
     transparent: true,
     depthWrite: false,
   });
+  veil(m);
   m.name = 'billow';
   m.onBeforeRender = () => {
     time.value = performance.now() / 1000;

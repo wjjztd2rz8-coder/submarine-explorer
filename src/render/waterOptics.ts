@@ -59,6 +59,10 @@ float pingLine(float v, float width) {
   float f = abs(fract(v - 0.5) - 0.5);
   return 1.0 - smoothstep(width * 0.6, width * 1.6, f);
 }
+// Where the lamps already show a thing, the ink steps back instead of whitening it.
+float pingRoom(vec3 lit) {
+  return 1.0 - 0.72 * smoothstep(0.10, 0.60, dot(lit, vec3(0.2126, 0.7152, 0.0722)));
+}
 vec3 pingInk(vec3 rel, float y, vec3 n, float edge, float px, float age, vec4 shape) {
   float d = length(rel);
   float since = age - d / shape.y;             // seconds since the front passed here
@@ -67,6 +71,8 @@ vec3 pingInk(vec3 rel, float y, vec3 n, float edge, float px, float age, vec4 sh
   float hold = exp(-since * since / (shape.z * shape.z));
   // A hairline crest with a short glow behind it.
   float front = exp(-since * 26.0) + 0.22 * exp(-since * 5.0);
+  // Close to the boat the crest is wider than what it crosses: it must draw, not flood.
+  front *= 0.2 + 0.8 * smoothstep(12.0, 95.0, d);
   // Echo strength: surfaces facing the ping answer loudest.
   float face = max(dot(n, -rel / max(d, 0.01)), 0.0);
   float relief = 0.10 + 0.90 * face * face;
@@ -76,9 +82,9 @@ vec3 pingInk(vec3 rel, float y, vec3 n, float edge, float px, float age, vec4 sh
   float bold = pingLine(y / 20.0, steep / 20.0) * (1.0 - smoothstep(0.12, 0.40, steep / 20.0));
   // A little speckle: the return is made of soundings, not paint.
   float grain = 0.65 + 0.7 * pingHash(floor(rel.xz * 2.2) + floor(y * 2.2));
-  float ink = relief * grain * 0.16 + fine * 0.30 + bold * 0.85 + edge * 1.5;
+  float ink = relief * grain * 0.16 + fine * 0.30 + bold * 0.85 + edge * 1.25;
   vec3 cold = mix(vec3(0.05, 0.36, 0.62), vec3(0.42, 0.86, 1.0), clamp(ink * 0.8 + front, 0.0, 1.0));
-  return cold * (ink * hold + front * (0.30 + 1.0 * relief)) * reach * shape.x;
+  return cold * (ink * hold + front * (0.22 + 0.7 * relief + 0.5 * edge)) * reach * shape.x;
 }
 `;
 
@@ -132,7 +138,8 @@ const FOG_FRAG = /* glsl */ `
     vec3 fogFactor = vec3(smoothstep(fogNear, fogFar, vFogDepth));
   #endif
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
-  #ifdef SURFACE_PING
+  #if defined(SURFACE_PING) && defined(OPAQUE)
+    // Sound passes through smoke, silt and jelly: only solid things are drawn.
     if (uOptics[1].w >= 0.0) {
       mat3 toWorld = transpose(mat3(viewMatrix));
       vec3 pingAt = toWorld * vPingView + cameraPosition;
@@ -140,8 +147,11 @@ const FOG_FRAG = /* glsl */ `
       float pingRim = 1.0 - abs(dot(pingN, normalize(vPingView)));
       gl_FragColor.rgb += pingInk(pingAt - uOptics[1].xyz, pingAt.y, toWorld * pingN,
         smoothstep(0.82, 0.97, pingRim) * 0.5, fwidth(length(vPingView.xy)) + vFogDepth * 0.0012,
-        uOptics[1].w, uOptics[2]) * gl_FragColor.a * (1.0 - min(uBio[0].x * 4.0, 1.0));
+        uOptics[1].w, uOptics[2]) * (1.0 - min(uBio[0].x * 4.0, 1.0))
+        * pingRoom(gl_FragColor.rgb);
     }
+  #endif
+  #ifdef SURFACE_PING
     if (uBio[0].x > 0.0) {
       mat3 bioToWorld = transpose(mat3(viewMatrix));
       vec3 bioN = normalize(cross(dFdx(vPingView), dFdy(vPingView)));
@@ -151,6 +161,19 @@ const FOG_FRAG = /* glsl */ `
   #endif
 #endif
 `;
+
+/**
+ * Smoke and other clouds in front of solid ground: they lower the scene's alpha to what still shows
+ * through, and the post pass lets that much of the ping past. Everything else leaves alpha at 1.
+ */
+export function veil<T extends THREE.Material>(m: T): T {
+  m.blending = THREE.CustomBlending;
+  m.blendSrc = THREE.SrcAlphaFactor;
+  m.blendDst = THREE.OneMinusSrcAlphaFactor;
+  m.blendSrcAlpha = THREE.ZeroFactor;
+  m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+  return m;
+}
 
 let installed = false;
 

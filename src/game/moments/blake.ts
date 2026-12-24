@@ -76,13 +76,15 @@ export function lightsOut(): Moment {
       const { sub, headlights } = s.ctx;
       const t = s.t;
       clock += dt;
-      const up = THREE.MathUtils.smoothstep(t, HUSH_S, HUSH_S + 5);
-      level = s.calm ? up * 0.7 : up;
+      const up = THREE.MathUtils.smoothstep(t, HUSH_S, HUSH_S + 2.6);
+      // Strongest while eyes are still used to the lamps, then it settles.
+      const first = 1 + 0.8 * (1 - THREE.MathUtils.smoothstep(t, 9, 14));
+      level = up * first * (s.calm ? 0.7 : 1);
       for (let i = 1; i < BIO_VEC4; i++) BIO[i * 4 + 3]! += dt;
       if (t > HUSH_S && last.distanceTo(sub.position) > STIR_EVERY_M) stir(sub.position);
       // Holding still, it settles and then stirs again with the current.
       else if (t > HUSH_S && Math.floor(t / 3.2) !== Math.floor((t - dt) / 3.2)) stir(sub.position);
-      BIO[2] = THREE.MathUtils.smoothstep(t, HUSH_S + 1, HUSH_S + 9);
+      BIO[2] = THREE.MathUtils.smoothstep(t, HUSH_S, HUSH_S + 4);
       if (t < 1) s.say(null);
       else if (t < 6) s.say('Let your eyes adjust.');
       else if (t < 13) s.say('Now move. The reef answers.');

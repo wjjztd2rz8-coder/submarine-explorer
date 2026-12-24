@@ -7,6 +7,7 @@
  */
 
 import * as THREE from 'three';
+import { veil } from '../../../render/waterOptics.js';
 import { mulberry32 } from './shared.js';
 import { softDot } from './textures.js';
 
@@ -195,6 +196,7 @@ export function makePlume(o: PlumeOpts): THREE.Points | null {
     fog: true,
     blending: o.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
   });
+  if (!o.additive) veil(mat);
   const uniforms = {
     uTime: { value: 0 },
     uHeight: { value: o.height },
