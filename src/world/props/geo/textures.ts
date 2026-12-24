@@ -159,6 +159,7 @@ export function detailTexture(kind: GeoTexKind, size: number): THREE.Texture | n
       const h = sliced(
         () => heightField(kind, size, 0x9e01 + kind.length * 101),
         (done) => done,
+        key,
       );
       const contrast = CONTRAST[kind];
       const img = ctx.createImageData(size, size);

@@ -10,12 +10,13 @@
  */
 
 import * as THREE from 'three';
+import { whole } from '../../../util/slices.js';
 import { mulberry32 } from './shared.js';
 
 const cache = new Map<string, THREE.Texture | null>();
 
 function cached<T extends THREE.Texture>(key: string, make: () => T | null): T | null {
-  if (!cache.has(key)) cache.set(key, make());
+  if (!cache.has(key)) cache.set(key, whole(make));
   return cache.get(key) as T | null;
 }
 

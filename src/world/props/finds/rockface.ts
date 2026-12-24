@@ -6,6 +6,7 @@
  */
 
 import * as THREE from 'three';
+import type { Steps } from '../../../util/slices.js';
 import { boxCH, smooth } from '../geo/shared.js';
 import { S, brokenBlock, mod, trs, v3, type FindContext, type Surface } from './kit.js';
 import {
@@ -201,7 +202,11 @@ export function rockFace(c: FindContext, st: FaceStyle): Face {
 }
 
 /** Settle life on a face: each perch in the face frame, carried to the prop's. */
-function settle(
+function settle(...of: Parameters<typeof settling>): void {
+  of[0].jobs.push(settling(...of));
+}
+
+function* settling(
   c: FindContext,
   f: Face,
   count: number,
@@ -212,7 +217,7 @@ function settle(
     i: number,
     q: Perch,
   ) => void,
-): void {
+): Steps<void> {
   const list = perches(
     f.geometry,
     Math.round(count * Math.max(0.5, c.detail)),
@@ -220,10 +225,11 @@ function settle(
     c.rnd,
     (p, n) => p.z > -f.H * 0.6 && ok(p, n, (p.y - f.ground(p.x, p.z)) / f.H),
   );
-  list.forEach((q, i) => {
+  for (const [i, q] of list.entries()) {
+    yield;
     const yaw = (c.rnd() - 0.5) * 1.1;
     put((s, lift, sink = 0.03) => f.to.clone().multiply(seat(q, s, yaw, lift, sink)), i, q);
-  });
+  }
 }
 
 const facing = (_p: THREE.Vector3, n: THREE.Vector3): boolean => n.z > 0.15 || n.y > 0.5;
@@ -407,12 +413,16 @@ function reefBlock(c: FindContext): void {
     (_p, m, h) => h > 0.3 && m.y < 0.6,
     (at) => whipCoral(c.fine, at(1, 0.1), 1 + rnd() * 1.4, 0xc04a26, rnd),
   );
-  for (let i = 0; i < 5; i++) {
-    const a = rnd() * PI2;
-    const x = Math.cos(a) * W * 0.62;
-    const z = Math.sin(a) * D * 0.7;
-    stalkedCrinoid(c.fine, trs(x, ground(x, z), z), 0.6 + rnd() * 0.25, 0xd8c27a, rnd);
-  }
+  c.jobs.push(
+    (function* () {
+      for (let i = 0; i < 5; i++) {
+        const a = rnd() * PI2;
+        const x = Math.cos(a) * W * 0.62;
+        const z = Math.sin(a) * D * 0.7;
+        stalkedCrinoid(c.fine, trs(x, ground(x, z), z), 0.6 + rnd() * 0.25, 0xd8c27a, rnd);
+      }
+    })(),
+  );
 }
 
 // ------------------------------------------------------------ Hudson and Monterey: canyon mudstone

@@ -210,7 +210,7 @@
 }
 
 /* While falling, the dive's own instruments wait. */
-body[data-descent] > :not(canvas, .fall, .line, .fatal) {
+body[data-descent] > :not(canvas, .fall, .line, .fatal, .fps-readout) {
   visibility: hidden !important;
 }
 /* Leaving a dive: the picture goes dark before the page does. */

@@ -7,6 +7,7 @@
  */
 
 import * as THREE from 'three';
+import { whole } from '../../../util/slices.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { normalise, spanMatrix } from './kit.js';
 import { valueNoise3 } from './shared.js';
@@ -83,7 +84,7 @@ const geoCache = new Map<string, THREE.BufferGeometry>();
 function cachedGeo(key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry {
   let g = geoCache.get(key);
   if (!g) {
-    g = make();
+    g = whole(make);
     geoCache.set(key, g);
   }
   return g;

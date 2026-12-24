@@ -345,4 +345,6 @@ export interface FindContext {
   solids: THREE.Box3[];
   /** Raw props.json entry, for set options. */
   raw: Record<string, unknown>;
+  /** Work to do after the builder, in order, each a little at a time. */
+  jobs: Steps<void>[];
 }
