@@ -237,6 +237,7 @@ void main() {
 `;
 
 const COMPOSITE_FRAG = /* glsl */ `
+#include <tonemapping_pars_fragment>
 precision highp float;
 ${VIEW_GLSL}
 ${PING_GLSL}
@@ -383,14 +384,21 @@ void main() {
 
   gl_FragColor = vec4(max(color, 0.0), 1.0);
 
-  // The scene was rendered linear; tone-map and encode here, once.
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
+  // The scene was rendered linear; tone-map and encode here, once. Not with three's own chunks: they
+  // do nothing unless this goes straight to the screen, and it may go to a smaller picture first.
+  gl_FragColor.rgb = ACESFilmicToneMapping(gl_FragColor.rgb);
+  gl_FragColor = sRGBTransferOETF(gl_FragColor);
 
   // A hair of dither hides banding in the long dark gradients.
   float n = fract(sin(dot(gl_FragCoord.xy + fract(uTime), vec2(12.9898, 78.233))) * 43758.5453);
   gl_FragColor.rgb += (n - 0.5) / 255.0;
 }
+`;
+
+const STRETCH_FRAG = /* glsl */ `
+uniform sampler2D tSrc;
+varying vec2 vUv;
+void main() { gl_FragColor = vec4(texture2D(tSrc, vUv).rgb, 1.0); }
 `;
 
 function pass(
@@ -405,6 +413,7 @@ function pass(
     fragmentShader,
     depthTest: false,
     depthWrite: false,
+    toneMapped: false,
   });
 }
 
@@ -456,6 +465,10 @@ export class UnderwaterPass {
   private readonly lightTarget: THREE.WebGLRenderTarget | null = null;
   private readonly bloomTargets: THREE.WebGLRenderTarget[] = [];
   private readonly view: Record<string, THREE.IUniform>;
+  /** The finished picture when it is smaller than the canvas, and the pass that stretches it. */
+  private readonly small: THREE.WebGLRenderTarget;
+  private readonly stretch: THREE.ShaderMaterial;
+  private reduced = false;
   private width = 1;
   private height = 1;
 
@@ -526,16 +539,21 @@ export class UnderwaterPass {
       },
     );
 
+    this.small = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false });
+    this.stretch = pass(STRETCH_FRAG, { tSrc: { value: this.small.texture } });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
     this.quad.frustumCulled = false;
     this.scene.add(this.quad);
     this.setSize(width, height);
   }
 
-  setSize(width: number, height: number): void {
+  /** @param reduced smaller than the canvas: finish at this size, then stretch */
+  setSize(width: number, height: number, reduced = false): void {
     this.width = Math.max(1, Math.round(width));
     this.height = Math.max(1, Math.round(height));
     this.target.setSize(this.width, this.height);
+    this.reduced = reduced;
+    if (reduced) this.small.setSize(this.width, this.height);
     (this.view.uTexel!.value as THREE.Vector2).set(1 / this.width, 1 / this.height);
     if (this.lightTarget) {
       const w = Math.max(1, Math.round(this.width / 2));
@@ -609,6 +627,8 @@ export class UnderwaterPass {
       [near && this.blur, spare],
       [this.cloud, this.cloudTarget],
       [this.material, null],
+      [this.material, this.small],
+      [this.stretch, null],
     ];
     for (const [material, target] of passes) {
       if (!material || cancelled()) continue;
@@ -726,7 +746,8 @@ export class UnderwaterPass {
     (u.uFogColor!.value as THREE.Color).copy(f.fogColor);
     u.uRayStrength!.value = f.rayStrength;
     (u.uBoat!.value as THREE.Vector3).copy(f.boat);
-    this.run(renderer, this.material, null);
+    this.run(renderer, this.material, this.reduced ? this.small : null);
+    if (this.reduced) this.run(renderer, this.stretch, null);
   }
 
   dispose(): void {
@@ -735,6 +756,8 @@ export class UnderwaterPass {
     this.lightTarget?.dispose();
     this.light?.dispose();
     for (const b of this.bloomTargets) b.dispose();
+    this.small.dispose();
+    this.stretch.dispose();
     this.cloud?.dispose();
     this.cloudTarget?.dispose();
     this.prefilter.dispose();

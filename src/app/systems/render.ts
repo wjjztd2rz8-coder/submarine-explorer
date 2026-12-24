@@ -27,7 +27,7 @@ import type { GameSystem } from '../System.js';
 import { Disposables } from '../Disposables.js';
 import { setWaterOptics } from '../../render/waterOptics.js';
 import { drawWithReducedMotion } from '../../render/reducedMotion.js';
-import { drawnPixelRatio, sizeCanvas } from '../../render/sceneScale.js';
+import { drawnPixelRatio, sceneScale, sizeCanvas } from '../../render/sceneScale.js';
 
 const cleanup = new Disposables();
 
@@ -102,7 +102,7 @@ export const renderSystem: GameSystem = {
       sizeCanvas(renderer);
       rig.setAspect(w / h);
       const ratio = drawnPixelRatio(renderer);
-      post.setSize(w * ratio, h * ratio);
+      post.setSize(w * ratio, h * ratio, sceneScale.value < 1);
       // D-INPUT-HUD
       const scale = uiScaleFactors(w, save.get().uiScale);
       document.documentElement.style.setProperty('--ui-auto-scale', String(scale.auto));
