@@ -22,6 +22,8 @@ export interface SteerCtx {
   sub: SubInfo;
   rand: Rand;
   tier: LifeTier;
+  /** The camera: nobody swims into the lens. */
+  eye: { x: number; y: number; z: number } | null;
   /** Seconds since the sim started. */
   elapsed: number;
   /** Called when an animal flashes (bioluminescence); the renderer emits sparks. */
@@ -124,6 +126,19 @@ function applyBounds(a: Agent, g: Group, ctx: SteerCtx, speed: number): void {
     des.x += rx * k;
     des.y += ry * k;
     des.z += rz * k;
+  }
+  const { eye } = ctx;
+  if (!eye) return;
+  const ex = a.x - eye.x;
+  const ey = a.y - eye.y;
+  const ez = a.z - eye.z;
+  const e = Math.hypot(ex, ey, ez);
+  const room = L * 0.7 + 4;
+  if (e < room && e > 1e-6) {
+    const k = ((1 - e / room) * Math.max(1.5, speed) * 4) / e;
+    des.x += ex * k;
+    des.y += ey * k;
+    des.z += ez * k;
   }
 }
 
@@ -260,7 +275,7 @@ function groupStats(g: Group): number {
   let vy = 0;
   let vz = 0;
   for (const m of g.members) {
-    if (!m.alive || m.leaving) continue;
+    if (!m.alive) continue;
     n++;
     cx += m.x;
     cy += m.y;
@@ -314,7 +329,7 @@ export function tickGroup(g: Group, ctx: SteerCtx, dt: number): void {
     pickGoal(g, ctx, def.archetype === 'school' ? 38 : 14);
   }
   for (const a of g.members) {
-    if (!a.alive || a.leaving) continue;
+    if (!a.alive) continue;
     react(a, ctx, dt);
     if (a.alarm > g.alarm) g.alarm = a.alarm;
     switch (def.archetype) {
@@ -364,7 +379,7 @@ function stepSchool(a: Agent, g: Group, ctx: SteerCtx, dt: number): void {
   const sep2 = sep * sep;
   const view2 = view * view;
   for (const b of g.members) {
-    if (b === a || !b.alive || b.leaving) continue;
+    if (b === a || !b.alive) continue;
     const dx = a.x - b.x;
     const dy = a.y - b.y;
     const dz = a.z - b.z;
@@ -412,7 +427,7 @@ function stepSchool(a: Agent, g: Group, ctx: SteerCtx, dt: number): void {
   des.x = sx * cruise * 2.4 + ax * cruise * 0.9 + cx * cruise * cohesion * 1.1 + gx * cruise * 0.55;
   des.y = sy * cruise * 2.4 + ay * cruise * 0.9 + cy * cruise * cohesion * 1.1 + gy * cruise * 0.35;
   des.z = sz * cruise * 2.4 + az * cruise * 0.9 + cz * cruise * cohesion * 1.1 + gz * cruise * 0.55;
-  let want = Math.max(cruise, 0.1);
+  let want = Math.max(cruise, 0.1) * g.hurry;
   const l0 = norm3(des);
   if (l0 < 1e-6) {
     des.x = a.vx;
@@ -437,7 +452,7 @@ function stepSchool(a: Agent, g: Group, ctx: SteerCtx, dt: number): void {
   }
   attractTarget(a, ctx, cruise);
   applyBounds(a, g, ctx, cruise);
-  const max = lerp(def.speed[1], def.speed[1] * 1.15, alarm);
+  const max = lerp(def.speed[1], def.speed[1] * 1.15, alarm) * g.hurry;
   limitDes(max);
   approach(a, des.x, des.y, des.z, 3 + alarm * 7, dt);
   limitSpeed(a, max);
@@ -470,6 +485,8 @@ function stepBed(a: Agent, g: Group, ctx: SteerCtx, dt: number): void {
   const hd = Math.hypot(hx, hz);
   if (hd > g.spread) a.hd = Math.atan2(hx, hz);
   let sp = lerp(def.speed[0], def.speed[1], 0.12 + 0.3 * a.burst);
+  // On its way in from somewhere else it does not dawdle.
+  if (hd > g.spread + 2) sp = Math.max(sp, def.speed[1] * 0.9) * g.hurry;
   if (def.archetype === 'cephalopod') sp *= 0.55 + 0.9 * Math.max(0, Math.sin(a.phase * 0.5));
   const gnd = ctx.env.groundAt(a.x, a.z);
   const want = gnd + a.alt;
@@ -492,7 +509,7 @@ function stepBed(a: Agent, g: Group, ctx: SteerCtx, dt: number): void {
   attractTarget(a, ctx, sp + 0.2);
   applyBounds(a, g, ctx, sp);
   approach(a, des.x, des.y, des.z, 1.2 + alarm * 6, dt);
-  limitSpeed(a, def.speed[1] * 1.2);
+  limitSpeed(a, def.speed[1] * 1.2 * g.hurry);
 }
 
 // ----------------------------------------------------------------- cruiser
@@ -517,7 +534,11 @@ function stepCruiser(a: Agent, g: Group, ctx: SteerCtx, dt: number): void {
   const want = Math.atan2(tdx, tdz);
   const turn = (def.archetype === 'cruiser' && L < 4 ? 0.7 : 0.3) * dt;
   a.hd += clamp(wrapAngle(want - a.hd), -turn, turn);
-  const cruise = lerp(def.speed[0], def.speed[1], 0.3 + 0.2 * Math.sin(g.age * 0.31 + a.seed * 6));
+  // Drawn larger than life, they cover the metres to match.
+  const cruise =
+    1.6 *
+    lerp(def.speed[0], def.speed[1], 0.3 + 0.2 * Math.sin(g.age * 0.31 + a.seed * 6)) *
+    g.hurry;
   des.x = Math.sin(a.hd) * cruise;
   des.z = Math.cos(a.hd) * cruise;
   des.y = clamp((g.targetY - a.y) * 0.12, -0.7, 0.7);
@@ -532,8 +553,8 @@ function stepCruiser(a: Agent, g: Group, ctx: SteerCtx, dt: number): void {
   des.z = sz + (des.z - sz) * 0.5;
   // Curiosity draws attract-prone animals to the lamps.
   if (def.attract > 0.3) attractTarget(a, ctx, cruise * 0.5);
-  limitDes(def.speed[1]);
-  approach(a, des.x, des.y, des.z, 0.9, dt);
+  limitDes(def.speed[1] * 1.6 * g.hurry);
+  approach(a, des.x, des.y, des.z, 0.9 * g.hurry, dt);
 }
 
 // ----------------------------------------------------------------- drifter
@@ -589,7 +610,9 @@ function stepSwarm(a: Agent, g: Group, ctx: SteerCtx, dt: number): void {
   const ty = a.ty - a.y;
   const tz = a.tz - a.z;
   const td = Math.hypot(tx, ty, tz) || 1;
-  const sp = lerp(def.speed[0], def.speed[1], a.burst * (0.4 + 0.6 * a.seed));
+  // A swarm that has scented something streams in from the dark.
+  const far = Math.hypot(g.hx - a.x, g.hz - a.z) > g.spread * 1.5 + 3;
+  const sp = far ? 2.6 : lerp(def.speed[0], def.speed[1], a.burst * (0.4 + 0.6 * a.seed));
   des.x = (tx / td) * sp;
   des.y = (ty / td) * sp;
   des.z = (tz / td) * sp;
@@ -607,7 +630,7 @@ function stepSwarm(a: Agent, g: Group, ctx: SteerCtx, dt: number): void {
   attractTarget(a, ctx, sp + 0.15);
   applyBounds(a, g, ctx, sp);
   approach(a, des.x, des.y, des.z, 2.2 + alarm * 3, dt);
-  limitSpeed(a, def.speed[1] * 1.2);
+  limitSpeed(a, far ? 2.6 : def.speed[1] * 1.2);
 }
 
 /** Swarm hubs drift toward the beam when the lamps are on and the animals are drawn to it. */
@@ -667,15 +690,11 @@ const shortestTo = (from: number, to: number): number => wrapAngle(to - from);
 
 /**
  * Per-frame motion: positions from velocity, orientation toward the heading,
- * animation phase, fade and glow decay. Returns false once an animal has
- * faded out completely (the caller frees it).
+ * animation phase and glow decay.
  */
-export function integrate(a: Agent, env: SimEnv, dt: number): boolean {
+export function integrate(a: Agent, env: SimEnv, dt: number): void {
   const def = a.def;
   a.age += dt;
-  if (a.leaving) a.fade -= dt / 1.4;
-  else if (a.fade < 1) a.fade = Math.min(1, a.fade + dt / 1.4);
-  if (a.fade <= 0) return false;
 
   const sess = def.archetype === 'sessile';
   if (!sess) {
@@ -750,5 +769,4 @@ export function integrate(a: Agent, env: SimEnv, dt: number): boolean {
   a.phase += dt * rate;
   if (a.phase > 1e4) a.phase -= 1e4;
   a.glow *= Math.exp(-2.1 * dt);
-  return true;
 }

@@ -75,7 +75,7 @@ export function populateDeepOpening(
     )
   )
     return;
-  const group = sim.placeGroup(row.def, row, x, y, z, count, true);
+  const group = sim.placeGroup(row.def, row, x, y, z, count);
   if (!group) return;
   for (const [i, a] of group.members.entries()) {
     const p = positions[i]!;

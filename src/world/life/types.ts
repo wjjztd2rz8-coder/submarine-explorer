@@ -130,7 +130,7 @@ export interface LifeDoc {
 
 /** Per-tier budgets (draw calls are the number of species meshes plus one spark layer). */
 export interface LifeTier {
-  /** Live animals at most. */
+  /** Live animals at most, rooted ones included: those reach out to the far end of the view. */
   maxAgents: number;
   /** Distinct species meshes visible at once (extra draw calls, sparks excluded). */
   maxSpecies: number;
@@ -147,9 +147,9 @@ export interface LifeTier {
 }
 
 export const LIFE_TIERS: Record<'low' | 'medium' | 'high', LifeTier> = {
-  low: { maxAgents: 44, maxSpecies: 4, radius: 55, density: 0.55, detail: 0, sparks: 48, cell: 36 },
+  low: { maxAgents: 80, maxSpecies: 4, radius: 55, density: 0.55, detail: 0, sparks: 48, cell: 36 },
   medium: {
-    maxAgents: 100,
+    maxAgents: 200,
     maxSpecies: 8,
     radius: 80,
     density: 0.85,
@@ -158,7 +158,7 @@ export const LIFE_TIERS: Record<'low' | 'medium' | 'high', LifeTier> = {
     cell: 30,
   },
   high: {
-    maxAgents: 180,
+    maxAgents: 340,
     maxSpecies: 11,
     radius: 110,
     density: 1.15,

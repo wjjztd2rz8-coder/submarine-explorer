@@ -14,10 +14,15 @@
  *    always rolls the same patch, so coral stays where it was when you
  *    come back;
  *  - one rare appearance per site, with a chance per minute and a cooldown.
+ *
+ * Nothing comes or goes in view (`sight.ts`): only the first population, laid down while the fall still
+ * covers the site, may stand anywhere. After that animals start where the player cannot see them and swim in,
+ * rooted ones are laid out ahead further off than they can be made out, and only unseen animals are let go.
  */
 
 import { Agent, type Group, type SimEnv, type SubInfo } from './agent.js';
 import { mulberry32, hash3, clamp, darkness, lerp, type Rand } from './rng.js';
+import type { Sight } from './sight.js';
 import { integrate, moveHub, tickGroup, type SteerCtx } from './steer.js';
 import {
   bandOverlap,
@@ -55,6 +60,14 @@ interface SimStats {
   liveSpecies: string[];
 }
 
+/** Room beside the picture that is planted as well, for the turn that comes next (rad). */
+const BESIDE = 0.5;
+/** The biggest of a patch, against the size of its kind. */
+const GROWN = 1.4;
+
+/** Nobody sees how fast it comes until it can be seen. */
+const HURRY = 3;
+
 interface CellState {
   groups: Group[];
   done: Set<number>;
@@ -67,6 +80,8 @@ export class LifeSim {
   readonly seed: number;
   readonly rows: SpawnRow[];
   readonly rare: RareRule | null;
+  /** The species of the rare appearance: it needs its mesh ready like the rest. */
+  readonly rareDef: SpeciesDef | null;
   /** The pool; `alive` marks live entries. */
   readonly pool: Agent[];
   readonly groups: Group[] = [];
@@ -78,6 +93,8 @@ export class LifeSim {
   rareCooldown = 0;
   /** Called whenever the rare appearance is spawned. */
   onRare: ((def: SpeciesDef) => void) | null = null;
+  /** What the player can make out. Without one (tests) everything counts as unseen. */
+  sight: Sight | null = null;
 
   private readonly free: Agent[] = [];
   private readonly cells = new Map<string, CellState>();
@@ -90,6 +107,8 @@ export class LifeSim {
   private lastX = Infinity;
   private lastZ = Infinity;
   private started = false;
+  /** Laying out the site while nobody looks, or placing a preview: anywhere will do. */
+  private anywhere = false;
   private readonly populate: SimOptions['populate'];
 
   constructor(opts: SimOptions) {
@@ -100,6 +119,7 @@ export class LifeSim {
     this.populate = opts.populate;
     this.rows = buildEntries(opts.table);
     this.rare = opts.table?.rare ?? null;
+    this.rareDef = (this.rare && SPECIES_BY_ID.get(this.rare.species)) ?? null;
     this.pool = Array.from({ length: opts.tier.maxAgents }, (_, i) => {
       const a = new Agent();
       a.id = i;
@@ -111,6 +131,7 @@ export class LifeSim {
       sub: undefined as unknown as SubInfo,
       rand: this.rand,
       tier: this.tier,
+      eye: null,
       elapsed: 0,
     };
   }
@@ -154,15 +175,18 @@ export class LifeSim {
 
   // ------------------------------------------------------------- the frame
 
-  update(dt: number, sub: SubInfo): void {
+  /** Lay out the site when there is nothing yet, or the sub has been put down somewhere else. */
+  settle(sub: SubInfo): void {
     this.steer.sub = sub;
-    const R = this.tier.radius;
-    if (!this.started || Math.hypot(sub.x - this.lastX, sub.z - this.lastZ) > R * 0.6) {
-      if (this.started) this.clear();
-      this.fillAround(sub);
-    }
+    if (this.started && Math.hypot(sub.x - this.lastX, sub.z - this.lastZ) > this.tier.radius * 0.6)
+      this.clear();
+    if (!this.started) this.fillAround(sub);
     this.lastX = sub.x;
     this.lastZ = sub.z;
+  }
+
+  update(dt: number, sub: SubInfo): void {
+    this.settle(sub);
     this.elapsed += dt;
     this.steer.elapsed = this.elapsed;
 
@@ -181,8 +205,11 @@ export class LifeSim {
     this.spawnAcc += dt;
     if (this.spawnAcc >= 0.3) {
       this.spawnAcc = 0;
-      this.spawnPass(sub, false);
-      this.cellPass(sub, false);
+      this.spawnPass(sub);
+      this.cellPass(sub);
+      for (const g of this.groups) {
+        if (g.hurry > 1 && (g.age > 40 || this.seen(g.def, g.cx, g.cy, g.cz, 2))) g.hurry = 1;
+      }
     }
     this.slowAcc += dt;
     if (this.slowAcc >= 0.5) {
@@ -197,21 +224,18 @@ export class LifeSim {
     }
 
     // Include births from every population pass in this frame's water limits.
-    for (const a of this.pool) {
-      if (!a.alive) continue;
-      if (!integrate(a, this.env, dt)) this.release(a);
-    }
+    for (const a of this.pool) if (a.alive) integrate(a, this.env, dt);
   }
 
-  /** The first frame, a teleport: populate the whole radius now, without fades. */
+  /** The first frame, a teleport: populate the whole radius now. */
   private fillAround(sub: SubInfo): void {
     this.started = true;
-    this.steer.sub = sub;
+    this.anywhere = true;
     this.refreshActive(sub);
     this.populate?.(this, sub);
-    for (let i = 0; i < 40; i++) this.spawnPass(sub, true);
-    this.cellPass(sub, true);
-    for (const a of this.pool) if (a.alive) a.fade = 1;
+    for (let i = 0; i < 40; i++) this.spawnPass(sub);
+    this.cellPass(sub);
+    this.anywhere = false;
     // Settle the first positions and glow phases so frame zero is not a snapshot.
     for (let i = 0; i < 12; i++) for (const g of this.groups) tickGroup(g, this.steer, TICK);
   }
@@ -226,6 +250,78 @@ export class LifeSim {
   }
 
   // -------------------------------------------------------------- spawning
+
+  /** Would an animal of this kind, `k` times the usual size and anywhere within `spread` of here, be noticed? */
+  private seen(def: SpeciesDef, x: number, y: number, z: number, spread = 0, k = 1.15): boolean {
+    if (this.anywhere || !this.sight) return false;
+    return this.sight.sees(x, y, z, def.size * def.visScale * k, spread, def.glow !== 'none');
+  }
+
+  private seesAnimal(a: Agent): boolean {
+    return this.seen(a.def, a.x, a.y, a.z, 0, a.scale);
+  }
+
+  /**
+   * A spot out of sight, `near` to `far` metres off: beside the picture for the most part, so what starts
+   * there soon swims into it. `level` gives the height to use at a spot, or null where it will not do.
+   */
+  private outOfSight(
+    sub: SubInfo,
+    def: SpeciesDef,
+    spread: number,
+    near: number,
+    far: number,
+    level: (x: number, z: number) => number | null,
+  ): { x: number; y: number; z: number } | null {
+    const r = this.rand;
+    const ahead = this.sight
+      ? Math.atan2(this.sight.dirX, this.sight.dirZ)
+      : Math.atan2(sub.fx, sub.fz);
+    const half = this.sight?.half ?? 0.7;
+    for (let attempt = 0; attempt < 12; attempt++) {
+      // First just past the edges of the picture, then anywhere, the far end of the view included.
+      const off = attempt < 8 ? half + 0.2 + r() * 0.9 : r() * Math.PI;
+      const bearing = ahead + (r() < 0.5 ? -off : off);
+      // As near as it can be hidden, so it does not take long.
+      const dist = near + (far - near) * r() * ((attempt + 1) / 12);
+      const x = sub.x + Math.sin(bearing) * dist;
+      const z = sub.z + Math.cos(bearing) * dist;
+      const y = level(x, z);
+      if (y !== null && !this.seen(def, x, y, z, spread)) return { x, y, z };
+    }
+    return null;
+  }
+
+  /** A point in the water `metres` ahead of the camera, a little to one side: where arrivals are headed. */
+  private ahead(sub: SubInfo, metres: number): { x: number; z: number } {
+    const h = Math.hypot(sub.fx, sub.fz) || 1;
+    const dx = this.sight ? this.sight.dirX : sub.fx / h;
+    const dz = this.sight ? this.sight.dirZ : sub.fz / h;
+    const side = (this.rand() - 0.5) * metres * 0.7;
+    return { x: sub.x + dx * metres - dz * side, z: sub.z + dz * metres + dx * side };
+  }
+
+  /** Send a new group into view: it swims there from where it started. */
+  private headFor(g: Group, x: number, z: number): void {
+    const hd = Math.atan2(x - g.hx, z - g.hz);
+    g.gx = x;
+    g.gz = z;
+    g.goalIn = 40;
+    g.hurry = HURRY;
+    if (g.def.archetype !== 'school' && g.def.archetype !== 'drifter') {
+      g.hx = x;
+      g.hz = z;
+      if (g.def.archetype !== 'swarm') g.spread = Math.min(g.spread, 7);
+      g.hy = this.env.groundAt(x, z) + lerp(...(g.def.altitude ?? [1.5, 6]), 0.5);
+    }
+    for (const a of g.members) {
+      const sp = Math.hypot(a.vx, a.vz) || g.def.speed[0];
+      a.hd = a.yaw = hd + (this.rand() - 0.5) * 0.5;
+      a.vx = Math.sin(a.hd) * sp;
+      a.vz = Math.cos(a.hd) * sp;
+      a.timer = g.def.archetype === 'swarm' ? 0 : 6 + this.rand() * 6;
+    }
+  }
 
   private acquire(): Agent | undefined {
     return this.free.pop();
@@ -280,12 +376,13 @@ export class LifeSim {
       rare: false,
       curious: false,
       passed: false,
+      hurry: 1,
       age: 0,
     };
   }
 
   /** Put one animal in a group; returns it, or undefined when the pool or species cap is full. */
-  private addAgent(g: Group, x: number, y: number, z: number, instant: boolean): Agent | undefined {
+  private addAgent(g: Group, x: number, y: number, z: number): Agent | undefined {
     const def = g.def;
     if (this.countOf(def.id) >= this.capacityOf(def)) return undefined;
     const a = this.acquire();
@@ -300,8 +397,6 @@ export class LifeSim {
     a.vx = a.vy = a.vz = 0;
     a.ex = a.ey = a.ez = 0;
     a.scale = 0.86 + 0.28 * r();
-    a.fade = instant ? 1 : 0;
-    a.leaving = false;
     a.age = 0;
     a.alarm = 0;
     a.glow = 0;
@@ -347,7 +442,6 @@ export class LifeSim {
     y: number,
     z: number,
     n: number,
-    instant: boolean,
   ): Group | null {
     const r = this.rand;
     const g = this.newGroup(def, row, x, y, z);
@@ -389,12 +483,12 @@ export class LifeSim {
       const gnd = this.env.groundAt(px, pz);
       if (isBedBound(def)) {
         const alt = def.altitude ?? [1.5, 6];
-        const a = this.addAgent(g, px, gnd + lerp(alt[0], alt[1], r()), pz, instant);
+        const a = this.addAgent(g, px, gnd + lerp(alt[0], alt[1], r()), pz);
         if (a) a.alt = a.y - gnd;
         continue;
       }
       if (def.archetype !== 'cruiser') py = Math.max(py, gnd + 1.2 + L * 0.5);
-      const a = this.addAgent(g, px, Math.min(py, -2.5), pz, instant);
+      const a = this.addAgent(g, px, Math.min(py, -2.5), pz);
       if (!a) continue;
       a.hd = heading + (r() - 0.5) * 0.6;
       const sp = lerp(def.speed[0], def.speed[1], 0.3);
@@ -408,43 +502,58 @@ export class LifeSim {
   }
 
   /** Try to start a mobile group for a table row somewhere around the sub. */
-  private spawnMobile(row: SpawnRow, sub: SubInfo, initial: boolean): Group | null {
+  private spawnMobile(row: SpawnRow, sub: SubInfo): Group | null {
     const def = row.def;
     const R = this.tier.radius;
     const r = this.rand;
     const band = entryBand(row);
     if (!band) return null;
+    if (def.archetype === 'cruiser') return this.placePasser(def, row, sub, band, false);
     const subDepth = -sub.y;
-    for (let attempt = 0; attempt < 6; attempt++) {
-      const dist = initial ? R * (0.12 + 0.82 * r()) : R * (0.62 + 0.3 * r());
-      const bearing = r() * Math.PI * 2;
-      const x = sub.x + Math.sin(bearing) * dist;
-      const z = sub.z + Math.cos(bearing) * dist;
+    const level = (x: number, z: number): number | null => {
       const gnd = this.env.groundAt(x, z);
-      const gDepth = -gnd;
-      let y: number;
       if (isBedBound(def)) {
-        if (!inBand(gDepth, band, 4)) continue;
+        if (!inBand(-gnd, band, 4)) return null;
         const alt = def.altitude ?? [1.5, 6];
-        y = gnd + (alt[0] + alt[1]) * 0.5;
-        if (Math.abs(y - sub.y) > R * 0.85 || y > -2) continue;
-      } else {
-        const lo = Math.max(band[0], subDepth - R * 0.7, 2.5);
-        const hi = Math.min(band[1], subDepth + R * 0.7, gDepth - 3);
-        if (hi < lo) continue;
-        y = -(lo + (hi - lo) * r());
+        const y = gnd + (alt[0] + alt[1]) * 0.5;
+        return Math.abs(y - sub.y) > R * 0.85 || y > -2 ? null : y;
       }
-      const n = this.groupSize(row, def);
-      if (def.archetype === 'cruiser') return this.placePasser(def, row, sub, band, false);
-      return this.placeGroup(def, row, x, y, z, n, initial);
+      const lo = Math.max(band[0], subDepth - R * 0.7, 2.5);
+      const hi = Math.min(band[1], subDepth + R * 0.7, -gnd - 3);
+      return hi < lo ? null : -(lo + (hi - lo) * r());
+    };
+    const n = this.groupSize(row, def);
+    if (this.anywhere) {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const dist = R * (0.14 + 0.8 * r());
+        const bearing = r() * Math.PI * 2;
+        const x = sub.x + Math.sin(bearing) * dist;
+        const z = sub.z + Math.cos(bearing) * dist;
+        const y = level(x, z);
+        if (y !== null) return this.placeGroup(def, row, x, y, z, n);
+      }
+      return null;
     }
-    return null;
+    const L = def.size * def.visScale;
+    const at = this.outOfSight(
+      sub,
+      def,
+      3 + Math.cbrt(n) * Math.max(2, L * 2.6),
+      30,
+      R * 1.4,
+      level,
+    );
+    const g = at && this.placeGroup(def, row, at.x, at.y, at.z, n);
+    if (g) {
+      const to = this.ahead(sub, 16 + 24 * r());
+      this.headFor(g, to.x, to.z);
+    }
+    return g;
   }
 
   /**
-   * Start a passing animal: a straight crossing that starts at the edge of
-   * the radius. `overhead` crosses above the sub, otherwise at its depth
-   * just outside the lights.
+   * Start a passing animal: a straight crossing from out of sight on one side, through the water ahead, to
+   * the other. `overhead` crosses above the sub, otherwise at its depth just outside the lights.
    */
   private placePasser(
     def: SpeciesDef,
@@ -455,44 +564,47 @@ export class LifeSim {
     count = 1,
   ): Group | null {
     const r = this.rand;
-    const R = this.tier.radius;
-    const bearing = r() * Math.PI * 2;
-    const lateral = (overhead ? 6 + 24 * r() : 16 + 20 * r()) * (r() < 0.5 ? -1 : 1);
-    // Path direction: toward the sub's side, offset sideways by `lateral`.
-    const sx = Math.sin(bearing);
-    const sz = Math.cos(bearing);
-    const px = -sz;
-    const pz = sx;
-    const start = R * (def.size > 6 ? 1.1 : 0.95);
-    const x0 = sub.x + sx * start + px * lateral;
-    const z0 = sub.z + sz * start + pz * lateral;
-    let dx = sub.x - x0 + px * lateral * 0;
-    let dz = sub.z - z0;
-    // Aim at the point `lateral` beside the sub, so the pass clears the hull.
-    dx = -sx;
-    dz = -sz;
+    const L = def.size * def.visScale;
     const gnd = this.env.groundAt(sub.x, sub.z);
     let y: number;
     if (overhead) y = Math.min(-5, sub.y + 14 + 26 * r());
     else y = sub.y + (r() * 2 - 1) * 6;
     y = clamp(y, -Math.min(band[1], def.depth[1]), -Math.max(band[0], def.depth[0], 3));
-    y = Math.max(y, gnd + 4 + def.size * def.visScale * 0.5);
+    y = Math.max(y, gnd + 4 + L * 0.5);
     y = Math.min(y, -3);
+    // Across the view a little way ahead, at a slant; big animals further off.
+    const way = 20 + 16 * r() + L * 0.8;
+    const over = this.ahead(sub, way);
+    const look = Math.atan2(over.x - sub.x, over.z - sub.z);
+    const from = look + (r() < 0.5 ? -1 : 1) * (Math.PI / 2 + (r() - 0.35) * 0.7);
+    const sx = Math.sin(from);
+    const sz = Math.cos(from);
+    const tail = (count - 1) * 6;
+    let out = this.anywhere ? way * r() : way * 0.8;
+    const most = this.tier.radius * 3;
+    while (this.seen(def, over.x + sx * out, y, over.z + sz * out, tail)) {
+      out += 6;
+      if (out > most) return null;
+    }
+    const x0 = over.x + sx * out;
+    const z0 = over.z + sz * out;
+    const dx = -sx;
+    const dz = -sz;
+    const px = -sz;
+    const pz = sx;
     const g = this.newGroup(def, row, x0, y, z0);
     g.dx = dx;
     g.dz = dz;
     g.targetY = y;
     g.curious = def.attract > 0.3 && r() < def.attract && !overhead;
     g.rare = row === null;
+    g.hurry = HURRY;
     const hd = Math.atan2(dx, dz);
     for (let i = 0; i < count; i++) {
-      const a = this.addAgent(
-        g,
-        x0 + px * i * 4 - dx * i * 6,
-        y + (r() - 0.5) * 2,
-        z0 + pz * i * 4 - dz * i * 6,
-        false,
-      );
+      const ax = x0 + px * i * 4 - dx * i * 6;
+      const az = z0 + pz * i * 4 - dz * i * 6;
+      const lift = this.env.groundAt(ax, az) + L * 0.7 + 2;
+      const a = this.addAgent(g, ax, Math.min(-3, Math.max(lift, y + (r() - 0.5) * 2)), az);
       if (!a) break;
       a.hd = hd;
       a.yaw = hd;
@@ -506,9 +618,9 @@ export class LifeSim {
   }
 
   /** Top up mobile groups toward their weights. */
-  private spawnPass(sub: SubInfo, initial: boolean): void {
+  private spawnPass(sub: SubInfo): void {
     if (!this.activeRows.length) return;
-    let budget = initial ? 1 : 2;
+    let budget = this.anywhere ? 1 : 2;
     const cap = Math.max(1, this.tier.maxSpecies - (this.rare ? 1 : 0));
     for (const row of this.activeRows) {
       if (budget <= 0) break;
@@ -519,10 +631,10 @@ export class LifeSim {
       const have = this.groupCount(row.index);
       const deficit = target - have;
       if (deficit <= 0) continue;
-      if (this.rand() > Math.min(1, deficit) * (initial ? 1 : 0.4)) continue;
+      if (this.rand() > Math.min(1, deficit) * (this.anywhere ? 1 : 0.4)) continue;
       const speciesLive = this.countOf(def.id) > 0;
       if (!speciesLive && this.liveSpeciesCount() >= cap) continue;
-      if (this.spawnMobile(row, sub, initial)) budget--;
+      if (this.spawnMobile(row, sub)) budget--;
     }
   }
 
@@ -535,30 +647,37 @@ export class LifeSim {
   // ----------------------------------------------------------------- cells
 
   /** Place rooted animals and crawlers in the grid cells that have come into range. */
-  private cellPass(sub: SubInfo, initial: boolean): void {
+  private cellPass(sub: SubInfo): void {
     const rows = this.activeRows.filter((r) => isCellBound(r.def));
     if (!rows.length) return;
     const cell = this.tier.cell;
-    // In the dark only the lit patch around the sub shows, so rooted animals concentrate there;
-    // in bright water they fill the whole radius.
-    const R = this.tier.radius * (0.5 + 0.5 * (1 - darkness(-sub.y)));
-    const c0x = Math.floor((sub.x - R) / cell);
-    const c1x = Math.floor((sub.x + R) / cell);
-    const c0z = Math.floor((sub.z - R) / cell);
-    const c1z = Math.floor((sub.z + R) / cell);
-    let budget = initial ? 100000 : 14;
+    const R = this.rootedRadius(sub);
+    // Ahead they are laid out past the point where they can be made out, so they are there when they show.
+    const reach = new Map<SpawnRow, number>();
+    let most = R;
+    for (const row of rows) {
+      const L = row.def.size * row.def.visScale * GROWN;
+      const far = this.sight ? this.sight.reach(L, row.def.glow !== 'none') + cell * 1.5 : R;
+      reach.set(row, far);
+      most = Math.max(most, far);
+    }
+    const c0x = Math.floor((sub.x - most) / cell);
+    const c1x = Math.floor((sub.x + most) / cell);
+    const c0z = Math.floor((sub.z - most) / cell);
+    const c1z = Math.floor((sub.z + most) / cell);
+    let budget = this.anywhere ? 100000 : 40;
     const cap = Math.max(1, this.tier.maxSpecies - (this.rare ? 1 : 0));
-    const sharedPool = this.pool.length * 0.62;
+    const sharedPool = this.pool.length * 0.7;
     // Nearest cells first, so a full pool never starves the ground under the sub.
     const todo: Array<[number, number, number]> = [];
     for (let cx = c0x; cx <= c1x; cx++) {
       for (let cz = c0z; cz <= c1z; cz++) {
-        const d = Math.hypot((cx + 0.5) * cell - sub.x, (cz + 0.5) * cell - sub.z);
-        if (d <= R) todo.push([d, cx, cz]);
+        const d = this.cellDistance(cx, cz, sub, R);
+        if (d <= most) todo.push([d, cx, cz]);
       }
     }
     todo.sort((p, q) => p[0] - q[0]);
-    for (const [, cx, cz] of todo) {
+    for (const [d, cx, cz] of todo) {
       const mx = (cx + 0.5) * cell;
       const mz = (cz + 0.5) * cell;
       const key = `${cx},${cz}`;
@@ -568,7 +687,7 @@ export class LifeSim {
         this.cells.set(key, st);
       }
       for (const row of rows) {
-        if (st.done.has(row.index)) continue;
+        if (st.done.has(row.index) || d > Math.max(R, reach.get(row)!)) continue;
         if (budget <= 0) return;
         const def = row.def;
         const live = this.countOf(def.id) > 0;
@@ -586,7 +705,6 @@ export class LifeSim {
           if (!inBand(-gnd, band, 6)) st.done.add(row.index);
           continue;
         }
-        st.done.add(row.index);
         const roll = hash3(cx, cz, row.index * 131 + this.seed);
         const p = cellChance(
           row.entry.weight * (row.entry.star ? 1.25 : 1),
@@ -594,11 +712,28 @@ export class LifeSim {
           cell,
           R,
         );
-        if (roll >= p) continue;
-        const g = this.placePatch(row, key, cx, cz, cell, initial);
-        if (g) st.groups.push(g);
+        if (roll < p) {
+          const g = this.placePatch(row, key, cx, cz, cell);
+          // Somebody is looking at that very spot: it waits until they look away.
+          if (g === 'seen') continue;
+          if (g) st.groups.push(g);
+        }
+        st.done.add(row.index);
       }
     }
+  }
+
+  /** In the dark only the lit patch around the sub shows; in bright water rooted animals fill the whole radius. */
+  private rootedRadius(sub: SubInfo): number {
+    return this.tier.radius * (0.5 + 0.5 * (1 - darkness(-sub.y)));
+  }
+
+  /** How far off a cell is; what lies neither near nor ahead counts as out of range. */
+  private cellDistance(cx: number, cz: number, sub: SubInfo, R: number): number {
+    const x = (cx + 0.5) * this.tier.cell;
+    const z = (cz + 0.5) * this.tier.cell;
+    const d = Math.hypot(x - sub.x, z - sub.z);
+    return d <= R || (this.sight?.toward(x, z, BESIDE) ?? false) ? d : Infinity;
   }
 
   private cellLiveCount(): number {
@@ -614,8 +749,7 @@ export class LifeSim {
     cx: number,
     cz: number,
     cell: number,
-    instant: boolean,
-  ): Group | null {
+  ): Group | null | 'seen' {
     const def = row.def;
     const salt = row.index * 131 + this.seed;
     const h = (k: number): number => hash3(cx * 7 + k, cz * 13 - k, salt + k * 17);
@@ -631,6 +765,7 @@ export class LifeSim {
     const radius =
       Math.max(0.8, Math.sqrt(n) * Math.max(0.5, L * 0.9)) *
       (def.archetype === 'crawler' ? 2.5 : 1);
+    if (this.seen(def, x, g.hy, z, radius, GROWN)) return 'seen';
     g.spread = def.archetype === 'crawler' ? radius + 5 : radius;
     for (let i = 0; i < n; i++) {
       const th = h(10 + i * 3) * Math.PI * 2;
@@ -642,7 +777,7 @@ export class LifeSim {
       // Depth is judged at the animal's own spot, not the patch centre the cell check used.
       const gy = this.env.groundAt(px, pz);
       if (!inBand(-gy, band, 6)) continue;
-      const a = this.addAgent(g, px, gy, pz, instant);
+      const a = this.addAgent(g, px, gy, pz);
       if (!a) break;
       // Colonies: large old heads at the core, small young ones toward the fringe.
       a.scale = (1.3 - 0.75 * rf) * (0.65 + 0.7 * h(12 + i * 3));
@@ -659,33 +794,28 @@ export class LifeSim {
 
   private despawnPass(sub: SubInfo): void {
     const R = this.tier.radius;
-    const cell = this.tier.cell;
+    const near = this.rootedRadius(sub) * 1.2 + this.tier.cell * 0.5;
     // Patches go as a unit, with hysteresis so the edge does not flicker.
     for (const [key, st] of this.cells) {
       const [cx, cz] = key.split(',').map(Number) as [number, number];
-      const d = Math.hypot((cx + 0.5) * cell - sub.x, (cz + 0.5) * cell - sub.z);
-      if (d > R * 1.2 + cell * 0.5) {
-        for (const g of st.groups) for (const m of g.members) m.leaving = true;
-        this.cells.delete(key);
-      }
+      if (this.cellDistance(cx, cz, sub, near) < 400) continue;
+      if (st.groups.some((g) => g.members.some((m) => this.seesAnimal(m)))) continue;
+      for (const g of st.groups) for (const m of [...g.members]) this.release(m);
+      this.cells.delete(key);
     }
     for (const a of this.pool) {
-      if (!a.alive || a.leaving) continue;
-      const g = a.group;
-      if (g.cell !== '') continue;
+      if (!a.alive || a.group.cell !== '') continue;
+      const cruiser = a.def.archetype === 'cruiser';
       const d = Math.sqrt((a.x - sub.x) ** 2 + (a.y - sub.y) ** 2 + (a.z - sub.z) ** 2);
-      const limit = a.def.archetype === 'cruiser' ? R * 1.6 : R * 1.25;
-      if (d > limit) {
-        a.leaving = true;
-        // A far animal needs no polite fade.
-        if (d > limit * 1.15) a.fade = Math.min(a.fade, 0.05);
-      } else if (a.def.archetype === 'cruiser' && g.age > 30 && d > R * 0.7) {
-        // A passer that has crossed and is heading away leaves.
-        const away = (a.x - sub.x) * a.vx + (a.z - sub.z) * a.vz;
-        if (away > 0) a.leaving = true;
-      } else if (a.age > 900 && a.def.archetype !== 'sessile' && a.def.archetype !== 'crawler') {
-        a.leaving = true;
-      }
+      const ahead = this.sight?.toward(a.x, a.z, BESIDE) ?? false;
+      // A passer that has crossed and is heading away leaves.
+      const gone =
+        cruiser &&
+        a.group.age > 30 &&
+        d > R * 0.7 &&
+        (a.x - sub.x) * a.vx + (a.z - sub.z) * a.vz > 0;
+      const done = gone || d > R * (cruiser ? 3.2 : ahead ? 1.7 : 1.45) || a.age > 900;
+      if (done && !this.seesAnimal(a)) this.release(a);
     }
   }
 
@@ -704,13 +834,13 @@ export class LifeSim {
 
   /**
    * A full pool must never swallow the rare appearance: free up to `n` slots
-   * by releasing the animals farthest from the sub (unseen, so no pop).
+   * by releasing the unseen animals farthest from the sub.
    */
   private makeRoom(n: number, sub: SubInfo): void {
     const want = Math.min(n, this.pool.length) - this.free.length;
     if (want <= 0) return;
     const d2 = (a: Agent): number => (a.x - sub.x) ** 2 + (a.y - sub.y) ** 2 + (a.z - sub.z) ** 2;
-    const live = this.pool.filter((a) => a.alive && !a.group.rare);
+    const live = this.pool.filter((a) => a.alive && !a.group.rare && !this.seesAnimal(a));
     live.sort((a, b) => d2(b) - d2(a));
     for (let i = 0; i < want && i < live.length; i++) this.release(live[i]!);
   }
@@ -719,36 +849,37 @@ export class LifeSim {
   spawnRare(sub: SubInfo): Group | null {
     const rule = this.rare;
     if (!rule) return null;
-    const def = SPECIES_BY_ID.get(rule.species);
+    const def = this.rareDef;
     if (!def) return null;
     this.steer.sub = sub;
-    this.rareCooldown = rule.cooldownS;
     this.makeRoom(rule.group?.[1] ?? 100, sub);
     const band = bandOverlap(rule.depth, def.depth) ?? rule.depth;
     let g: Group | null;
-    if (def.archetype === 'swarm') {
-      // A surge: a swarm blooms a short way ahead of the sub, in view.
-      const n = this.groupSize(null, def, rule.group ?? [60, 100]);
-      const fx = Math.hypot(sub.fx, sub.fz) || 1;
-      const ahead = 16 + this.rand() * 8;
-      const x = sub.x + (sub.fx / fx) * ahead;
-      const z = sub.z + (sub.fz / fx) * ahead;
-      const gnd = this.env.groundAt(x, z);
-      const alt = def.altitude ?? [0.2, 2];
-      g = this.placeGroup(def, null, x, gnd + (alt[0] + alt[1]) * 0.6, z, n, false);
-      if (g) {
-        g.rare = true;
-        g.spread += 2;
-      }
-    } else if (def.archetype === 'cruiser') {
+    if (def.archetype === 'cruiser') {
       g = this.placePasser(def, null, sub, band, rule.pass === 'overhead', rule.group?.[0] ?? 1);
     } else {
-      const fx = Math.hypot(sub.fx, sub.fz) || 1;
-      const x = sub.x + (sub.fx / fx) * 18;
-      const z = sub.z + (sub.fz / fx) * 18;
-      g = this.placeGroup(def, null, x, sub.y, z, this.groupSize(null, def, rule.group), false);
-      if (g) g.rare = true;
+      // From out of sight toward the sub; a swarm streams in as if it had scented something.
+      const swarm = def.archetype === 'swarm';
+      const n = this.groupSize(null, def, rule.group ?? (swarm ? [60, 100] : undefined));
+      const alt = def.altitude ?? [0.2, 2];
+      const at = this.outOfSight(
+        sub,
+        def,
+        swarm ? 3.2 + Math.cbrt(n) * 0.7 : 3,
+        swarm ? 32 : 24,
+        swarm ? 55 : 45,
+        (x, z) => (isBedBound(def) ? this.env.groundAt(x, z) + lerp(alt[0], alt[1], 0.6) : sub.y),
+      );
+      g = at && this.placeGroup(def, null, at.x, at.y, at.z, n);
+      if (g) {
+        g.rare = true;
+        if (swarm) g.spread += 2;
+        const to = this.ahead(sub, 16 + this.rand() * 6);
+        this.headFor(g, to.x, to.z);
+      }
     }
+    // Nowhere to come from just now: it tries again shortly.
+    this.rareCooldown = g ? rule.cooldownS : 5;
     if (g) this.onRare?.(def);
     return g;
   }
@@ -805,7 +936,6 @@ export class LifeSim {
           x + (i % 3) * 0.9,
           this.env.groundAt(x + (i % 3) * 0.9, z),
           z + Math.floor(i / 3) * 0.9,
-          true,
         );
         if (a) a.yaw = this.rand() * 6.28;
       }
@@ -815,7 +945,9 @@ export class LifeSim {
       return g;
     }
     if (def.archetype === 'cruiser') {
+      this.anywhere = true;
       const g = this.placePasser(def, null, sub, [0, 12000], false);
+      this.anywhere = false;
       if (g) {
         const m = g.members[0]!;
         m.x = x;
@@ -826,7 +958,6 @@ export class LifeSim {
         g.dx = -sub.fz / fh;
         g.dz = sub.fx / fh;
         m.hd = Math.atan2(g.dx, g.dz);
-        m.fade = 1;
         g.preview = true;
       }
       return g;
@@ -834,7 +965,7 @@ export class LifeSim {
     const y = isBedBound(def)
       ? gnd + ((def.altitude?.[0] ?? 1) + (def.altitude?.[1] ?? 3)) * 0.5
       : clamp(sub.y, gnd + 3, -3);
-    const group = this.placeGroup(def, null, x, y, z, n, true);
+    const group = this.placeGroup(def, null, x, y, z, n);
     if (group) group.preview = true;
     if (group && n === 1) {
       // "Ahead" is an exact preview position, not a random group-sized cloud.

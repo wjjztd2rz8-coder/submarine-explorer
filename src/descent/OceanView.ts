@@ -333,7 +333,7 @@ export class OceanView {
       p.uPxPerTan!.value = this.height / tan / 2;
       p.uMinPx!.value = (1.05 * this.height) / Math.max(1, window.innerHeight);
       const centre = p.uCentre!.value as THREE.Vector3;
-      if (far) centre.set(0, camera.position.y, 0);
+      if (far) centre.set(camera.position.x, camera.position.y, 0);
       else centre.copy(camera.position).multiplyScalar(0.5);
     }
 

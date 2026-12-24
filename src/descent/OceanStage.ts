@@ -17,11 +17,11 @@ import {
 } from '../render/gently.js';
 import type { LightSorts } from '../render/lights.js';
 import { setWaterOptics } from '../render/waterOptics.js';
+import { smoothstep } from '../util/math.js';
 import { pacer, type Pause } from '../util/pace.js';
 import type { CosmeticSelection } from '../game/Cosmetics.js';
 import type { Creatures } from './creatures.js';
 import { waterColour } from './daylight.js';
-import { hazeIn } from './hazeIn.js';
 import { OceanView } from './OceanView.js';
 import type { ReliefPlace, Reliefs } from './Reliefs.js';
 import type { SubActor } from './SubActor.js';
@@ -39,22 +39,33 @@ export interface StageFrame {
   places?: readonly ReliefPlace[];
   /** Depth to streamed water, for the animals passed in the Fall. */
   flowAt?: (depthM: number) => number;
+  /** How much of it has streamed past when the site starts to show: no animal may be left in sight by then. */
+  flowEnd?: number;
   tilt?: number;
   sway?: number;
 }
 
-/** Seconds for the boat to come in out of the haze, and to go back into it for another. */
-const SUB_IN_S = 2.6;
-const SUB_OUT_S = 1.1;
+/** Seconds the opening camera takes to find the boat, and a boat that comes late to drive in. */
+const PAN_S = 1.7;
+const DRIVE_S = 2.6;
+/** Half the length of the boat as drawn on the Line, with some room (m). */
+const BOAT_REACH_M = 26;
 
 type StageLife = typeof import('./stageLife.js');
 
 export class OceanStage {
   readonly view: OceanView;
   sub: SubActor | null = null;
-  /** 0 lost in the haze .. 1 here: nothing on the stage appears from one frame to the next. */
-  private subHere = 0;
-  private subLeaving = false;
+  /**
+   * Nothing on the stage appears inside the picture. The Line opens with its camera off to the side, on
+   * open water, and swings over once the boat is there: 0 off to the side .. 1 home.
+   */
+  private pan = 0;
+  private panning = false;
+  /** A boat that is late for that comes in under its own power: 0 beyond the edge .. 1 in its place. */
+  private drive = 1;
+  /** The boat's place on the Line is in the picture. */
+  private placeSeen = false;
   private creatures: Creatures | null = null;
   private reliefs: Reliefs | null = null;
   private life: StageLife | null = null;
@@ -186,10 +197,11 @@ export class OceanStage {
         }
       : null;
     if (old) {
-      // It swims off before its place is taken.
-      this.subLeaving = true;
-      while (this.subHere > 0 && !this.hidden && !this.disposed) await nextFrame();
-      this.subLeaving = false;
+      // Boats change places while nobody is looking.
+      while (this.placeSeen && !this.hidden && !this.disposed) {
+        await nextFrame();
+        if (this.wantedHull !== hull) return;
+      }
       this.sub = null;
       if (this.disposed) return;
       old.dispose();
@@ -225,11 +237,30 @@ export class OceanStage {
     );
   }
 
-  /** On stage, but still out of sight. */
+  /** In its place; if that is in the picture the camera, or the boat, still has to come over. */
   private seat(sub: SubActor): void {
     sub.group.visible = true;
     this.sub = sub;
-    this.subHere = 0;
+    this.drive = this.placeSeen && this.pan > 0 ? 0 : 1;
+    this.panning = true;
+  }
+
+  /** The Line: where the camera and the boat are on their way to their places. */
+  private takePlaces(dt: number): void {
+    const { camera, frame } = this.view;
+    const halfH = frame.reach * Math.tan((camera.fov * Math.PI) / 360);
+    const beyond = halfH * camera.aspect + BOAT_REACH_M;
+    this.placeSeen = Math.abs(camera.position.y + SUB_DRAFT_M) < halfH + BOAT_REACH_M;
+    // Opened further down, or without big movements: the camera is home from the start.
+    if (!this.panning && this.pan === 0 && (!this.placeSeen || frame.calm)) this.pan = 1;
+    // Scrolled off before the boat was ready: come back to the line, there is more on it to see.
+    if (!this.placeSeen) this.panning = true;
+    if (this.panning) this.pan = Math.min(1, this.pan + dt / PAN_S);
+    camera.position.x = beyond * (1 - smoothstep(0, 1, this.pan));
+    if (!this.sub) return;
+    this.drive = this.placeSeen ? Math.min(1, this.drive + dt / DRIVE_S) : 1;
+    // Bow first, slowing as it gets there.
+    this.sub.group.position.x -= beyond * (1 - this.drive) ** 2;
   }
 
   /** Link shaders off the main thread where the browser can, then let the piece be seen. */
@@ -310,12 +341,7 @@ export class OceanStage {
   update(dt: number, frame: StageFrame): void {
     const { view } = this;
     this.resize();
-    if (this.sub) {
-      const step = this.subLeaving ? -dt / SUB_OUT_S : dt / SUB_IN_S;
-      this.subHere = Math.min(1, Math.max(0, this.subHere + step));
-      const { position, scale } = this.sub.group;
-      scale.multiplyScalar(hazeIn(position, view.camera.position, this.subHere));
-    }
+    if (frame.places) this.takePlaces(dt);
     this.sub?.update(
       dt,
       waterColour(view.frame.origin - (this.sub?.group.position.y ?? 0)),
@@ -325,7 +351,7 @@ export class OceanStage {
     this.creatures?.update(
       dt,
       waterColour(view.frame.origin - view.camera.position.y),
-      frame.flowAt ?? null,
+      frame.places ? null : frame,
     );
     if (frame.places) this.reliefs?.update(dt, frame.places);
     else this.reliefs?.hide();

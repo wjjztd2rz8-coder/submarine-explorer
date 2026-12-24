@@ -14,8 +14,9 @@ import type { Agent, SimEnv, SubInfo } from './agent.js';
 import { LifeSim } from './LifeSim.js';
 import { LifeRender } from './LifeRender.js';
 import { bodyLen } from './steer.js';
+import { Sight } from './sight.js';
 import { LIFE_TIERS, type LifeTier, type SiteTable, type SpeciesDef } from './types.js';
-import { clamp, type Rand } from './rng.js';
+import { clamp, darkness, type Rand } from './rng.js';
 
 /** Structurally a `ScanTarget` (game/Scanner.ts) so the scanner can take them as they are. */
 interface LifeScanTarget {
@@ -47,6 +48,7 @@ export class Life {
   /** The live scan targets (the same array every frame; the scanner holds it). */
   readonly targets: LifeScanTarget[] = [];
   enabled = true;
+  private readonly sight = new Sight();
   private readonly bySpecies = new Map<string, { target: LifeScanTarget; agent: Agent }>();
   private readonly best = new Map<string, { a: Agent | null; score: number }>();
   private readonly landmarkId: string;
@@ -65,6 +67,7 @@ export class Life {
     if (opts.seed !== undefined) simOpts.seed = opts.seed;
     if (opts.populate) simOpts.populate = opts.populate;
     this.sim = new LifeSim(simOpts);
+    this.sim.sight = this.sim.steer.eye = this.sight;
     this.render = new LifeRender(this.tier, this.sim.rand);
     this.sim.setFlashHandler((a, s) => this.render.flash(a, s));
     opts.scene.add(this.render.group);
@@ -83,6 +86,9 @@ export class Life {
     scanRadiusFloorM = 0,
   ): void {
     if (!this.enabled) return;
+    camera.updateMatrixWorld();
+    this.sight.look(camera, fogDensity, darkness(-sub.y));
+    this.sim.settle(sub);
     if (dt > 0) this.sim.update(dt, sub);
     const fov = (camera.fov * Math.PI) / 180;
     const viewScale = viewHeightPx / (2 * Math.tan(fov / 2));
@@ -101,9 +107,8 @@ export class Life {
       entry.score = Infinity;
     }
     for (const a of this.sim.pool) {
-      if (!a.alive || a.leaving || a.fade < 0.6) continue;
+      if (!a.alive) continue;
       const def = a.def;
-      if (def.archetype === 'sessile' && a.fade < 0.9) continue;
       const dx = a.x - sub.x;
       const dy = a.y - sub.y;
       const dz = a.z - sub.z;
@@ -142,7 +147,7 @@ export class Life {
       }
       // Stickiness: keep the individual already being tracked while it is still a fair target.
       const held = entry.agent;
-      if (held.alive && !held.leaving && held.def.id === id && held.fade > 0.6) {
+      if (held.alive && held.def.id === id) {
         const d = Math.hypot(held.x - sub.x, held.y - sub.y, held.z - sub.z);
         const cos =
           d > 1e-6
@@ -171,7 +176,7 @@ export class Life {
     let bestScore = Infinity;
     let bestPreview = false;
     for (const a of this.sim.pool) {
-      if (!a.alive || a.fade < 0.5) continue;
+      if (!a.alive) continue;
       const toward = this.tmp.set(a.x, a.y, a.z).sub(camera.position);
       const d = toward.length();
       const size = bodyLen(a);
@@ -183,7 +188,7 @@ export class Life {
       // Centre of frame first, bigger and closer animals break ties.
       const score = this.proj.x * this.proj.x + this.proj.y * this.proj.y + d / (40 + size * 20);
       // An explicit encounter preview is the requested subject, but only after
-      // the same size, fade and framing checks as naturally spawned animals.
+      // the same size and framing checks as naturally spawned animals.
       const preview = a.group.preview === true;
       if ((preview && !bestPreview) || (preview === bestPreview && score < bestScore)) {
         bestScore = score;
