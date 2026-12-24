@@ -66,6 +66,8 @@ export function createQualitySystem(): GameSystem<
       sceneScale.value = 1;
       if (dynamicResolutionEnabled(params.get('dynres'), quality.source))
         dynres = new DynamicResolution(config.quality.dynamicResolution, maxPixelRatio);
+      // The first seconds of a page are loading, not a measure of the picture's cost.
+      dynres?.settle();
       const perf: PerfStats = {
         get tier() {
           return ctx.tier;

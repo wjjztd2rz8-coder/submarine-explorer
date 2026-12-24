@@ -18,6 +18,7 @@ import { startLoop } from './loop.js';
 import { SystemRunner } from './System.js';
 import { createHomeAudioSystem } from './systems/audio.js';
 import { descentState } from './systems/descent.js';
+import { caughtUp } from '../render/gently.js';
 import { lightSorts } from '../render/lights.js';
 import { loaded } from '../ui/loading.js';
 import { reserveGlowLights } from '../world/presets/shared.js';
@@ -209,7 +210,11 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
       dive.kit = new ShaderKit(renderer, tileId, tier, config);
       await Promise.all([dive.kit.built, ocean!.subReady()]);
       const { sub, view } = ocean!;
-      if (!disposed && sub) dive.kit.boat(sub.group, view.scene, view.camera);
+      if (!disposed && sub) {
+        dive.kit.boat(sub.group, view.scene, view.camera);
+        // The draws are only queued: a Mac spends up to 0.2 s on them, and nothing may move meanwhile.
+        await caughtUp(renderer.getContext() as WebGL2RenderingContext, false);
+      }
     } catch (error) {
       console.warn('[startup] shaders are built on the way down instead:', error);
     }
