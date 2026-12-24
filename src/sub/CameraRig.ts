@@ -21,8 +21,6 @@ interface CameraUpdateOptions {
   velocity?: THREE.Vector3;
 }
 
-/** Aim drop (m) at full chase-arm retraction on portrait phones. */
-
 /** Phones held upright look from this much closer, so the boat still reads on a narrow screen. */
 const PORTRAIT_ARM = 0.85;
 
