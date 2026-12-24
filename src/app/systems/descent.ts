@@ -219,6 +219,8 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
   }
 
   const linked = programWatch(renderer);
+  if (ctx.atmoTier.post) await ctx.post.compile(renderer, linked);
+  if (cancelled()) return;
   // compile() cannot reach the shadow pass's own shaders: cast one speck of each kind.
   const specks = shadowSpecks();
   scene.add(specks);

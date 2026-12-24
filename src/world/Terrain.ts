@@ -258,6 +258,7 @@ export class Terrain {
         const normal = chunk.geometry.getAttribute('normal');
         const colors = new Float32Array(position.count * 3);
         for (let i = 0; i < position.count; i++) {
+          if (i % 500 === 499) yield;
           const tint = this.biome.vertexTint?.(
             position.getX(i),
             position.getY(i) / this.exaggeration,

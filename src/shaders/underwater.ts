@@ -579,6 +579,31 @@ export class UnderwaterPass {
     );
   }
 
+  /** Every pass's shader, compiled for the target it draws to; `linked` is awaited after each. */
+  async compile(
+    renderer: THREE.WebGLRenderer,
+    linked: () => Promise<void> | undefined,
+  ): Promise<void> {
+    const bloom = this.bloomTargets[0] ?? null;
+    const passes: Array<[THREE.ShaderMaterial | null, THREE.WebGLRenderTarget | null]> = [
+      [this.light, this.lightTarget],
+      [bloom && this.prefilter, bloom],
+      [bloom && this.downsample, bloom],
+      [bloom && this.blur, bloom],
+      [this.cloud, this.cloudTarget],
+      [this.material, null],
+    ];
+    for (const [material, target] of passes) {
+      if (!material) continue;
+      const previous = renderer.getRenderTarget();
+      renderer.setRenderTarget(target);
+      this.quad.material = material;
+      renderer.compile(this.scene, this.camera);
+      renderer.setRenderTarget(previous);
+      await linked();
+    }
+  }
+
   private run(
     renderer: THREE.WebGLRenderer,
     material: THREE.ShaderMaterial,

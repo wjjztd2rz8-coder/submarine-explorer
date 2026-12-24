@@ -6,6 +6,7 @@
  */
 
 import {
+  BackSide,
   Color,
   DoubleSide,
   FrontSide,
@@ -47,7 +48,7 @@ export function skipFirstWarm(): void {
 /** Invisible casters of every kind (plain, instanced, coloured; one- and two-sided), to draw the shadow shaders they need. */
 export function shadowSpecks(): Group {
   const group = new Group();
-  for (const side of [FrontSide, DoubleSide])
+  for (const side of [FrontSide, BackSide, DoubleSide])
     for (const kind of ['plain', 'instanced', 'coloured']) {
       const parts = [new PlaneGeometry(), new MeshBasicMaterial({ side })] as const;
       let speck = new Mesh(...parts);

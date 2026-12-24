@@ -93,7 +93,7 @@ export class OceanView {
   private readonly screenCamera = new THREE.Camera();
   private readonly composite: THREE.ShaderMaterial;
   private readonly blur: THREE.ShaderMaterial;
-  private readonly target: THREE.WebGLRenderTarget;
+  readonly target: THREE.WebGLRenderTarget;
   private readonly bloomA: THREE.WebGLRenderTarget;
   private readonly bloomB: THREE.WebGLRenderTarget;
   private readonly wake: THREE.Vector4[] = [];
