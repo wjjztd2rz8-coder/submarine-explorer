@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import type { LampRig } from '../render/LampRig.js';
 import { LAMP_GLSL, LAMP_UNIFORMS } from '../render/LampRig.js';
+import { BIO, BIO_GLSL, BIO_VEC4 } from '../render/bio.js';
 import { OPTICS, PING_GLSL } from '../render/waterOptics.js';
 
 const VERT = /* glsl */ `
@@ -54,7 +55,7 @@ export interface PostFrame {
 }
 
 /** Camera basis and depth reconstruction shared by the light pass and the composite. */
-const VIEW_GLSL = /* glsl */ `
+export const VIEW_GLSL = /* glsl */ `
 uniform sampler2D tDepth;
 uniform float uNear;
 uniform float uFar;
@@ -238,6 +239,8 @@ precision highp float;
 ${VIEW_GLSL}
 ${PING_GLSL}
 uniform vec4 uOptics[3];
+uniform vec4 uBio[${BIO_VEC4}];
+${BIO_GLSL}
 uniform sampler2D tDiffuse;
 uniform sampler2D tLight;
 uniform vec2 uLightTexel;
@@ -250,6 +253,8 @@ uniform vec3  uFogColor;
 uniform float uFogDensity;
 uniform float uRayStrength;
 uniform vec3  uBoat;
+uniform sampler2D tCloud;
+uniform float uCloud;
 varying vec2 vUv;
 
 const vec3 SUN = vec3(0.2306, 0.9226, 0.1384);
@@ -291,7 +296,14 @@ vec3 ping(float z, vec3 ray) {
   // The boat does not draw itself, nor its outline on what lies behind it.
   float front = min(z, min(min(zl, zr), min(zd, zu)));
   float own = smoothstep(12.0, 20.0, distance(uCamPos + ray * front, uBoat));
-  return pingInk(world - uOptics[1].xyz, world.y, n, edge, px, uOptics[1].w, uOptics[2]) * own;
+  vec3 ink = vec3(0.0);
+  if (uOptics[1].w >= 0.0)
+    ink = pingInk(world - uOptics[1].xyz, world.y, n, edge, px, uOptics[1].w, uOptics[2]);
+  // With the lamps out the reef answers in its own light, and the pulse's ink steps back.
+  if (uBio[0].x > 0.0)
+    ink = ink * (1.0 - min(uBio[0].x * 4.0, 1.0))
+      + bioInk(world, n, edge, 2.0 * uTanHalf.y * uTexel.y * z, z);
+  return ink * own;
 }
 
 void main() {
@@ -340,7 +352,12 @@ void main() {
     color += light.rgb;
   #endif
 
-  if (uOptics[1].w >= 0.0) color += ping(z, ray);
+  if (uOptics[1].w >= 0.0 || uBio[0].x > 0.0) color += ping(z, ray);
+  // A volume a moment has marched (rgb light, a = what still shows through).
+  if (uCloud > 0.0) {
+    vec4 cloud = texture2D(tCloud, vUv);
+    color = color * cloud.a + cloud.rgb;
+  }
 
   // Bloom: additive in linear light, before tone mapping, so it rolls off nicely.
   #if BLOOM_LEVELS > 0
@@ -479,6 +496,7 @@ export class UnderwaterPass {
       {
         ...this.view,
         uOptics: { value: OPTICS },
+        uBio: { value: BIO },
         tDiffuse: { value: this.target.texture },
         tLight: { value: this.lightTarget?.texture ?? null },
         uLightTexel: { value: new THREE.Vector2(1, 1) },
@@ -488,6 +506,8 @@ export class UnderwaterPass {
         uFogColor: { value: new THREE.Color() },
         uRayStrength: { value: 0 },
         uBoat: { value: new THREE.Vector3() },
+        tCloud: { value: null },
+        uCloud: { value: 0 },
       },
       {
         RAY_OCTAVES: tier.rayOctaves,
@@ -513,6 +533,7 @@ export class UnderwaterPass {
       this.lightTarget.setSize(w, h);
       (this.material.uniforms.uLightTexel!.value as THREE.Vector2).set(1 / w, 1 / h);
     }
+    this.sizeCloud();
     // Level 1 is 1/4 resolution, level 2 is 1/8.
     let div = 4;
     for (let i = 0; i < this.tier.bloomLevels; i++) {
@@ -531,6 +552,32 @@ export class UnderwaterPass {
    */
   sceneDrawCalls = 0;
   sceneTriangles = 0;
+
+  /** Shown over the scene while `cloudOn`; see {@link setCloud}. */
+  cloudOn = false;
+  private cloud: THREE.ShaderMaterial | null = null;
+  private cloudTarget: THREE.WebGLRenderTarget | null = null;
+  private cloudWarm = false;
+
+  /**
+   * Add a full-screen volume marched at reduced resolution. Its shader uses `VIEW_GLSL` and `vUv`,
+   * and writes light and transmittance. It is drawn once at the start of the dive to build it.
+   */
+  setCloud(fragmentShader: string, uniforms: Record<string, THREE.IUniform>): void {
+    this.cloud = pass(fragmentShader, { ...this.view, ...uniforms });
+    this.cloudTarget = makeTarget();
+    this.sizeCloud();
+    this.material.uniforms.tCloud!.value = this.cloudTarget.texture;
+  }
+
+  private sizeCloud(): void {
+    // Billows are soft: about 700 pixels across is plenty.
+    const k = Math.min(0.5, 760 / Math.max(this.width, this.height));
+    this.cloudTarget?.setSize(
+      Math.max(1, Math.round(this.width * k)),
+      Math.max(1, Math.round(this.height * k)),
+    );
+  }
 
   private run(
     renderer: THREE.WebGLRenderer,
@@ -603,6 +650,11 @@ export class UnderwaterPass {
     }
 
     const u = this.material.uniforms;
+    if (this.cloud && (this.cloudOn || !this.cloudWarm)) {
+      this.cloudWarm = true;
+      this.run(renderer, this.cloud, this.cloudTarget);
+    }
+    u.uCloud!.value = this.cloud && this.cloudOn ? 1 : 0;
     u.uDaylight!.value = f.daylight;
     (u.uFogColor!.value as THREE.Color).copy(f.fogColor);
     u.uRayStrength!.value = f.rayStrength;
@@ -616,6 +668,8 @@ export class UnderwaterPass {
     this.lightTarget?.dispose();
     this.light?.dispose();
     for (const b of this.bloomTargets) b.dispose();
+    this.cloud?.dispose();
+    this.cloudTarget?.dispose();
     this.prefilter.dispose();
     this.downsample.dispose();
     this.blur.dispose();

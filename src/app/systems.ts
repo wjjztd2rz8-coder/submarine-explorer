@@ -14,6 +14,7 @@ import { createDailySystem } from './systems/daily.js';
 import { createDescentSystem } from './systems/descent.js';
 import { createExploreSystem } from './systems/explore.js';
 import { createProgressSystem } from './systems/progress.js';
+import { createMomentsSystem } from './systems/moments.js';
 import { inputGateSystem } from './loop.js';
 import type { GameSystem } from './System.js';
 import { atmosphereSystem } from './systems/atmosphere.js';
@@ -90,6 +91,7 @@ export function createSystems(): GameSystem[] {
     createQualitySystem(),
     createExploreSystem(),
     createRevealSystem(),
+    createMomentsSystem(),
     // Frame-only: `gate.input`.
     inputGateSystem,
   ];

@@ -1,0 +1,60 @@
+/* Signature moments (src/app/systems/moments.ts): the instruments step back while the sea has the floor. */
+
+.hud-regions > * {
+  transition: opacity 1.2s ease;
+}
+
+body[data-moment] .hud-regions > :not(.guidance-slot):not(.hud-bar) {
+  opacity: 0.12;
+}
+
+body[data-moment] .hud-bar {
+  opacity: 0.35;
+}
+
+/* Narrow windows: the words keep a readable measure beside the dimmed instruments. */
+body[data-moment] .guidance-slot {
+  min-width: min(62vw, 260px);
+  /* Lamp-lit sand can be nearly white behind the words. */
+  text-shadow:
+    0 0 3px rgb(0 0 0 / 90%),
+    0 0 14px rgb(0 0 0 / 85%);
+}
+
+/* Challenger Deep: the last of the ocean, counted down. */
+.moment-distance {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 14% 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  color: #d8f3f5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.4s ease;
+}
+
+.moment-distance.on {
+  opacity: 0.94;
+}
+
+.moment-distance b {
+  font: 600 clamp(5.5rem, 19vmin, 11rem) / 0.9 'Source Serif 4', Georgia, serif;
+  text-shadow: 0 0 24px rgb(0 0 0 / 75%);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+.moment-distance span {
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  opacity: 0.85;
+  text-shadow: 0 0 10px rgb(0 0 0 / 85%);
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  .moment-distance {
+    inset: 24% 0 auto 0;
+  }
+}

@@ -50,6 +50,8 @@ const DEFAULT_WARN: HudWarnConfig = {
 interface HudContext {
   /** A scan target is in range or a scan is under way: its card outranks the static proximity warning. */
   nearScanTarget?: boolean;
+  /** Something else has the pilot close to the seabed on purpose. */
+  landing?: boolean;
   /** Frame seconds, for the warning's minimum hold. */
   dt?: number;
   /** What the pilot does to rise, in the current input device's words (e.g. "Slide up to rise"). */
@@ -244,6 +246,7 @@ export class HUD {
     } else if (this.powerState?.enabled && this.powerState.low.length) {
       this.showWarning(`${sentence(this.powerState.low)} low. Plan your ascent.`);
     } else if (
+      !ctx.landing &&
       this.seabed.update(s.altitude, s.velocity.y, ctx.nearScanTarget ?? false, ctx.dt ?? 0)
     ) {
       this.showWarning(`Seabed close. ${ctx.riseCue ?? 'Go up'}.`);

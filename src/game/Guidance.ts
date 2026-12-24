@@ -39,6 +39,8 @@ export interface GuidanceMessage {
   ring?: { progress: number; label: string };
   /** Tutorial step id; the slot shows a Skip button for it. */
   step?: string;
+  /** Shows a Skip button that calls this. */
+  onSkip?: () => void;
 }
 
 export interface GuidanceOffer {
