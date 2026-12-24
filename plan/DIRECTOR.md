@@ -271,3 +271,5 @@ Liked: E controls, the closing picture, surfaces up close, the Start button is a
 - The owner linked their MacBook Air. W24 (Opus) measures freezes there; W19 fixes from its findings, and each step is measured on the Mac. At the end, remove what we left on the Mac.
 - W21 (Neon, all words checked and rewritten) published after gate18 (Axial, Beebe, Challenger; Titanic touch; 0 errors).
 - Known, live: ragged ping lines on the far seabed when the resolution is scaled down (from the black flash fix). Fixed on W19's branch (`ffa9168d`), being measured on the Mac.
+- W20 (locked fall, hand-over, calm camera, find framing, home entrances) published after gate19 (Titanic, Monterey, Hudson, Bismarck, Kamaʻehuakanaloa, Blue Hole; Titanic touch; five moments; 0 errors). Small windows: key cues still overlap the boat.
+- W19 finished on its branch (`8d42ef32`); waits for W24's Mac numbers. W23 (surfaces) running.
