@@ -62,6 +62,8 @@ export class LampRig {
   readonly direction = new THREE.Vector3(0, 0, -1);
   readonly shadows: boolean;
 
+  /** A signature moment may turn the lamps down for a while. 1 = as they are. */
+  dim = 1;
   private enabled = true;
   /** 0..1, eased, so switching the lamps is a fade of a filament and not a cut. */
   private power = 1;
@@ -219,7 +221,7 @@ export class LampRig {
         .normalize();
     this.started = true;
 
-    const level = this.power * this.intensity;
+    const level = this.power * this.intensity * this.dim;
     for (const [light, base] of [
       [this.key, c.intensity],
       [this.flood, c.floodIntensity],

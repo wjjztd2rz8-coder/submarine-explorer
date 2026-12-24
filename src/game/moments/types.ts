@@ -35,7 +35,7 @@ export interface Stage {
   /** How strongly the sonar draws over the scene, 0 to 1. */
   ink: number;
   /** The words for a control on the device in use. */
-  control(action: 'lamps' | 'ping' | 'rise' | 'sink'): string;
+  control(action: 'lamps' | 'ping' | 'turn' | 'rise' | 'sink'): string;
 }
 
 export interface Moment {

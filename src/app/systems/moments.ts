@@ -78,6 +78,10 @@ export function createMomentsSystem(): GameSystem {
             return device === 'touch'
               ? 'Tap PING'
               : `Press ${device === 'gamepad' ? 'LB' : ctx.input.primaryKeyLabel('ping')}`;
+          if (action === 'turn')
+            return device === 'touch' || device === 'gamepad'
+              ? 'Stick left and right'
+              : `${ctx.input.primaryKeyLabel('yawPort')} and ${ctx.input.primaryKeyLabel('yawStarboard')}`;
           const up = action === 'rise';
           if (device === 'touch') return up ? 'Slider up' : 'Slider down';
           return `Hold ${

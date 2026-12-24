@@ -1,3 +1,4 @@
+import { readHerName } from './endurance.js';
 import { lightsOut } from './blake.js';
 import { avalanche } from './monterey.js';
 import type { Moment } from './types.js';
@@ -6,4 +7,5 @@ import type { Moment } from './types.js';
 export const MOMENTS: Record<string, () => Moment> = {
   'blake-plateau-corals': lightsOut,
   'monterey-canyon': avalanche,
+  endurance: readHerName,
 };
