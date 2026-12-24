@@ -9,6 +9,8 @@ import { nextScanObjective, type ObjectiveStatus } from '../game/Mission.js';
 interface CompletionBanner {
   /** 0 to 3; omitted when the dive is not rated. */
   stars?: number;
+  /** Nothing is left to find: Surface is the main choice. */
+  done?: boolean;
   title: string;
   detail: string;
   onKeepExploring: () => void;
@@ -94,6 +96,10 @@ export class ObjectivesPanel {
     const actions = el('div', 'obj-banner-actions');
     const keep = el('button', 'obj-banner-btn is-keep', 'Keep exploring');
     const surface = el('button', 'obj-banner-btn is-surface', 'Surface');
+    // The key itself is the Surface button's own (systems/ascent.ts).
+    const key = el('kbd', undefined, 'U');
+    key.setAttribute('aria-hidden', 'true');
+    surface.append(key);
     for (const b of [keep, surface]) {
       b.type = 'button';
       // Pointer activation keeps flight focus; deliberate Tab navigation
@@ -133,6 +139,7 @@ export class ObjectivesPanel {
     this.bannerTitle.textContent = banner.title;
     this.bannerDetail.textContent = banner.detail;
     this.setBannerStars(banner.stars);
+    this.bannerEl.classList.toggle('is-done', !!banner.done);
     this.bannerEl.hidden = false;
   }
 
