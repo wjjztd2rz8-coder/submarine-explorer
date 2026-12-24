@@ -483,10 +483,10 @@ export function buildHumpback(look: Look, size: number, detail: Detail): THREE.B
       const throat =
         smooth(-0.06, 0.05, p[2]) * smooth(0.49, 0.42, p[2]) * smooth(1.5, 1.2, Math.abs(around));
       let c = mixRgb(cD, cB, 0.95 * under);
-      c = scaleRgb(c, 1 - 0.78 * throat * smooth(0.42, 0.12, pleat));
+      c = scaleRgb(c, 1 - 0.62 * throat * smooth(0.42, 0.12, pleat));
       // The long mouth: along the jaw, then down to the corner under the eye.
       const lip = smooth(0.011, 0.004, Math.abs(p[1] - lipY(p[2]))) * smooth(0.16, 0.19, p[2]);
-      c = mixRgb(c, scaleRgb(cD, 0.25), 0.9 * lip * smooth(0.02, 0.04, Math.abs(p[0])));
+      c = mixRgb(c, scaleRgb(cD, 0.6), 0.9 * lip * smooth(0.02, 0.04, Math.abs(p[0])));
       const scar = noise2(p[0] * 60, p[1] * 60, p[2] * 24, 8);
       return mixRgb(c, cB, 0.22 * smooth(0.8, 0.86, scar));
     },
@@ -540,10 +540,12 @@ export function buildHumpback(look: Look, size: number, detail: Detail): THREE.B
       ),
       [0, 0, 1],
       (u) => 0.1 * Math.pow(1 - u * 0.985, 0.62) * (0.86 + 0.14 * smooth(0, 0.2, u)),
-      (u) => 0.011 * (1 - 0.8 * u),
+      (u) => 0.013 * (1 - 0.6 * u),
       () => 0,
       Math.max(7, steps >> 1),
-      (_u, front, face) => mixRgb(cD, cB, 0.8 * smooth(0, 0.5, -face) * smooth(-0.95, -0.4, front)),
+      // The edge itself is half pale: a hard step to black there sparkles against the light.
+      (_u, front, face) =>
+        mixRgb(cD, cB, Math.abs(front) > 0.9 ? 0.35 : 0.6 * smooth(0, 0.5, -face)),
       move,
     );
   }

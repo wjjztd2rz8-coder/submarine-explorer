@@ -140,6 +140,8 @@ const SWIM = 0.03;
 const PARALLAX = 1.18;
 /** Swimmers show a little of their face or their back, not a flat side (rad). */
 const LEAN = 0.3;
+/** Whales and seals beat flat flukes: a little more of the back shows them (rad). */
+const ROLL = 0.38;
 /** Spacing in a shoal, in lengths. */
 const SHOAL = 1.6;
 const DRIFT = 0.011;
@@ -378,6 +380,8 @@ export class Creatures {
     const { x: cx, y: cy, z: cz } = this.position;
     const unit = long * SHOAL;
     const stray = mesh.mesh.count > 1 ? unit * 0.3 : 0;
+    // Going left or right, it is the back that turns to the viewer.
+    if (mesh.def.vertical) this.euler.z += ROLL * Math.sign(Math.sin(this.euler.y));
     this.rotation.setFromEuler(this.euler);
     for (let i = 0; i < mesh.mesh.count; i++) {
       const ox = p.offsets[i * 4]!;
