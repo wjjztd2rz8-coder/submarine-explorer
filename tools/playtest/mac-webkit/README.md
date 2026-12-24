@@ -17,3 +17,11 @@ node tools/playtest/mac-webkit/bench.mjs system|chromium|webkit great-blue-hole 
 
 A strip of the window stays in sight at the right edge of the screen. It must: macOS slows a covered window
 to 30 frames a second, then to under 20, some 35 s after it was covered.
+
+`dive.mjs <system|chromium|webkit> <label> <port> <site> <dive|held|covered|animal>` drives the same scenario in
+any of them. `held` gives the page every second, then every third refresh, and logs when the graphics card was
+done. `covered` puts the window behind the others; macOS slows it only while the screen is unlocked. `animal`
+scans one and opens its close view twice. `motion.py` tells how evenly the view moved; it needs a build that calls
+`window.__moved?.(nowMs, f.dt, ctx.rig.camera, f.steps, f.frozen)` at the end of `frame()` in `src/app/loop.ts`.
+
+Check first that the display is on and the screen unlocked (`ioreg -n Root -d1 -a`: `CGSSessionScreenIsLocked`).
