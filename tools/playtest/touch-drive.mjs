@@ -258,6 +258,7 @@ const readPage = () =>
       w: innerWidth,
       h: innerHeight,
       reveal: vis(document.querySelector('.discovery-reveal')),
+      allFound: !!document.querySelector('.obj-banner.is-done:not([hidden])'),
       banner: vis(document.querySelector('.obj-banner')),
       debrief: [...document.querySelectorAll('.debrief')].some(vis),
       skip: [...document.querySelectorAll('button')].some(
@@ -445,8 +446,8 @@ while (el() < MAX_S) {
   if (s.banner) {
     await releaseAll();
     await page.waitForTimeout(800);
-    const label = FULL ? 'Keep exploring' : 'Surface';
-    if (await tapEl('.obj-banner button', label)) bannerAnswers += 1;
+    const label = FULL && !s.allFound ? 'keep' : 'surface';
+    if (await tapEl(`.obj-banner .is-${label}`)) bannerAnswers += 1;
     if (LOG) console.error(`[${now.toFixed(0)}s] BANNER ${label}`);
     await page.waitForTimeout(400);
     continue;

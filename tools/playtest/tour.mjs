@@ -86,6 +86,7 @@ const readPage = () =>
       reveal: vis(rv) ? rv.getAttribute('data-poi') : null,
       revealText: vis(rv) ? rv.innerText.replace(/\s+/g, ' ') : '',
       debrief: !!debrief,
+      allFound: !!document.querySelector('.obj-banner.is-done:not([hidden])'),
       completionBanner: document.querySelector('.obj-banner')?.hidden === false,
       guide,
       speed: [...document.querySelectorAll('.hud-value')].map((e) => e.innerText).join(' | '),
@@ -165,7 +166,8 @@ while (el() < +MAX) {
     await releaseAll();
     anchorPos = null;
     anchorT = el();
-    const label = noFinish ? 'Keep exploring' : 'Surface';
+    if (s.allFound) await shot('all-found');
+    const label = noFinish && !s.allFound ? 'Keep exploring' : 'Surface';
     const bannerBtn = page.getByRole('button', { name: new RegExp(`^${label}$`) });
     if (await bannerBtn.count()) {
       console.log(`[${el().toFixed(0)}s] BANNER ${label}`);
