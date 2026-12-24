@@ -7,9 +7,11 @@
 //   [--keys]    ping twice and look round during play        [--exe path] an installed browser instead
 //   [--cold]    make every shader new to the driver's cache, as on a player's first visit
 //   [--price]   what each shader costs to link and to draw first, one at a time (use with --cold)
+//   [--twice]   the same dive a second time, with everything cached: two reports
 //   [--exp a,b] sets window.__exp for experiment patches      [--black] sample the canvas every frame
 //   [--ring] [--stripes]  pictures: the Hold E ring at a find; a ping at a scaled-down resolution
 //   [--look]    ten seconds of slow drag at the site's --poi (bow), at the display's own rate
+//   [--entry]   the resolution in the first 25 s after entering by address
 //   [--steady]  Chromium: cost of a frame at the site's --poi (bow), uncapped, and what each part of it takes
 //   [--headless]  Firefox stops drawing in a covered window; headless it draws, on the same GPU
 //   [--sound-check]  only show that the browser is silent   [--shots]   pictures at points of interest                [--out dir] [--label name]
@@ -39,7 +41,7 @@ mkdirSync(OUT, { recursive: true });
 const INIT = ({ gl, exp, black }) => {
   const w = window;
   w.__exp = new Set(exp ? exp.split(',') : []);
-  const M = (w.__mp = { frames: [], marks: [], events: [], lum: [], info: {} });
+  const M = (w.__mp = { frames: [], marks: [], events: [], lum: [], ratios: [], info: {} });
   const now = () => performance.now();
   w.__mark = (name) => M.marks.push([now(), name]);
   let cur = null;
@@ -47,6 +49,7 @@ const INIT = ({ gl, exp, black }) => {
   cur = fresh();
   const phase = () => {
     const { descent, appState } = document.body?.dataset ?? {};
+    if (document.querySelector('.fall.is-still')) return 'still';
     if (descent) {
       const d = w.__game?.descent;
       return d && !d.covers ? 'fall-crossfade' : 'fall';
@@ -77,6 +80,10 @@ const INIT = ({ gl, exp, black }) => {
       cur.t = last;
       cur.gap = ts - last;
       cur.phase = phase();
+      // What the game says it is busy with, in builds that tell.
+      if (cur.gap > 25 && w.__doing) cur.doing = w.__doing.now;
+      const ratio = w.__game?.perf?.pixelRatio;
+      if (ratio && ratio !== M.ratios.at(-1)?.[1]) M.ratios.push([Math.round(ts), ratio]);
       M.frames.push(cur);
     }
     cur = fresh();
@@ -127,6 +134,7 @@ const INIT = ({ gl, exp, black }) => {
   const idOf = (o) => (o ? (id.get(o) ?? (id.set(o, ++ids), ids)) : 0);
   const S = { prog: null, fb: null, rb: null, vao: null, en: new Set(), blend: '', mask: '' };
   const layouts = new Map();
+  const lastState = new Map();
   const names = new WeakMap();
   const fbKind = new Map([[0, 'canvas']]);
   const seen = { program: new Set(), state: new Set() };
@@ -170,6 +178,7 @@ const INIT = ({ gl, exp, black }) => {
     P[k] = function (...a) {
       pre?.(this, a);
       let first = null;
+      let news = [];
       if (isDraw) {
         const p = idOf(S.prog);
         const cap = [3042, 2884, 2929, 2960].map((c) => +S.en.has(c)).join('');
@@ -182,14 +191,21 @@ const INIT = ({ gl, exp, black }) => {
           layout(),
         ].join('|');
         if (!seen.program.has(p)) (seen.program.add(p), (first = 'firstProgram'));
-        else if (!seen.state.has(st)) first = 'firstState';
+        else if (!seen.state.has(st)) {
+          // What is new against the program's last draw: target | caps | blend | mask | layout.
+          const was = lastState.get(p).split('|');
+          const now = st.split('|');
+          first = 'firstState';
+          news = now.map((v, i) => (v === was[i] ? '' : `${was[i]}>${v}`)).filter(Boolean);
+        }
+        lastState.set(p, st);
         seen.state.add(st);
       }
       const t = now();
       const r = f.apply(this, a);
       const ms = now() - t;
       add(isDraw ? 'draw' : k, ms);
-      if (first) event(first, names.get(S.prog) ?? '?', ms);
+      if (first) event(first, [names.get(S.prog) ?? '?', ...news].join(' '), ms);
       else if (isLink) {
         let nm = '?';
         try {
@@ -295,7 +311,8 @@ if (flag('cold'))
   await context.addInitScript(() => {
     // Metal keeps built shaders per application, outside the browser profile. A constant no run has
     // used before, in code the compiler cannot drop, gives each shader a new key; it changes no pixel.
-    const nonce = (1e6 + Math.random() * 1e6).toFixed(3);
+    // Kept for the second visit of --twice, which finds them built.
+    const nonce = (localStorage.__nonce ??= (1e6 + Math.random() * 1e6).toFixed(3));
     const P = WebGL2RenderingContext.prototype;
     const source = P.shaderSource;
     const kinds = new WeakMap();
@@ -318,7 +335,10 @@ if (flag('cold'))
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+page.on(
+  'console',
+  (m) => ['error', 'warning'].includes(m.type()) && errors.push(`${m.type()}: ${m.text()}`),
+);
 await context.addInitScript(SILENCE);
 await page.addInitScript(INIT, { gl: flag('gl'), exp: EXP, black: flag('black') });
 await page.addInitScript((id) => {
@@ -423,177 +443,200 @@ if (flag('look') || flag('ring') || flag('stripes')) {
   await browser.close();
   process.exit(0);
 }
+if (flag('entry')) {
+  await entry();
+  await browser.close();
+  process.exit(0);
+}
 if (flag('steady')) {
   await steady();
   await browser.close();
   process.exit(0);
 }
 let traceEvents = [];
-try {
-  if (FROM === 'home') {
-    await page.goto(`${URL_}?fps=1${EXTRA}`);
-    await lineReady(page);
-    await page.waitForTimeout(3000);
-  }
-  if (flag('trace')) {
-    cdp = await browser.newBrowserCDPSession();
-    cdp.on('Tracing.dataCollected', (e) => (traceEvents = traceEvents.concat(e.value)));
-    await cdp.send('Tracing.start', {
-      transferMode: 'ReportEvents',
-      traceConfig: {
-        recordMode: 'recordAsMuchAsPossible',
-        includedCategories: [
-          'gpu',
-          'disabled-by-default-gpu.service',
-          'disabled-by-default-gpu',
-          'toplevel',
-          'devtools.timeline',
-          'blink.user_timing',
-          'v8',
-          'disabled-by-default-v8.gc',
-          'disabled-by-default-v8.cpu_profiler',
-          'viz',
-          'gpu.angle',
-          'disabled-by-default-gpu.angle',
-        ],
-      },
-    });
-  }
-  if (FROM === 'home') {
-    // The dive the Line suggests is the site asked for: see the seeded last site.
-    await page.evaluate(() => {
-      window.__mp.click = performance.now();
-      window.__mark('click');
-      performance.mark('click');
-    });
-    await page.locator(DIVE_BUTTON).evaluate((b) => b.click());
-  } else {
-    await page.goto(`${URL_}?mission=${SITE}&fps=1${EXTRA}`, { waitUntil: 'commit' });
-    await page.evaluate(() => (window.__mp.click = 0));
-  }
-  await page.waitForFunction(() => document.body.dataset.descent === 'true', null, {
-    timeout: 60000,
-  });
-  if (flag('sound-check')) {
-    await page.waitForTimeout(4000);
-    const peaks = [];
-    for (let i = 0; i < 12; i++) {
-      peaks.push(await page.evaluate(() => window.__peaks()));
-      await page.waitForTimeout(150);
+const visits = flag('twice') ? ['', '-again'] : [''];
+for (const visit of visits)
+  try {
+    errors.length = 0;
+    if (FROM === 'home') {
+      await page.goto(`${URL_}?fps=1${EXTRA}`);
+      await lineReady(page);
+      await page.waitForTimeout(3000);
     }
-    const top = (k) => Math.max(0, ...peaks.flat().map((p) => p[k]));
-    console.log(
-      BROWSER,
-      `sound: game plays ${top('played')}, reaches the speaker ${top('reachesSpeaker')}`,
-      peaks
-        .at(-1)
-        .map((p) => p.state)
-        .join(),
+    if (flag('trace')) {
+      cdp = await browser.newBrowserCDPSession();
+      cdp.on('Tracing.dataCollected', (e) => (traceEvents = traceEvents.concat(e.value)));
+      await cdp.send('Tracing.start', {
+        transferMode: 'ReportEvents',
+        traceConfig: {
+          recordMode: 'recordAsMuchAsPossible',
+          includedCategories: [
+            'gpu',
+            'disabled-by-default-gpu.service',
+            'disabled-by-default-gpu',
+            'toplevel',
+            'devtools.timeline',
+            'blink.user_timing',
+            'v8',
+            'disabled-by-default-v8.gc',
+            'disabled-by-default-v8.cpu_profiler',
+            'viz',
+            'gpu.angle',
+            'disabled-by-default-gpu.angle',
+          ],
+        },
+      });
+    }
+    if (FROM === 'home') {
+      // The dive the Line suggests is the site asked for: see the seeded last site.
+      await page.evaluate(() => {
+        window.__mp.click = performance.now();
+        window.__mark('click');
+        performance.mark('click');
+      });
+      await page.locator(DIVE_BUTTON).evaluate((b) => b.click());
+    } else {
+      await page.goto(`${URL_}?mission=${SITE}&fps=1${EXTRA}`, { waitUntil: 'commit' });
+      await page.evaluate(() => (window.__mp.click = 0));
+    }
+    await page.waitForFunction(() => document.body.dataset.descent === 'true', null, {
+      timeout: 60000,
+    });
+    if (flag('sound-check')) {
+      await page.waitForTimeout(4000);
+      const peaks = [];
+      for (let i = 0; i < 12; i++) {
+        peaks.push(await page.evaluate(() => window.__peaks()));
+        await page.waitForTimeout(150);
+      }
+      const top = (k) => Math.max(0, ...peaks.flat().map((p) => p[k]));
+      console.log(
+        BROWSER,
+        `sound: game plays ${top('played')}, reaches the speaker ${top('reachesSpeaker')}`,
+        peaks
+          .at(-1)
+          .map((p) => p.state)
+          .join(),
+      );
+      throw null;
+    }
+    if (flag('shots')) {
+      const still = () => page.evaluate(() => !!document.querySelector('.fall.is-still'));
+      await page.waitForTimeout(350);
+      const before = await still();
+      await shot('still');
+      console.log(`picture of the still: still before ${before}, after ${await still()}`);
+    }
+    await page.waitForFunction(
+      () => window.__gameReady && window.__game?.sub && !document.body.dataset.descent,
+      null,
+      { timeout: 120000 },
     );
-    throw null;
-  }
-  await page.waitForFunction(
-    () => window.__gameReady && window.__game?.sub && !document.body.dataset.descent,
-    null,
-    { timeout: 120000 },
-  );
-  await page.evaluate(
-    () => (
-      (window.__mp.control = performance.now()),
-      window.__mark('control'),
-      performance.mark('control')
-    ),
-  );
-  if (flag('price')) {
-    const list = await page.evaluate(() => window.__price);
-    writeFileSync(`${OUT}/${LABEL}.json`, JSON.stringify(list));
-    const mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1] ?? 0;
-    for (const lit of [true, false]) {
-      const l = list.filter((x) => x.lit === lit);
-      const first = l.map((x) => x.firstMs[0] ?? 0);
-      const link = l.map((x) => x.linkMs);
-      console.log(
-        `${LABEL} ${lit ? 'lit' : 'other'} shaders ${l.length}: link median ${mid(link).toFixed(0)} worst ${Math.max(...link).toFixed(0)}; first draw median ${mid(first).toFixed(0)} worst ${Math.max(...first).toFixed(0)}; all ${[...link, ...first].reduce((a, b) => a + b, 0).toFixed(0)} ms`,
-      );
+    await page.evaluate(
+      () => (
+        (window.__mp.control = performance.now()),
+        window.__mark('control'),
+        performance.mark('control')
+      ),
+    );
+    if (flag('price')) {
+      const list = await page.evaluate(() => window.__price);
+      writeFileSync(`${OUT}/${LABEL}.json`, JSON.stringify(list));
+      const mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1] ?? 0;
+      for (const lit of [true, false]) {
+        const l = list.filter((x) => x.lit === lit);
+        const first = l.map((x) => x.firstMs[0] ?? 0);
+        const link = l.map((x) => x.linkMs);
+        console.log(
+          `${LABEL} ${lit ? 'lit' : 'other'} shaders ${l.length}: link median ${mid(link).toFixed(0)} worst ${Math.max(...link).toFixed(0)}; first draw median ${mid(first).toFixed(0)} worst ${Math.max(...first).toFixed(0)}; all ${[...link, ...first].reduce((a, b) => a + b, 0).toFixed(0)} ms`,
+        );
+      }
+      const cost = (x) => x.linkMs + (x.firstMs[0] ?? 0);
+      for (const x of [...list].sort((a, b) => cost(b) - cost(a)).slice(0, 26))
+        console.log(
+          `  ${(x.size / 1000).toFixed(0)} kB link ${x.linkMs.toFixed(0)} first ${(x.firstMs[0] ?? 0).toFixed(0)} ${x.name} [${x.phase}] ${x.asker}`,
+        );
+      throw null;
     }
-    const cost = (x) => x.linkMs + (x.firstMs[0] ?? 0);
-    for (const x of [...list].sort((a, b) => cost(b) - cost(a)).slice(0, 26))
-      console.log(
-        `  ${(x.size / 1000).toFixed(0)} kB link ${x.linkMs.toFixed(0)} first ${(x.firstMs[0] ?? 0).toFixed(0)} ${x.name} [${x.phase}] ${x.asker}`,
-      );
-    throw null;
-  }
-  await shot('arrival');
-  if (flag('keys')) {
-    const mark = (n) => page.evaluate((m) => window.__mark(m), n);
-    await page.waitForTimeout(6000);
-    for (let i = 0; i < 2; i++) {
-      await mark('ping');
-      await page.keyboard.press('KeyE');
-      await page.waitForTimeout(5000);
+    await shot('arrival');
+    if (flag('keys')) {
+      const mark = (n) => page.evaluate((m) => window.__mark(m), n);
+      await page.waitForTimeout(6000);
+      for (let i = 0; i < 2; i++) {
+        await mark('ping');
+        await page.keyboard.press('KeyE');
+        await page.waitForTimeout(5000);
+      }
+      await mark('look');
+      await drag(Date.now() + 10000);
+      await mark('look end');
+      await page.waitForTimeout(Math.max(0, PLAY_S - 27) * 1000);
+    } else await page.waitForTimeout(PLAY_S * 1000);
+    await shot('end');
+    const data = await page.evaluate(() => {
+      const M = window.__mp;
+      const gl = document.getElementById('viewport').getContext('webgl2');
+      const x = gl.getExtension('WEBGL_debug_renderer_info');
+      M.info.renderer = gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+      M.info.parallel = !!gl.getExtension('KHR_parallel_shader_compile');
+      M.info.dpr = devicePixelRatio;
+      M.info.isolated = crossOriginIsolated;
+      M.info.sound = window.__peaks();
+      const p = window.__game.perf;
+      M.info.perf = p && {
+        tier: p.tier,
+        ratio: p.pixelRatio,
+        max: p.maxPixelRatio,
+        draws: p.drawCalls,
+        tris: p.triangles,
+        frameMs: p.frameMs,
+      };
+      M.info.readout = document.querySelector('.fps-readout')?.textContent;
+      M.info.site = window.__game.meta?.id ?? location.search;
+      M.info.net = performance
+        .getEntriesByType('resource')
+        .map((r) => [
+          Math.round(r.startTime),
+          Math.round(r.duration),
+          r.transferSize,
+          r.name.split('/').slice(-3).join('/'),
+        ]);
+      return M;
+    });
+    data.errors = [...errors];
+    if (cdp) {
+      const done = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
+      await cdp.send('Tracing.end');
+      await done;
+      writeFileSync(`${OUT}/${LABEL}-trace.json`, JSON.stringify(traceEvents));
     }
-    await mark('look');
-    await drag(Date.now() + 10000);
-    await mark('look end');
-    await page.waitForTimeout(Math.max(0, PLAY_S - 27) * 1000);
-  } else await page.waitForTimeout(PLAY_S * 1000);
-  await shot('end');
-  const data = await page.evaluate(() => {
-    const M = window.__mp;
-    const gl = document.getElementById('viewport').getContext('webgl2');
-    const x = gl.getExtension('WEBGL_debug_renderer_info');
-    M.info.renderer = gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
-    M.info.parallel = !!gl.getExtension('KHR_parallel_shader_compile');
-    M.info.dpr = devicePixelRatio;
-    M.info.isolated = crossOriginIsolated;
-    M.info.sound = window.__peaks();
-    const p = window.__game.perf;
-    M.info.perf = p && {
-      tier: p.tier,
-      ratio: p.pixelRatio,
-      max: p.maxPixelRatio,
-      draws: p.drawCalls,
-      tris: p.triangles,
-      frameMs: p.frameMs,
-    };
-    M.info.readout = document.querySelector('.fps-readout')?.textContent;
-    M.info.site = window.__game.meta?.id ?? location.search;
-    M.info.net = performance
-      .getEntriesByType('resource')
-      .map((r) => [
-        Math.round(r.startTime),
-        Math.round(r.duration),
-        r.transferSize,
-        r.name.split('/').slice(-3).join('/'),
-      ]);
-    return M;
-  });
-  data.errors = errors;
-  if (cdp) {
-    const done = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
-    await cdp.send('Tracing.end');
-    await done;
-    writeFileSync(`${OUT}/${LABEL}-trace.json`, JSON.stringify(traceEvents));
+    writeFileSync(`${OUT}/${LABEL}${visit}.json`, JSON.stringify(data));
+    report(data, LABEL + visit);
+  } catch (e) {
+    if (e) throw e;
+  } finally {
+    if (visit === visits.at(-1) || !(await page.title().catch(() => ''))) await browser.close();
   }
-  writeFileSync(`${OUT}/${LABEL}.json`, JSON.stringify(data));
-  report(data);
-} catch (e) {
-  if (e) throw e;
-} finally {
-  await browser.close();
-}
 
-function report(d) {
+function report(d, label) {
   const from = d.click ?? 0;
   const fr = d.frames.filter((f) => f.t + f.gap >= from);
-  console.log(`== ${LABEL} == ${d.info.renderer} parallel=${d.info.parallel} dpr=${d.info.dpr}`);
+  console.log(`== ${label} == ${d.info.renderer} parallel=${d.info.parallel} dpr=${d.info.dpr}`);
   console.log(`${d.info.site} | ${JSON.stringify(d.info.perf)}`);
   console.log(`sound ${JSON.stringify(d.info.sound)}`);
   console.log(`readout: ${d.info.readout}`);
   console.log(
-    `click to control ${((d.control - from) / 1000).toFixed(1)} s; errors ${d.errors.length} ${d.errors.slice(0, 2).join(' | ')}`,
+    `click to control ${((d.control - from) / 1000).toFixed(1)} s; errors ${d.errors.length} ${[...new Set(d.errors)].slice(0, 6).join(' | ').slice(0, 1200)}`,
   );
-  for (const ph of ['loading', 'fall', 'fall-crossfade', 'play']) {
+  const still = fr.filter((f) => f.phase === 'still');
+  if (still.length)
+    console.log(
+      `still ${((still.at(-1).t + still.at(-1).gap - still[0].t) / 1000).toFixed(2)} s, from ${((still[0].t - from) / 1000).toFixed(2)} s`,
+    );
+  console.log(
+    `ratio ${d.ratios.map(([t, r]) => `${((t - from) / 1000).toFixed(1)}s:${r}`).join(' ')}`,
+  );
+  for (const ph of ['loading', 'still', 'fall', 'fall-crossfade', 'play']) {
     const p = fr.filter((f) => f.phase === ph).map((f) => f.gap);
     if (!p.length) continue;
     const s = [...p].sort((a, b) => a - b);
@@ -602,7 +645,7 @@ function report(d) {
       `${ph.padEnd(15)} n=${p.length} p50=${s[s.length >> 1].toFixed(1)} p95=${s[Math.floor(s.length * 0.95)].toFixed(1)} max=${s.at(-1).toFixed(0)} >25:${p.filter((g) => g > 25).length} >50:${p.filter((g) => g > 50).length} lost=${lost.toFixed(0)}ms`,
     );
   }
-  const slow = fr.filter((f) => f.gap > (flag('gl') ? 25 : 33));
+  const slow = fr.filter((f) => f.phase !== 'still' && f.gap > (flag('gl') ? 25 : 33));
   for (const f of slow.slice(0, 70)) {
     const a = f.t;
     const b = f.t + f.gap;
@@ -619,7 +662,7 @@ function report(d) {
       .map((e) => `${e[1]}(${e[2]}${e[4] ? ' ' + (e[4] / 1e6).toFixed(1) + 'MB' : ''} ${e[3]}ms)`)
       .join(' ');
     console.log(
-      `${((a - from) / 1000).toFixed(2).padStart(6)}s ${f.gap.toFixed(0).padStart(4)}ms ${f.phase} raf=${f.raf.toFixed(0)} gl=${f.gl.toFixed(0)} [${mark}] ${by} ${ev}`,
+      `${((a - from) / 1000).toFixed(2).padStart(6)}s ${f.gap.toFixed(0).padStart(4)}ms ${f.phase} raf=${f.raf.toFixed(0)} gl=${f.gl.toFixed(0)} [${mark}] ${f.doing ?? ''} ${by} ${ev}`,
     );
   }
 }
@@ -841,6 +884,24 @@ async function look() {
     await wait(end);
   });
   await shot('look');
+}
+
+/** Entering by address: what the resolution does in the first 25 s. */
+async function entry() {
+  await page.goto(`${URL_}?mission=${SITE}&poi=${opt('poi', 'bow')}${EXTRA}`);
+  await page.waitForFunction(() => window.__gameReady && window.__game?.sub, null, {
+    timeout: 60000,
+  });
+  const t0 = await page.evaluate(() => performance.now());
+  await beside();
+  await page.waitForTimeout(25000);
+  const r = await page.evaluate((t0) => {
+    const at = (t) => ((t - t0) / 1000).toFixed(1);
+    const { frames, ratios } = window.__mp;
+    const slow = frames.filter((f) => f.t > t0 && f.gap > 25);
+    return `ratio ${ratios.map(([t, x]) => `${at(t)}s:${x}`).join(' ')} | frames over 25 ms: ${slow.map((f) => `${at(f.t)}s ${f.gap.toFixed(0)}`).join(', ')}`;
+  }, t0);
+  console.log(`${LABEL} seconds after entry: ${r} | ${[...new Set(errors)].join(' | ')}`);
 }
 
 async function near() {
