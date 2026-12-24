@@ -18,17 +18,20 @@ class Unfinished {
 
 let run: { done: unknown[]; next: number } | null = null;
 
+export function runThrough<T>(work: Steps<T>): T {
+  for (;;) {
+    const step = work.next();
+    if (step.done) return step.value;
+  }
+}
+
 /** `copy` gives each rerun its own result, as callers go on to move and paint what they get. */
 export function sliced<T>(steps: () => Steps<T>, copy: (value: T) => T): T {
   if (run) {
     if (run.next < run.done.length) return copy(run.done[run.next++] as T);
     throw new Unfinished(steps());
   }
-  const work = steps();
-  for (;;) {
-    const step = work.next();
-    if (step.done) return step.value;
-  }
+  return runThrough(steps());
 }
 
 /** Run `build`, awaiting `pause` between the steps of its sliced loops. */

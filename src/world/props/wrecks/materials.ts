@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import type { WreckDetail } from './detail.js';
 import { woodMaps } from './textures.js';
+import { sliced, type Steps } from '../../../util/slices.js';
 import { RELIC_GLSL } from '../finds/material.js';
 import { valueNoise3 } from './shared.js';
 
@@ -413,11 +414,24 @@ const GREY = new THREE.Color(1.08, 1.12, 1.15);
  * attribute). Pure maths on position and normal.
  */
 export function paintWreck(geom: THREE.BufferGeometry, o: PaintOptions): void {
+  const col = geom.getAttribute('color') as THREE.BufferAttribute;
+  (col.array as Float32Array).set(
+    sliced(
+      () => weathered(geom, o),
+      (done) => done,
+    ),
+  );
+  col.needsUpdate = true;
+}
+
+function* weathered(geom: THREE.BufferGeometry, o: PaintOptions): Steps<Float32Array> {
   const pos = geom.getAttribute('position');
   const nrm = geom.getAttribute('normal');
   const col = geom.getAttribute('color') as THREE.BufferAttribute;
   const S = THREE.MathUtils.smoothstep;
+  const out = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
+    if (i % 200 === 0) yield;
     const x = pos.getX(i);
     const y = pos.getY(i);
     const z = pos.getZ(i);
@@ -479,7 +493,9 @@ export function paintWreck(geom: THREE.BufferGeometry, o: PaintOptions): void {
       _c.lerp(_r.setRGB(lum * 0.9, lum * 0.89, lum * 0.82), o.muted);
     }
     if (o.shadeAt) _c.multiplyScalar(o.shadeAt(x, y, z));
-    col.setXYZ(i, _c.r, _c.g, _c.b);
+    out[i * 3] = _c.r;
+    out[i * 3 + 1] = _c.g;
+    out[i * 3 + 2] = _c.b;
   }
-  col.needsUpdate = true;
+  return out;
 }

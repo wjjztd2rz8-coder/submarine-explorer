@@ -1201,7 +1201,12 @@ function crossings(profile: [number, number][], y: number): number[] {
  * each slice is lifted by the terrain under it. The traversable undercut of an
  * overhanging ledge stays open: a slice only spans the profile's own extent.
  */
-export function wallColliders(
+export const wallColliders = (...of: Parameters<typeof wallColliderSteps>): THREE.Box3[] =>
+  sliced(() => wallColliderSteps(...of), copyBoxes);
+
+export const copyBoxes = (boxes: THREE.Box3[]): THREE.Box3[] => boxes.map((box) => box.clone());
+
+function* wallColliderSteps(
   profile: [number, number][],
   W: number,
   _D: number,
@@ -1209,7 +1214,7 @@ export function wallColliders(
   slices: number,
   gnd: (x: number, z: number) => number,
   shape?: WallShape,
-): THREE.Box3[] {
+): Steps<THREE.Box3[]> {
   const out: THREE.Box3[] = [];
   const edgeStart = shape?.edgeStart ?? 0.4;
   const seg = Math.min(22, Math.max(3, Math.ceil(W / 4.5)));
@@ -1221,6 +1226,7 @@ export function wallColliders(
   const solid: [number, number][] =
     profile[0]![0] > -0.12 * H ? [[-0.12 * H, profile[0]![1]], ...profile] : profile;
   for (let k = 0; k < seg; k++) {
+    yield;
     const x0 = (k / seg - 0.5) * W;
     const xc = x0 + segW / 2;
     const xs: number[] = [];
