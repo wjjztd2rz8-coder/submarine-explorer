@@ -185,23 +185,28 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
   // Layers, not `visible`: the systems keep running and own that flag.
   const waiting: Array<{ object: THREE.Mesh; mask: number }> = [];
   scene.traverseVisible((object) => {
-    if ((object as THREE.Mesh).isMesh)
+    if ((object as THREE.Mesh).isMesh && !animals.includes(object as THREE.InstancedMesh))
       waiting.push({ object: object as THREE.Mesh, mask: object.layers.mask });
   });
-  // The output colour space is part of a program's key, so warm what the frame will really draw to:
-  // a float target ahead of the post pass, or (Low) one pixel of the canvas, under the ocean.
-  const target = ctx.atmoTier.post
-    ? new THREE.WebGLRenderTarget(48, 48, { type: THREE.HalfFloatType })
-    : null;
+  // Warm the very target the frame draws to, one pixel of it: its colour space is part of a program's
+  // key and its format part of the driver's. Under the ocean nobody sees it.
+  const target = ctx.atmoTier.post ? ctx.post.target : null;
   const aimed = (work: () => void): void => {
     const previous = renderer.getRenderTarget();
+    if (target) {
+      target.scissor.set(0, 0, 1, 1);
+      target.scissorTest = true;
+    }
     renderer.setRenderTarget(target);
     if (!target) {
       renderer.setScissor(0, 0, 1, 1);
       renderer.setScissorTest(true);
     }
     work();
-    if (!target) renderer.setScissorTest(false);
+    if (target) {
+      target.scissor.set(0, 0, target.width, target.height);
+      target.scissorTest = false;
+    } else renderer.setScissorTest(false);
     renderer.setRenderTarget(previous);
   };
   await compileGently(renderer, scene, rig.camera, scene, aimed, cancelled);
@@ -234,10 +239,11 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
       if (cancelled()) return;
     }
     for (const mesh of animals) {
-      // One animal of no size: its instances are all zero until the life system writes them.
+      // As many as may come, of no size (all zero until the life system writes them): some drivers
+      // build another shader once a draw is big.
       const { visible, count } = mesh;
       mesh.visible = true;
-      mesh.count = Math.max(1, count);
+      mesh.count = mesh.instanceMatrix.count;
       draw();
       mesh.visible = visible;
       mesh.count = count;
@@ -247,7 +253,6 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
   } finally {
     for (const w of waiting) w.object.layers.mask = w.mask;
     dropSpecks(specks);
-    target?.dispose();
   }
   skipFirstWarm();
 }
