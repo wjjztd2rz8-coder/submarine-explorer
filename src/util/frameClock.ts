@@ -74,7 +74,7 @@ export class ScreenRate {
 export const screenRate = new ScreenRate();
 
 /** Share of the difference from real time that each frame takes back. */
-const CATCH_UP = 0.05;
+const CATCH_UP = 0.03;
 /** From here a frame is a stall, not a beat: pass it on as it is. */
 const STALL_MS = 100;
 

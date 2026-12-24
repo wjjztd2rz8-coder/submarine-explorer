@@ -21,9 +21,25 @@ const browser = await chromium.launch({
         ]),
   ],
 });
-const page = await browser.newPage({ viewport: { width: +W, height: +H } });
+const page = await browser.newPage({
+  viewport: { width: +W, height: +H },
+  deviceScaleFactor: +(process.env.TOUR_DSF ?? 1),
+});
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
+// COVERED=1: every second refresh is withheld from the page, as macOS does to a covered window.
+if (process.env.COVERED === '1')
+  await page.addInitScript(() => {
+    const real = window.requestAnimationFrame.bind(window);
+    const from = performance.now();
+    window.requestAnimationFrame = (run) =>
+      real(function wait(now) {
+        // Even through the fall, then slowed.
+        const slowed = now - from > 9000 && window.__gameReady;
+        if (slowed && Math.round((now * 60) / 1000) % 2) real(wait);
+        else run(now);
+      });
+  });
 await page.addInitScript(() => {
   const seen = (window.__weak = { gaps: [], steps: [], first: 0, control: 0 });
   for (const name of ['drawElements', 'drawArrays']) {

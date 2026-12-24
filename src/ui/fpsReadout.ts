@@ -70,6 +70,7 @@ function countWork(): () => Work {
 
 interface Hitch {
   ms: number;
+  /** Since the click on Dive; before that, since the page opened. */
   at: number;
   where: string;
   detail: string;
@@ -99,7 +100,12 @@ export function tell(hitches: readonly Hitch[]): string[] {
 }
 
 /** The report: a few lines on the machine and the dive, then the hitches, short enough to paste in a chat. */
-function report(hitches: readonly Hitch[], spread: FrameSpread, scales: readonly string[]): string {
+function report(
+  hitches: readonly Hitch[],
+  spread: FrameSpread,
+  scales: readonly string[],
+  unseen: number,
+): string {
   const { perf, quality, renderer } = (window.__game ?? {}) as {
     perf?: Record<string, unknown>;
     quality?: { source: string; reason: string };
@@ -114,8 +120,8 @@ function report(hitches: readonly Hitch[], spread: FrameSpread, scales: readonly
     `Bathyline ${location.search || '/'} ${navigator.userAgent}`,
     `Machine: ${card || 'graphics card hidden'} · ${cores ? `${cores} cores` : 'cores hidden'} · ${innerWidth}x${innerHeight} @${devicePixelRatio} · screen ${beat ? `${Math.round(1000 / beat)} Hz` : 'rate unclear'}`,
     `Quality: ${perf?.tier} (${quality?.source === 'auto' ? `automatic: ${quality.reason}` : 'chosen'}) · resolution ${scales.join(', ') || perf?.pixelRatio} of ${perf?.maxPixelRatio}`,
-    `Frames: ${spread.line(beat)}`,
-    `${hitches.length} hitches over ${HITCH_MS} ms`,
+    `Frames: ${spread.line(beat)}${perf?.heldBack ? ' · slowed from outside: is the window covered?' : ''}`,
+    `${hitches.length} hitches over ${HITCH_MS} ms, timed from the click on Dive${unseen ? ` (left out: ${unseen} behind the still picture, where nothing moves)` : ''}`,
     ...tell(hitches),
   ].join('\n');
 }
@@ -152,8 +158,13 @@ export function startFpsReadout(params: URLSearchParams): void {
   const scales: string[] = [];
   let scale: number | undefined;
   let controlAt = 0;
+  let diveAt = 0;
+  let lastHitchAt = 0;
+  /** Long frames before the first picture or behind the still one: loading takes them on purpose. */
+  let unseen = 0;
+  let wasStill = true;
   copy.onclick = () => {
-    const said = report(hitches, spread, scales);
+    const said = report(hitches, spread, scales, unseen);
     void navigator.clipboard.writeText(said).then(
       () => (copy.textContent = 'Copied'),
       () => window.prompt('Copy this', said),
@@ -173,6 +184,10 @@ export function startFpsReadout(params: URLSearchParams): void {
     // A hidden tab stops drawing; that gap is not a hitch.
     if (away) away = document.hidden;
     else {
+      if (document.body.dataset.descent) diveAt ||= now;
+      const still = place() === 'loading' || !!document.querySelector('.fall.is-still');
+      const seen = !still && !wasStill;
+      wasStill = still;
       frames++;
       worst = Math.max(worst, ms);
       if (place() === 'dive') {
@@ -184,7 +199,9 @@ export function startFpsReadout(params: URLSearchParams): void {
           scale = drawnAt;
         }
       }
-      if (ms > HITCH_MS && hitches.length < 400) {
+      if (ms > HITCH_MS && !seen) unseen++;
+      else if (ms > HITCH_MS && hitches.length < 400) {
+        lastHitchAt = now;
         const links = work.links + previous.links;
         const firsts = work.firsts + previous.firsts;
         const kb = Math.round(work.uploadKb + previous.uploadKb);
@@ -197,7 +214,7 @@ export function startFpsReadout(params: URLSearchParams): void {
         ].filter(Boolean);
         hitches.push({
           ms,
-          at: now,
+          at: now - diveAt,
           where: place(),
           detail: detail.map((d) => ` · ${d}`).join(''),
         });
@@ -208,7 +225,7 @@ export function startFpsReadout(params: URLSearchParams): void {
     if (now - since >= 1000) {
       const latest = hitches.at(-1);
       const ago = latest
-        ? ` · last ${Math.round(latest.ms)} ms, ${Math.round((now - latest.at) / 1000)} s ago (${latest.where})`
+        ? ` · last ${Math.round(latest.ms)} ms, ${Math.round((now - lastHitchAt) / 1000)} s ago (${latest.where})`
         : '';
       const { length } = hitches;
       text.textContent = `${Math.round((frames * 1000) / (now - since))} fps · slowest ${Math.round(worst)} ms · ${length} ${length === 1 ? 'hitch' : 'hitches'}${ago}`;

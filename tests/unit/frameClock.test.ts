@@ -3,6 +3,7 @@ import { Time } from '../../src/core/Time.js';
 import { tell } from '../../src/ui/fpsReadout.js';
 import { FrameClock, ScreenRate } from '../../src/util/frameClock.js';
 import { FramePace } from '../../src/util/framePace.js';
+import { SpareTime } from '../../src/util/spareTime.js';
 import { FrameSpread } from '../../src/util/frameSpread.js';
 
 /** Runs a clock over timestamps; returns the steps it gave and how far they strayed from real time. */
@@ -141,6 +142,16 @@ describe('FramePace', () => {
     expect(pace.every).toBe(2);
     expect(play(pace, 60, 10, 40).at(-1)).toBeCloseTo(1000 / 60);
   });
+});
+
+it('tells a window the system slows down from a machine that is slow', () => {
+  const spare = new SpareTime();
+  for (let i = 0; i < 4; i++) spare.note(true);
+  expect(spare.heldBack).toBe(false);
+  spare.note(true);
+  expect(spare.heldBack).toBe(true);
+  for (let i = 0; i < 5; i++) spare.note(false);
+  expect(spare.heldBack).toBe(false);
 });
 
 it('folds many hitches into runs, the long ones kept apart', () => {
