@@ -11,6 +11,7 @@
 import { createRevealSystem } from './systems/reveal.js';
 import { createControlsSystem } from './systems/controls.js';
 import { createDailySystem } from './systems/daily.js';
+import { createAscentSystem } from './systems/ascent.js';
 import { createDescentSystem } from './systems/descent.js';
 import { createExploreSystem } from './systems/explore.js';
 import { createProgressSystem } from './systems/progress.js';
@@ -78,6 +79,7 @@ export function createSystems(): GameSystem[] {
     settingsSystem,
     sonarControlsSystem,
     missionSystem,
+    createAscentSystem(),
     createDailySystem(),
     journalSystem,
     createPhotoSystem(),

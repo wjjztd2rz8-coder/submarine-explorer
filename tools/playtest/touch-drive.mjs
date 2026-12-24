@@ -7,7 +7,7 @@
 // The player taps PING, steers to what answers with the stick, changes depth with the
 // RISE/SINK slider, keeps the lamps on it while it records, taps Continue
 // on reveals, answers the completion banner (Keep exploring with TOUCH_FULL=1, which runs
-// until everything at the site is found; Surface and debrief otherwise) and stops on the
+// until everything at the site is found; Surface otherwise) and stops on the
 // debrief or at the time cap. Prints one final JSON line.
 // TOUCH_SHOTS=0 disables screenshots; TOUCH_LOG=1 logs guidance changes.
 import { createRequire } from 'node:module';
@@ -297,7 +297,7 @@ const measureLayout = () =>
       photo: '.tc-btn-photo',
       pause: '.tc-btn-pause',
       journal: '.hud-journal',
-      finish: '.hud-finish',
+      finish: '.hud-surface',
       sonar: '.sonar',
     };
     const tappable = new Set(Object.keys(named).filter((k) => k !== 'sonar'));
@@ -431,7 +431,7 @@ while (el() < MAX_S) {
     stallWhere = `${now.toFixed(0)}s depth ${s.depth?.toFixed(0)} "${s.guide.slice(0, 70)}"`;
   }
 
-  if (!layouts.finish && !overlay && (await page.locator('.hud-finish:visible').count()))
+  if (!layouts.finish && !overlay && (await page.locator('.hud-surface:visible').count()))
     layouts.finish = await measureLayout();
   if (s.reveal) {
     await releaseAll();
@@ -444,7 +444,7 @@ while (el() < MAX_S) {
   if (s.banner) {
     await releaseAll();
     await page.waitForTimeout(800);
-    const label = FULL ? 'Keep exploring' : 'Surface and debrief';
+    const label = FULL ? 'Keep exploring' : 'Surface';
     if (await tapEl('.obj-banner button', label)) bannerAnswers += 1;
     if (LOG) console.error(`[${now.toFixed(0)}s] BANNER ${label}`);
     await page.waitForTimeout(400);

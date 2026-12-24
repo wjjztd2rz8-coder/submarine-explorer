@@ -58,10 +58,32 @@ function acquire(
  * Sound for home: the surface, and the line by `line:depth`. Keep it installed until the dive's own
  * `audioSystem` has initialised, and a fall that starts at home carries on without a gap.
  */
-export function createHomeAudioSystem(): GameSystem<AudioContextNeeds, unknown> {
+export function createHomeAudioSystem(): GameSystem<AudioContextNeeds, unknown> & {
+  tryNow(): Promise<boolean>;
+} {
   const cleanup = new Disposables();
   let audio: AudioSystem;
+  let gone = false;
+  cleanup.add(() => void (gone = true));
   return {
+    /** Start without waiting for a gesture. False when the browser will not have it. */
+    async tryNow() {
+      const { muted, masterVolume } = audio.diagnostics;
+      if (gone || muted || masterVolume <= 0) return true;
+      // Firefox says so outright, which saves building the sound only to be refused.
+      const policy = (
+        navigator as { getAutoplayPolicy?: (type: string) => string }
+      ).getAutoplayPolicy?.('audiocontext');
+      if (policy && policy !== 'allowed') return false;
+      audio.unlock();
+      // No sound card at all: nothing to ask for.
+      if (audio.diagnostics.state === 'locked') return true;
+      for (let i = 0; i < 8; i++) {
+        if (gone || audio.diagnostics.state === 'running') return true;
+        await new Promise((next) => setTimeout(next, 50));
+      }
+      return gone || audio.diagnostics.state === 'running';
+    },
     name: 'homeAudio',
     init(ctx) {
       audio = acquire(ctx, cleanup).audio;
@@ -93,7 +115,9 @@ export const audioSystem: GameSystem = {
       // The fall ends part way through a frame that began frozen; that frame must not duck the sound.
       const covered = f.shellFrozen && !((falling || wasFalling) && ctx.app.state !== 'pause');
       wasFalling = falling;
-      ctx.audio.setPaused(covered || ctx.discovery.debrief.isOpen);
+      // On the way up, and at the top behind the closing screen, the surface is heard.
+      const up = ctx.ascent.active && ctx.app.state !== 'pause';
+      ctx.audio.setPaused(!up && (covered || ctx.discovery.debrief.isOpen));
       if (f.frozen) {
         ctx.audio.idle();
         return;

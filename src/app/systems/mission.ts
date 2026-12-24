@@ -156,6 +156,7 @@ export const missionSystem: GameSystem = {
           onHome: () => ctx.setAppState('home'),
           navigate: (url) => leaveTo(url ?? window.location.href),
           simSpeed: sub.simSpeed,
+          ascend: (done) => ctx.ascent.rise(done),
         })
       : null;
     ctx.missionRouter = missionRouter;

@@ -16,7 +16,7 @@
  *   the fall (game frozen, `app/systems/descent.ts`) -> `begin()` -> `mission:started` ->
  *   mission checklist and progress tally -> last primary scanned ->
  *   `mission:primaryComplete` -> after `completeDelayS`, the banner "Primary
- *   objectives complete" (Keep exploring / Surface and debrief). The dive only
+ *   objectives complete" (Keep exploring / Surface). The dive only
  *   ends when the player surfaces (banner, or the pause menu) or aborts:
  *   `mission:complete` (once) + `mission:ended` -> debrief (Keep exploring,
  *   Dive again, Dive sites, Home, Journal). The debrief freezes the game.
@@ -30,7 +30,6 @@ import type { EventBus } from '../core/EventBus.js';
 import type { InputState } from '../core/Input.js';
 import { Debrief, type DebriefAction } from '../ui/Debrief.js';
 import { ObjectivesPanel } from '../ui/ObjectivesPanel.js';
-import { hudBar } from '../ui/hudRegions.js';
 import { latLonToWorld, normalizeHeadingDeg } from '../util/geo.js';
 import type { TileMeta } from '../util/types.js';
 import { missionUrl, shellUrl } from '../util/navigation.js';
@@ -250,9 +249,11 @@ export interface MissionRouterOptions {
   simSpeed?: number;
   /** Navigate: a URL, or null to reload the current one. */
   navigate?: (url: string | null) => void;
-  /** Debrief "Dive sites": back to the Line. Default: navigate to the home page. */
+  /** Debrief "Dive sites": back home. Default: navigate to the home page. */
   onHome?: () => void;
   parent?: HTMLElement;
+  /** The way up, before the closing screen. Default: none. */
+  ascend?: (done: () => void) => void;
 }
 
 /** The sub state the router watches for the crush-depth abort (SubmarineState satisfies it). */
@@ -293,8 +294,6 @@ export function debriefText(
 export class MissionRouter {
   readonly mission: Mission;
   readonly panel: ObjectivesPanel;
-  /** "Finish dive": always on screen once the primaries are done (desktop and touch). */
-  readonly finishButton: HTMLButtonElement;
   debrief: Debrief | null = null;
   exploration: Debrief['exploration'] = null;
 
@@ -310,6 +309,8 @@ export class MissionRouter {
   private pendingBanner: 'primary' | 'all' | null = null;
   private allAnnounced = false;
   private disposed = false;
+  /** On the way up: the dive is over but the closing screen is not open yet. */
+  private ascending = false;
 
   constructor(private readonly opts: MissionRouterOptions) {
     const { route, bus } = opts;
@@ -317,16 +318,6 @@ export class MissionRouter {
     this.panel = new ObjectivesPanel(opts.parent);
     this.panel.setTitle(route.def.title);
     this.panel.setObjectives(this.mission.objectives);
-    this.finishButton = document.createElement('button');
-    this.finishButton.type = 'button';
-    this.finishButton.className = 'hud-finish';
-    this.finishButton.textContent = 'Finish dive';
-    this.finishButton.title = 'Surface and debrief';
-    this.finishButton.hidden = true;
-    // Pointer activation keeps flight focus, like the completion banner's buttons.
-    this.finishButton.onmousedown = (e) => e.preventDefault();
-    this.finishButton.onclick = () => this.endDive();
-
     this.disposers.push(
       this.mission.onChange((m) => this.onMissionChange(m)),
       bus.on('mission:primaryComplete', () => this.queueBanner('primary')),
@@ -363,9 +354,9 @@ export class MissionRouter {
     return this.blow !== null;
   }
 
-  /** True while "Surface and debrief" is available (a dive in progress, no blow). */
+  /** True while "Surface" is available (a dive in progress, no blow). */
   get canEndDive(): boolean {
-    return this.mission.diving && !this.blow;
+    return this.mission.diving && !this.blow && !this.ascending;
   }
 
   /** Take the opening pose and start the mission clock. */
@@ -381,13 +372,23 @@ export class MissionRouter {
     });
   }
 
-  /** "Surface and debrief": end the dive voluntarily and open the debrief. */
+  /** "Surface": end the dive voluntarily and open the debrief. */
   endDive(): boolean {
     if (!this.canEndDive) return false;
     this.clearBanner();
-    if (!this.mission.end()) return false;
-    this.showDebrief();
+    this.ascend(() => {
+      if (this.mission.end()) this.showDebrief();
+    });
     return true;
+  }
+
+  private ascend(done: () => void): void {
+    if (!this.opts.ascend) return done();
+    this.ascending = true;
+    this.opts.ascend(() => {
+      this.ascending = false;
+      if (!this.disposed) done();
+    });
   }
 
   /** "Keep exploring": close the banner, or the debrief, and carry on diving. */
@@ -415,27 +416,12 @@ export class MissionRouter {
   ): void {
     if (this.opts.discovery.reveal?.active) {
       if (this.panel.bannerOpen) this.queueBanner('primary');
-      this.finishButton.hidden = true;
       return;
     }
     this.mission.update(dt);
     if (this.blow && hull && !hull.emergencyBlow) this.onBlowComplete();
     this.updateBanner(dt);
-    this.updateFinish();
   }
-
-  /** The banner offers the same choice while it is open; otherwise the bar keeps it. */
-  private updateFinish(): void {
-    const show =
-      this.mission.state === 'primaries-complete' && this.canEndDive && !this.panel.bannerOpen;
-    if (this.finishButton.hidden === show) this.finishButton.hidden = !show;
-    // Attached on first use, beside Journal and Pause in the HUD bar.
-    if (show && !this.finishAttached) {
-      this.finishAttached = true;
-      (this.opts.parent ?? hudBar()).append(this.finishButton);
-    }
-  }
-  private finishAttached = false;
 
   /**
    * The checklist repeats the step banner's goal, so it stays hidden until the
@@ -529,7 +515,7 @@ export class MissionRouter {
     this.failedAt = at.cause === 'crush' ? at.depth : 0;
     this.abortCause = at.cause;
     this.mission.end();
-    this.showDebrief();
+    this.ascend(() => this.showDebrief());
   }
 
   private showDebrief(): void {
@@ -573,7 +559,7 @@ export class MissionRouter {
           }
         : {
             id: 'dive-sites',
-            label: 'Back to the Line',
+            label: 'All dives',
             primary: true,
             run: () => this.leave(this.opts.onHome),
           },
@@ -588,14 +574,13 @@ export class MissionRouter {
     actions.push(
       { id: 'dive-again', label: 'Dive again', run: () => this.diveAgain() },
       ...(next
-        ? [{ id: 'dive-sites', label: 'Back to the Line', run: () => this.leave(this.opts.onHome) }]
+        ? [{ id: 'dive-sites', label: 'All dives', run: () => this.leave(this.opts.onHome) }]
         : []),
       { id: 'journal', label: 'Journal', run: () => discovery.guide.open() },
     );
     this.debrief.exploration = this.exploration;
     this.debrief.show(stats, actions, rating, m.canResume ? () => this.keepExploring() : null);
     this.panel.setVisible(false);
-    this.finishButton.hidden = true;
   }
 
   /** "Dive again": a fresh dive of the same mission (reload: the short fall unless the URL skips it). */
@@ -624,7 +609,6 @@ export class MissionRouter {
     for (const d of this.disposers) d();
     this.mission.dispose();
     this.panel.dispose();
-    if (this.finishAttached) this.finishButton.remove();
     this.debrief?.dispose();
   }
 }

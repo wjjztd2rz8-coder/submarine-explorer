@@ -39,6 +39,8 @@ export function createRevealSystem(): GameSystem {
   let frameHeight = 0;
   let refit: ((opening?: boolean) => void) | null = null;
   let captured = false;
+  /** The player's own framing, taken as they leave it. */
+  let own: 'none' | 'wanted' | 'taken' = 'none';
   let finishing = false;
   let returning = false;
   let readMore = false;
@@ -184,6 +186,7 @@ export function createRevealSystem(): GameSystem {
               captureNow = false;
               gestures?.reset();
               captured = false;
+              own = 'none';
               finishing = false;
               returning = false;
               readMore = false;
@@ -288,7 +291,8 @@ export function createRevealSystem(): GameSystem {
             } else gestures.flush(ctx.rig);
           }
           if (autoElapsed >= REVEAL_AUTO_DISMISS_S) finishing = true;
-          if (finishing && captured && !returning) {
+          if (finishing && captured && own === 'none' && gestures?.used) own = 'wanted';
+          else if (finishing && captured && !returning) {
             ctx.rig.endReveal();
             returning = true;
           }
@@ -307,6 +311,11 @@ export function createRevealSystem(): GameSystem {
       },
       'render.capture': (_f, ctx) => {
         const poi = queue.current;
+        if (poi && own === 'wanted') {
+          own = 'taken';
+          keepBestShot(ctx.renderer.domElement, 0.5, 2);
+          return;
+        }
         if (!poi || captured) return;
         if (elapsed < REVEAL_STILL_CAPTURE_S && !finishing && !captureNow) return;
         captured = true;
@@ -322,7 +331,7 @@ export function createRevealSystem(): GameSystem {
           ctx.progress.cosmetics.frame,
           subjectY,
         );
-        keepBestShot(ctx.renderer.domElement, subjectY, poi.primary !== false);
+        keepBestShot(ctx.renderer.domElement, subjectY, poi.primary !== false ? 1.5 : 1);
         if (!image) return;
         const result = ctx.photos.save({
           id: `reveal-${Date.now().toString(36)}-${poi.id}`,

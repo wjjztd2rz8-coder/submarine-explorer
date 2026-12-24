@@ -8,7 +8,7 @@ export function hudRegions(): HTMLElement {
   );
 }
 
-/** Top right: Pause (touch) and Finish dive. */
+/** Top right: Pause (touch) and Surface. */
 export function hudBar(): HTMLElement {
   const regions = hudRegions();
   return (

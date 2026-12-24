@@ -87,8 +87,25 @@ body[data-app-state='pause'] > .hud-ctrl-tip {
   overflow-y: auto;
 }
 .pause-actions button:first-child,
+.pause-actions .pause-surface,
 .pause-actions button:last-child {
   grid-column: span 2;
+}
+.pause-actions button:first-child {
+  border-color: transparent;
+  background: var(--lamp);
+  color: #1c1206;
+}
+.pause-actions button:first-child:hover {
+  background: #ffd3a4;
+}
+.pause-actions .pause-surface {
+  border-color: transparent;
+  background: var(--foam);
+  color: #0a2639;
+}
+.pause-actions .pause-surface:hover {
+  background: #fff;
 }
 .pause-actions button:last-child {
   border-color: var(--b1-hair);

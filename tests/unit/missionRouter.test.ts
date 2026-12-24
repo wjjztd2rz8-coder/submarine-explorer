@@ -409,14 +409,13 @@ describe('MissionRouter completion timing', () => {
     vi.unstubAllGlobals();
   });
 
-  it('suspends an open completion banner and Finish dive while a reveal is active', () => {
+  it('suspends an open completion banner while a reveal is active', () => {
     scan('primary');
     advance(router, DEFAULT_CONFIG.mission.completeDelayS + 1);
     expect(router.panel.bannerOpen).toBe(true);
     options.discovery.reveal = { active: true };
     frame(router);
     expect(router.panel.bannerOpen).toBe(false);
-    expect(router.finishButton.hidden).toBe(true);
     options.discovery.reveal = { active: false };
     advance(router, DEFAULT_CONFIG.mission.completeDelayS + 1);
     expect(router.panel.bannerOpen).toBe(true);
@@ -660,27 +659,18 @@ describe('MissionRouter completion timing', () => {
     },
   );
 
-  it('uses a one-line Finish dive label in the HUD bar', () => {
-    expect(router.finishButton.className).toBe('hud-finish');
-    expect(router.finishButton.textContent).toBe('Finish dive');
-  });
-
-  it('keeps Finish dive on screen once the primaries are done, and it opens the debrief', () => {
-    const finish = router.finishButton as unknown as Element;
-    advance(router, 1);
-    expect(finish.hidden).toBe(true);
-    scan('primary');
-    advance(router, DEFAULT_CONFIG.mission.completeDelayS + 1);
-    // The banner offers the same choice while it is open.
-    expect(router.panel.bannerOpen).toBe(true);
-    expect(finish.hidden).toBe(true);
-    router.keepExploring();
-    frame(router);
-    expect(finish.hidden).toBe(false);
-    (router.finishButton.onclick as () => void)();
+  it('can be ended at any time, once, and opens the debrief only at the top of the way up', () => {
+    let arrive: (() => void) | null = null;
+    options.ascend = (done) => void (arrive = done);
+    expect(router.canEndDive).toBe(true);
+    expect(router.endDive()).toBe(true);
+    expect(router.canEndDive).toBe(false);
+    expect(router.endDive()).toBe(false);
+    expect(router.debriefOpen).toBe(false);
+    arrive!();
     expect(router.debriefOpen).toBe(true);
-    expect(router.debrief!.last?.finds).toEqual({ found: 1, total: 2 });
-    expect(finish.hidden).toBe(true);
+    router.keepExploring();
+    expect(router.canEndDive).toBe(true);
   });
 
   it('ignores a retained replay action after leaving the mission', () => {

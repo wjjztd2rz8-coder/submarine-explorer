@@ -86,14 +86,14 @@ async function measureFinish(page) {
   await page.waitForTimeout(4500);
   const keep = page.getByRole('button', { name: /keep exploring/i });
   if (await keep.count()) await keep.first().tap();
-  await page.locator('.hud-finish').waitFor({ state: 'visible', timeout: 15000 });
+  await page.locator('.hud-surface').waitFor({ state: 'visible', timeout: 15000 });
   return page.evaluate(() => {
-    const el = document.querySelector('.hud-finish');
+    const el = document.querySelector('.hud-surface');
     const cs = getComputedStyle(el);
     const r = el.getBoundingClientRect();
     const lh = parseFloat(cs.lineHeight) || 1;
     const range = document.createRange();
-    range.selectNodeContents(el);
+    range.selectNodeContents(el.querySelector('span'));
     const textLineRects = range.getClientRects().length;
     const scan = document.querySelector('.tc-btn-ping')?.getBoundingClientRect();
     const stick = document.querySelector('.tc-stick')?.getBoundingClientRect();

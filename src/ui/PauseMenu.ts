@@ -18,6 +18,9 @@ interface PauseActions {
   controlsLabel?(): string;
   /** The current tile's data credit (CC BY attribution), shown in its own view. */
   credits(): HTMLElement;
+  /** End the dive by going up; offered while `canSurface`. */
+  surface(): void;
+  canSurface(): boolean;
   quit(): void;
   objectives(): PauseObjective[];
 }
@@ -31,6 +34,7 @@ export class PauseMenu {
   private readonly title: HTMLElement;
   private readonly list: HTMLElement;
   private readonly trap: FocusTrap;
+  private readonly surfaceButton: HTMLButtonElement;
   private readonly controlsButton: HTMLButtonElement;
   private readonly creditsSlot: HTMLDivElement;
   private view: PauseView = 'menu';
@@ -61,14 +65,16 @@ export class PauseMenu {
       return button;
     };
     entry('Resume', actions.resume);
-    entry('Objectives', () => this.showView('objectives'));
+    this.surfaceButton = entry('Surface and end the dive', actions.surface);
+    this.surfaceButton.className = 'pause-surface';
+    entry('What to find', () => this.showView('objectives'));
     entry('Journal', actions.journal);
-    entry('Your sub', actions.subScreen);
+    entry('Your subs', actions.subScreen);
     entry('Reset camera', actions.resetCamera);
     entry('Settings', actions.settings);
     this.controlsButton = entry('Controls', actions.controls);
     entry('Data credits', () => this.showView('credits'));
-    entry('Quit to home', actions.quit);
+    entry('All dives', actions.quit);
 
     this.detail = document.createElement('section');
     this.detail.className = 'pause-detail';
@@ -96,6 +102,7 @@ export class PauseMenu {
   open(): void {
     if (this.isOpen) return;
     this.controlsButton.textContent = this.actions.controlsLabel?.() ?? 'Controls';
+    this.surfaceButton.hidden = !this.actions.canSurface();
     this.showView('menu');
     this.trap.show();
   }
@@ -123,7 +130,7 @@ export class PauseMenu {
     this.list.hidden = view !== 'objectives';
     this.creditsSlot.hidden = view !== 'credits';
     if (view === 'objectives') {
-      this.title.textContent = 'Objectives';
+      this.title.textContent = 'What to find';
       const items = this.actions.objectives();
       this.list.replaceChildren();
       for (const item of items) {
@@ -132,13 +139,13 @@ export class PauseMenu {
         const name = document.createElement('strong');
         name.textContent = `${item.complete ? '✓ ' : ''}${item.title}`;
         const kind = document.createElement('small');
-        kind.textContent = item.primary ? 'Primary' : 'Secondary';
+        kind.textContent = item.primary ? 'Main find' : 'Extra';
         const hint = document.createElement('p');
         hint.textContent = item.hint;
         row.append(name, kind, hint);
         this.list.append(row);
       }
-      if (!items.length) this.list.textContent = 'Free dive · explore at your own pace.';
+      if (!items.length) this.list.textContent = 'Free dive: look around as long as you like.';
     } else if (view === 'credits') {
       this.title.textContent = 'Data credits';
       this.creditsSlot.replaceChildren(this.actions.credits());

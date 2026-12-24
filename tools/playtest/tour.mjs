@@ -164,7 +164,7 @@ while (el() < +MAX) {
     await releaseAll();
     anchorPos = null;
     anchorT = el();
-    const label = noFinish ? 'Keep exploring' : 'Surface and debrief';
+    const label = noFinish ? 'Keep exploring' : 'Surface';
     const bannerBtn = page.getByRole('button', { name: new RegExp(`^${label}$`) });
     if (await bannerBtn.count()) {
       console.log(`[${el().toFixed(0)}s] BANNER ${label}`);
@@ -255,7 +255,7 @@ await releaseAll();
 await page.waitForTimeout(1000);
 await shot('end-state');
 if (!noFinish) {
-  const sd = page.getByRole('button', { name: /Surface and debrief/ });
+  const sd = page.getByRole('button', { name: /Surface/ });
   if (done === null && (await sd.count()) && (await sd.first().isVisible())) {
     await sd.first().click();
   }

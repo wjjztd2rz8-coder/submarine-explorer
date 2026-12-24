@@ -93,7 +93,7 @@ export class ObjectivesPanel {
     text.append(this.bannerTitle, summary);
     const actions = el('div', 'obj-banner-actions');
     const keep = el('button', 'obj-banner-btn is-keep', 'Keep exploring');
-    const surface = el('button', 'obj-banner-btn is-surface', 'Surface and debrief');
+    const surface = el('button', 'obj-banner-btn is-surface', 'Surface');
     for (const b of [keep, surface]) {
       b.type = 'button';
       // Pointer activation keeps flight focus; deliberate Tab navigation
