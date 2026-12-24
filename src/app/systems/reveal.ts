@@ -9,6 +9,7 @@ import {
   revealStillSubjectY,
   revealTarget,
   markPoint,
+  openPicture,
   subjectPoints,
   subjectProp,
 } from '../../game/Reveal.js';
@@ -276,6 +277,19 @@ export function createRevealSystem(): GameSystem {
                     points,
                   },
                 );
+                if (points && ctx.terrain) {
+                  const open = openPicture(
+                    frame,
+                    points,
+                    (az, el, d) => ctx.rig.revealPose(frame, az, el, d),
+                    (x, z) => ctx.terrain.sampleHeight(x, z),
+                  );
+                  frame.elevation = open.elevation;
+                  frame.distance *= open.scale;
+                  frame.minDistance *= open.scale;
+                  frame.maxDistance *= open.scale;
+                  frame.scale *= open.scale;
+                }
                 frameScale = frame.scale;
                 frameWidth = width;
                 frameHeight = height;

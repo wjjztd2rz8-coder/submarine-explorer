@@ -8,6 +8,7 @@ import {
   type InstancedMesh,
   type Mesh,
   type Object3D,
+  type PerspectiveCamera,
 } from 'three';
 import type { PlacedPoi } from './Pois.js';
 
@@ -320,6 +321,54 @@ export function revealFrame(
     /** How much the viewport rule moved the authored distance (QA). */
     scale: distance / authored,
   };
+}
+
+/**
+ * Check the picture as the camera will really stand: the ground may lift the eye, which tips the top
+ * of the subject out, or a ridge may cover its foot. Steepen until it shows, then back off until its
+ * top has air. A close-up of part of a large thing can do neither and keeps its distance.
+ */
+export function openPicture(
+  frame: { azimuth: number; sweep: number; elevation: number; distance: number },
+  points: readonly Vector3[],
+  pose: (azimuth: number, elevation: number, distance: number) => PerspectiveCamera,
+  ground: (x: number, z: number) => number,
+): { elevation: number; scale: number } {
+  const azimuth = frame.azimuth + frame.sweep / 2;
+  const v = new Vector3();
+  const standing = points.filter((p) => p.y > ground(p.x, p.z) + 0.2);
+  const every = Math.max(1, Math.floor(standing.length / 160));
+  const some = standing.filter((_, i) => i % every === 0);
+  if (!some.length) return { elevation: frame.elevation, scale: 1 };
+  const shown = (elevation: number): number => {
+    const eye = pose(azimuth, elevation, frame.distance).position;
+    let clear = 0;
+    for (const p of some) {
+      let seen = true;
+      for (let i = 4; i < 20 && seen; i++) {
+        v.lerpVectors(eye, p, i / 20);
+        seen = ground(v.x, v.z) < v.y;
+      }
+      if (seen) clear++;
+    }
+    return clear / some.length;
+  };
+  let elevation = frame.elevation;
+  let best = shown(elevation);
+  for (let i = 1; i <= 6 && best < 0.9; i++) {
+    const steeper = frame.elevation + MathUtils.degToRad(6 * i);
+    const share = shown(steeper);
+    if (share > best + 0.02) [best, elevation] = [share, steeper];
+  }
+  for (let scale = 1; scale < 1.38; scale *= 1.06) {
+    const camera = pose(azimuth, elevation, frame.distance * scale);
+    const fits = standing.every((p) => {
+      v.copy(p).project(camera);
+      return v.z > 1 || Math.abs(v.x) > 0.5 || v.y < REVEAL_TOP;
+    });
+    if (fits) return { elevation, scale };
+  }
+  return { elevation, scale: 1 };
 }
 
 /** Pinch / wheel limits as multiples of the framed reveal distance. */

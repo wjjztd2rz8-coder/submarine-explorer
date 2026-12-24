@@ -184,6 +184,7 @@ export class CameraRig {
   private modeBeforeOrbit: CameraMode = 'chase';
 
   private revealShot: RevealShot | null = null;
+  private readonly trial = new THREE.PerspectiveCamera();
 
   beginReveal(shot: RevealShotInput): void {
     this.revealShot = {
@@ -198,6 +199,23 @@ export class CameraRig {
       rotation: this.camera.quaternion.clone(),
       user: null,
     };
+  }
+
+  /** Where a reveal's camera would stand, ground and all, without moving this one. */
+  revealPose(
+    shot: { target: THREE.Vector3; screen: { x: number; y: number } },
+    azimuth: number,
+    elevation: number,
+    distance: number,
+  ): THREE.PerspectiveCamera {
+    const at = this.camera.position.clone();
+    const facing = this.camera.quaternion.clone();
+    this.placeRevealCamera(shot, azimuth, elevation, distance, true);
+    this.trial.copy(this.camera, false);
+    this.trial.updateMatrixWorld();
+    this.camera.position.copy(at);
+    this.camera.quaternion.copy(facing);
+    return this.trial;
   }
 
   /** Refit the current shot after resize without restarting its sweep or player orbit. */
@@ -552,7 +570,9 @@ export class CameraRig {
         const toBoat = Math.atan2(-this.offset.y, flat);
         const toAim = Math.atan2(c.chaseLookRise - this.offset.y, flat + c.chaseLookAhead);
         const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-        boatY = Math.tan(toBoat - toAim) / half;
+        // Never down among the key cues; a closer boat is bigger, so it needs more room there.
+        const lowest = -clamp(0.36 + 0.0042 * (this.offset.length() - 27), 0.32, 0.46);
+        boatY = Math.max(lowest, Math.tan(toBoat - toAim) / half);
         this.climbOver(subPos, dt);
       }
       // Retract the whole chase arm as the boat rises, before resolving the
@@ -691,7 +711,7 @@ export class CameraRig {
    * shot's screen point (the middle of the area the card leaves clear).
    */
   private placeRevealCamera(
-    shot: RevealShot,
+    shot: Pick<RevealShot, 'target' | 'screen'>,
     azimuth: number,
     elevation: number,
     distance: number,
