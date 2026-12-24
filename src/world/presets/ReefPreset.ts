@@ -29,6 +29,7 @@ export class ReefPreset implements EnvPreset {
   private readonly objects: THREE.Mesh[] = [];
   private halo: THREE.ShaderMaterial | null = null;
   private params: PresetParams = {};
+  private reached = false;
   private readonly warm = new THREE.Color();
 
   enter(ctx: PresetEnterContext): void {
@@ -91,6 +92,11 @@ export class ReefPreset implements EnvPreset {
     if (this.halo) updateCommonUniforms(this.halo, ctx);
     const p = this.params;
     const depth = -ctx.camera.position.y;
+    const cloud = num(p.haloclineDepthM, 0);
+    if (this.halo && !this.reached && ctx.subPosition.y < 3 - cloud) {
+      this.reached = true;
+      ctx.bus.emit('env:cloud', { depth: cloud });
+    }
     // Ambient and caustics: full effect in the sunlit zone, gone by 200 m.
     const k = 1 - smoothstep(60, 200, depth);
     if (k <= 0) return;

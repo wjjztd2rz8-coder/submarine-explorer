@@ -106,6 +106,8 @@ export interface GameEvents {
   'env:current': { dirDeg: number; speedMps: number };
   /** Hadal pressure ambience tick, at intervals that shorten with depth (for audio creaks). */
   'env:trench': { depth: number };
+  /** The sub reaches the cloud across a sinkhole, once a dive. */
+  'env:cloud': { depth: number };
   'game:ready': { tileId: string };
   // --- settings ------------------------------------------------------------
   /** One setting changed (docs/settings.md); emitted once per changed key. */

@@ -357,7 +357,8 @@ export function buildStalactiteCluster(input: GeoBuildInput): BuiltProp {
     const scallop = smooth(0.32, 0.62, fbm3(x * 0.075 + 4, 1, seed + 61, seed + 8, 3));
     // The shelf draws back into the wall toward both ends instead of cantilevering over the slope.
     const ends = 1 - 0.85 * smooth(0.7, 1, endRatio(x, W));
-    return (hood ? 0.88 + 0.3 * scallop : 0.42 + 0.95 * scallop) * ends;
+    // Never by much: a deep scallop reads as a row of giant tongues, not as a ledge.
+    return (hood ? 0.88 + 0.3 * scallop : 0.86 + 0.24 * scallop) * ends;
   };
 
   // Opening light multiplies the banded vertex glow, preserving the strata and
@@ -418,7 +419,7 @@ export function buildStalactiteCluster(input: GeoBuildInput): BuiltProp {
     const rib = hood
       ? lipZone * smooth(0.45, 0.8, fbm3(x * 0.55 + 51, 2, seed + 37, seed + 9, 3)) * 0.12 * D
       : 0;
-    return disp(x, y, z) - lipZone * Math.max(0, chip) * (hood ? 6 : 4.5) * scale - jut - rib;
+    return disp(x, y, z) - lipZone * Math.max(0, chip) * 1.6 * scale - jut - rib;
   };
 
   /**

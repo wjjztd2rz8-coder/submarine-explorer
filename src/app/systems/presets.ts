@@ -39,6 +39,21 @@ export const presetsSystem: GameSystem = {
       fetchJson: fetchContentJson,
     });
     cleanup.add(() => presets.dispose());
+    cleanup.add(
+      bus.on('env:cloud', () =>
+        ctx.guidance.flash(
+          'cloud',
+          'discovery',
+          {
+            kicker: '',
+            text: 'A cloud of hydrogen sulfide',
+            detail: 'No oxygen below it.',
+            tone: 'cyan',
+          },
+          8,
+        ),
+      ),
+    );
     ctx.presets = presets;
     ctx.expose({ presets });
   },

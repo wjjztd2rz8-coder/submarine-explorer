@@ -17,7 +17,7 @@ import {
 } from '../render/gently.js';
 import type { LightSorts } from '../render/lights.js';
 import { setWaterOptics } from '../render/waterOptics.js';
-import { smoothstep } from '../util/math.js';
+
 import { pacer, type Pause } from '../util/pace.js';
 import type { CosmeticSelection } from '../game/Cosmetics.js';
 import type { Creatures } from './creatures.js';
@@ -45,9 +45,8 @@ export interface StageFrame {
   sway?: number;
 }
 
-/** Seconds the opening camera takes to find the boat, and a boat that comes late to drive in. */
-const PAN_S = 1.7;
-const DRIVE_S = 2.6;
+/** Seconds the boat takes to come up the line to its place. */
+const RISE_S = 4.2;
 /** Half the length of the boat as drawn on the Line, with some room (m). */
 const BOAT_REACH_M = 26;
 
@@ -57,13 +56,10 @@ export class OceanStage {
   readonly view: OceanView;
   sub: SubActor | null = null;
   /**
-   * Nothing on the stage appears inside the picture. The Line opens with its camera off to the side, on
-   * open water, and swings over once the boat is there: 0 off to the side .. 1 home.
+   * Nothing on the stage appears inside the picture: the boat comes up along the line from the deep, as
+   * if back from a dive. 0 below the picture .. 1 in its place.
    */
-  private pan = 0;
-  private panning = false;
-  /** A boat that is late for that comes in under its own power: 0 beyond the edge .. 1 in its place. */
-  private drive = 1;
+  private rise = 1;
   /** The boat's place on the Line is in the picture. */
   private placeSeen = false;
   private creatures: Creatures | null = null;
@@ -237,30 +233,23 @@ export class OceanStage {
     );
   }
 
-  /** In its place; if that is in the picture the camera, or the boat, still has to come over. */
+  /** In its place; if that is in the picture, the boat still has to come up to it. */
   private seat(sub: SubActor): void {
     sub.group.visible = true;
     this.sub = sub;
-    this.drive = this.placeSeen && this.pan > 0 ? 0 : 1;
-    this.panning = true;
+    this.rise = this.placeSeen ? 0 : 1;
   }
 
-  /** The Line: where the camera and the boat are on their way to their places. */
+  /** The Line: where the boat is on its way to its place. */
   private takePlaces(dt: number): void {
     const { camera, frame } = this.view;
     const halfH = frame.reach * Math.tan((camera.fov * Math.PI) / 360);
-    const beyond = halfH * camera.aspect + BOAT_REACH_M;
     this.placeSeen = Math.abs(camera.position.y + SUB_DRAFT_M) < halfH + BOAT_REACH_M;
-    // Opened further down, or without big movements: the camera is home from the start.
-    if (!this.panning && this.pan === 0 && (!this.placeSeen || frame.calm)) this.pan = 1;
-    // Scrolled off before the boat was ready: come back to the line, there is more on it to see.
-    if (!this.placeSeen) this.panning = true;
-    if (this.panning) this.pan = Math.min(1, this.pan + dt / PAN_S);
-    camera.position.x = beyond * (1 - smoothstep(0, 1, this.pan));
     if (!this.sub) return;
-    this.drive = this.placeSeen ? Math.min(1, this.drive + dt / DRIVE_S) : 1;
-    // Bow first, slowing as it gets there.
-    this.sub.group.position.x -= beyond * (1 - this.drive) ** 2;
+    this.rise = this.placeSeen ? Math.min(1, this.rise + dt / RISE_S) : 1;
+    // Slowing as it gets there.
+    const below = halfH + camera.position.y * -1 + BOAT_REACH_M;
+    this.sub.group.position.y -= Math.max(0, below) * (1 - this.rise) ** 2.4;
   }
 
   /** Link shaders off the main thread where the browser can, then let the piece be seen. */
