@@ -7,6 +7,7 @@ import type { SeabedSampler, SpawnPose } from './Pois.js';
 import {
   composedFreeDiveSpawn as baseFreeSpawn,
   composedMissionSpawn as baseMissionSpawn,
+  EYE_ROOM_M,
   type SpawnSettings,
 } from './Spawn.js';
 
@@ -70,7 +71,8 @@ function reframe(
   rig.setChaseRadiusDefault(opening.chaseRadius, opening.chaseOffsetX, opening.chaseOffsetY);
   rig.snap(p, yaw, 0);
   for (let i = 1; i <= 6; i++)
-    if (props.collide(p.clone().lerp(rig.camera.position, i / 6), 6, new Vector3())) return pose;
+    if (props.collide(p.clone().lerp(rig.camera.position, i / 6), EYE_ROOM_M, new Vector3()))
+      return pose;
   return {
     x: p.x,
     y: p.y,

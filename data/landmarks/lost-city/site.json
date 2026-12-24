@@ -3,9 +3,9 @@
   "opening": {
     "mission": {
       "rangeM": 106,
-      "chaseRadius": 56,
-      "chaseOffsetX": 40,
-      "chaseOffsetY": 8,
+      "chaseRadius": 28,
+      "chaseOffsetX": 20,
+      "chaseOffsetY": 4,
       "destinationLabel": "Poseidon",
       "localAltitudeWeight": 1
     },
@@ -19,9 +19,9 @@
       "modes": {
         "arcade": {
           "range": 38,
-          "chaseRadius": 66,
-          "chaseOffsetX": -8,
-          "chaseOffsetY": 30
+          "chaseRadius": 33,
+          "chaseOffsetX": -4,
+          "chaseOffsetY": 15
         }
       }
     },

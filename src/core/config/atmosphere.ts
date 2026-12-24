@@ -103,7 +103,7 @@ export interface WaterConfig {
   /** Edges of the two wrapping marine-snow boxes: around the camera and around the beam (m). */
   snowBoxM: number;
   snowBeamBoxM: number;
-  /** Diameter of an average flake (m), exaggerated so it survives a 100 m camera. */
+  /** Diameter of an average flake (m), exaggerated so it survives a 50 m camera. */
   snowSizeM: number;
   /** The sea surface is only drawn when the camera is shallower than this. */
   surfaceVisibleAboveM: number;
@@ -145,14 +145,15 @@ export const DEFAULT_WATER: WaterConfig = {
   surfaceColor: 0x2e6f96,
   lamp: {
     color: 0xffead4,
-    intensity: 9500,
+    // Gentle falloff: the sand under a low boat must not burn while the wreck ahead stays lit.
+    intensity: 2850,
     angleDeg: 33,
-    decay: 1.0,
+    decay: 0.75,
     rangeM: 420,
-    floodIntensity: 1000,
+    floodIntensity: 316,
     floodAngleDeg: 56,
-    glowIntensity: 110,
-    glowRangeM: 70,
+    glowIntensity: 55,
+    glowRangeM: 40,
     restPitch: 0.1,
     gimbalDeg: 95,
     gimbalRate: 4,
@@ -180,9 +181,9 @@ export const DEFAULT_WATER: WaterConfig = {
   causticsIntensity: 3.6,
   causticsFootprintM: 320,
   causticsFps: 12,
-  snowBoxM: 90,
-  snowBeamBoxM: 130,
-  snowSizeM: 0.12,
+  snowBoxM: 60,
+  snowBeamBoxM: 95,
+  snowSizeM: 0.07,
   surfaceVisibleAboveM: -160,
   surfaceWaveAmpM: 0.9,
   surfaceWaveLengthM: 22,

@@ -49,6 +49,8 @@ export interface SubmarineConfig {
   crushDepth: number;
   /** Legacy fractional pressure threshold for bare-number test hulls. */
   crushWarnRatio: number;
+  /** Length of the deep-ocean boat as drawn in a dive (m); the other classes follow in proportion. */
+  drawnLengthM: number;
   /** Collision sphere radius around the sub's origin (m). */
   hullRadius: number;
   /** Minimum clearance kept above the seabed (m). */
@@ -189,8 +191,10 @@ export const DEFAULT_SUBMARINE: SubmarineConfig = {
   // Fallback game failure threshold when no named hull is fitted.
   crushDepth: -7150,
   crushWarnRatio: 0.9,
-  hullRadius: 8,
-  seabedClearance: 4,
+  // About 1.7 times life size: small enough for wrecks and vents to tower, large enough to read on a phone.
+  drawnLengthM: 13,
+  hullRadius: 4,
+  seabedClearance: 1.5,
   collisionSpeedPenalty: 0.35,
 
   thrustCurve: 1.6,
@@ -233,12 +237,12 @@ export const DEFAULT_SUBMARINE: SubmarineConfig = {
 
   simSpeedScalesTurnRate: false,
   freeDiveHullMarginM: 300,
-  // Contact is at 12 m (hullRadius 8 + seabedClearance 4); wreck scans sit
-  // at 12-25 m altitude, so the static banner only fires in the last 3 m.
-  seabedWarnAltitudeM: 15,
+  // Contact is at 5.5 m (hullRadius 4 + seabedClearance 1.5); the static banner
+  // only fires in the last 2 m.
+  seabedWarnAltitudeM: 7.5,
   seabedWarnTimeToContactS: 4,
-  seabedApproachAltitudeM: 60,
-  seabedClearAltitudeM: 25,
+  seabedApproachAltitudeM: 45,
+  seabedClearAltitudeM: 13,
   seabedHoldS: 3,
   hullRimColor: 0x6f93a3,
   hullRimStrength: 0.55,

@@ -94,6 +94,8 @@ export class OceanStage {
         this.life = await import('./stageLife.js');
         const { SubActor } = this.life;
         if (this.disposed) return;
+        await SubActor.prepare(this.tier, hullClass, cosmetics, pacer(4));
+        if (this.disposed) return;
         const sub = new SubActor(this.view, this.tier, hullClass, cosmetics);
         sub.group.visible = false;
         await this.settleIn(
@@ -151,6 +153,7 @@ export class OceanStage {
       // Give any dive-start audio convolver pieces (0/60/120 ms) room to finish before building the new hull.
       await new Promise((done) => window.setTimeout(done, 200));
     }
+    await life.SubActor.prepare(this.tier, hull, cosmetics, pacer(4));
     if (this.disposed || this.wantedHull !== hull) return;
     // Build the replacement hull on its own clean frame, never stacked on a creature shader link.
     const next = await runShaderStep(async () => {

@@ -20,11 +20,8 @@
   "opening": {
     "mission": {
       "rangeM": 106,
-      "yawOffset": -90,
-      "destinationLabel": "the main hull",
-      "chaseRadius": 150,
-      "chaseOffsetX": 360,
-      "chaseOffsetY": -80
+      "yawOffset": 24,
+      "destinationLabel": "the main hull"
     },
     "freeDive": {
       "hero": "main-hull",
@@ -36,13 +33,13 @@
       "range": 35,
       "altitude": 30,
       "yawOffset": 11,
-      "chaseRadius": 50,
-      "chaseOffsetX": -45,
-      "chaseOffsetY": -34,
+      "chaseRadius": 25,
+      "chaseOffsetX": -22.5,
+      "chaseOffsetY": -17,
       "portraitChaseOffset": {
         "x": 0,
-        "y": -40,
-        "radius": 50
+        "y": -20,
+        "radius": 25
       }
     }
   },

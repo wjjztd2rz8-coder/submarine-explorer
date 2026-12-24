@@ -10,8 +10,8 @@
   "opening": {
     "mission": {
       "rangeM": 125,
-      "chaseRadius": 54,
-      "chaseOffsetX": 24,
+      "chaseRadius": 27,
+      "chaseOffsetX": 12,
       "openingDepthM": 44,
       "chaseOffsetY": 0,
       "localAltitudeWeight": -0.1,
@@ -26,9 +26,9 @@
       "altitude": -28,
       "minSeabedAltitudeM": 26,
       "openWater": true,
-      "chaseOffsetY": -45,
-      "chaseRadius": 60,
-      "chaseOffsetX": -30
+      "chaseOffsetY": -22.5,
+      "chaseRadius": 30,
+      "chaseOffsetX": -15
     }
   },
   "props": {

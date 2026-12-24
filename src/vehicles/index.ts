@@ -16,6 +16,7 @@ import { DEFAULT_LOOK, type VehicleLook } from './materials.js';
 import { blueprintFor, type HullClassId } from './hulls.js';
 import { Vehicle, type Blueprint, type VehicleLod } from './Vehicle.js';
 import { PartBuilder, withDetail } from './kit.js';
+import type { Pause } from '../util/pace.js';
 
 export { Vehicle, type VehicleDrive } from './Vehicle.js';
 export type { VehicleLook } from './materials.js';
@@ -24,10 +25,10 @@ export type { VehicleLook } from './materials.js';
 type VehicleTier = 'low' | 'medium' | 'high';
 
 /**
- * World metres per vehicle metre, per class. The in-game boat is drawn about
- * 3.3x life size (the physics hull radius is 8 m and the chase camera sits
- * ~100 m back), and the smaller classes are scaled up a little more so all
- * three read at chase distance.
+ * World metres per vehicle metre, per class, for a 26 m deep-ocean boat: the size
+ * the home screen and the fall are staged for. A dive draws it at half that
+ * (`Config.submarine.drawnLengthM`). The smaller classes are scaled up a little
+ * more so all three read at chase distance.
  */
 const VEHICLE_SCALE: Record<HullClassId, number> = { A: 3.7, B: 3.3, C: 3.45 };
 
@@ -85,6 +86,36 @@ function remember(key: string, bp: Blueprint): NonNullable<typeof last> {
   };
 }
 
+/** A boat painted ahead of time for the next `buildVehicle` that asks for it. */
+let ready: { key: string; bp: Blueprint } | null = null;
+
+const keyOf = (hullClass: string, lod: VehicleLod, decal: BuildOptions['decal']): string =>
+  JSON.stringify([hullClass, lod, decal]);
+
+function blueprint(hullClass: string, lod: VehicleLod, decal: BuildOptions['decal']): Blueprint {
+  const bp = blueprintFor(hullClass, lod === 'low');
+  if (bp.decalText && decal) bp.decalText = { ...bp.decalText, ...decal };
+  return bp;
+}
+
+/** Do the slow part of a `buildVehicle` between frames; the build that follows is short. */
+export async function prepareVehicle(
+  hullClass: string,
+  tier: string,
+  decal: BuildOptions['decal'],
+  pause: Pause,
+): Promise<void> {
+  const lod = lodForTier(tier);
+  const key = keyOf(hullClass, lod, decal);
+  if (last?.key === key || ready?.key === key) return;
+  const bp = withDetail(lod === 'low' ? LOW_DETAIL : 1, () => blueprint(hullClass, lod, decal));
+  for (const _ of bp.parts.steps()) {
+    const wait = pause();
+    if (wait) await wait;
+  }
+  ready = { key, bp };
+}
+
 /** Build the vehicle for a hull class at a graphics tier. */
 export function buildVehicle(
   hullClass: string,
@@ -93,10 +124,11 @@ export function buildVehicle(
 ): Vehicle {
   const lod = lodForTier(tier);
   return withDetail(lod === 'low' ? LOW_DETAIL : 1, () => {
-    const key = JSON.stringify([hullClass, lod, opts.decal]);
+    const key = keyOf(hullClass, lod, opts.decal);
     const kept = last?.key === key ? last.again() : null;
-    const bp = kept ?? blueprintFor(hullClass, lod === 'low');
-    if (!kept && bp.decalText && opts.decal) bp.decalText = { ...bp.decalText, ...opts.decal };
+    const painted = ready?.key === key ? ready.bp : null;
+    ready = null;
+    const bp = kept ?? painted ?? blueprint(hullClass, lod, opts.decal);
     last = opts.keep && !kept ? remember(key, bp) : null;
     const id = bp.id as HullClassId;
     return new Vehicle(bp, {

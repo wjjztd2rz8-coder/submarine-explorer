@@ -19,12 +19,12 @@
       "range": 30,
       "altitude": 8,
       "yawOffset": 8,
-      "chaseRadius": 48,
-      "chaseOffsetX": -28,
-      "chaseOffsetY": -10,
+      "chaseRadius": 24,
+      "chaseOffsetX": -14,
+      "chaseOffsetY": -5,
       "portraitChaseOffset": {
-        "x": -28,
-        "y": -10
+        "x": -14,
+        "y": -5
       }
     }
   },

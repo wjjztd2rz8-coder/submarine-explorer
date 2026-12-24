@@ -50,7 +50,7 @@ vec3 lampLight(vec3 world) {
 `;
 
 /** Lamp origin ahead of the hull centre, so the boat never shades its own beam. */
-const BOW_M = 9;
+const BOW_M = 5;
 /** The light goes down this fast (s) and comes up in twice that when a picture begins or ends. */
 const DIP_S = 0.2;
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -117,7 +117,7 @@ export class LampRig {
       const s = this.key.shadow;
       this.key.castShadow = true;
       s.mapSize.set(size, size);
-      s.camera.near = 2;
+      s.camera.near = 1;
       s.camera.far = config.shadowRangeM;
       s.bias = -0.0006;
       s.normalBias = 0.25;
@@ -176,7 +176,8 @@ export class LampRig {
     // Water eats the beam on its way: far subjects get more light, close ones are not burnt.
     const reach = 1 + 0.9 * THREE.MathUtils.smoothstep(d, 30, 120);
     this.stageLevel =
-      (this.config.stageLight * reach * this.stageAt.distanceTo(subject)) / this.config.intensity;
+      (this.config.stageLight * reach * this.stageAt.distanceTo(subject) ** this.config.decay) /
+      this.config.intensity;
     // The flood stays by the lens, on the other shoulder: the shaded side keeps its form.
     const other = Math.atan2(away.x, away.z) - rad(18) * this.stageSide;
     this.fillAt.set(
@@ -185,7 +186,8 @@ export class LampRig {
       subject.z + Math.cos(other) * d,
     );
     this.fillLevel =
-      (this.config.stageFill * this.fillAt.distanceTo(subject)) / this.config.floodIntensity;
+      (this.config.stageFill * this.fillAt.distanceTo(subject) ** this.config.decay) /
+      this.config.floodIntensity;
   }
 
   /**
@@ -292,8 +294,8 @@ export class LampRig {
       light.target.updateMatrixWorld();
     }
     this.glow.intensity = c.glowIntensity * level;
-    this.glow.position.copy(position).addScaledVector(forward, 4);
-    this.glow.position.y += 3;
+    this.glow.position.copy(position).addScaledVector(forward, 2);
+    this.glow.position.y += 1.5;
     // The world the lamp sees hardly moves between two frames: redraw every other one.
     if (this.shadows)
       this.key.shadow.needsUpdate = this.power > 0 && (moved || this.frame++ % 2 === 0);
@@ -358,7 +360,7 @@ void main() {
   float d = length(to);
   // Facing term: thick through the middle of the cone, nothing at its rim.
   float f = abs(dot(normalize(vN), normalize(cameraPosition - vWorld)));
-  float k = f * f * smoothstep(2.0, 14.0, d) * (1.0 - smoothstep(40.0, 108.0, d));
+  float k = f * f * smoothstep(1.0, 8.0, d) * (1.0 - smoothstep(40.0, 108.0, d));
   gl_FragColor = vec4(uLampColor * exp(-d * LAMP_ABSORB) * k * 0.032, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

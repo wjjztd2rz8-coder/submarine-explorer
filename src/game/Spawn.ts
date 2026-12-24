@@ -33,6 +33,9 @@ export const MISSION_APPROACH_M: Readonly<Record<string, number>> = Object.fromE
   ),
 );
 
+/** Room the camera needs around it when an opening is chosen (m). */
+export const EYE_ROOM_M = 3.5;
+
 /** Leave a real approach even with Extended sensors (twice the base scan radius). */
 export function missionApproachScanRadius(siteId: string, radius: number): number {
   return Math.min(radius, ((MISSION_APPROACH_M[siteId] ?? 220) - 60) / 2);
@@ -149,7 +152,7 @@ export function composedMissionSpawn(
     rig.snap(p, yaw, 0);
     for (let step = 1; step <= 8; step++) {
       const eye = p.clone().lerp(rig.camera.position, step / 8);
-      if (props.collide(eye, 6, new Vector3())) clear = false;
+      if (props.collide(eye, EYE_ROOM_M, new Vector3())) clear = false;
     }
     if (!clear) continue;
     // A shelf preference keeps the seabed visible beside deep valleys.
@@ -261,7 +264,7 @@ export function composedFreeDiveSpawn(
     let cameraClear = true;
     for (let i = 1; i <= 6; i++) {
       const eye = p.clone().lerp(rig.camera.position, i / 6);
-      if (props.collide(eye, 6, new Vector3())) cameraClear = false;
+      if (props.collide(eye, EYE_ROOM_M, new Vector3())) cameraClear = false;
     }
     if (!cameraClear) continue;
     const score = Math.abs(p.y - wantedY) * 3 + Math.abs(turn) * (opening.turnWeight ?? 0.12);

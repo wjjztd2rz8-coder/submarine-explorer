@@ -15,6 +15,7 @@ import {
   spawnSettings,
   nearSiteSpawnPose,
   composedMissionSpawn,
+  EYE_ROOM_M,
   type SpawnGrid,
 } from '../../src/game/Spawn.js';
 
@@ -123,7 +124,9 @@ describe('mission camera clearance', () => {
       position.distanceTo(obstacle) < radius + 2;
     const safe = spawn();
     expect(safe).not.toBeNull();
-    expect(props.collide(eye(safe), 6), 'returned camera eye clears the obstacle').toBe(false);
+    expect(props.collide(eye(safe), EYE_ROOM_M), 'returned camera eye clears the obstacle').toBe(
+      false,
+    );
     expect(safe).not.toEqual(original);
   });
 });
@@ -151,10 +154,10 @@ it.each([true, false])(
           // A radial shelf intersects only the raised short arm; the outer
           // obstruction intersects only the long default arm on every bearing.
           collide: (p, radius) =>
-            radius === 6 &&
+            radius === EYE_ROOM_M &&
             (blocked
               ? p.y > spawnY + 25 && Math.hypot(p.x, p.z) < range + 30
-              : Math.hypot(p.x, p.z) > range + 50),
+              : Math.hypot(p.x, p.z) > range + 30),
         },
         S,
         -1000,
@@ -306,9 +309,9 @@ describe('chooseSpawn (shallow tiles)', () => {
     const { grid, meta } = reefTile(null);
     const sp = chooseSpawn(grid, meta, 30, S);
     expect(sp.moved).toBe(false);
-    // -5 m of water cannot float an 8 m hull: aground at ground + hullRadius.
+    // -5 m of water cannot float the hull: aground at ground + hullRadius.
     expect(sp.y).toBe(-5 + R);
-    expect(spawnHeight(-18, null, S)).toBe(-R); // hull fits: at the surface ceiling
+    expect(spawnHeight(-14, null, S)).toBe(-R); // hull fits: at the surface ceiling
   });
 
   it('water shallower than the spawn altitude: mid-water, not at the surface', () => {
