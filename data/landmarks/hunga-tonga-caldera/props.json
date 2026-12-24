@@ -38,7 +38,7 @@
       "id": "flank-lava-blocks",
       "model": "procedural:geo",
       "feature": "find-set",
-      "set": "collapse-wall",
+      "set": "lava-over-ash",
       "lat": -20.568003505584493,
       "lon": -175.41403198242188,
       "snap_to_seabed": true,

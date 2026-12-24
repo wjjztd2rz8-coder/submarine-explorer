@@ -20,6 +20,8 @@ export const FIND_SETS = [
   'lava-wall',
   'ash-wall',
   'collapse-wall',
+  'lava-over-ash',
+  'pillow-ridge',
   'sand-scarp',
   'felled-tripod',
   'smart-boulder',

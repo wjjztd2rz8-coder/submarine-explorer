@@ -39,11 +39,21 @@ function rubbleDome(
   D: number,
   H: number,
   reach: number,
+  hill = false,
 ): THREE.BufferGeometry {
   const { ground, seed, rnd } = c;
   const y0 = ground(0, 0);
-  const o: Prim[] = [blob([0, y0 - H * 0.15, 0], W * 0.5, H * 1.02, D * 0.5, 0.5)];
-  for (let i = 0; i < 9; i++) {
+  const o: Prim[] = hill
+    ? // A hill, not a dome: a wide apron, a crooked crest along it and spurs running off.
+      [
+        blob([0, y0 - H * 0.3, 0], W * 0.52, H * 0.72, D * 0.52, 0.6),
+        blob([-W * 0.12, y0 + H * 0.12, D * 0.02], W * 0.24, H * 0.86, D * 0.2, 1.3),
+        blob([W * 0.11, y0 + H * 0.05, -D * 0.09], W * 0.21, H * 0.72, D * 0.19, 1.3),
+        blob([W * 0.29, y0 - H * 0.05, D * 0.05], W * 0.14, H * 0.52, D * 0.15, 1.1),
+        blob([-W * 0.2, y0 - H * 0.1, D * 0.25], W * 0.12, H * 0.5, D * 0.18, 1),
+      ]
+    : [blob([0, y0 - H * 0.15, 0], W * 0.5, H * 1.02, D * 0.5, 0.5)];
+  for (let i = 0; i < (hill ? 0 : 9); i++) {
     const a = i * 2.4;
     const q = 0.25 + rnd() * 0.45;
     const x = Math.cos(a) * W * 0.5 * q;
@@ -55,11 +65,14 @@ function rubbleDome(
     max: [W * 0.62, y0 + H * 1.5, D * 0.62],
     cell: Math.max(0.13, W / (c.detail > 0.6 ? 90 : 55)),
     displace: (x, y, z) =>
+      (hill ? 0.5 * (noise2(x / 1.9, y / 1.9, z / 1.9, seed ^ 8) - 0.5) : 0) +
       0.34 * (noise2(x / 0.8, y / 0.8, z / 0.8, seed) - 0.5) +
       0.34 * (noise2(x / 0.3, y / 0.3, z / 0.3, seed ^ 3) - 0.5),
-    amp: 0.3,
+    amp: hill ? 0.5 : 0.3,
     floor: (x, z) => ground(x, z) - 0.4,
   });
+  // A heap of sticks is mottled as finely as the sticks are thick.
+  const mottle = hill ? 5.5 : 1.7;
   const dark = C(0x17130f);
   const pale = C(0x6d6557);
   const live = alive(c, H, reach);
@@ -68,7 +81,7 @@ function rubbleDome(
     mod(S.coralDead, { color: 0x3b3329, relief: 0.06, freq: 9, worn: 0.7 }),
     undefined,
     (x, y, z, k) => {
-      k.lerp(dark, smooth(0.35, 0.65, noise2(x * 1.7, y * 1.7, z * 1.7, seed ^ 9)));
+      k.lerp(dark, smooth(0.35, 0.65, noise2(x * mottle, y * mottle, z * mottle, seed ^ 9)));
       // Snapped branch ends show pale through the mud.
       k.lerp(pale, 0.7 * smooth(0.62, 0.72, noise2(x * 7, y * 7, z * 7, seed ^ 2)));
       // Under a living canopy the framework is in shade.
@@ -144,18 +157,62 @@ function coralThicket(c: FindContext): void {
   });
 }
 
-/** An old mound: most of it dead and brown, crowned by one living ridge. */
+/** A coral hill: broken dead branches heaped by the reefs before, capped with living white coral. */
 function agedMound(c: FindContext): void {
-  const { rnd, ground } = c;
+  const { rnd, ground, seed } = c;
   const [W, D, H] = c.dims;
-  const dome = rubbleDome(c, W, D, H, 0.38);
-  thicket(c, 60, dome, H, 0.38);
-  perches(dome, 13, 1.3, rnd, (p, n) => n.y > 0.3 && p.y > ground(p.x, p.z) + H * 0.2).forEach(
-    (q, i) => {
-      if (i % 2) glassSponge(c.fine, seat(q, 1, rnd() * PI2, 0.8), 0.6 + rnd() * 0.5, rnd);
-      else stalkedCrinoid(c.fine, seat(q, 1, rnd() * PI2, 0.95), 0.7 + rnd() * 0.3, 0xd9b84a, rnd);
-    },
+  const dome = rubbleDome(c, W, D, H, 0, true);
+  const height = (p: THREE.Vector3): number => (p.y - ground(p.x, p.z)) / H;
+  // One set of bushes does for both: white and standing on the crest, brown and toppled below.
+  const kinds = c.detail > 0.6 ? 3 : 2;
+  const bushes = Array.from({ length: kinds }, (_, i) =>
+    stonyCoral(1, seed + i, c.detail > 0.9 ? 3 : 2, rnd).geometry()!,
   );
+  const lists: THREE.Matrix4[][] = bushes.map(() => []);
+  const tints: THREE.Color[][] = bushes.map(() => []);
+  const edge = (p: THREE.Vector3): number =>
+    height(p) - 0.56 - 0.35 * (noise2(p.x * 0.45, 2, p.z * 0.45, seed ^ 0x44) - 0.5);
+  // The big neighbours stand several to a view: fewer, larger bushes.
+  const crowded = W > 15;
+  const area = crowded ? 0.62 : 1;
+  const grown = crowded ? 1.4 : 1;
+  perches(
+    dome,
+    Math.round(125 * area * c.detail),
+    0.44,
+    rnd,
+    (p, n) => n.y > 0 && edge(p) > 0,
+  ).forEach((q, i) => {
+    lists[i % kinds]!.push(seat(q, grown * (0.75 + rnd() * 0.75), rnd() * PI2, 0.4, 0.1));
+    tints[i % kinds]!.push(
+      rnd() < 0.06 ? C(0xffb27a) : new THREE.Color().setScalar(0.9 + rnd() * 0.25),
+    );
+  });
+  perches(
+    dome,
+    Math.round(210 * area * c.detail),
+    0.22,
+    rnd,
+    (p, n) => n.y > 0.1 && edge(p) < 0.04,
+  ).forEach((q, i) => {
+    const s = grown * (0.4 + rnd() * 0.55);
+    lists[i % kinds]!.push(
+      seat(q, 1, rnd() * PI2, 0.5, -0.04).multiply(
+        trs(0, 0, 0, 1.2 + rnd() * 0.7, rnd() * PI2, 0, s, s, s),
+      ),
+    );
+    tints[i % kinds]!.push(C(0xb8a07c).multiplyScalar(0.6 + rnd() * 0.7));
+  });
+  bushes.forEach((g, i) => {
+    const m = crowd(`hill-coral-${i}`, g, lists[i]!, tints[i]!);
+    if (!m) return;
+    m.userData.noShadow = true;
+    c.extra.push(m);
+  });
+  perches(dome, 9, 1.5, rnd, (p, n) => n.y > 0.4 && height(p) > 0.2).forEach((q, i) => {
+    if (i % 2) glassSponge(c.fine, seat(q, 1, rnd() * PI2, 0.95, 0.05), 0.5 + rnd() * 0.4, rnd);
+    else stalkedCrinoid(c.fine, seat(q, 1, rnd() * PI2, 0.95), 0.7 + rnd() * 0.3, 0xd9b84a, rnd);
+  });
 }
 
 /** Between the mounds: broken branches spread over sand, and whoever makes do with them. */
@@ -342,7 +399,9 @@ function fallenBlocks(c: FindContext): void {
     (x, y, z, k) => k.multiplyScalar(0.6 + 0.8 * noise2(x * 0.5, y * 5, z * 0.5, seed)),
   );
   spots.forEach((q, i) => {
-    const at = seat(q, 1, rnd() * PI2, i % 4 ? 0.1 : 0.7);
+    // Sponges and feathers grow up toward the current, whatever they are rooted on.
+    const upright = i % 9 === 0 || i % 7 === 0;
+    const at = seat(q, 1, rnd() * PI2, upright ? 0.93 : 0.1, upright ? 0.05 : 0);
     if (i % 9 === 0) glassSponge(c.fine, at, 0.4 + rnd() * 0.3, rnd);
     else if (i % 7 === 0) crinoid(c.fine, at, 0.2, rnd, 0xd9a83c);
     else anemone(c.fine, at, 0.06 + rnd() * 0.09, rnd() < 0.5 ? 0xe2cdb8 : 0xcf7f52, rnd);

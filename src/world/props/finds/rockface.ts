@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import type { Steps } from '../../../util/slices.js';
 import { boxCH, smooth } from '../geo/shared.js';
-import { S, brokenBlock, mod, trs, v3, type FindContext, type Surface } from './kit.js';
+import { S, brokenBlock, mod, rock, trs, v3, type FindContext, type Surface } from './kit.js';
 import {
   anemone,
   barrelSponge,
@@ -22,7 +22,7 @@ import {
   tubeSponges,
   whipCoral,
 } from './life.js';
-import { blob, box, carve, cone, noise2, sculpt, type Prim } from './sculpt.js';
+import { blob, box, carve, cone, noise, noise2, sculpt, type Prim } from './sculpt.js';
 import { perches, seat, type Perch } from './surface.js';
 
 const PI2 = Math.PI * 2;
@@ -54,6 +54,28 @@ export interface FaceStyle {
   blocks: number;
   /** A bed lifted into a cave shelf: height fraction, or 0. */
   cave?: number;
+  /** The rest is for `outcrop` only. Beds from the bottom up: thickness (of H) and hardness 0..1. */
+  strata?: readonly (readonly [number, number])[];
+  /** How far the face leans back per metre of height (0.12). */
+  lean?: number;
+  /** The wall in plan (m, + is out) and its height (of H, before the ends run out), for a wall of
+   * its own shape; `u` runs -1..1 along it. */
+  front?: (x: number, u: number) => number;
+  crown?: (x: number, u: number) => number;
+  /** Cut into the face, metres, `h` metres above its foot: rills and gullies. */
+  groove?: (x: number, h: number) => number;
+  /** More relief on the skin, at most `lumpAmp` metres. */
+  lumps?: (x: number, y: number, z: number, bed: number) => number;
+  lumpAmp?: number;
+  /** Cell size against the usual one. */
+  fine?: number;
+  /** What lies on it in drifts, and how thick a fan it has shed (1). */
+  drift?: THREE.Color;
+  fan?: number;
+  /** The slope around it is bare rock, not mud: heap it in the same. */
+  rocky?: boolean;
+  /** Loose rubble: pieces, largest size (m), colours. */
+  rubble?: { n: number; size: number; colors: readonly number[] };
 }
 
 export interface Face {
@@ -251,6 +273,10 @@ function outcrop(c: FindContext, st: FaceStyle): Face {
   const tops: number[] = [];
   const hard: number[] = [];
   let at = y0 - 0.35 * H;
+  for (const [t, tough] of st.strata ?? []) {
+    tops.push((at += t * H));
+    hard.push(tough);
+  }
   for (let i = 0; at < y0 + H * 1.8; i++) {
     const tough = i % 2 === 1 ? 0.6 + 0.4 * rnd() : 0.45 * rnd();
     const t = (H / st.beds) * (tough > 0.5 ? 0.4 + 2.1 * rnd() ** 1.7 : 0.25 + 0.85 * rnd());
@@ -271,15 +297,21 @@ function outcrop(c: FindContext, st: FaceStyle): Face {
   const chute = (x: number): number => smooth(0.56, 0.74, noise2(x * 0.19 + 2, 6, s1, 13));
   const end = (x: number): number => Math.abs(x) / (W / 2);
   const front = (x: number): number =>
+    st.front?.(x, (2 * x) / W) ??
     D * 0.95 * (noise2(x * 0.12 + 3, 1, s1, 7) - 0.5) * 1.6 +
-    D * 0.3 * (noise2(x * 0.45 + 9, 4, s1, 8) - 0.5) * 2 -
-    D * 0.75 * chute(x) -
-    D * 0.55 * end(x) ** 3;
+      D * 0.3 * (noise2(x * 0.45 + 9, 4, s1, 8) - 0.5) * 2 -
+      D * 0.75 * chute(x) -
+      D * 0.55 * end(x) ** 3;
   const crown = (x: number): number =>
     H *
-    (0.5 + 0.75 * noise2(x * 0.14, 9, s1, 3) + 0.2 * (noise2(x * 0.55, 2, s1, 4) - 0.5)) *
-    (1 - 0.72 * chute(x)) *
+    (st.crown?.(x, (2 * x) / W) ??
+      (0.5 + 0.75 * noise2(x * 0.14, 9, s1, 3) + 0.2 * (noise2(x * 0.55, 2, s1, 4) - 0.5)) *
+        (1 - 0.72 * chute(x))) *
     (1 - smooth(0.55, 1, end(x) + 0.25 * (noise2(x * 0.4, 5, s1, 5) - 0.5)));
+  const lean = st.lean ?? 0.12;
+  // How far back the lip of the rock stands from its foot, beyond the usual.
+  const setBack = (x: number): number =>
+    (st.front ? 2.6 : 0) + (lean - 0.12) * crown(x) + (st.groove?.(x, crown(x)) ?? 0);
   const face = (x: number, y: number): number => {
     const b = bedAt(x, y);
     const i = Math.floor(b);
@@ -302,7 +334,8 @@ function outcrop(c: FindContext, st: FaceStyle): Face {
     const worn = Math.abs(2 * f - 1) ** 5 * 0.35 * own;
     return (
       front(x) -
-      0.12 * (y - y0) +
+      lean * (y - y0) -
+      (st.groove?.(x, y - y0) ?? 0) +
       st.jut * (1.1 * (own - 0.5) - 1.9 * eaten + 1.8 * (panel - 0.5) - gone - worn) -
       st.jut * 0.8 * own * (1 - smooth(0.02, 0.22, e)) * (0.3 + noise2(x, y * 0.3, s1, 4))
     );
@@ -353,18 +386,21 @@ function outcrop(c: FindContext, st: FaceStyle): Face {
   }
   const lo = Math.min(land(-W / 2, D), land(W / 2, D), land(0, D * 1.3), y0);
   const cell =
-    Math.max(0.12, Math.cbrt(W * D * H) / 58) * (c.detail > 0.8 ? 1 : c.detail > 0.6 ? 1.35 : 1.8);
+    Math.max(0.12, Math.cbrt(W * D * H) / 58) *
+    (c.detail > 0.8 ? 1 : c.detail > 0.6 ? 1.35 : 1.8) *
+    (st.fine ?? 1);
   const r1 = st.scale;
   const geometry = sculpt(o, {
     min: [-W * 0.56, lo - 1, zMin],
     max: [W * 0.56, Math.max(y0, land(0, zMin)) + H * 1.35, D * 1.35],
     cell,
     displace: (x, y, z) =>
+      (st.lumps?.(x, y, z, bedAt(x, y, z)) ?? 0) +
       st.round * (noise2(x / 2.6, y / 1.4, z / 2.6, seed ^ 9) - 0.5) +
       st.relief *
         (1.5 * (noise2(x / r1, y / r1 / 0.4, z / r1, seed) - 0.5) +
           1.1 * (noise2(x / r1 / 0.35, y / r1 / 0.16, z / r1 / 0.35, seed ^ 5) - 0.5)),
-    amp: st.relief * 1.2 + st.round * 0.4,
+    amp: st.relief * 1.2 + st.round * 0.4 + (st.lumpAmp ?? 0),
     floor: (x, z) => land(x, z) - 0.35,
   });
   const n = C(0);
@@ -375,7 +411,7 @@ function outcrop(c: FindContext, st: FaceStyle): Face {
     const drift = noise2(x * 0.7, y * 0.7, z * 0.7, 19);
     const behind = smooth(0.12, 0.6, (face(x, y) - z) / back);
     k.lerp(
-      DRIFT,
+      st.drift ?? DRIFT,
       Math.max(
         1 - smooth(0.05, 0.75, h - 0.7 * (drift - 0.4)),
         behind * smooth(0.25, 0.5, drift + 0.4 * behind),
@@ -396,7 +432,7 @@ function outcrop(c: FindContext, st: FaceStyle): Face {
     for (let i = 0; i <= gx; i++) {
       const x = -x1 + (2 * x1 * i) / gx;
       const z = z0 + ((z1 - z0) * j) / gz;
-      const behind = front(x) - z;
+      const behind = front(x) - setBack(x) - z;
       const lump = noise2(x * 0.3, z * 0.3, s1, 27);
       const rise = crown(x) * 1.02 - 0.55;
       const up =
@@ -405,8 +441,12 @@ function outcrop(c: FindContext, st: FaceStyle): Face {
             rise * smooth(0.1, 2.2, behind) * (1 - smooth(0.12 * reach, reach, behind))
           : 0;
       const spill =
-        (0.25 + 0.1 * H * (0.25 + 1.3 * chute(x))) *
-        Math.exp(-Math.max(0, -behind) / (1.6 + 2.2 * lump));
+        (st.fan ?? 1) *
+        (0.25 + 0.1 * H * (0.25 + 1.3 * (st.front ? 0.2 : chute(x)))) *
+        Math.exp(
+          -Math.max(0, z - front(x) + (st.groove?.(x, 0) ?? 0)) /
+            ((1.6 + 2.2 * lump) * (st.fan ?? 1)),
+        );
       const rim = smooth(
         0.8,
         1,
@@ -425,7 +465,7 @@ function outcrop(c: FindContext, st: FaceStyle): Face {
   // The seabed shader takes a steep face for bare rock; this is mud however it lies.
   const lit = bed.getAttribute('normal');
   const m = v3(0, 0, 0);
-  for (let i = 0; i < lit.count; i++) {
+  for (let i = 0; i < (st.rocky ? 0 : lit.count); i++) {
     m.fromBufferAttribute(lit, i);
     m.set(m.x * 0.25, Math.max(0.6, Math.abs(m.y)), m.z * 0.25).normalize();
     lit.setXYZ(i, m.x, m.y, m.z);
@@ -435,13 +475,14 @@ function outcrop(c: FindContext, st: FaceStyle): Face {
   mud.userData.seabed = true;
   c.beds.push(mud);
   // Rubble too small to sculpt, thickest right under the face.
-  for (let i = 0; i < Math.round(90 * c.detail); i++) {
+  const loose = st.rubble ?? { n: 90, size: 0.47, colors: [0x5b5243, 0x3a352d, 0x3a352d] };
+  for (let i = 0; i < Math.round(loose.n * c.detail); i++) {
     const x = (rnd() * 2 - 1) * W * 0.5;
     const z = front(x) + 0.2 + rnd() ** 1.7 * D * 1.1;
-    const s = 0.07 + rnd() ** 3 * 0.4;
+    const s = 0.07 + rnd() ** 3 * (loose.size - 0.07);
     c.fine.add(
       brokenBlock(s * (0.9 + rnd()), s * (0.4 + rnd() * 0.4), s * 1.1, seed + i, 0.4),
-      mod(st.skin, { color: i % 3 ? 0x3a352d : 0x5b5243, relief: 0.02 }),
+      mod(st.skin, { color: loose.colors[i % loose.colors.length]!, relief: 0.02 }),
       to
         .clone()
         .multiply(
@@ -772,7 +813,7 @@ function mudstoneWall(c: FindContext): void {
     8,
     2,
     (p, n, h) => facing(p, n) && h > 0.25,
-    (at) => glassSponge(c.fine, at(1, 0.6), 0.5 + rnd() * 0.5, rnd),
+    (at) => glassSponge(c.fine, at(1, 0.93, 0.06), 0.5 + rnd() * 0.5, rnd),
   );
   settle(
     c,
@@ -817,7 +858,7 @@ function bubblegumLedge(c: FindContext): void {
     8,
     1.3,
     (_p, n, h) => h > 0.15 && n.y > 0.1,
-    (at) => glassSponge(c.fine, at(1, 0.7), 0.4 + rnd() * 0.4, rnd),
+    (at) => glassSponge(c.fine, at(1, 0.93, 0.06), 0.4 + rnd() * 0.4, rnd),
   );
   settle(
     c,
@@ -869,65 +910,6 @@ function hadalFace(c: FindContext): void {
   );
 }
 
-/** Axial's caldera wall: cut through a pile of lava flows, sheets and stacked pillows. */
-function lavaWall(c: FindContext): void {
-  const f = rockFace(c, {
-    beds: 7,
-    jut: 0.5,
-    joints: 5,
-    round: 0.2,
-    relief: 0.3,
-    scale: 1.1,
-    skin: mod(S.basaltGlass, { color: 0xffffff, relief: 0.05, freq: 3, worn: 0.7 }),
-    blocks: 26,
-    tint: (x, y, z, _h, bed, k) => {
-      const m = noise2(x * 0.8, y * 1.2, z * 0.8, 12);
-      k.set(Math.floor(bed) % 2 ? 0x141313 : 0x221f1e).lerp(C(0x3b3530), 0.7 * smooth(0.5, 0.7, m));
-      k.lerp(C(0x74501f), 0.45 * smooth(0.62, 0.72, noise2(x, y, z, 77)));
-    },
-  });
-  const { rnd } = c;
-  settle(
-    c,
-    f,
-    9,
-    1.8,
-    (_p, n, h) => n.y > 0.2 && h > 0.35,
-    (at) => glassSponge(c.fine, at(1, 0.7), 0.35 + rnd() * 0.35, rnd),
-  );
-}
-
-/** Hunga: the broken edge of the 2022 deposits. Ash laid down in hours, layer on layer, already slumping. */
-function ashWall(c: FindContext): void {
-  const { rnd, seed } = c;
-  const f = rockFace(c, {
-    beds: 16,
-    jut: 0.28,
-    joints: 1.5,
-    round: 0.16,
-    relief: 0.2,
-    scale: 1.3,
-    skin: mod(S.ash, { color: 0xffffff, relief: 0.05, freq: 4.5, worn: 0.35 }),
-    blocks: 24,
-    tint: (x, y, z, _h, bed, k) => {
-      const b = Math.floor(bed * 1.7 + 0.35 * noise2(x * 0.12, 1, z * 0.12, 2));
-      const t = [0x5b564e, 0x35322e, 0x7b7466, 0x474039, 0x8f8878][((b % 5) + 5) % 5]!;
-      k.set(t).lerp(C(0x2a2724), 0.45 * smooth(0.5, 0.7, noise2(x * 2, y * 2, z * 2, 3)));
-    },
-  });
-  // Pumice and scoria rolled out over the slope below.
-  for (let i = 0; i < Math.round(110 * c.detail); i++) {
-    const x = (rnd() - 0.5) * f.W * 1.1;
-    const z = 1 + rnd() * f.H * 1.7;
-    const s = 0.1 + rnd() ** 2.6 * 0.9;
-    c.fine.add(
-      brokenBlock(s * (0.8 + rnd() * 0.6), s * 0.75, s, seed + i, 0.45),
-      rnd() < 0.55 ? S.pumice : mod(S.basalt, { worn: 0.4 }),
-      f.to.clone().multiply(trs(x, f.ground(x, z) + s * 0.2, z, rnd(), rnd() * PI2, rnd())),
-    );
-  }
-}
-
 /** The upper channel after a slump: sand and shelly mud standing in a fresh, crumbling face. */
 function sandScarp(c: FindContext): void {
   const { rnd, seed } = c;
@@ -958,34 +940,408 @@ function sandScarp(c: FindContext): void {
   }
 }
 
-/** Pele's Pit: a wall of the 1996 collapse, pillows sheared through, blocks the size of cars below. */
-function collapseWall(c: FindContext): void {
+// ------------------------------------------------------------ Volcanoes: Hunga, Axial, Kamaʻehuakanaloa
+
+/**
+ * Pillow lava, 0 in the seams to 1 on the crown of each lobe: rounded ends on a broken face, long
+ * tubes wherever they run away down a slope (+z). `s` is about a lobe's height in metres.
+ */
+function pillows(x: number, y: number, z: number, s: number, seed: number): number {
+  // Bent and crowded, so that no two rows line up.
+  const wx = x + s * 2.6 * (noise(x * 0.33 + 7, y * 0.42, z * 0.3) - 0.5);
+  const wy = y + s * 2.2 * (noise(x * 0.29, y * 0.35 + 11, z * 0.3 + seed) - 0.5) + 0.12 * x;
+  const row = wy / s;
+  const w = z / (s * 2.7);
+  const j0 = Math.floor(row - 0.5);
+  const k0 = Math.floor(w - 0.5);
+  let best = 9;
+  for (let n = 0; n < 8; n++) {
+    const j = j0 + ((n >> 1) & 1);
+    const k = k0 + (n >> 2);
+    const u = wx / (s * 1.6) + 0.5 * (j & 1) + 0.31 * (k & 1);
+    const i = Math.floor(u - 0.5) + (n & 1);
+    let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(k + seed, 1274126177);
+    h = Math.imul(h ^ (h >>> 13), 1103515245);
+    h ^= h >>> 16;
+    const dx = u - i - 0.5 - ((h & 255) / 255 - 0.5) * 0.55;
+    const dy = row - j - 0.5 - (((h >> 8) & 255) / 255 - 0.5) * 0.45;
+    const dz = w - k - 0.5 - (((h >> 16) & 255) / 255 - 0.5) * 0.6;
+    // Some swelled, some were squeezed flat between their neighbours.
+    const d = (dx * dx + dy * dy + dz * dz) * (0.8 + 0.7 * ((h >>> 24) / 255));
+    if (d < best) best = d;
+  }
+  return Math.min(1, 1.12 * Math.sqrt(Math.max(0, 1 - best * 2.1)));
+}
+
+const ASH_MID = C(0x5a554c);
+const ASH_DARK = C(0x2c2926);
+const ASH_PALE = C(0x857d6e);
+const LAVA_DARK = C(0x1c1a19);
+const LAVA_MID = C(0x3d3833);
+
+/** Tephra by its height in the pile: fine grey ash, a dark scoria fall, now and then a pale one. */
+function ashColour(x: number, y: number, z: number, bed: number, k: THREE.Color): void {
+  const at = bed + 0.12 * noise2(x * 0.3, y * 0.4, z * 0.3, 3);
+  const tone = noise2(at * 1.35, 3.3, 0.5, 29);
+  k.copy(ASH_MID).lerp(ASH_DARK, 0.95 * smooth(0.5, 0.58, tone));
+  k.lerp(ASH_PALE, 0.9 * smooth(0.44, 0.36, tone));
+  k.multiplyScalar(0.8 + 0.4 * noise2(x * 1.1, y * 1.6, z * 1.1, 7));
+}
+
+/** Rills: sharp ridges between, each gully widening and cutting deeper on its way down. */
+const rills =
+  (H: number, deep: number, seed: number) =>
+  (x: number, h: number): number => {
+    const w = x + 1.1 * (noise2(x * 0.3, h * 0.16, 1, seed) - 0.5) * 3;
+    const vee = (v: number): number => Math.abs(2 * (v - Math.floor(v)) - 1);
+    const big = vee(w / 7.3 + seed * 0.17);
+    const small = vee(w / 2.7 + 0.5 * noise2(x * 0.4, 3, 3, seed));
+    const down = 1 - 0.65 * smooth(0, H, h);
+    return deep * down * (big + 0.5 * small);
+  };
+
+/**
+ * Hunga: the scar of a slide in bedded ash and tephra. Soft stuff: a bowl bitten out of the slope,
+ * its headwall gullied into ribs, the same thin layers running through every one, a fan below.
+ */
+function ashWall(c: FindContext): void {
   const { rnd, seed } = c;
-  const f = rockFace(c, {
-    beds: 6,
-    jut: 0.7,
-    joints: 4,
-    round: 0.26,
-    relief: 0.42,
-    scale: 1.2,
-    skin: mod(S.basalt, { color: 0xffffff, relief: 0.06, freq: 3, worn: 0.5 }),
-    blocks: 34,
-    tint: (x, y, z, _h, _b, k) => {
-      const m = noise2(x * 0.9, y * 0.9, z * 0.9, 21);
-      k.set(0x1d1b1a).lerp(C(0x46403a), 0.7 * smooth(0.48, 0.7, m));
-      k.lerp(C(0x5e3412), 0.7 * smooth(0.6, 0.68, noise2(x * 0.6, y * 0.4, z * 0.6, 40)));
-    },
+  const [, D, H] = c.dims;
+  const s1 = seed % 53;
+  // The big one is a slide's bowl; the smaller is a channel cut straight down the slope.
+  const channel = H < 12;
+  const f = outcrop(c, {
+    beds: 17,
+    jut: 0.3,
+    joints: 1,
+    round: 0.12,
+    relief: 0.16,
+    scale: 1.1,
+    lean: channel ? 0.5 : 0.55,
+    fine: 0.85,
+    front: channel
+      ? (x, u) =>
+          D * (0.35 - 1.35 * Math.exp(-(((u + 0.12) * 3.4) ** 2)) - 0.3 * u * u) +
+          D * 0.5 * (noise2(x * 0.21, 4, s1, 8) - 0.5)
+      : (x, u) =>
+          D * (0.95 * u * u - 0.62 - 0.7 * Math.abs(u) ** 6) +
+          D * 0.55 * (noise2(x * 0.16, 4, s1, 8) - 0.5),
+    crown: channel
+      ? (x, u) =>
+          1.2 * Math.max(0, 1 - u * u) ** 0.6 -
+          0.45 * Math.exp(-(((u + 0.12) * 4.5) ** 2)) +
+          0.7 * (noise2(x * 0.24, 9, s1, 3) - 0.5)
+      : (x, u) => 1.1 - 0.85 * u * u + 0.7 * (noise2(x * 0.2, 9, s1, 3) - 0.5),
+    groove: rills(H, channel ? 1.7 : 2.4, seed),
+    skin: mod(S.ash, { color: 0xffffff, relief: -0.045, freq: 4.5, worn: 0.3 }),
+    blocks: channel ? 9 : 14,
+    fan: 1.5,
+    rubble: { n: 130, size: 0.75, colors: [0x8a8272, 0x2a2724, 0x5b564c, 0x2a2724] },
+    tint: (x, y, z, _h, bed, k) => ashColour(x, y, z, bed, k),
   });
-  for (let i = 0; i < Math.round(60 * c.detail); i++) {
-    const x = (rnd() - 0.5) * f.W;
-    const z = 1.5 + rnd() * f.H * 1.4;
-    const s = 0.25 + rnd() ** 2 * 1.1;
+  // Pumice rolled out over the slope below.
+  for (let i = 0; i < Math.round(45 * c.detail); i++) {
+    const x = (rnd() - 0.5) * f.W * 0.9;
+    const z = D * 0.4 + rnd() * f.H * 1.2;
+    const s = 0.1 + rnd() ** 2.6 * 0.5;
     c.fine.add(
-      brokenBlock(s * 1.2, s * 0.8, s, seed + i, 0.4),
-      mod(S.basalt, { worn: 0.5 }),
+      brokenBlock(s * (0.8 + rnd() * 0.6), s * 0.75, s, seed + i, 0.45),
+      S.pumice,
       f.to.clone().multiply(trs(x, f.ground(x, z) + s * 0.2, z, rnd(), rnd() * PI2, rnd())),
     );
   }
+}
+
+/**
+ * Hunga's older flank: one thick lava flow lying on the ash of the eruptions before it. The ash is
+ * washed out from under, and the flow breaks off along its cooling joints and rolls away below.
+ */
+function lavaOverAsh(c: FindContext): void {
+  const { seed } = c;
+  const [, D, H] = c.dims;
+  const s1 = seed % 53;
+  // Beds 0 to 5 are ash, 6 the flow, the rest ash that fell on top of it.
+  const FLOW = 6;
+  const gully = rills(H, 1, seed);
+  outcrop(c, {
+    beds: 12,
+    strata: [
+      [0.2, 0.3],
+      [0.17, 0.12],
+      [0.1, 0.34],
+      [0.12, 0.1],
+      [0.08, 0.3],
+      [0.1, 0.05],
+      [0.5, 1],
+    ],
+    jut: 0.95,
+    joints: 5,
+    round: 0.14,
+    relief: 0.22,
+    scale: 1,
+    lean: 0.1,
+    fine: 0.9,
+    front: (x, u) =>
+      D * (0.15 - 0.55 * smooth(0.1, 0.32, u) - 0.5 * Math.abs(u) ** 3) +
+      D * 0.75 * (noise2(x * 0.2, 4, s1, 8) - 0.5),
+    crown: (x, u) => 1 - 0.5 * smooth(0.15, 0.9, u) + 0.6 * (noise2(x * 0.22, 9, s1, 3) - 0.5),
+    groove: (x, h) => 0.75 * gully(x, h) * (1 - smooth(0.36 * H, 0.44 * H, h)),
+    skin: mod(S.basalt, { color: 0xffffff, relief: 0.05, freq: 3.4, worn: 0.4 }),
+    blocks: 34,
+    fan: 0.8,
+    rubble: { n: 150, size: 0.95, colors: [0x24211f, 0x24211f, 0x35302b, 0x6f685b] },
+    tint: (x, y, z, _h, bed, k) => {
+      const b = Math.floor(bed);
+      if (b !== FLOW) return ashColour(x, y, z, bed, k);
+      const m = noise2(x * 0.8, y * 0.6, z * 0.8, 21);
+      k.copy(LAVA_DARK).lerp(LAVA_MID, smooth(0.42, 0.68, m));
+      // The baked, clinkery sole and top of the flow.
+      const edge = Math.abs(2 * (bed - b) - 1);
+      k.lerp(C(0x4a2a1c), 0.55 * smooth(0.72, 0.95, edge));
+      return undefined;
+    },
+  });
+}
+
+/**
+ * Axial's caldera wall: a fault scarp. The summit dropped and left its lava flows sawn through:
+ * massive sheets split by cooling cracks, rubble between them, a pillowed flow, talus piled below.
+ */
+function lavaWall(c: FindContext): void {
+  const { rnd, seed } = c;
+  const [, D] = c.dims;
+  const s1 = seed % 53;
+  const flows = [
+    [0.22, 0.9],
+    [0.05, 0.1],
+    [0.2, 1],
+    [0.045, 0.05],
+    [0.22, 0.62],
+    [0.05, 0.1],
+    [0.17, 0.95],
+    [0.04, 0.05],
+    [0.13, 0.85],
+    [0.05, 0.1],
+    [0.25, 1],
+  ] as const;
+  // The fifth is pillowed; the others poured out as sheets.
+  const lobed = (bed: number): number => (Math.floor(bed) === 4 ? 1 : 0);
+  const f = outcrop(c, {
+    beds: 9,
+    strata: flows,
+    jut: 0.6,
+    joints: 6.5,
+    round: 0.1,
+    relief: 0.2,
+    scale: 0.8,
+    lean: 0.09,
+    fine: 0.95,
+    // The fault steps back twice along its length.
+    front: (x, u) =>
+      D * (0.25 - 0.34 * smooth(-0.24, -0.16, u) - 0.36 * smooth(0.34, 0.42, u)) +
+      D * 0.3 * (noise2(x * 0.3, 4, s1, 8) - 0.5),
+    crown: (x, u) =>
+      0.82 +
+      0.3 * smooth(-0.22, -0.12, u) -
+      0.28 * smooth(0.34, 0.44, u) +
+      0.2 * (noise2(x * 0.35, 9, s1, 3) - 0.5),
+    lumps: (x, y, z, bed) => (lobed(bed) ? 0.55 * pillows(x, y, z, 1, seed) - 0.3 : 0),
+    lumpAmp: 0.3,
+    skin: mod(S.basaltGlass, { color: 0xffffff, relief: 0.05, freq: 3, worn: 0.5 }),
+    blocks: 34,
+    drift: C(0x34322f),
+    fan: 1.7,
+    rocky: true,
+    rubble: { n: 170, size: 1.15, colors: [0x211f1e, 0x2f2b28, 0x191818] },
+    tint: (x, y, z, _h, bed, k) => {
+      const b = Math.floor(bed);
+      const m = noise2(x * 0.8, y * 1.2, z * 0.8, 12);
+      k.copy(LAVA_DARK).lerp(LAVA_MID, smooth(0.35, 0.7, 0.5 * m + 0.5 * noise2(b * 2.7, 1, 3, 5)));
+      // Broken flow tops weather brown.
+      if (flows[b]?.[1] !== undefined && flows[b]![1] < 0.2) k.lerp(C(0x5b4427), 0.6);
+      if (lobed(bed)) k.multiplyScalar(0.45 + 0.75 * pillows(x, y, z, 1, seed));
+      k.lerp(C(0x6a4a1f), 0.35 * smooth(0.64, 0.74, noise2(x * 0.7, y * 0.7, z * 0.7, 77)));
+    },
+  });
+  settle(
+    c,
+    f,
+    7,
+    1.8,
+    (_p, n, h) => n.y > 0.5 && h > 0.35,
+    (at) => glassSponge(c.fine, at(1, 0.95, 0.05), 0.35 + rnd() * 0.35, rnd),
+  );
+}
+
+const IRON = C(0x6a3a1a);
+
+/** Pillow skin: dark glass in the seams, stone on the crown, rust where warm water has seeped. */
+function pillowTint(size: number, seed: number, iron: number) {
+  return (x: number, y: number, z: number, k: THREE.Color): void => {
+    const p = pillows(x, y, z, size, seed);
+    k.copy(LAVA_DARK).lerp(LAVA_MID, smooth(0.45, 0.95, p) * (0.6 + 0.6 * noise2(x, y, z, 21)));
+    k.multiplyScalar(0.45 + 0.65 * p);
+    const seep = noise2(x * 0.3, y * 0.17, z * 0.3, 40) + 0.16 * (1 - p);
+    k.lerp(IRON, iron * smooth(0.55, 0.74, seep));
+  };
+}
+
+/** Whole pillows and broken ends of them, shed by `f`, thickest at its foot. */
+function brokenPillows(
+  c: FindContext,
+  n: number,
+  at: () => readonly [number, number],
+  ground: (x: number, z: number) => number,
+  to: THREE.Matrix4,
+): void {
+  const { rnd, seed } = c;
+  for (let i = 0; i < Math.round(n * c.detail); i++) {
+    const [x, z] = at();
+    const s = 0.3 + rnd() ** 2 * 0.75;
+    const g = rock(s * 2, s * 1.2, s * 1.35, seed + i, i % 3 ? 4 : 8, 2, 0.03);
+    c.fine.add(
+      g,
+      mod(S.basalt, { color: i % 5 ? 0x2b2725 : 0x5a3318, worn: 0.45 }),
+      to
+        .clone()
+        .multiply(trs(x, ground(x, z) + s * 0.22, z, rnd() * 0.6, rnd() * PI2, rnd() * 0.6)),
+    );
+  }
+}
+
+/**
+ * Pele's Pit: where the summit fell in. A slope of pillow lava torn through, so that the lobes show
+ * their round ends, ribs of it left standing between chutes, and a long scree of broken pillows.
+ */
+function collapseWall(c: FindContext): void {
+  const { rnd, seed } = c;
+  const [W, D] = c.dims;
+  const s1 = seed % 53;
+  const size = 1.25;
+  const tint = pillowTint(size, seed, 0.5);
+  const rib = (x: number): number => smooth(0.42, 0.62, noise2(x * 0.16, 6, s1, 13));
+  const f = outcrop(c, {
+    beds: 5,
+    jut: 0.3,
+    joints: 1.4,
+    round: 0.2,
+    relief: 0.14,
+    scale: 0.8,
+    lean: 0.3,
+    fine: 1,
+    front: (x, u) =>
+      D * (-0.5 + 0.95 * rib(x) + 0.3 * u * u - 0.5 * Math.abs(u) ** 5) +
+      D * 0.4 * (noise2(x * 0.4, 4, s1, 8) - 0.5),
+    crown: (x) => 0.45 + 0.5 * rib(x) + 0.45 * (noise2(x * 0.3, 9, s1, 3) - 0.5),
+    lumps: (x, y, z) => 0.75 * pillows(x, y, z, size, seed) - 0.42,
+    lumpAmp: 0.5,
+    skin: mod(S.basalt, { color: 0xffffff, relief: 0.035, freq: 5, worn: 0.35 }),
+    blocks: 12,
+    drift: C(0x2f2b27),
+    fan: 1.7,
+    rocky: true,
+    rubble: { n: 90, size: 1, colors: [0x24211f, 0x35302b, 0x4a2d18] },
+    tint: (x, y, z, _h, _b, k) => tint(x, y, z, k),
+  });
+  brokenPillows(
+    c,
+    70,
+    () => [(rnd() - 0.5) * W * 0.95, D * 0.1 + rnd() ** 1.5 * D * 1.5],
+    f.ground,
+    f.to,
+  );
+}
+
+/**
+ * The south rift: lava that came up a crack and piled on itself. Steep haystacks of whole pillows
+ * along the line of the rift, and the crack itself, still open, running through them.
+ */
+function pillowRidge(c: FindContext): void {
+  const { rnd, seed } = c;
+  const [W, D, H] = c.dims;
+  const turn = downhill(c.ground);
+  const to = new THREE.Matrix4().makeRotationY(turn);
+  const cs = Math.cos(turn);
+  const sn = Math.sin(turn);
+  const ground = (x: number, z: number): number => c.ground(x * cs + z * sn, -x * sn + z * cs);
+  const zr = D * 1.15;
+  const land = landGrid(ground, -W * 0.6, W * 0.6, -zr, zr);
+  const size = 1.15;
+  // Haystacks: place, half-width and height of each.
+  const heaps = [
+    [-0.24, -0.1, 0.24, 1],
+    [0.13, -0.22, 0.2, 0.86],
+    [0.32, 0.1, 0.16, 0.5],
+    [-0.02, 0.3, 0.17, 0.42],
+    [-0.4, 0.22, 0.12, 0.34],
+  ].map(([x, z, w, h]) => [x! * W, z! * D, w! * W, h! * H] as const);
+  /** The crack: across the ridge and down its front, opening upward. */
+  const crack = (x: number, z: number): number =>
+    x - (-0.035 * W - 0.35 * z + 1.3 * (noise2(z * 0.35, 1, 2, seed) - 0.5) * 2);
+  const height = (x: number, z: number): number => {
+    let h = 0;
+    for (const [hx, hz, w, top] of heaps) {
+      const q = Math.hypot(x - hx, (z - hz) * 1.25) / w;
+      // Steep-sided and round-topped, as pillow mounds are.
+      const own = top * (1 - q ** 1.7);
+      const k = 1.6;
+      const m = Math.max(k - Math.abs(h - own), 0) / k;
+      h = Math.max(h, own) + m * m * k * 0.25;
+    }
+    h += 1.5 * (noise2(x * 0.28, 3, z * 0.28, seed) - 0.5) * smooth(0.2, 2, h);
+    const open = 0.55 + 0.1 * h;
+    const gash = 1 - smooth(open * 0.55, open * 1.25, Math.abs(crack(x, z)));
+    return h - gash * Math.min(h + 0.2, 0.72 * h + 0.6) - 0.5 * (1 - smooth(0.1, 0.8, h));
+  };
+  const y0 = ground(0, 0);
+  const lo = Math.min(land(-W / 2, zr), land(W / 2, zr), land(0, zr), y0);
+  const hi = Math.max(land(-W / 2, -zr), land(W / 2, -zr), land(0, -zr), y0);
+  const o: Prim[] = [
+    { d: (x, y, z) => (y - land(x, z) - height(x, z)) * 0.42, c: [0, y0, 0], r: W + H, k: 0.3 },
+  ];
+  const geometry = sculpt(o, {
+    min: [-W * 0.56, lo - 1, -zr],
+    max: [W * 0.56, hi + H * 1.2, zr],
+    cell: (Math.cbrt(W * D * H) / 58) * (c.detail > 0.8 ? 0.8 : c.detail > 0.6 ? 1.18 : 1.6),
+    displace: (x, y, z) =>
+      0.72 * pillows(x, y, z, size, seed) -
+      0.42 +
+      0.16 * (noise2(x / 0.5, y / 0.5, z / 0.5, seed ^ 5) - 0.5),
+    amp: 0.5,
+    floor: (x, z) => land(x, z) - 0.3,
+  });
+  const tint = pillowTint(size, seed, 0.28);
+  c.big.add(
+    geometry.clone(),
+    mod(S.basalt, { color: 0xffffff, relief: 0.035, freq: 5, worn: 0.4 }),
+    undefined,
+    (x, y, z, k) => {
+      tint(x, y, z, k);
+      const gash = 1 - smooth(0.4, 1.7, Math.abs(crack(x, z)));
+      const h = y - land(x, z);
+      // Rust lines the crack; its floor is lost in the dark.
+      k.lerp(IRON, 0.5 * gash * smooth(1, 3, h));
+      k.multiplyScalar(1 - 0.5 * gash * (1 - smooth(1, 4, h)));
+      k.lerp(C(0x2f2b27), 1 - smooth(0.05, 0.6, h));
+    },
+  );
+  c.big.turnLast(to);
+  for (const [x, z, w, h] of heaps) {
+    if (h < 2) continue;
+    const p = v3(x, land(x, z) + h * 0.4, z).applyMatrix4(to);
+    c.solids.push(boxCH(p.x, p.y, p.z, w * 0.5, h * 0.45, w * 0.42));
+  }
+  brokenPillows(
+    c,
+    90,
+    () => {
+      const a = rnd() * PI2;
+      const q = 0.42 + rnd() ** 1.5 * 0.35;
+      return [Math.cos(a) * W * q, Math.sin(a) * D * 1.7 * q];
+    },
+    ground,
+    to,
+  );
 }
 
 export const ROCK_SETS = {
@@ -998,5 +1354,7 @@ export const ROCK_SETS = {
   'lava-wall': lavaWall,
   'ash-wall': ashWall,
   'collapse-wall': collapseWall,
+  'lava-over-ash': lavaOverAsh,
+  'pillow-ridge': pillowRidge,
   'sand-scarp': sandScarp,
 };
