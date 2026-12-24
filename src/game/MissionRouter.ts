@@ -474,16 +474,13 @@ export class MissionRouter {
   }
 
   private showBanner(kind: 'primary' | 'all'): void {
-    // Everything at the site is found: end on the debrief, which leads to the next dive.
-    if (kind === 'all') {
-      this.endDive();
-      return;
-    }
     const { completed, total } = this.mission.counts();
-    const left = total - completed;
+    const all = kind === 'all';
+    // Ask, never decide: the last find is no reason to take the controls away.
     this.panel.showBanner({
       stars: this.opts.stars?.(),
-      title: `${left} more to find here`,
+      done: all,
+      title: all ? 'You found everything here' : `${total - completed} more to find here`,
       detail: 'Stay, or go up when you like.',
       onKeepExploring: () => this.keepExploring(),
       onSurface: () => this.endDive(),

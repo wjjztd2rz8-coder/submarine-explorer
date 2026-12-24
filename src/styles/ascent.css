@@ -122,13 +122,13 @@ body[data-descent] .hud-surface {
   width: 17px;
   height: 17px;
 }
-.hud-surface kbd {
+:is(.hud-surface, .is-surface) kbd {
   padding: 3px 7px;
   border-radius: 5px;
   background: rgba(214, 235, 238, 0.16);
   font: 600 13px/1.2 var(--sans);
 }
-html.is-touch .hud-surface kbd {
+html.is-touch :is(.hud-surface, .is-surface) kbd {
   display: none;
 }
 /* Everything that had to be found is found. */
