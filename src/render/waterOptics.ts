@@ -194,7 +194,8 @@ export function installWaterOptics(surfacePing: boolean): void {
   c.fog_pars_fragment = define + FOG_FRAG_PARS;
   c.fog_fragment = FOG_FRAG;
   installCompactLight(c);
-  THREE.ShaderLib.standard.uniforms.uGrow = { value: NO_GROW };
+  // Three draws its standard material with the entry named physical.
+  THREE.ShaderLib.physical.uniforms.uGrow = { value: NO_GROW };
   for (const lib of Object.values(THREE.ShaderLib)) {
     if (lib.uniforms && 'fogColor' in lib.uniforms) {
       lib.uniforms.uOptics = { value: OPTICS };
