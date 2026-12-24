@@ -168,3 +168,49 @@ Status is kept in the State section.
 - Hudson's whale is a true 16 m, dark slate, and passes about 5 m from the boat. Blake's glow is up about 4 s after lamps off.
 - gate7 passed: Hudson, Monterey, Endurance, Challenger, Beebe by keyboard, Titanic by touch; 0 errors.
 - Still open: W8 speed pass, the owner's playtest feedback, copy tidy, final gate at all 13 sites.
+
+## Owner playtest, Dec 23 evening (Mac, Firefox): what they said and what we do
+
+Loved: the Line ("awesome"), pings ("great"), Titanic (favourite: detail, interest). Phone fine.
+The answer column is the director's decision; a builder may find a better route to the same result.
+
+**W11 Screens** (home, Your sub, closing, share, pause):
+
+- No sound until a click. Start at once where the browser allows it; where it blocks sound, open on
+  a title over the live scene with one large button that starts sound and the dive list.
+- Remove the subtitle under "Bathyline".
+- Journal, Free dive, Daily dive, Your sub, Settings, Controls are "very ignorable" floating above a
+  huge Dive button. Move them to the left as a real menu with weight. Same for the closing screen's
+  Share, Back, Keep exploring, Dive again, Journal: Share and the dive list become real buttons.
+- Ocean facts on the Line look exactly like dives. Make them unmistakably different at a glance.
+- Finding a dive was slow, twice ("should never be an issue"). Add an always-visible list of all
+  dives by name that goes straight to each one.
+- "Back to the Line" means nothing to players: say "All dives". Never use "the Line" in play text.
+- Your sub: show every sub, not only one, and which dives use it.
+- Share picture is "cool but generic", the same however you dived. Make it theirs: their own find
+  photograph and a drawn depth trace of their real dive with their finds on it, count and time.
+- They could not tell how to end a dive (used Esc, Surface and debrief), and it jumped to the end
+  screen. A visible way to surface at all times, and a fade up through the water into the end screen.
+
+**W12 Dive feel** (controls, lamps, finds, sound):
+
+- No cue to press E. After pressing Space to go up they could not tell how to go down.
+- Finds are recorded by accident, and the lamps swing off the heading without warning. Recording
+  becomes deliberate: near a subject its name and "Hold E" appear; only holding swings the lamps to
+  it and records it. A tap of E stays the ping. Touch: the Ping button becomes hold-to-record.
+- In a find's picture the light moves as the camera orbits. The sub is still, so the light must be.
+- Music cuts off at a find: jarring. It should sink gently under the chord and come back.
+- The held note in the home music is a bit loud.
+- The sub pings by itself at random: annoying. Remove every automatic ping after the arrival one.
+
+**W10 Models** (goes ahead):
+
+- "Models are better but there is still ground to be made": visible texture repeats; surfaces flat
+  and lifeless, "slightly colored in" to suggest texture that is not there.
+- Titanic's bow floats in a ditch much wider than the hull. Mud must be banked against the plating.
+- The sub's lettering floats off the hull and vanishes at some angles; its paint edge is stair-stepped.
+- A jellyfish on the way down reads as "sea garbage": a bell, a thick blue ring and one thread.
+- Beebe's vents feel tiny beside the sub. Check against real heights.
+
+**W8 Speed** (added): Firefox on a Mac is locked at 60 with 10 to 15 hitches, mostly mid-dive;
+Blue Hole hitches badly in its dive. The readout vanished during the dive.
