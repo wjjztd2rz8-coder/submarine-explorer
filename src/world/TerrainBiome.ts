@@ -376,9 +376,9 @@ export const BIOMES: Record<string, Biome> = {
     colorA: 0xc9c8b4,
     colorB: 0xc3c0aa,
     colorC: 0x969382,
-    // Texture pattern, stain and patch blotches off: their noise thresholds drew grey squiggle contours; banding is baked instead.
-    contrast: 0,
-    detail: 0,
+    // A quiet texture, stain and patch blotches off: their noise thresholds drew grey squiggle contours; banding is baked instead.
+    contrast: 0.3,
+    detail: 0.5,
     stain: 0x8f8764,
     stainAmount: 0,
     patch: 0,

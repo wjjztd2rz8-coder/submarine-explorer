@@ -266,8 +266,13 @@ if (terrSeen) {
   float texS = 1.0 / uTexScale;
 
   // --- macro fields -------------------------------------------------------
-  float m1 = terrainNoise1(P.xz / uMacroScale);
-  float m2 = terrainNoise1(P.xz / (uMacroScale * 0.23) + 9.0);
+  // Patches bend with the slope they lie on, so no lattice line shows from afar. The broadest, m0,
+  // is what is left of the ground's colour at a few hundred metres.
+  vec2 Q = P.xz + wn.xz * 24.0;
+  float m2 = terrainNoise1(Q / (uMacroScale * 0.23) + 9.0);
+  Q = vec2(Q.x * 0.8 - Q.y * 0.6, Q.x * 0.6 + Q.y * 0.8) + 14.0 * m2;
+  float m1 = terrainNoise1(Q / uMacroScale);
+  float m0 = terrainNoise1((Q.yx + 45.0 * m1) / (uMacroScale * 3.1) + 4.0);
   float macro = m1 * 0.6 + m2 * 0.4;
   float cav = clamp(vCavity * 2.0 - 1.0, -1.0, 1.0); // + hollow, - crest
 
@@ -336,11 +341,13 @@ if (terrSeen) {
   vec2 slope = vec2(0.0);
   float rip = 0.0;
   float rFade = 1.0 - smoothstep(uFadeRipple.x, uFadeRipple.y, dist);
+  // Gone before they are finer than the picture, or a low view of them turns to zigzags.
+  rFade *= 1.0 - smoothstep(0.12, 0.35, fwidth(dot(P.xz, uRippleDir)) / uRippleLen);
   if (lit && uRipple > 0.001 && rFade > 0.01 && flatT > 0.01) {
     float warp = (m2 - 0.5) * 3.2 + (terrainNoise1(P.xz / 1.9) - 0.5) * 0.8;
     float ph = (dot(P.xz, uRippleDir) / uRippleLen + warp) * 6.2832;
     ph += 0.55 * sin(ph);                              // stoss/lee asymmetry
-    float mask = smoothstep(0.38 - uRippleReach, 0.62 - uRippleReach, macro * 0.7 + terrainNoise1(P.xz / 8.0 + 3.0) * 0.3);
+    float mask = smoothstep(0.38 - uRippleReach, 0.62 - uRippleReach, macro * 0.7 + m0 * 0.3);
     mask *= flatT * uRipple * (0.5 + 0.5 * wB + 0.5 * (1.0 - wC));
     slope += uRippleDir * cos(ph) * 0.34 * mask * rFade;
     rip = sin(ph) * mask * rFade;
@@ -397,18 +404,19 @@ if (terrSeen) {
 //~flow
   alb *= 1.0 + flowShade;
 //~endflow
-  alb *= 1.0 - 0.38 * max(cav, 0.0) + 0.08 * max(-cav, 0.0);
-  alb *= mix(1.0, mix(0.74, 1.26, m1) * mix(0.9, 1.1, m2), uMottle);
-  alb *= mix(vec3(1.0), mix(vec3(1.04, 1.0, 0.95), vec3(0.96, 1.0, 1.05), m2), uMottle);
-  float st = smoothstep(0.5, 0.78, terrainNoise1(P.xz / mix(11.0, 3.3, uMottle) + 21.0) * 0.55 + macro * 0.45);
+  // Relief that holds at any distance and in any light: hollows dark, crests pale, one flank of
+  // every rise and gully a shade deeper than the other.
+  alb *= (1.0 - 0.3 * cav) * (1.0 + 0.6 * dot(wn.xz, vec2(0.55, 0.83)));
+  alb *= 1.0 + (0.6 + 0.7 * uMottle) * (m0 - 0.5);
+  alb *= 1.0 + uMottle * (0.52 * m1 - 0.26 + (m2 - 0.5) * vec3(0.12, 0.2, 0.3));
+  float st = smoothstep(0.5, 0.78, m2 * 0.55 + macro * 0.45);
   st *= uStainAmount * (0.55 + 0.9 * rockT + 0.5 * max(cav, 0.0));
   alb = mix(alb, uStain * lum, clamp(st, 0.0, 0.85));
 
   if (uStrata.y > 0.0) {
     // Horizontal bands on slopes: warm and cool beds of uneven thickness, a thin dark joint between.
     float sd = -P.y / max(uExaggeration, 1e-3);
-    float wob = (terrainNoise1(P.xz / 17.0) - 0.5) * 1.6;
-    float bandT = sd / uStrata.x + wob;
+    float bandT = sd / uStrata.x + (m2 - 0.5) * 1.6;
     float bi = floor(bandT);
     float bh = terrainHash1(ivec2(int(bi), 3));
     float joint = smoothstep(0.0, 0.07, fract(bandT));
@@ -422,6 +430,23 @@ if (terrSeen) {
     alb *= mix(vec3(1.0), uDepthTint, smoothstep(uDepthShade.x, uDepthShade.y, surfDepth));
   }
   diffuseColor.rgb *= alb;
+
+  // A sonar pulse shows the lie of the land: raked from beside its source, hollows dark and crests
+  // bright, with the ground's own grain and patches. The contours come with the post pass.
+  vec3 rel = uOptics[1].xyz - P;
+  float far = length(rel);
+  float since = uOptics[1].w - far / uOptics[2].y;
+  if (since > 0.0 && far < uOptics[2].w) {
+    float grain = dot(alb, vec3(1.0)) / dot(uColA * wA + uColB * wB + uColC * wC, vec3(1.0));
+    float echo = 0.12 - 0.4 * cav + 1.1 * dot(wn.xz, mat2(0.62, 0.78, -0.78, 0.62) * rel.xz) / far;
+    echo = clamp(echo, 0.04, 0.8) * min(grain * (0.4 + 0.6 * grain), 2.2) * (1.0 - far / uOptics[2].w);
+    since /= uOptics[2].z;
+    float thru = 0.0;
+#ifdef FOG_EXP2
+    thru = min(fogDensity * vFogDepth, 1.58);  // sound is not lost in the murk that light is
+#endif
+    totalEmissiveRadiance += vec3(0.0085, 0.061, 0.105) * uOptics[2].x * echo * exp(thru * thru - since * since);
+  }
 }
 
 // @rough

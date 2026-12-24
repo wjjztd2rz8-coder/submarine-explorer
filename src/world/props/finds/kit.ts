@@ -47,7 +47,7 @@ export const S = {
   leather: { color: 0x3b2417, rough: 0.55, relief: 0.006, freq: 45, worn: 0.4 },
   leatherTan: { color: 0x6b4526, rough: 0.6, relief: 0.006, freq: 45, worn: 0.45 },
   sole: { color: 0x1d1511, rough: 0.8, relief: 0.004, freq: 40, worn: 0.4 },
-  coal: { color: 0x0b0a0a, rough: 0.3, relief: 0.02, freq: 14, worn: 0.25 },
+  coal: { color: 0x0e0d0c, rough: 0.72, relief: 0.012, freq: 14, worn: 0.6 },
   wood: { color: 0x4b3220, rough: 0.88, relief: 0.01, freq: 12, worn: 0.6 },
   mud: { color: 0x544a3c, rough: 1, relief: 0.06, freq: 3, worn: 0.5 },
   basalt: { color: 0x24211f, rough: 0.78, relief: 0.07, freq: 3.2, worn: 0.6 },
@@ -130,6 +130,36 @@ export class SurfaceBin {
     g.setAttribute('aFx', new THREE.BufferAttribute(painted.fx, 3));
     this.parts.push(g);
     return this;
+  }
+
+  /**
+   * Mud on everything added so far: thick on upward faces, a stained tide mark up to `line` metres
+   * above the seabed. Glaze and glass under it go dull. `amount` 0..1.
+   */
+  *silt(ground: (x: number, z: number) => number, amount: number, line = 0.05): Steps<void> {
+    const mud = new THREE.Color(0x665b4c);
+    const stain = new THREE.Color(0x4a3521);
+    for (const g of this.parts) {
+      const pos = g.getAttribute('position');
+      const nor = g.getAttribute('normal');
+      const col = g.getAttribute('color');
+      const surf = g.getAttribute('aSurf');
+      // One height for the whole of a small thing.
+      const y0 = ground(pos.getX(0), pos.getZ(0));
+      yield;
+      for (let i = 0; i < pos.count; i++) {
+        const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+        const n = fbm3(x * 9, y * 9, z * 9, 77, 2);
+        const up = THREE.MathUtils.smoothstep(nor.getY(i) + 0.9 * (n - 0.5), 0.15, 0.8) * amount;
+        const low = 1 - THREE.MathUtils.smoothstep(y - y0 + 0.05 * (n - 0.5), 0, line);
+        _c.fromBufferAttribute(col, i);
+        _c.multiplyScalar(1 - 0.45 * amount * n);
+        _c.lerp(stain, 0.55 * low).lerp(mud, 0.92 * up);
+        col.setXYZ(i, _c.r, _c.g, _c.b);
+        const dull = Math.max(up, 0.7 * low, 0.35 * amount);
+        surf.setX(i, surf.getX(i) + (0.95 - surf.getX(i)) * dull);
+      }
+    }
   }
 
   /** Move the piece just added (its colours were worked out where it was built). */
@@ -310,6 +340,8 @@ export function groundPatch(
   h: (x: number, z: number, t: number) => number,
   rings = 14,
   segs = 48,
+  /** How far under the ground its rim goes, in metres. */
+  tuck = 0.25,
 ) {
   const pos: number[] = [];
   const idx: number[] = [];
@@ -320,7 +352,7 @@ export function groundPatch(
       const x = Math.cos(a) * rx * t;
       const z = Math.sin(a) * rz * t;
       const edge = THREE.MathUtils.smoothstep(t, 0.72, 1);
-      pos.push(x, ground(x, z) + h(x, z, t) * (1 - edge) - edge * 0.25, z);
+      pos.push(x, ground(x, z) + h(x, z, t) * (1 - edge) - edge * tuck, z);
       if (i < rings) {
         const k = (j + 1) % segs;
         const a0 = i * segs + j;
