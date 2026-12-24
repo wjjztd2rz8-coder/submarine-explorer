@@ -126,3 +126,8 @@ $ python3 tools/validate_landmark.py kamaehuakanaloa --strict
   read was not possible this session.
 - No photogrammetric or published shape data for the Hiolo vent chimneys/mounds was found; the
   three placed chimney props are generic reconstructions.
+
+## W21 copy and fact-check update (2026-12-24)
+
+- Added the 1996 Lōʻihi Science Team SOEST report (`https://www.soest.hawaii.edu/earthsciences_archive/HCV/loihi-summary.html`) documenting Pele's Pit (600 m wide, 300 m deep, >4,000 quakes) and iron-oxidising mats reforming within a day of sampling.
+- Added Fleming et al. 2013 (`https://academic.oup.com/femsec/article/85/1/116/571737`) for sheath-forming iron-oxidising Zetaproteobacteria at Hiolo.

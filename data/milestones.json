@@ -259,7 +259,7 @@
     "id": "whale-shark-dive",
     "depth_m": 1928,
     "title": "Whale shark, far down",
-    "line": "Though known as a surface swimmer, a tagged whale shark glided down to 1,928 m in the Gulf of Mexico.",
+    "line": "Whale sharks mostly feed near the surface, so researchers were surprised when one tagged in the Gulf of Mexico glided 1,928 m down.",
     "kind": "creature",
     "source": "https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0142156"
   },
@@ -403,7 +403,7 @@
     "id": "deepest-internet-cable",
     "depth_m": 8000,
     "title": "Cables in the deep",
-    "line": "Undersea internet cables are built to work 8,000 m down. Cables like these carry 99% of global data.",
+    "line": "Undersea fibre-optic cables work 8,000 m down, and cables like them carry roughly 99 percent of international data.",
     "kind": "scale",
     "source": "https://www.nec.com/en/global/prod/nw/submarine/index.html"
   },

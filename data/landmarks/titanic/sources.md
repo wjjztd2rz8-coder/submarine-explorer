@@ -112,3 +112,8 @@ Pages re-fetched (Wikipedia as raw wikitext, the Oceanus PDF as text) to check t
 - The 1986 Explorers Club plaque on a bow capstan comes from a single source (Paul Lee, citing Ballard's autobiography).
 - Individual bollards and deck cranes in the debris field were not confirmed in any source consulted. D3 removed the unmarked deck-fittings POI and its guide entry; the mapped seabed channel remains a terrain scan.
 - The Magellan 2022 scan (source 21) would give exact geometry but is proprietary.
+
+## W21 copy and fact-check update (2026-12-24)
+
+- Verified stacked china dishes and wine bottles lying in neat rows after wooden crates and pantry cabinets rotted away (Encyclopedia Titanica / Adam Jahiel 1987, `https://www.encyclopedia-titanica.org/titanic-dishes.html`; RMS Titanic Inc., `https://rmstitanicinc.com/titanic-artifacts/`; NOAA 2004/2010).
+- Added Sembrat, Miller and Bello 2012 (`https://evergreene.com/wp-content/uploads/2012/10/RMS-Titanic-Big-Piece-A-Case-Study-and-Critical-Evaluation_J.Sembrat_2012.pdf`) for Big Piece conservation details.

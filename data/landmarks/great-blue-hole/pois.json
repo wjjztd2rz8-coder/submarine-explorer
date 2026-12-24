@@ -4,7 +4,7 @@
   "pois": [
     {
       "id": "great-blue-hole-stalactites",
-      "name": "Stalactite gallery",
+      "name": "Stalactite cavern",
       "lat": 17.3156,
       "lon": -87.53705,
       "snap_to_seabed": true,
@@ -28,7 +28,7 @@
     },
     {
       "id": "great-blue-hole-lower-chamber",
-      "name": "Lower chamber",
+      "name": "Conch graveyard",
       "lat": 17.31605,
       "lon": -87.535318,
       "snap_to_seabed": true,
@@ -52,7 +52,7 @@
     },
     {
       "id": "great-blue-hole-stalactites-east",
-      "name": "Eastern stalactite gallery",
+      "name": "Cave overhang",
       "lat": 17.31473,
       "lon": -87.53502,
       "snap_to_seabed": true,
@@ -102,7 +102,7 @@
     },
     {
       "id": "great-blue-hole-western-dropoff",
-      "name": "West reef drop-off",
+      "name": "Fallen reef block",
       "lat": 17.3153,
       "lon": -87.596,
       "snap_to_seabed": true,

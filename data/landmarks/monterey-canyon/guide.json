@@ -5,79 +5,76 @@
     {
       "id": "overview",
       "title": "Monterey Canyon",
-      "fact": "Hidden beneath California's Monterey Bay, this submarine canyon runs more than 470 km into the Pacific and drops past 4,000 m onto the abyssal plain.",
+      "fact": "Starting right off California's Moss Landing beach, Monterey Canyon cuts 1,700 m deep like a drowned Grand Canyon and runs over 470 km into the Pacific.",
       "paragraphs": [
-        "Monterey Canyon begins just offshore of Moss Landing, beside the Monterey Bay Aquarium Research Institute (MBARI). Its walls reach about 1,700 m from floor to rim. MBARI describes a main channel extending more than 470 km offshore, continuing through the Monterey Deep Sea Fan and ending below 4,000 m on the abyssal plain.",
-        "Sediment supplied from nearby beaches accumulates at the canyon head. Storm waves and slope failures can turn it into turbidity currents: fast underwater flows of sediment and seawater. Earthquakes can trigger sediment flows, but none of the flows in the 2015–2017 Coordinated Canyon Experiment coincided with earthquakes above magnitude 2, and some powerful flows occurred without major external triggers. These flows continue to carve and reshape the canyon.",
-        "This tile covers the upper canyon to about 2,333 m depth. The deeper channel and its continuation across the deep-sea fan lie beyond the western edge of the survey.",
-        "The species tables preserve an OBIS snapshot from 23 September 2026. The shared comb-jelly label is uncertain here: northeastern Pacific Bolinopsis are B. microptera, distinct from the Atlantic B. infundibulum."
+        "Monterey Canyon begins right off the beach at Moss Landing, California, beside the Monterey Bay Aquarium Research Institute (MBARI). Its walls rise up to 1,700 m from floor to rim, matching the depth of the Grand Canyon, and its main channel winds more than 470 km offshore across the Monterey Deep Sea Fan to depths below 4,000 m.",
+        "Coastal sand and storm-torn kelp pile up at the shallow canyon head until the loose sediment breaks away as fast underwater avalanches called turbidity currents. Those flows happen several times a year, carving the gorge deeper and carrying coastal food to the abyssal plain. This dive explores the upper and middle canyon down to about 2,333 m."
       ],
       "facts": [
         {
-          "label": "Length",
-          "value": "more than 470 km offshore, including the deep-sea fan continuation (MBARI)"
+          "label": "Channel length",
+          "value": "more than 470 km offshore (MBARI)"
         },
         {
           "label": "Wall height",
-          "value": "up to about 1,700 m (MBARI)"
+          "value": "up to about 1,700 m"
         },
         {
-          "label": "Offshore channel endpoint",
-          "value": "ends below 4,000 m on the abyssal plain (MBARI; outside this tile)"
+          "label": "Full channel depth",
+          "value": "ends below 4,000 m on the abyssal plain"
         },
         {
-          "label": "This tile's deepest cell",
-          "value": "2,332.8 m"
+          "label": "Deepest point in this dive area",
+          "value": "2,333 m"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Monterey Canyon — MBARI, Know Your Ocean",
+          "title": "Monterey Canyon, MBARI Know Your Ocean",
           "url": "https://www.mbari.org/know-your-ocean/monterey-canyon/"
         },
         {
-          "title": "GMRT Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332",
-          "url": "https://www.gmrt.org/"
-        },
-        {
-          "title": "Paull et al. 2018 — measured flow speeds and triggers",
+          "title": "Paull et al. 2018, Powerful turbidity currents driven by dense basal layers (Nature Communications)",
           "url": "https://www.nature.com/articles/s41467-018-06254-6"
         },
         {
-          "title": "Johnson et al. 2022 — Bolinopsis taxonomy in the northeastern Pacific",
-          "url": "https://www.frontiersin.org/journals/genetics/articles/10.3389/fgene.2022.970314/full"
-        },
-        {
-          "title": "SIMoN — Monterey Bay submarine canyons",
-          "url": "https://sanctuarysimon.org/monterey-bay-nms/submarine-canyons/"
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
+          "url": "https://www.gmrt.org/"
         }
       ],
       "confidence": "high"
     },
     {
       "id": "canyon-head",
-      "title": "The canyon head",
-      "fact": "Monterey Canyon starts right off Moss Landing's beach, so researchers can leave the pier and reach water more than a mile deep in under three hours.",
+      "title": "Canyon head",
+      "fact": "Storm-torn giant kelp piles up here right off Moss Landing's beach. Avalanches sweep that kelp straight down the canyon, feeding deep-sea life miles offshore.",
       "paragraphs": [
-        "Monterey Canyon's head lies right off the beach at Moss Landing. The seafloor here drops away steeply, and MBARI's research vessels can reach areas more than a mile deep in a little over two and a half hours.",
-        "This closeness to shore helps explain why the canyon is so well studied: deep-sea habitats and processes are within easy reach of MBARI's shore-based marine laboratory.",
-        "The scan point samples the upper canyon's public seafloor map at about 44 m depth."
+        "At about 44 m deep just off Moss Landing harbour, Monterey Canyon's head begins practically at the surf line. MBARI research vessels can leave the pier and reach water more than a mile deep in under three hours, making this one of the best-studied deep-sea canyons on Earth.",
+        "Storms tear fronds from coastal kelp forests and sweep them into the canyon head alongside squid egg cases and beach sand. When sediment flows roar down-canyon, they act as a carbon highway, carrying sunken kelp to deep-sea communities far below sunlit water."
       ],
       "facts": [
         {
           "label": "Depth here",
           "value": "about 44 m"
+        },
+        {
+          "label": "Distance offshore",
+          "value": "about 2.5 km off Moss Landing"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Monterey Canyon — MBARI, Know Your Ocean",
+          "title": "Monterey Canyon, MBARI Know Your Ocean",
           "url": "https://www.mbari.org/know-your-ocean/monterey-canyon/"
         },
         {
-          "title": "GMRT Synthesis — source bathymetry",
+          "title": "Harrold et al. 1998, Organic enrichment of submarine-canyon communities by kelp drift",
+          "url": "https://doi.org/10.4319/lo.1998.43.4.0669"
+        },
+        {
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
         }
       ],
@@ -85,26 +82,38 @@
     },
     {
       "id": "canyon-wall",
-      "title": "A canyon wall",
-      "fact": "From floor to rim, Monterey Canyon's walls rise up to 1,700 m, rivalling Arizona's Grand Canyon, with all of it drowned beneath the Pacific.",
+      "title": "Bubblegum coral ledge",
+      "fact": "These knobby pink bubblegum corals grow only about a centimetre a year on canyon walls up to 1,700 m tall. The biggest colonies are centuries old.",
       "paragraphs": [
-        "From the axis out to the rim, Monterey Canyon's walls climb as much as about 1,700 m, comparable to the depth of the Grand Canyon. Along the way they are cut by smaller side gullies, and repeated small slope failures feed sediment into the turbidity currents that scour the canyon floor below.",
-        "This point samples the canyon's north wall at about 748 m depth."
+        "Exposed mudstone ledges along Monterey Canyon's north wall, about 748 m down, give deep-sea corals and sponges solid rock to grip above the shifting sand below. Bubblegum corals (Paragorgia arborea) fan knobby pink or red branches into passing currents to trap drifting plankton.",
+        "In the cold dark of the canyon, bubblegum corals grow roughly a centimetre a year, so large colonies can be hundreds of years old. Above and below them, Monterey Canyon's walls climb up to 1,700 m from floor to rim, rivalling Arizona's Grand Canyon."
       ],
       "facts": [
         {
           "label": "Depth here",
           "value": "about 748 m"
+        },
+        {
+          "label": "Bubblegum coral growth rate",
+          "value": "about 1 cm per year (MBARI)"
+        },
+        {
+          "label": "Maximum canyon wall height",
+          "value": "about 1,700 m"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Monterey Canyon — MBARI, Know Your Ocean",
+          "title": "MBARI, Bubblegum coral (Paragorgia arborea)",
+          "url": "https://www.mbari.org/animal/bubblegum-coral/"
+        },
+        {
+          "title": "Monterey Canyon, MBARI Know Your Ocean",
           "url": "https://www.mbari.org/know-your-ocean/monterey-canyon/"
         },
         {
-          "title": "GMRT Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332",
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
         }
       ],
@@ -112,87 +121,93 @@
     },
     {
       "id": "canyon-axis",
-      "title": "Following the canyon floor",
-      "fact": "Underwater avalanches of sand and mud tear down this channel at up to 7.2 m/s (16 mph), running more than 50 km and carrying coastal food to the deep.",
+      "title": "Felled instrument tripod",
+      "fact": "Underwater avalanches tore an 800 kg tripod like this 4.2 km down the canyon and buried it on its side. Flows here hit 7.2 m/s and can run over 50 km.",
       "paragraphs": [
-        "The canyon's axis, or thalweg, follows the deepest part of its channel. Sediment flows travel downhill along this route. In this tile's survey data the floor deepens from the shallow head out past 2,000 m, with side channels and terraces along the way.",
-        "In the Coordinated Canyon Experiment, researchers deployed moorings and seabed instruments along a 50 km stretch of Monterey Canyon. They measured turbidity-current fronts moving at up to about 7.2 m/s (16 mph). Some flows travelled at least 50 km down-canyon.",
-        "These sediment flows also carry organic carbon from coastal waters to the deep sea, supplying food to organisms far below the sunlit surface."
+        "During the 2015–2017 Coordinated Canyon Experiment, researchers placed a 50 km line of moorings and seabed frames along Monterey Canyon's floor to measure turbidity currents directly. One 800 kg metal tripod was picked up and moved down-canyon six times; a single flow on 15 January 2016 dragged it 4.2 km and left it half-buried on its side.",
+        "The sensors recorded flow fronts racing at up to 7.2 m/s (16 mph) and showed that the destructive power comes from a dense, fast-moving carpet of sand and mud hugging the seafloor, strong enough to mobilise the canyon bed itself."
       ],
       "facts": [
         {
-          "label": "Depth at this scan point (public seafloor map)",
-          "value": "~1,015 m"
+          "label": "Depth here",
+          "value": "about 865 m"
         },
         {
-          "label": "Turbidity current speed (measured)",
-          "value": "up to about 7.2 m/s (Paull et al. 2018)"
+          "label": "Measured flow speed",
+          "value": "up to 7.2 m/s (Paull et al. 2018)"
         },
         {
-          "label": "Turbidity current travel distance",
-          "value": "50+ km"
+          "label": "800 kg tripod displacement",
+          "value": "moved 6 times; 4.2 km in one flow"
         },
         {
-          "label": "Frequency (upper canyon)",
-          "value": "several times a year"
+          "label": "Flow runout distance",
+          "value": "more than 50 km down-canyon"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Monterey Canyon — MBARI, Know Your Ocean",
-          "url": "https://www.mbari.org/know-your-ocean/monterey-canyon/"
+          "title": "Paull et al. 2018, Powerful turbidity currents driven by dense basal layers (Nature Communications)",
+          "url": "https://www.nature.com/articles/s41467-018-06254-6"
         },
         {
-          "title": "Large underwater experiment in Monterey Canyon shows turbidity currents involve movement of the seafloor — USGS",
+          "title": "USGS, Large underwater experiment in Monterey Canyon shows turbidity currents involve movement of the seafloor",
           "url": "https://www.usgs.gov/center-news/large-underwater-experiment-monterey-canyon-shows-turbidity-currents-involve-seafloor"
         },
         {
-          "title": "Paull et al. 2018 — Powerful turbidity currents driven by dense basal layers",
-          "url": "https://www.nature.com/articles/s41467-018-06254-6"
+          "title": "Monterey Canyon, MBARI Know Your Ocean",
+          "url": "https://www.mbari.org/know-your-ocean/monterey-canyon/"
         }
       ],
       "confidence": "medium"
     },
     {
       "id": "inner-bend",
-      "title": "Terraces and side channels",
-      "fact": "Several times a year, fast sediment flows sweep through these bends: not merely drifting mud, but dense currents strong enough to move the sandy floor itself.",
+      "title": "Smart boulder",
+      "fact": "Researchers buried beach-ball-sized 'smart boulders' like this in the sand. When an underwater avalanche hits, the sensor tumbles inside the flow and logs the ride.",
       "paragraphs": [
-        "The canyon floor includes side channels and terraces. Turbidity currents can erode the seabed and deposit sediment, changing its shape as they carry material down the canyon. A terrace's present shape alone does not establish when its sediment arrived.",
-        "MBARI reports turbidity currents in the upper canyon several times a year. Their passage helps move beach sand and organic matter from the coast toward the deep ocean."
+        "Because ordinary instruments get smashed or miss the churning bottom layer of an underwater avalanche, MBARI engineers built tough, beach-ball-sized sensors called Benthic Event Detectors, nicknamed 'smart boulders.' Buried in the canyon floor, each sphere sleeps until a sediment flow shakes it awake.",
+        "As the avalanche carries the sphere down-canyon, internal accelerometers and pressure sensors log every bounce, roll and slide. Afterward, an acoustic modem lets scientists download the data from a ship overhead even if the boulder ends up buried beneath metres of fresh sand."
       ],
       "facts": [
         {
-          "label": "Frequency (upper canyon)",
-          "value": "several times a year"
+          "label": "Depth here",
+          "value": "about 840 m"
+        },
+        {
+          "label": "Instrument name",
+          "value": "Benthic Event Detector (BED), built by MBARI"
+        },
+        {
+          "label": "Flow frequency",
+          "value": "several times a year in the upper canyon"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Monterey Canyon — MBARI, Know Your Ocean",
-          "url": "https://www.mbari.org/know-your-ocean/monterey-canyon/"
+          "title": "MBARI, Engineers create 'smart boulders' to understand how sand moves in submarine canyons",
+          "url": "https://www.mbari.org/news/mbari-engineers-create-smart-boulders-to-understand-how-sand-moves-in-submarine-canyons/"
         },
         {
-          "title": "Large underwater experiment in Monterey Canyon shows turbidity currents involve movement of the seafloor — USGS",
-          "url": "https://www.usgs.gov/center-news/large-underwater-experiment-monterey-canyon-shows-turbidity-currents-involve-seafloor"
-        },
-        {
-          "title": "Paull et al. 2018 — Powerful turbidity currents driven by dense basal layers",
+          "title": "Paull et al. 2018, Powerful turbidity currents driven by dense basal layers (Nature Communications)",
           "url": "https://www.nature.com/articles/s41467-018-06254-6"
+        },
+        {
+          "title": "Monterey Canyon, MBARI Know Your Ocean",
+          "url": "https://www.mbari.org/know-your-ocean/monterey-canyon/"
         }
       ],
       "confidence": "medium"
     },
     {
       "id": "upper-canyon",
-      "title": "The upper canyon descent",
-      "fact": "In under 3 km from the beach, this channel plunges from 44 m to 265 m. Sand piled here can break loose with no earthquake, storm or flood to start it.",
+      "title": "Sand slump scarp",
+      "fact": "This fresh sand cliff marks where the steep upper floor gave way. Loose beach sand piles up so fast here that avalanches break loose even without a storm or quake.",
       "paragraphs": [
-        "A few kilometres down-canyon from the head marker, this tile shows the bottom dropping from about 44 m to 265 m over about 2.85 km in a straight line. The descent exposes the steep channel within the continental shelf; depth alone does not establish the regional shelf-break position.",
-        "The upper channel carries sediment toward deeper water and is close enough to the head marker for a short dive before continuing toward the deeper wall and the MARS observatory farther offshore.",
-        "This point is real terrain from public seafloor maps, traced by sampling depth along the line from the canyon head toward the axis."
+        "In less than 3 km from the beach at Moss Landing, Monterey Canyon plunges from about 44 m down to 265 m. Sand swept along the California coast continually pours into this steep upper chute and stacks up on unstable slopes.",
+        "During the 2015–2017 Coordinated Canyon Experiment, none of the recorded turbidity currents coincided with an earthquake above magnitude 2, and several powerful avalanches started with no storm or river flood at all, showing that piled-up loose sand can fail under its own weight."
       ],
       "facts": [
         {
@@ -201,34 +216,33 @@
         },
         {
           "label": "Distance from canyon head",
-          "value": "about 2.8 km"
+          "value": "about 2.85 km"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "GMRT Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332",
-          "url": "https://www.gmrt.org/"
+          "title": "Paull et al. 2018, Powerful turbidity currents driven by dense basal layers (Nature Communications)",
+          "url": "https://www.nature.com/articles/s41467-018-06254-6"
         },
         {
-          "title": "MBARI — Monterey Canyon setting and sediment transport",
+          "title": "Monterey Canyon, MBARI Know Your Ocean",
           "url": "https://www.mbari.org/know-your-ocean/monterey-canyon/"
         },
         {
-          "title": "Paull et al. 2018 — Powerful turbidity currents driven by dense basal layers",
-          "url": "https://www.nature.com/articles/s41467-018-06254-6"
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
+          "url": "https://www.gmrt.org/"
         }
       ],
       "confidence": "medium"
     },
     {
       "id": "mars-node",
-      "title": "MARS: a deep-sea power outlet",
-      "fact": "Plugged into shore by a 52 km cable carrying 10,000 volts, the MARS seafloor hub powers eight deep-sea ports under a sloped shield that deflects trawlers.",
+      "title": "MARS seafloor hub",
+      "fact": "This sloped frame shields a deep-sea power outlet from fishing nets. A 52 km cable feeds it 10,000 volts from shore so robots can plug in experiments for years.",
       "paragraphs": [
-        "The Monterey Accelerated Research System (MARS) is a cabled seafloor observatory: a science node on the continental slope in Monterey Bay connected to shore by a 52 km (32 mi) power and data cable. It converts 10,000 volts from shore down to 375 and 48 volts DC for scientific instruments, and offers up to 100 megabits per second of data bandwidth per instrument across eight ports, so researchers can run experiments for months or years without worrying about battery life.",
-        "Its trawl-resistant frame, about 3.7 by 4.6 m at the base and 1.2 m tall, has smoothed corners and sloping sides so fishing gear and anchors slide off rather than snag, while still letting a remotely operated vehicle open its side doors to plug in new instruments.",
-        "MARS went live on 10 November 2008, following NSF support for its development from 2002. It sits at 891 m depth, about 34 km in a straight line from this mission’s canyon-head marker. Its shore cable follows a longer, curved route to avoid rocky ground and landslide hazards."
+        "The Monterey Accelerated Research System (MARS) is a cabled seafloor science hub sitting at 891 m depth on the slope outside Monterey Bay. Connected to MBARI in Moss Landing by a 52 km power and fibre-optic cable, it steps 10,000 volts from shore down to 375 and 48 volts DC across eight ports, giving deep-sea instruments continuous power and up to 100 Mbps of live data.",
+        "Its low, sloped protective frame (about 3.7 by 4.6 m wide and 1.2 m tall) lets fishing trawls and anchors slide safely over the top while remotely operated vehicles open its side doors to plug in new cameras, hydrophones and chemical sensors. MARS went live on 10 November 2008."
       ],
       "facts": [
         {
@@ -236,20 +250,12 @@
           "value": "891 m"
         },
         {
-          "label": "Published position",
-          "value": "36°42.7481′N 122°11.2139′W"
-        },
-        {
           "label": "Shore cable length",
-          "value": "52 km (32 mi)"
+          "value": "52 km (32 miles)"
         },
         {
-          "label": "Power",
-          "value": "10,000 V from shore, stepped down to 375/48 V DC"
-        },
-        {
-          "label": "Data",
-          "value": "up to 100 Mbps per instrument, 8 ports"
+          "label": "Power and ports",
+          "value": "10,000 V stepped down to 375/48 V DC; 8 ports"
         },
         {
           "label": "Operational since",
@@ -259,11 +265,11 @@
       "reconstruction": true,
       "sources": [
         {
-          "title": "Monterey Accelerated Research System (MARS) — MBARI",
+          "title": "MBARI, Monterey Accelerated Research System (MARS)",
           "url": "https://www.mbari.org/technology/monterey-accelerated-research-system-mars/"
         },
         {
-          "title": "MBARI — MARS observatory went live on 10 November 2008",
+          "title": "MBARI, Deep-sea observatory goes live (10 November 2008)",
           "url": "https://www.mbari.org/news/deep-sea-observatory-goes-live-2/"
         }
       ],

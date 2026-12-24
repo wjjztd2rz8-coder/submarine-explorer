@@ -30,18 +30,18 @@
     "heading_deg": 190
   },
   "briefing": {
-    "summary": "Dive on the summit of Kama'ehuakanaloa, the youngest volcano in the Hawaiian chain, then scan the low-temperature, iron-rich hydrothermal vents inside Pele's Pit -- the crater left by the volcano's 1996 summit collapse. An optional stop traces the south rift zone.",
+    "summary": "Dive onto Kamaʻehuakanaloa, the youngest volcano in the Hawaiian chain, and inspect the warm iron-rich vents inside Pele's Pit, the crater opened by its 1996 collapse.",
     "depth_m": 1300,
     "facts": [
-      "Renamed from Lo'ihi to Kama'ehuakanaloa in July 2021 by the Hawai'i Board on Geographic Names, restoring a name drawn from Hawaiian mele recorded decades before the 1955 descriptive name.",
-      "The summit lies roughly 975-1,000 m below sea level. Future emergence depends on eruption rates; USGS gives a speculative estimate of as much as 200,000 years.",
-      "More than 4,000 earthquakes were recorded between 16 July and 9 August 1996. Summit collapse formed Pele's Pit, about 600 m wide, with its floor about 300 m below the previous surface.",
-      "Vent fluids here are low in sulfide and rich in dissolved iron, feeding iron-oxidizing microbial mats instead of the black-smoker chimneys found at sulfide-rich vent fields."
+      "Renamed from Lōʻihi to Kamaʻehuakanaloa in July 2021 by the Hawaiʻi Board on Geographic Names, restoring a name from Hawaiian chants recorded before the 1955 name.",
+      "The summit sits roughly 975 m below sea level; USGS estimates it could take up to 200,000 years to reach the surface.",
+      "More than 4,000 earthquakes struck between 16 July and 9 August 1996, collapsing part of the summit into Pele's Pit: 600 m wide and 300 m deep.",
+      "Vent fluids here are rich in dissolved iron and low in sulfide, feeding rusty blankets of iron-oxidising microbes instead of black smokers."
     ],
     "hazards": [
-      "This is an active volcano: seismic swarms and eruptions have reshaped the summit before (1996) and could again.",
-      "Research cruises measured warm diffuse fluids at Hiolo, with mean temperatures around 40-47 degC. Keep clear of active orifices.",
-      "Steep local relief around Pele's Pit and the south rift; watch altitude near the vent sites."
+      "This is an active volcano: earthquake swarms and eruptions have reshaped the summit before and could again.",
+      "Warm diffuse fluids around 40–47 °C seep from the Hiolo vents. Keep clear of active openings.",
+      "Steep local relief around Pele's Pit and the south rift; watch altitude near the vents."
     ]
   },
   "objectives": [
@@ -50,7 +50,7 @@
       "type": "scan",
       "poi": "kh-hiolo-north",
       "primary": true,
-      "title": "Hiolo North vents",
+      "title": "Hiolo iron vents",
       "hint": "Head southwest of the summit into Pele's Pit, near 1,300 m."
     },
     {
@@ -58,7 +58,7 @@
       "type": "scan",
       "poi": "kh-hiolo-south",
       "primary": true,
-      "title": "Hiolo South vents",
+      "title": "Warm iron mats",
       "hint": "Look south of the summit inside Pele's Pit, around 1,275 m."
     },
     {
@@ -66,8 +66,8 @@
       "type": "scan",
       "poi": "kh-south-rift",
       "primary": false,
-      "title": "South rift",
-      "hint": "Follow the deepening volcanic slope south from the summit, around 1,280 m here."
+      "title": "South rift lava",
+      "hint": "Follow the volcanic slope south from the summit, around 1,270 m."
     }
   ],
   "completion": "all_primary",

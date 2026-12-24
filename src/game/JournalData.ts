@@ -56,7 +56,7 @@ export const EVENT_SIGHTINGS: Record<ExploreEventKind, GuideEntry> = {
     reconstruction: true,
     sources: [
       {
-        title: 'Mid-Cayman hydrothermal vents — discovery study',
+        title: 'Mid-Cayman hydrothermal vents, discovery study',
         url: 'https://www.nature.com/articles/ncomms1636',
       },
     ],
@@ -71,7 +71,7 @@ export const EVENT_SIGHTINGS: Record<ExploreEventKind, GuideEntry> = {
     reconstruction: true,
     sources: [
       {
-        title: 'MBARI — observations inside an underwater landslide',
+        title: 'MBARI, observations inside an underwater landslide',
         url: 'https://www.mbari.org/news/high-tech-smart-boulders-give-the-first-look-from-inside-an-underwater-landslide/',
       },
     ],
@@ -86,7 +86,7 @@ export const EVENT_SIGHTINGS: Record<ExploreEventKind, GuideEntry> = {
     reconstruction: true,
     sources: [
       {
-        title: 'NOAA — Hudson Canyon sanctuary overview',
+        title: 'NOAA, Hudson Canyon sanctuary overview',
         url: 'https://sanctuaries.noaa.gov/hudson-canyon/',
       },
     ],
