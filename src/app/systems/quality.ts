@@ -8,8 +8,8 @@
  *   resolution scale (pixel ratio / the tier's ceiling).
  * - Dynamic resolution (`core/Quality.ts` `DynamicResolution`) steps the pixel
  *   ratio down while frames run over budget and back up with headroom. It runs
- *   when the tier was auto-detected (`auto` setting or `?tier=auto`), so a
- *   saved fixed tier keeps its chosen pixel ratio.
+ *   for every player, also with a tier chosen by hand: speed comes before
+ *   sharpness. Only `?tier=` (measuring) keeps its ratio.
  *   `?dynres=1` forces it on and `?dynres=0` off.
  */
 
@@ -53,7 +53,7 @@ export function dynamicResolutionEnabled(
 ): boolean {
   if (param === '1') return true;
   if (param === '0') return false;
-  return source === 'auto';
+  return source !== 'url';
 }
 
 export function createQualitySystem(): GameSystem<
@@ -155,7 +155,8 @@ export function createQualitySystem(): GameSystem<
         const beat = screenRate.intervalMs || 1000 / 60;
         if (over && ms > beat * 1.5 && held.verdict === null) return dynres?.observe(ms);
         pending = dynres?.update(ms) ?? pending;
-        framePace.learn(ms, !dynres || dynres.pixelRatio <= dynres.minRatio);
+        // Half rate only once every cheaper picture has been tried.
+        framePace.learn(ms, dynres !== null && dynres.pixelRatio <= dynres.minRatio);
         if (ctx.quality.source !== 'auto') return;
         strugglingS = dynres?.struggling ? strugglingS + ms / 1000 : 0;
         // Lasting for days, so only what is certain: proven slow just now, in a window in use.

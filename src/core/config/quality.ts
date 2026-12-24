@@ -60,7 +60,7 @@ export const DEFAULT_QUALITY: QualityConfig = {
   tiers: {
     low: { maxPixelRatio: 1, touchMaxPixelRatio: 2 },
     medium: { maxPixelRatio: 1.5, touchMaxPixelRatio: 2 },
-    high: { maxPixelRatio: 2, touchMaxPixelRatio: 2 },
+    high: { maxPixelRatio: 1.75, touchMaxPixelRatio: 2 },
   },
   dynamicResolution: {
     budgetMs: 1000 / 55,

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Quick gate (about 3 minutes; all 13 about 4.5): static checks, build, core units, three keyboard dives, one touch dive.
 # Name all 13 sites only before a release that changes terrain, props or the find flow.
+# Never longer than five minutes (the owner's rule): it stops itself at 290 s and says so.
 # Usage: tools/playtest/gate.sh <gateDir> <port> [keyboard sites...]
 #   GATE_TOUCH="site:WxH ..."  touch dives (default: Titanic in portrait; "none" to skip)
 #   GATE_UNITS=0               skip the unit suite
@@ -9,6 +10,11 @@
 #                              Blue Hole; "all" for every one). The rest skip it. Touch always rides.
 # Writes <gateDir>/SUMMARY.txt; prints it at the end.
 set -u
+if [ -z "${GATE_LIMITED:-}" ]; then
+  GATE_LIMITED=1 timeout 290 "$0" "$@"; code=$?
+  [ $code = 124 ] && echo "FAIL: stopped at five minutes; make it shorter"
+  exit $code
+fi
 export PATH=$HOME/.local/node/bin:$PATH
 G=$(realpath -m "$1"); PORT=$2; shift 2
 SITES=("$@")

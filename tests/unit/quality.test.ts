@@ -170,7 +170,7 @@ describe('resolveQuality', () => {
             detected: { tier: detected },
             urlForced: url === 'medium' || url === 'auto',
           });
-          expect(dynamicResolutionEnabled(null, quality.source)).toBe(auto);
+          expect(dynamicResolutionEnabled(null, quality.source)).toBe(url !== 'medium');
           expect(records.get(SETTINGS_STORAGE_KEY)).toBe(original);
         }
       }
@@ -501,18 +501,18 @@ describe('DynamicResolution', () => {
     expect(dr.pixelRatio).toBe(ceiling);
   });
 
-  it('is on only for auto-detected tiers unless ?dynres= says otherwise', () => {
-    expect(dynamicResolutionEnabled(null, 'setting')).toBe(false);
+  it('is on for every player, and off for ?tier=, unless ?dynres= says otherwise', () => {
+    expect(dynamicResolutionEnabled(null, 'setting')).toBe(true);
     expect(dynamicResolutionEnabled(null, 'url')).toBe(false);
     expect(dynamicResolutionEnabled(null, 'auto')).toBe(true);
     expect(dynamicResolutionEnabled('0', 'auto')).toBe(false);
-    expect(dynamicResolutionEnabled('1', 'setting')).toBe(true);
+    expect(dynamicResolutionEnabled('1', 'url')).toBe(true);
   });
 
   it('caps pixel ratio per tier', () => {
     const t = DEFAULT_CONFIG.quality.tiers;
     expect([t.low.maxPixelRatio, t.medium.maxPixelRatio, t.high.maxPixelRatio]).toEqual([
-      1, 1.5, 2,
+      1, 1.5, 1.75,
     ]);
   });
 });
@@ -706,7 +706,7 @@ it('caps desktop tiers independently while preserving every handheld tier', () =
   for (const [tier, expected] of [
     ['low', 1],
     ['medium', 1.5],
-    ['high', 2],
+    ['high', 1.75],
   ] as const) {
     expect(qualityPixelRatio(tier, desktop, DEFAULT_CONFIG.quality)).toBe(expected);
     for (const hints of [{ touchPrimary: true }, { mobileUa: true }]) {

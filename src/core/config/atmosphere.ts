@@ -160,7 +160,7 @@ export const DEFAULT_WATER: WaterConfig = {
     stageLight: 32,
     stageFill: 8,
     beamGain: 2.6,
-    shadowSize: { low: 0, medium: 1024, high: 2048 },
+    shadowSize: { low: 0, medium: 1024, high: 1024 },
     shadowRangeM: 260,
   },
 
@@ -219,8 +219,8 @@ export const DEFAULT_WATER: WaterConfig = {
       aberration: 1.4,
       bloomLevels: 2,
       rayOctaves: 2,
-      msaa: 4,
-      beamSteps: 18,
+      msaa: 0,
+      beamSteps: 10,
     },
   },
 };

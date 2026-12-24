@@ -141,13 +141,13 @@ export interface TerrainFidelity {
 export const MONTEREY_FIDELITY: TerrainFidelity = {
   focus: { lat: 36.7872, lon: -122.0133, radiusM: 1400, fadeM: 450 },
   chunkCells: 16,
-  nearSubdiv: { low: 1, medium: 4, high: 8 },
+  nearSubdiv: { low: 1, medium: 4, high: 4 },
   reliefM: 1.2,
   reliefWavelengthM: 48,
   normalStrength: 0.24,
   // Medium reserves frame geometry for the sub, swimming life and scatter even when all
   // four canyon banks are in view. Keep the old vertical resolution and refine the hero face.
-  wallSegments: { low: [220, 150], medium: [230, 150], high: [520, 280] },
+  wallSegments: { low: [220, 150], medium: [230, 150], high: [230, 150] },
 };
 
 export const LOST_CITY_FIDELITY: TerrainFidelity = {
@@ -156,7 +156,7 @@ export const LOST_CITY_FIDELITY: TerrainFidelity = {
   // inside the dense envelope, with rounded relief on the carbonate massif.
   focus: { lat: 30.124, lon: -42.1195, radiusM: 650, fadeM: 250 },
   chunkCells: 16,
-  nearSubdiv: { low: 1, medium: 4, high: 8 },
+  nearSubdiv: { low: 1, medium: 4, high: 4 },
   reliefM: 1.0,
   reliefWavelengthM: 48,
   // Parallel sine beds and z-stretched rills read as stretched stripes on the slope.
@@ -175,7 +175,7 @@ export const DEFAULT_TERRAIN: TerrainConfig = {
       resolveLow: true,
       focus: { lat: 18.54635, lon: -81.71795, radiusM: 70, fadeM: 40 },
       chunkCells: 8,
-      nearSubdiv: { low: 5, medium: 10, high: 16 },
+      nearSubdiv: { low: 5, medium: 10, high: 10 },
       reliefM: 2.4,
       reliefWavelengthM: 13,
       reliefBed: 0,
@@ -189,7 +189,7 @@ export const DEFAULT_TERRAIN: TerrainConfig = {
       resolveLow: true,
       focus: { lat: 41.7325, lon: -49.94694, radiusM: 130, fadeM: 40 },
       chunkCells: 8,
-      nearSubdiv: { low: 6, medium: 8, high: 12 },
+      nearSubdiv: { low: 6, medium: 8, high: 8 },
       reliefM: 0,
       reliefWavelengthM: 24,
       scour: {
@@ -215,7 +215,7 @@ export const DEFAULT_TERRAIN: TerrainConfig = {
       resolveLow: true,
       focus: { lat: 48.15, lon: -16.117, radiusM: 150, fadeM: 60 },
       chunkCells: 8,
-      nearSubdiv: { low: 6, medium: 8, high: 12 },
+      nearSubdiv: { low: 6, medium: 8, high: 8 },
       reliefM: 0,
       reliefWavelengthM: 24,
       scour: {
@@ -238,7 +238,7 @@ export const DEFAULT_TERRAIN: TerrainConfig = {
       resolveLow: true,
       focus: { lat: 17.3156, lon: -87.5356, radiusM: 240, fadeM: 60 },
       chunkCells: 8,
-      nearSubdiv: { low: 16, medium: 16, high: 32 },
+      nearSubdiv: { low: 16, medium: 16, high: 16 },
       reliefM: 0,
       reliefWavelengthM: 24,
       normalStrength: 0.18,
@@ -318,10 +318,10 @@ export const DEFAULT_TERRAIN: TerrainConfig = {
       scatterRangeM: 180,
     },
     high: {
-      detailSubdiv: 3,
-      detailOctaves: 4,
+      detailSubdiv: 2,
+      detailOctaves: 3,
       textureSize: 1024,
-      lodDistanceScale: 1.8,
+      lodDistanceScale: 1.25,
       pbrNormals: true,
       textureBreakup: true,
       scatterDensity: 1,

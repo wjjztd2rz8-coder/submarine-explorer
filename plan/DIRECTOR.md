@@ -323,3 +323,13 @@ Measured from the logs of Dec 23 and 24, every item over 5 minutes:
 - Unproven: real Safari (its owner's eyes), a real weak GPU, macOS's own slowdown. Watch for: a single 133 ms frame seen in 2 of 6 Chromium dives on the Mac.
 - Weak: Titanic's hull is almost black with lamps off; the whale shark takes about 25 s to show; first opening of the close view takes about 0.2 s; Monterey's avalanche and scenery swaps are not covered by the entrance check.
 - Still on the Mac: the clean worktree on `t3/profile-submarine-freezes`.
+
+### Owner playtest 3, Dec 24 evening: speed only from here
+
+Owner: performance is slipping, testing takes far too long, compute is wanted elsewhere. Rules now, above all earlier ones:
+
+- **Only changes that make the game faster for players**, or fix something broken. No new art, content or features unless the owner asks.
+- **A release check never takes more than five minutes** (`gate.sh` stops itself at 290 s). No helpers, no long measuring runs, no Mac test rounds by default; the owner's Copy report is the measure.
+- Cause of the slow Blue Hole (High chosen by hand, Firefox, median 32 ms): a hand-picked tier never lowered its resolution, and W29's half-rate pacing then locked it near 30. High also drew 1.8 million triangles, 4x edge smoothing and a 2048 shadow map on a double-density screen.
+- Done: resolution scaling for every player; half rate only after every lower resolution was tried; High at ratio 1.75, Medium's seabed mesh, no multisampling, 1024 shadow map. `tools/playtest/cost.mjs` gives a tier's graphics cost in 20 s.
+- Not done on purpose, looks only: the home line arriving with the sub, stalactite tops poking through the thin cave roof.
