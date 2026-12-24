@@ -223,3 +223,9 @@ Blue Hole hitches badly in its dive. The readout vanished during the dive.
 - 22:24: W14 (sub at half size, camera closer) and W15 (model finish: rusticles, anchors, torn bow end, Hudson rock, Blue Hole light patch, Titanic triangles in play) launched. Then W16 words (Neon): Bismarck depth line, GMRT, slowed echoes, README. Then all-13 gate and release.
 - W14 merged and published after gate12 (Titanic, Endurance, Beebe, Hudson, Challenger; Titanic touch; 0 errors). Rotate-your-phone message removed. W16 (Neon, words) running with W15.
 - W16 (Neon) merged, not yet published: plain find names, README, Journal echo note. Challenger mud no longer burnt or striped; at most three control cues at once. Publish these with W15 after the all-13 gate.
+
+### Dec 24, early: W15 and W16 published after the all-13 gate
+
+- gate13: all 13 sites by keyboard, Titanic by touch, 1,246 units, 0 errors.
+- W17 (Opus): volcanic outcrops at Hunga, Axial and Kamaʻehuakanaloa, Blake's coral hill. W18 (Neon): the seabed shader costs one 82 ms hitch in the Blue Hole fall, and one of 50 to 70 ms remains at the start of Titanic's.
+- After those: gate, release, then only fixes from the owner's play. No more new work.
