@@ -159,8 +159,8 @@ export function createQualitySystem(): GameSystem<
         if (ctx.quality.source !== 'auto') return;
         strugglingS = dynres?.struggling ? strugglingS + ms / 1000 : 0;
         // Lasting for days, so only what is certain: proven slow just now, in a window in use.
-        const certain = held.verdict === 'free' && document.hasFocus();
-        if (strugglingS > TOO_HEAVY_S && certain) noteTooHeavy(ctx.tier);
+        if (strugglingS > TOO_HEAVY_S && held.verdict === 'free' && document.hasFocus())
+          noteTooHeavy(ctx.tier);
       },
     },
   };
