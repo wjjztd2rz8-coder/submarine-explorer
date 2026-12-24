@@ -22,6 +22,7 @@
 
 import * as THREE from 'three';
 import { BIO, BIO_GLSL, BIO_VEC4 } from './bio.js';
+import { GROW, GROW_PARS, NO_GROW } from './growIn.js';
 import { installCompactLight } from './compactLight.js';
 
 /**
@@ -141,9 +142,9 @@ const FOG_FRAG = /* glsl */ `
     vec3 fogFactor = vec3(smoothstep(fogNear, fogFar, vFogDepth));
   #endif
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
-  #if defined(SURFACE_PING) && defined(OPAQUE)
+  #if defined(SURFACE_PING) && (defined(OPAQUE) || defined(SOLID_BY_ALPHA))
     // Sound passes through smoke, silt and jelly: only solid things are drawn.
-    if (uOptics[1].w >= 0.0) {
+    if (uOptics[1].w >= 0.0 && gl_FragColor.a > 0.98) {
       mat3 toWorld = transpose(mat3(viewMatrix));
       vec3 pingAt = toWorld * vPingView + cameraPosition;
       vec3 pingN = normalize(cross(dFdx(vPingView), dFdy(vPingView)));
@@ -186,11 +187,13 @@ export function installWaterOptics(surfacePing: boolean): void {
   installed = true;
   const c = THREE.ShaderChunk as Record<string, string>;
   const define = surfacePing ? '#define SURFACE_PING\n' : '';
-  c.fog_pars_vertex = define + FOG_VERT_PARS;
+  c.fog_pars_vertex = define + FOG_VERT_PARS + GROW_PARS;
+  c.project_vertex = GROW + c.project_vertex!;
   c.fog_vertex = FOG_VERT;
   c.fog_pars_fragment = define + FOG_FRAG_PARS;
   c.fog_fragment = FOG_FRAG;
   installCompactLight(c);
+  THREE.ShaderLib.standard.uniforms.uGrow = { value: NO_GROW };
   for (const lib of Object.values(THREE.ShaderLib)) {
     if (lib.uniforms && 'fogColor' in lib.uniforms) {
       lib.uniforms.uOptics = { value: OPTICS };

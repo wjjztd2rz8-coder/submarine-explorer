@@ -325,7 +325,7 @@ export class PresetSystem {
   private currentMode: CurrentMode;
 
   constructor(private readonly o: PresetSystemOptions) {
-    reserveGlowLights(o.scene, o.tileId);
+    reserveGlowLights(o.scene);
     const pc = o.config.presets;
     this.currentMode = o.currentMode;
     this.visuals = o.tier !== 'low' && pc.tierParticleScale[o.tier] > 0;

@@ -15,6 +15,7 @@
  */
 
 import * as THREE from 'three';
+import { plainSurface } from '../../../render/lights.js';
 import type { WreckDetail } from './detail.js';
 import { woodMaps } from './textures.js';
 import { sliced, type Steps } from '../../../util/slices.js';
@@ -73,7 +74,8 @@ function rustedPlates(
   welded: boolean,
 ): void {
   mat.onBeforeCompile = (shader) => {
-    if (stains) shader.uniforms.uStains = { value: stains };
+    shader.uniforms.uStains = { value: stains ?? noStains() };
+    shader.uniforms.uWelded = { value: welded };
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -81,7 +83,8 @@ function rustedPlates(
 varying vec2 vPlate;
 varying vec3 vHull;
 varying vec3 vHullN;
-${stains ? 'attribute vec2 uv1;\nvarying vec2 vStain;' : ''}`,
+attribute vec2 uv1;
+varying vec2 vStain;`,
       )
       .replace(
         '#include <begin_vertex>',
@@ -89,7 +92,7 @@ ${stains ? 'attribute vec2 uv1;\nvarying vec2 vStain;' : ''}`,
 vPlate = uv;
 vHull = position;
 vHullN = normal;
-${stains ? 'vStain = uv1;' : ''}
+vStain = uv1;
 #ifdef USE_INSTANCING
   vHull = mat3(instanceMatrix) * position + fract(instanceMatrix[3].xyz * 0.137) * 40.0;
   vHullN = normalize(mat3(instanceMatrix) * normal);
@@ -103,7 +106,9 @@ ${fine ? '#define STEEL_FINE' : ''}
 varying vec2 vPlate;
 varying vec3 vHull;
 varying vec3 vHullN;
-${stains ? 'uniform sampler2D uStains;\nvarying vec2 vStain;' : ''}
+uniform sampler2D uStains;
+uniform bool uWelded; // flush plating: butt welds, no laps and hardly a rivet
+varying vec2 vStain;
 ${RELIC_GLSL}
 float sHeight;
 float sRough;
@@ -154,12 +159,8 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
   float seamFade = side * (1.0 - smoothstep(0.08, 0.4, gw.y));
   float dv = 1.0 - uvp.y;
   float edge = min(dv, uvp.y); // to the nearest lap, in strakes (about 2 m)
-#ifdef STEEL_WELDED
-  float proud = 0.5; // flush plating: butt welds, no laps and hardly a rivet
-  seamFade *= 0.45;
-#else
-  float proud = mod(row, 2.0);
-#endif
+  float proud = uWelded ? 0.5 : mod(row, 2.0);
+  if (uWelded) seamFade *= 0.45;
   // Outer strakes stand off the inner ones: a step at both edges, and dirt in its corner.
   float step_ = (proud == 0.5 ? 0.0 : proud) * smoothstep(0.0, 0.006 + gw.y, edge);
   float corner = (1.0 - proud) * (1.0 - smoothstep(0.0, 0.05 + gw.y, edge));
@@ -169,9 +170,9 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
   float hollow = (1.0 - ribs * ribs) * smoothstep(0.35, 0.75, 0.6 * n1 + 0.4 * h2) * (1.0 - smoothstep(0.02, 0.08, gw.x));
 
   float rv = 0.0;
-#if defined( STEEL_FINE ) && ! defined( STEEL_WELDED )
+#ifdef STEEL_FINE
   float rf = side * (1.0 - smoothstep(0.0016, 0.006, gw.x)) * (1.0 - smoothstep(0.008, 0.03, gw.y));
-  if (rf > 0.0) {
+  if (rf > 0.0 && !uWelded) {
     // Two staggered rows along each lap, and one either side of the butt.
     vec2 rp = vec2(uvp.x * 48.0, edge * 15.0 - 0.25);
     float rr = floor(rp.y);
@@ -203,14 +204,12 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
   float wet = side * smoothstep(0.5, 0.68, fall + 0.1 * (1.0 - smoothstep(0.0, 0.6, dv)) * seamFade - 0.05);
   float weep = side * smoothstep(0.47, 0.33, fall);
   float stain = 0.0, dirt = 0.0;
-#ifdef STEEL_STAINS
   if (vStain.x >= 0.0) {
     // The map holds where each run goes; the noise gives it its ragged edge.
     vec2 sm = texture2D(uStains, vStain + vec2((r3 - 0.5) * 0.0006, 0.0)).rg;
     stain = smoothstep(0.08, 0.75, sm.r * (0.55 + 0.9 * r3) * (0.75 + 0.5 * n3));
     dirt = sm.g;
   }
-#endif
 
   vec3 iron = vec3(0.0105, 0.0078, 0.0066);
   vec3 umber = vec3(0.021, 0.0117, 0.0074);
@@ -278,9 +277,18 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
 #include <opaque_fragment>`,
       );
   };
-  if (stains) mat.defines = { ...mat.defines, STEEL_STAINS: '' };
-  if (welded) mat.defines = { ...mat.defines, STEEL_WELDED: '' };
-  mat.customProgramCacheKey = () => `wreck-steel-4-${fine}-${stains !== null}-${welded}`;
+  mat.customProgramCacheKey = () => `wreck-steel-5-${fine}`;
+  // Geometry without a place on a stain map says so.
+  Object.assign(mat, { defaultAttributeValues: { uv1: [-1, -1] } });
+}
+
+let blank: THREE.DataTexture | null = null;
+function noStains(): THREE.DataTexture {
+  if (!blank) {
+    blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+    blank.needsUpdate = true;
+  }
+  return blank;
 }
 
 /** Rusted steel: vertex colours carry the paint, the shader the rust, plating and relief. */
@@ -405,44 +413,17 @@ export function woodMaterial(detail: WreckDetail): THREE.MeshStandardMaterial {
 
 /** Untextured vertex-coloured material for small instanced fittings, debris and railings. */
 export function fittingMaterial(): THREE.MeshStandardMaterial {
-  return cachedMat('fitting', () => {
-    const m = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      vertexColors: true,
-      roughness: 0.88,
-      metalness: 0.15,
-    });
-    m.name = 'wreck-fitting';
-    return m;
-  });
+  return cachedMat('fitting', () => plainSurface({ roughness: 0.88, metalness: 0.15 }));
 }
 
 /** Mud and slide blocks: vertex-coloured, fully rough, not metallic. */
 export function sedimentMaterial(): THREE.MeshStandardMaterial {
-  return cachedMat('sediment', () => {
-    const m = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      vertexColors: true,
-      roughness: 1,
-      metalness: 0,
-    });
-    m.name = 'wreck-sediment';
-    return m;
-  });
+  return cachedMat('sediment', () => plainSurface({ roughness: 1, metalness: 0 }));
 }
 
 /** Sessile animals: soft, matte, vertex + instance coloured. */
 export function growthMaterial(): THREE.MeshStandardMaterial {
-  return cachedMat('growth', () => {
-    const m = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      vertexColors: true,
-      roughness: 0.97,
-      metalness: 0,
-    });
-    m.name = 'wreck-growth';
-    return m;
-  });
+  return cachedMat('growth', () => plainSurface({ roughness: 0.97, metalness: 0 }));
 }
 
 /** Rusticles: the hull's own iron, eaten and hung out to dry by bacteria. */
@@ -617,11 +598,7 @@ export function voidMaterial(): THREE.MeshBasicMaterial {
 
 /** Flat material for the far silhouette. */
 export function silhouetteMaterial(color: number): THREE.MeshStandardMaterial {
-  return cachedMat(`sil:${color}`, () => {
-    const m = new THREE.MeshStandardMaterial({ color, roughness: 0.95, metalness: 0.05 });
-    m.name = 'wreck-silhouette';
-    return m;
-  });
+  return cachedMat(`sil:${color}`, () => plainSurface({ color, roughness: 0.95, metalness: 0.05 }));
 }
 
 // ------------------------------------------------------------------ paint

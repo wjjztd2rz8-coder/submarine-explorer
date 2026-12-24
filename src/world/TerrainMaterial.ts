@@ -28,7 +28,7 @@ import { makeSceneTarget } from '../shaders/underwater.js';
 import { publicUrl } from '../util/publicUrl.js';
 import vertGlsl from '../shaders/terrain.vert.glsl?raw';
 import fragGlsl from '../shaders/terrain.frag.glsl?raw';
-import { reserveGlowLights } from './presets/shared.js';
+import { lightSorts, StageLights } from '../render/lights.js';
 import { biomeFor, SET_CONTRAST, type Biome, type TerrainSet } from './TerrainBiome.js';
 
 interface TerrainMaterialOptions {
@@ -239,24 +239,7 @@ export function prewarmSeabedShader(
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x000000, 0.001);
-  reserveGlowLights(scene, siteId);
-  const ambient = new THREE.AmbientLight(0xffffff, 0.1);
-  const sun = new THREE.DirectionalLight(0xffe9b8, 0.1);
-  scene.add(ambient, sun, sun.target);
-
-  let causticMap: THREE.DataTexture | null = null;
-  let caustics: THREE.SpotLight | null = null;
-  if (atmoTier.causticsSize > 0) {
-    causticMap = solidTexture(255, 255, 255);
-    caustics = new THREE.SpotLight(0xdff3ff, 0);
-    caustics.map = causticMap;
-    scene.add(caustics, caustics.target);
-  }
-  const key = new THREE.SpotLight(0xffffff, 0);
-  key.castShadow = shadows;
-  const flood = new THREE.SpotLight(0xffffff, 0);
-  const glow = new THREE.PointLight(0xffffff, 0);
-  scene.add(key, key.target, flood, flood.target, glow);
+  const lights = new StageLights(scene, lightSorts(config.water, tier));
 
   const geom = new THREE.BufferGeometry();
   geom.setAttribute(
@@ -304,8 +287,7 @@ export function prewarmSeabedShader(
     target?.depthTexture?.dispose();
     target?.dispose();
     geom.dispose();
-    causticMap?.dispose();
-    for (const light of [ambient, sun, caustics, key, flood, glow]) light?.dispose();
+    lights.dispose();
   }
 
   prewarmedSeabed = {

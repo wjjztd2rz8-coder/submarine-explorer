@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import type { GraphicsTier } from '../core/Config.js';
 import { caughtUp } from '../render/gently.js';
+import { StageLights, type LightSorts } from '../render/lights.js';
 import { clamp01, smoothstep } from '../util/math.js';
 import { daylight } from './daylight.js';
 import {
@@ -83,6 +84,7 @@ export class OceanView {
   lineTop = 0;
   stats = { calls: 0, triangles: 0 };
 
+  readonly lights: StageLights;
   private readonly detail: (typeof DETAIL)[GraphicsTier];
   private readonly water: THREE.ShaderMaterial;
   private readonly plankton: Array<{
@@ -107,9 +109,10 @@ export class OceanView {
   private time = 0;
   private disposed = false;
 
-  constructor(tier: GraphicsTier) {
+  constructor(tier: GraphicsTier, sorts: LightSorts) {
     this.detail = DETAIL[tier];
     this.scene.fog = this.fog;
+    this.lights = new StageLights(this.scene, sorts);
     const triangle = new THREE.BufferGeometry();
     triangle.setAttribute(
       'position',
@@ -495,6 +498,7 @@ export class OceanView {
       o.geometry.dispose();
       for (const m of [o.material].flat() as THREE.Material[]) m.dispose();
     });
+    this.lights.dispose();
     this.screen.geometry.dispose();
     this.composite.dispose();
     this.blur.dispose();

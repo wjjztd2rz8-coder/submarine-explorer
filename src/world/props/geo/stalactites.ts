@@ -228,6 +228,8 @@ function* hoodColliderSteps(mesh: THREE.BufferGeometry): Steps<THREE.Box3[]> {
   return [...cells.values()];
 }
 
+const FULL_LIGHT = new THREE.Vector2(1e4, 2e4);
+
 export function buildStalactiteCluster(input: GeoBuildInput): BuiltProp {
   const { dims, seed, tier } = input;
   const hood = propManifest(input.def.id)?.grotto === 'hood';
@@ -275,23 +277,30 @@ export function buildStalactiteCluster(input: GeoBuildInput): BuiltProp {
   // Opening light multiplies the banded vertex glow, preserving the strata and
   // underside shading without a new light or transparent fog plane.
   const surfaceMaterial: typeof geoMaterial = (kind, detail, opts) => {
-    const m = geoMaterial(kind, detail, opts);
-    if (!hood) return m;
-    m.emissive.set(0xa4ced8).multiplyScalar(0.1);
+    const m = geoMaterial(kind, detail, { ...opts, side: THREE.DoubleSide });
+    if (opts?.side !== THREE.DoubleSide) m.shadowSide = THREE.BackSide;
+    if (hood) m.emissive.set(0xa4ced8).multiplyScalar(0.1);
+    // Without a hood nothing is far enough in to lose the light.
+    const opening = { value: hood ? new THREE.Vector2(-D * 0.95, -D * 0.12) : FULL_LIGHT };
     const inherited = m.onBeforeCompile;
+    const key = m.customProgramCacheKey();
     m.onBeforeCompile = (shader, renderer) => {
       inherited.call(m, shader, renderer);
+      shader.uniforms.uOpening = opening;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying float vGrottoDepth;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrottoDepth = position.z;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vGrottoDepth;')
+        .replace(
+          '#include <common>',
+          '#include <common>\nvarying float vGrottoDepth;\nuniform vec2 uOpening;',
+        )
         .replace(
           '#include <emissivemap_fragment>',
-          `#include <emissivemap_fragment>\nfloat openingLight = 1.0 - smoothstep(${(-D * 0.95).toFixed(3)}, ${(-D * 0.12).toFixed(3)}, vGrottoDepth);\ntotalEmissiveRadiance *= 0.2 + 0.8 * openingLight;`,
+          `#include <emissivemap_fragment>\nfloat openingLight = 1.0 - smoothstep(uOpening.x, uOpening.y, vGrottoDepth);\ntotalEmissiveRadiance *= 0.2 + 0.8 * openingLight;`,
         );
     };
-    m.customProgramCacheKey = () => `blue-hole-east-opening-${D}`;
+    m.customProgramCacheKey = () => `${key}-opening`;
     return m;
   };
 

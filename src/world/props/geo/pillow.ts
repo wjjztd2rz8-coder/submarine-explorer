@@ -6,6 +6,7 @@
  */
 
 import * as THREE from 'three';
+import { plainSurface } from '../../../render/lights.js';
 import { sliced, type Steps } from '../../../util/slices.js';
 import { geoDetail } from './detail.js';
 import { geoMaterial, LIFE_TINT, rockSurface, vertexGlow } from './materials.js';
@@ -177,23 +178,7 @@ export function buildPillowField(input: GeoBuildInput): BuiltProp {
   }
   if (mats.length) {
     const disc = new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2);
-    full.add(
-      instanced(
-        disc,
-        new THREE.MeshStandardMaterial({
-          color: LIFE_TINT,
-          // Iron-bacteria mats are the lit accent of the field.
-          emissive: FE_MAT,
-          emissiveIntensity: 1.2,
-          roughness: 0.85,
-          polygonOffset: true,
-          polygonOffsetFactor: -2,
-          polygonOffsetUnits: -2,
-        }),
-        mats,
-        'iron-mats',
-      ),
-    );
+    full.add(instanced(disc, ironMat(), mats, 'iron-mats'));
   }
   for (let i = 0; i < 3; i++) {
     const sh = shimmerPlume(3.4, 1, Math.round(44 * d.plume), seed + 70 + i);
@@ -214,4 +199,14 @@ export function buildPillowField(input: GeoBuildInput): BuiltProp {
   ];
   void clamp01;
   return { full, impostor: impostorFromBoxes(colliders, bounds, 0x3a3230), bounds, colliders };
+}
+
+/** Iron-bacteria mats are the lit accent of the field. */
+function ironMat(): THREE.MeshStandardMaterial {
+  const m = plainSurface({ color: LIFE_TINT, roughness: 0.85, metalness: 0 });
+  m.emissive.copy(FE_MAT);
+  m.emissiveIntensity = 1.2;
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = m.polygonOffsetUnits = -2;
+  return m;
 }

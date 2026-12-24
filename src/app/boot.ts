@@ -145,9 +145,11 @@ export async function boot(): Promise<BootContext | null> {
   // headlight's hot spot from clipping to white.
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
+  // Whether there are shadows is part of every lit shader: settled before the first.
+  renderer.shadowMap.enabled = config.water.lamp.shadowSize[tier] > 0;
 
   const scene = new THREE.Scene();
-  reserveGlowLights(scene, dive.tileId);
+  reserveGlowLights(scene);
 
   return {
     ...dive,

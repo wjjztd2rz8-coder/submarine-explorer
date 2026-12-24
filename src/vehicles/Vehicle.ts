@@ -19,6 +19,7 @@
  */
 
 import * as THREE from 'three';
+import { asMany } from '../render/lights.js';
 import { PartBuilder } from './kit.js';
 import { VehicleMaterials, type Slot, type VehicleLook } from './materials.js';
 import {
@@ -149,6 +150,7 @@ export class Vehicle {
       } else {
         links.forEach((g, i) => {
           const mesh = new THREE.Mesh(g, frameMat);
+          asMany(mesh, false);
           mesh.name = `arm-link-${i}`;
           this.geometries.push(g);
           joints[i]!.add(mesh);
@@ -172,6 +174,8 @@ export class Vehicle {
       } else {
         const yoke = new THREE.Mesh(yokeG, frameMat);
         const head = new THREE.Mesh(headG, frameMat);
+        asMany(yoke, false);
+        asMany(head, false);
         yoke.name = 'camera-yoke';
         head.name = 'camera-head';
         pan.add(yoke);
@@ -196,6 +200,7 @@ export class Vehicle {
       if (!g) continue;
       const mesh = new THREE.Mesh(g, mats.bySlot[slot]);
       mesh.name = `vehicle-${slot}`;
+      if (slot === 'frame' || slot === 'metal') asMany(mesh, false); // as the propellers
       // The acrylic sphere is see-through: draw it after everything inside it.
       if (slot === 'acrylic') mesh.renderOrder = 2;
       this.geometries.push(g);

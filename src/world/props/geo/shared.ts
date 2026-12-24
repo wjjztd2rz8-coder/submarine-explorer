@@ -4,6 +4,7 @@
  */
 
 import * as THREE from 'three';
+import { plainSurface } from '../../../render/lights.js';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sliced } from '../../../util/slices.js';
 import { normalise, valueNoise3 } from '../builders/shared.js';
@@ -165,10 +166,7 @@ export function impostorFromBoxes(
     ).translate(c.x, c.y, c.z);
   });
   const g = parts.length === 1 ? parts[0]! : mergeAll(parts);
-  const m = new THREE.Mesh(
-    g,
-    new THREE.MeshStandardMaterial({ color, roughness: 1, metalness: 0 }),
-  );
+  const m = new THREE.Mesh(g, plainSurface({ color, roughness: 1, metalness: 0 }));
   m.name = 'geo-impostor';
   return m;
 }

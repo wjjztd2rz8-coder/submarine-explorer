@@ -135,6 +135,9 @@ export function createLifeMaterial(o: LifeMaterialOpts): THREE.MeshStandardMater
     side: THREE.DoubleSide,
     transparent: o.translucent !== undefined,
     depthWrite: o.translucent === undefined,
+    // One pass, and the same shader for solid and see-through: whether it blends is not the shader's business.
+    forceSinglePass: true,
+    blending: o.translucent === undefined ? THREE.NoBlending : THREE.NormalBlending,
     flatShading: false,
   });
   const uniforms = {
@@ -151,8 +154,8 @@ export function createLifeMaterial(o: LifeMaterialOpts): THREE.MeshStandardMater
     uHide: { value: o.drawn ?? o.len },
   };
   mat.userData.life = uniforms;
-  mat.defines = { LIT_KNEE: '0.2', LIT_CEIL: '0.62' };
-  mat.customProgramCacheKey = (): string => `life-${o.translucent !== undefined ? 't' : 'o'}`;
+  mat.defines = { LIT_KNEE: '0.2', LIT_CEIL: '0.62', SOLID_BY_ALPHA: '' };
+  mat.customProgramCacheKey = (): string => 'life';
   mat.onBeforeCompile = (shader): void => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader

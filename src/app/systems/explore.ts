@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { asMany, plainSurface } from '../../render/lights.js';
 import { EXPLORE_CONFIG } from '../../core/config/explore.js';
 import {
   AnchoredEvents,
@@ -129,8 +130,9 @@ export function createExploreSystem(): GameSystem {
           // Loose material on the sediment, away from heritage structures and living coral.
           const mesh = new THREE.Mesh(
             new THREE.DodecahedronGeometry(0.5, 0),
-            new THREE.MeshStandardMaterial({ color: 0xb0a88d, roughness: 1 }),
+            plainSurface({ color: 0xb0a88d, roughness: 1, metalness: 0 }),
           );
+          asMany(mesh);
           mesh.scale.set(1.5, 0.6, 1);
           mesh.position.copy(target.position).add(new THREE.Vector3(0, -0.3, 0));
           meshes.push(mesh);

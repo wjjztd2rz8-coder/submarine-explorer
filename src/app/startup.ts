@@ -19,6 +19,7 @@ import { startLoop } from './loop.js';
 import { SystemRunner } from './System.js';
 import { createHomeAudioSystem } from './systems/audio.js';
 import { descentState } from './systems/descent.js';
+import { lightSorts } from '../render/lights.js';
 import { loaded } from '../ui/loading.js';
 import { reserveGlowLights } from '../world/presets/shared.js';
 import * as THREE from 'three';
@@ -219,7 +220,7 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
       scene: new THREE.Scene(),
       ...makeExposer(),
     };
-    reserveGlowLights(dive.scene, site.id);
+    reserveGlowLights(dive.scene);
     current = dive;
     line.leave();
     home.stop();
@@ -249,7 +250,7 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
     if (ctx.app.state === 'home') {
       if ((await startup.start({ state: 'home' })) !== 'home' || disposed) return dispose;
       const shell = ctx as ShellContext;
-      ctx.ocean = new OceanStage(ctx.renderer, ctx.tier);
+      ctx.ocean = new OceanStage(ctx.renderer, ctx.tier, lightSorts(ctx.config.water, ctx.tier));
       ctx.launch = (href) => void launch(href);
       const runner = new SystemRunner<ShellContext, { dt: number; nowMs: number; frozen: boolean }>(
         shell,
@@ -278,7 +279,7 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
         // Start fetching the site tile and game systems while the ocean and boat warm behind black.
         shelf.fetchAhead(ctx.tileId);
         const systemsReady = loadSystems();
-        ctx.ocean = new OceanStage(ctx.renderer, ctx.tier);
+        ctx.ocean = new OceanStage(ctx.renderer, ctx.tier, lightSorts(ctx.config.water, ctx.tier));
         sound = openSound(ctx);
         void ctx.ocean.load(hullOf(ctx, site, !ctx.route), ctx.progress.cosmetics, false);
         void systemsReady.then(() => loaded(0.75));

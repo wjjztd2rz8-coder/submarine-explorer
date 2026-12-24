@@ -13,6 +13,7 @@ import {
   programWatch,
   runShaderStep,
 } from '../render/gently.js';
+import type { LightSorts } from '../render/lights.js';
 import { setWaterOptics } from '../render/waterOptics.js';
 import { pacer } from '../util/pace.js';
 import type { CosmeticSelection } from '../game/Cosmetics.js';
@@ -65,8 +66,9 @@ export class OceanStage {
   constructor(
     readonly renderer: THREE.WebGLRenderer,
     private readonly tier: GraphicsTier,
+    sorts: LightSorts,
   ) {
-    this.view = new OceanView(tier);
+    this.view = new OceanView(tier, sorts);
     this.resize();
   }
 

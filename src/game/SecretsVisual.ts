@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { asMany, plainSurface } from '../render/lights.js';
 import { PartBin, beam, strut, trs, v3 } from '../world/props/wrecks/kit.js';
 import type { SecretKind } from './Secrets.js';
 
@@ -64,13 +65,9 @@ export function buildSecret(kind: SecretKind): THREE.Mesh {
   }
   const mesh = new THREE.Mesh(
     bin.merge()!,
-    new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.96,
-      metalness: kind === 'frame' || kind === 'chain' ? 0.15 : 0,
-      side: THREE.DoubleSide,
-    }),
+    plainSurface({ roughness: 0.96, metalness: kind === 'frame' || kind === 'chain' ? 0.15 : 0 }),
   );
+  asMany(mesh);
   mesh.name = `secret-${kind}`;
   return mesh;
 }
