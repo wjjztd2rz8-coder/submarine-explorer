@@ -404,108 +404,131 @@ function crateBottles(c: FindContext): void {
 }
 
 function boots(c: FindContext): void {
-  const { ground, rnd } = c;
-  // Lying together the way they came to rest, both on their outer sides, toes one way.
-  boot(c.big, S.leather, -1, trs(-0.11, ground(-0.11, 0) + 0.035, 0.0, 0, 0.32, 1.28));
-  boot(c.big, S.leather, 1, trs(0.1, ground(0.1, 0.03) + 0.0, 0.03, -0.06, -0.08, -0.1), 0.35);
-  bag(c.big, trs(-0.85, ground(-0.85, -0.55) - 0.02, -0.55, 0.05, 0.5, 0.12));
-  benchFrame(c.big, trs(1.35, ground(1.35, -1.7) + 0.16, -1.7, 0, 0.35, -1.42));
-  bathtub(c.big, trs(-2.1, ground(-2.1, -2.7) - 0.06, -2.7, 0.1, 0.5, 0.06));
-  plate(c.fine, 0.12, trs(0.62, ground(0.62, 0.42) + 0.004, 0.42, 0.2, 0, -0.1));
-  cup(c.fine, trs(-0.5, ground(-0.5, 0.5) + 0.02, 0.5, 1.3, 0.8, 0));
-  bottle(c.fine, S.glassGreen, trs(0.75, ground(0.75, -0.35) + 0.035, -0.35, PI / 2, 2.2));
-  stones(c.fine, S.coal, Math.round(60 * c.detail), 4, [0.02, 0.09], rnd, ground);
+  c.jobs.push(
+    (function* () {
+      const { ground, rnd } = c;
+      // Lying together the way they came to rest, both on their outer sides, toes one way.
+      boot(c.big, S.leather, -1, trs(-0.11, ground(-0.11, 0) + 0.035, 0.0, 0, 0.32, 1.28));
+      boot(c.big, S.leather, 1, trs(0.1, ground(0.1, 0.03) + 0.0, 0.03, -0.06, -0.08, -0.1), 0.35);
+      yield;
+      bag(c.big, trs(-0.85, ground(-0.85, -0.55) - 0.02, -0.55, 0.05, 0.5, 0.12));
+      benchFrame(c.big, trs(1.35, ground(1.35, -1.7) + 0.16, -1.7, 0, 0.35, -1.42));
+      yield;
+      bathtub(c.big, trs(-2.1, ground(-2.1, -2.7) - 0.06, -2.7, 0.1, 0.5, 0.06));
+      plate(c.fine, 0.12, trs(0.62, ground(0.62, 0.42) + 0.004, 0.42, 0.2, 0, -0.1));
+      cup(c.fine, trs(-0.5, ground(-0.5, 0.5) + 0.02, 0.5, 1.3, 0.8, 0));
+      bottle(c.fine, S.glassGreen, trs(0.75, ground(0.75, -0.35) + 0.035, -0.35, PI / 2, 2.2));
+      yield;
+      stones(c.fine, S.coal, Math.round(60 * c.detail), 4, [0.02, 0.09], rnd, ground);
+    })(),
+  );
 }
 
 function hullFragment(c: FindContext): void {
-  const { seed, ground, rnd } = c;
-  // Side plating with two rows of portholes, standing on its torn lower edge and leaning back.
-  const W = 7.6;
-  const H = 5.2;
-  const holes: [number, number, number][] = [
-    [-2.4, 0.9, 0.3],
-    [-0.3, 0.9, 0.3],
-    [1.8, 0.95, 0.3],
-    [-2.3, -1.2, 0.2],
-    [-0.2, -1.2, 0.2],
-    [2.1, -1.15, 0.2],
-  ];
-  const gone = (x: number, z: number) => {
-    const n = fbm3(x * 0.5, 3, z * 0.5, seed, 3) - 0.5;
-    if (Math.max(Math.abs(x) / (W / 2), Math.abs(z) / (H / 2)) + n * 0.5 > 0.97) return true;
-    return holes.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r * 0.96);
-  };
-  const bend = (x: number, z: number) =>
-    0.035 * x * x + 0.12 * Math.sin(z * 1.1) + 0.3 * (fbm3(x * 0.4, 7, z * 0.4, seed, 2) - 0.5);
-  const lean = trs(0, ground(0, 0) + H * 0.42, 0, -1.22, 0.1);
-  const res = c.detail > 0.6 ? 10 : 6;
-  c.big.add(
-    tornSheet(W, H, Math.round(W * res), Math.round(H * res), bend, gone, 0.05),
-    S.rust,
-    lean,
-    (x, y, _z, col) => {
-      col.multiplyScalar(
-        0.55 + 0.85 * fbm3(Math.floor(x / 1.9) * 3.1, Math.floor(y / 1.3) * 2.3, 2, seed, 1),
+  c.jobs.push(
+    (function* () {
+      const { seed, ground, rnd } = c;
+      // Side plating with two rows of portholes, standing on its torn lower edge and leaning back.
+      const W = 7.6;
+      const H = 5.2;
+      const holes: [number, number, number][] = [
+        [-2.4, 0.9, 0.3],
+        [-0.3, 0.9, 0.3],
+        [1.8, 0.95, 0.3],
+        [-2.3, -1.2, 0.2],
+        [-0.2, -1.2, 0.2],
+        [2.1, -1.15, 0.2],
+      ];
+      const gone = (x: number, z: number) => {
+        const n = fbm3(x * 0.5, 3, z * 0.5, seed, 3) - 0.5;
+        if (Math.max(Math.abs(x) / (W / 2), Math.abs(z) / (H / 2)) + n * 0.5 > 0.97) return true;
+        return holes.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r * 0.96);
+      };
+      const bend = (x: number, z: number) =>
+        0.035 * x * x + 0.12 * Math.sin(z * 1.1) + 0.3 * (fbm3(x * 0.4, 7, z * 0.4, seed, 2) - 0.5);
+      const lean = trs(0, ground(0, 0) + H * 0.42, 0, -1.22, 0.1);
+      const res = c.detail > 0.6 ? 10 : 6;
+      const sheet = yield* tornSheetSteps(
+        W,
+        H,
+        Math.round(W * res),
+        Math.round(H * res),
+        bend,
+        gone,
+        0.05,
       );
-    },
-  );
-  for (const [x, z, r] of holes)
-    porthole(
-      c.big,
-      r,
-      new THREE.Matrix4().multiplyMatrices(lean, trs(x, bend(x, z) + 0.03, z, -PI / 2)),
-    );
-  // Frames still riveted behind, running past the torn edge like ribs.
-  for (let i = 0; i < 9; i++) {
-    const x = -3.3 + i * 0.82;
-    const len = H * (0.75 + rnd() * 0.5);
-    const g = new THREE.BoxGeometry(0.09, 0.24, len, 1, 1, 14);
-    const p = g.getAttribute('position');
-    for (let k = 0; k < p.count; k++) p.setY(k, p.getY(k) - 0.16 + bend(x, p.getZ(k)));
-    c.big.add(
-      jitter(g, 0.05, 0.8, seed + i),
-      S.rustDark,
-      new THREE.Matrix4().multiplyMatrices(lean, trs(x, 0, (rnd() - 0.5) * 0.7)),
-    );
-  }
-  for (const z of [-1.95, -0.05, 1.85])
-    for (let x = -3.2; x < 3.2; x += 0.16 / Math.min(1, c.detail + 0.2)) {
-      if (gone(x, z)) continue;
-      c.fine.add(
-        new THREE.SphereGeometry(0.032, 5, 3),
-        S.rustPale,
-        new THREE.Matrix4().multiplyMatrices(lean, trs(x, bend(x, z) + 0.02, z)),
+      yield;
+      c.big.add(sheet, S.rust, lean, (x, y, _z, col) => {
+        col.multiplyScalar(
+          0.55 + 0.85 * fbm3(Math.floor(x / 1.9) * 3.1, Math.floor(y / 1.3) * 2.3, 2, seed, 1),
+        );
+      });
+      yield;
+      for (const [x, z, r] of holes)
+        porthole(
+          c.big,
+          r,
+          new THREE.Matrix4().multiplyMatrices(lean, trs(x, bend(x, z) + 0.03, z, -PI / 2)),
+        );
+      yield;
+      // Frames still riveted behind, running past the torn edge like ribs.
+      for (let i = 0; i < 9; i++) {
+        const x = -3.3 + i * 0.82;
+        const len = H * (0.75 + rnd() * 0.5);
+        const g = new THREE.BoxGeometry(0.09, 0.24, len, 1, 1, 14);
+        const p = g.getAttribute('position');
+        for (let k = 0; k < p.count; k++) p.setY(k, p.getY(k) - 0.16 + bend(x, p.getZ(k)));
+        c.big.add(
+          jitter(g, 0.05, 0.8, seed + i),
+          S.rustDark,
+          new THREE.Matrix4().multiplyMatrices(lean, trs(x, 0, (rnd() - 0.5) * 0.7)),
+        );
+      }
+      yield;
+      for (const z of [-1.95, -0.05, 1.85]) {
+        for (let x = -3.2; x < 3.2; x += 0.16 / Math.min(1, c.detail + 0.2)) {
+          if (gone(x, z)) continue;
+          c.fine.add(
+            new THREE.SphereGeometry(0.032, 5, 3),
+            S.rustPale,
+            new THREE.Matrix4().multiplyMatrices(lean, trs(x, bend(x, z) + 0.02, z)),
+          );
+        }
+        yield;
+      }
+      // Plating left scattered round it.
+      for (let i = 0; i < 12; i++) {
+        const x = (rnd() - 0.5) * 13;
+        const z = 1.5 + (rnd() - 0.3) * 8;
+        const l = 0.5 + rnd() * 1.4;
+        const g = curl(
+          new THREE.BoxGeometry(0.4 + rnd(), 0.03, l, 3, 1, 8).translate(0, 0, l / 2),
+          l,
+          (rnd() - 0.3) * 1.6,
+        );
+        c.big.add(
+          jitter(g, 0.05, 1.6, seed + i),
+          i % 2 ? S.rust : S.rustPale,
+          trs(x, ground(x, z) + 0.06, z, 0, rnd() * 6),
+        );
+      }
+      yield;
+      hangingRust(
+        c,
+        60,
+        () => {
+          const x = (rnd() - 0.5) * W * 0.8;
+          const z = -H * 0.28 + rnd() * H * 0.5;
+          if (gone(x, z)) return null;
+          return v3(x, bend(x, z) - 0.2, z).applyMatrix4(lean);
+        },
+        [0.15, 0.6],
       );
-    }
-  // Plating left scattered round it.
-  for (let i = 0; i < 12; i++) {
-    const x = (rnd() - 0.5) * 13;
-    const z = 1.5 + (rnd() - 0.3) * 8;
-    const l = 0.5 + rnd() * 1.4;
-    const g = curl(
-      new THREE.BoxGeometry(0.4 + rnd(), 0.03, l, 3, 1, 8).translate(0, 0, l / 2),
-      l,
-      (rnd() - 0.3) * 1.6,
-    );
-    c.big.add(
-      jitter(g, 0.05, 1.6, seed + i),
-      i % 2 ? S.rust : S.rustPale,
-      trs(x, ground(x, z) + 0.06, z, 0, rnd() * 6),
-    );
-  }
-  hangingRust(
-    c,
-    60,
-    () => {
-      const x = (rnd() - 0.5) * W * 0.8;
-      const z = -H * 0.28 + rnd() * H * 0.5;
-      if (gone(x, z)) return null;
-      return v3(x, bend(x, z) - 0.2, z).applyMatrix4(lean);
-    },
-    [0.15, 0.6],
+      yield;
+      stones(c.fine, S.coal, Math.round(40 * c.detail), 8, [0.04, 0.16], rnd, ground);
+      c.solids.push(new THREE.Box3(v3(-W / 2, -1, -1.4), v3(W / 2, H * 0.85, 1)));
+    })(),
   );
-  stones(c.fine, S.coal, Math.round(40 * c.detail), 8, [0.04, 0.16], rnd, ground);
-  c.solids.push(new THREE.Box3(v3(-W / 2, -1, -1.4), v3(W / 2, H * 0.85, 1)));
 }
 
 /** The plaque's face: the dedication, cast proud in bronze. */
@@ -655,37 +678,49 @@ function plaque(c: FindContext): void {
 }
 
 function iceRaftedBoulder(c: FindContext): void {
-  const { rnd, ground, seed } = c;
-  // Stones the size of a van, dropped from melting icebergs onto mud with no rock of its own;
-  // the only hard ground for miles, so everything that needs a foothold is on it.
-  const g = rock(5.6, 4.1, 4.6, seed, 11, 16, 0.05);
-  const granite = { color: 0x57534e, rough: 0.85, relief: 0.05, freq: 6, worn: 0.75 };
-  c.big.add(g, granite, trs(0, ground(0, 0) + 1.35, 0, 0.1, 0.4, 0.16));
-  c.big.add(
-    rock(2.4, 1.7, 2, seed + 3, 8, 8),
-    mod(granite, { color: 0x6a5248 }),
-    trs(4, ground(4, 1.5) + 0.45, 1.5, 0, 1),
+  c.jobs.push(
+    (function* () {
+      const { rnd, ground, seed } = c;
+      // Stones the size of a van, dropped from melting icebergs onto mud with no rock of its own;
+      // the only hard ground for miles, so everything that needs a foothold is on it.
+      const g = rock(5.6, 4.1, 4.6, seed, 11, 16, 0.05);
+      yield;
+      const granite = { color: 0x57534e, rough: 0.85, relief: 0.05, freq: 6, worn: 0.75 };
+      c.big.add(g, granite, trs(0, ground(0, 0) + 1.35, 0, 0.1, 0.4, 0.16));
+      yield;
+      c.big.add(
+        rock(2.4, 1.7, 2, seed + 3, 8, 8),
+        mod(granite, { color: 0x6a5248 }),
+        trs(4, ground(4, 1.5) + 0.45, 1.5, 0, 1),
+      );
+      yield;
+      c.big.add(
+        rock(1.3, 1, 1.1, seed + 9, 8, 6),
+        granite,
+        trs(-3.7, ground(-3.7, 2) + 0.25, 2, 0.2, 2),
+      );
+      yield;
+      for (let i = 0; i < 9; i++) {
+        if (i > 0 && i % 2 === 0) yield;
+        const a = i * 2.4;
+        const r = 0.5 + 1.5 * (i / 9);
+        crinoid(
+          c.big,
+          trs(Math.cos(a) * r * 1.2, ground(0, 0) + 3.05 - r * 0.28, Math.sin(a) * r * 0.85, 0, a),
+          0.75 + rnd() * 0.6,
+          rnd,
+          i % 3 ? 0xd9a441 : 0xc9603a,
+        );
+      }
+      yield;
+      glassSponge(c.big, trs(-1.6, ground(0, 0) + 2.7, 1.2, 0.2, 0, 0.35), 0.8, rnd);
+      yield;
+      glassSponge(c.big, trs(1.9, ground(0, 0) + 2.5, 0.8, 0.2, 0, -0.3), 0.6, rnd);
+      yield;
+      stones(c.fine, granite, Math.round(40 * c.detail), 9, [0.05, 0.4], rnd, ground);
+      c.solids.push(new THREE.Box3(v3(-2.6, -1, -2.1), v3(2.6, 3, 2.1)));
+    })(),
   );
-  c.big.add(
-    rock(1.3, 1, 1.1, seed + 9, 8, 6),
-    granite,
-    trs(-3.7, ground(-3.7, 2) + 0.25, 2, 0.2, 2),
-  );
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4;
-    const r = 0.5 + 1.5 * (i / 9);
-    crinoid(
-      c.big,
-      trs(Math.cos(a) * r * 1.2, ground(0, 0) + 3.05 - r * 0.28, Math.sin(a) * r * 0.85, 0, a),
-      0.75 + rnd() * 0.6,
-      rnd,
-      i % 3 ? 0xd9a441 : 0xc9603a,
-    );
-  }
-  glassSponge(c.big, trs(-1.6, ground(0, 0) + 2.7, 1.2, 0.2, 0, 0.35), 0.8, rnd);
-  glassSponge(c.big, trs(1.9, ground(0, 0) + 2.5, 0.8, 0.2, 0, -0.3), 0.6, rnd);
-  stones(c.fine, granite, Math.round(40 * c.detail), 9, [0.05, 0.4], rnd, ground);
-  c.solids.push(new THREE.Box3(v3(-2.6, -1, -2.1), v3(2.6, 3, 2.1)));
 }
 
 export const TITANIC_SETS = {

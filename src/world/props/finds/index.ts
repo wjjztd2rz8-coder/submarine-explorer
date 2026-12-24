@@ -5,7 +5,7 @@
  */
 
 import * as THREE from 'three';
-import { sliced } from '../../../util/slices.js';
+import { runThrough, sliced, type Steps } from '../../../util/slices.js';
 import { boxCH, mulberry32, type BuiltProp } from '../geo/shared.js';
 import type { GeoBuildInput } from '../geo/types.js';
 import { SurfaceBin, type FindContext } from './kit.js';
@@ -50,29 +50,39 @@ export function buildFindSet(input: GeoBuildInput): BuiltProp {
     jobs: [],
   };
   BUILDERS[id](begun);
-  // The finished context is what a rerun gets back, so the jobs may draw from its random stream.
-  const c = begun.jobs.length
-    ? sliced(
-        function* () {
-          for (const job of begun.jobs) yield* job;
-          return begun;
-        },
-        (done) => done,
-      )
-    : begun;
+  const bigVerts = begun.big.vertexCount;
+  // Run deferred jobs, mesh merging, and distant-impostor thinning in one sliced step so
+  // `SurfaceBin.mesh()` (which empties its bin) is never re-entered on a retry.
+  const finish = function* (): Steps<{
+    c: FindContext;
+    big: THREE.Mesh | null;
+    far: THREE.BufferGeometry | null;
+    fine: THREE.Mesh | null;
+  }> {
+    for (const job of begun.jobs) yield* job;
+    const big = begun.big.mesh(`${id}-body`);
+    if (big) yield;
+    const far = big
+      ? yield* thinnedSteps(big.geometry, Math.min(0.3, Math.max(...input.dims) / 40))
+      : null;
+    if (far) yield;
+    const fine = begun.fine.mesh(`${id}-detail`);
+    return { c: begun, big, far, fine };
+  };
+  const {
+    c,
+    big,
+    far: farGeom,
+    fine,
+  } = begun.jobs.length || bigVerts >= 3000 ? sliced(finish, (done) => done) : runThrough(finish());
 
   const full = new THREE.Group();
   full.name = `find-${id}`;
   const impostor = new THREE.Group();
   impostor.name = `find-${id}-far`;
-  const big = c.big.mesh(`${id}-body`);
-  const fine = c.fine.mesh(`${id}-detail`);
-  if (big) {
+  if (big && farGeom) {
     full.add(big);
-    const far = new THREE.Mesh(
-      thinned(big.geometry, Math.min(0.3, Math.max(...input.dims) / 40)),
-      big.material,
-    );
+    const far = new THREE.Mesh(farGeom, big.material);
     far.name = `${id}-far`;
     // Beyond the lamps there is no shadow to see.
     far.userData.noShadow = true;
@@ -97,11 +107,12 @@ export function buildFindSet(input: GeoBuildInput): BuiltProp {
 }
 
 /** The same vertices with every triangle smaller than `cell` metres collapsed: a distant version. */
-function thinned(g: THREE.BufferGeometry, cell: number): THREE.BufferGeometry {
+function* thinnedSteps(g: THREE.BufferGeometry, cell: number): Steps<THREE.BufferGeometry> {
   const pos = g.getAttribute('position');
   const stands = new Uint32Array(pos.count);
   const first = new Map<number, number>();
   for (let i = 0; i < pos.count; i++) {
+    if (i > 0 && i % 3000 === 0) yield;
     const x = Math.round(pos.getX(i) / cell) + 1024;
     const y = Math.round(pos.getY(i) / cell) + 1024;
     const z = Math.round(pos.getZ(i) / cell) + 1024;
@@ -110,14 +121,15 @@ function thinned(g: THREE.BufferGeometry, cell: number): THREE.BufferGeometry {
     if (at === undefined) first.set(key, i);
     stands[i] = at ?? i;
   }
-  const n = g.index?.count ?? pos.count;
+  if (pos.count >= 3000) yield;
+  const src = g.index;
+  const n = src?.count ?? pos.count;
   const idx: number[] = [];
   for (let i = 0; i < n; i += 3) {
-    const [a, b, c] = [0, 1, 2].map((k) => stands[g.index ? g.index.getX(i + k) : i + k]!) as [
-      number,
-      number,
-      number,
-    ];
+    if (i > 0 && i % 12000 === 0) yield;
+    const a = stands[src ? src.getX(i) : i]!;
+    const b = stands[src ? src.getX(i + 1) : i + 1]!;
+    const c = stands[src ? src.getX(i + 2) : i + 2]!;
     if (a !== b && b !== c && a !== c) idx.push(a, b, c);
   }
   const out = new THREE.BufferGeometry();

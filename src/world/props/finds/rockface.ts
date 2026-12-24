@@ -6,9 +6,19 @@
  */
 
 import * as THREE from 'three';
-import type { Steps } from '../../../util/slices.js';
+import { sliced, type Steps } from '../../../util/slices.js';
 import { boxCH, smooth } from '../geo/shared.js';
-import { S, brokenBlock, mod, rock, trs, v3, type FindContext, type Surface } from './kit.js';
+import {
+  S,
+  SurfaceBin,
+  brokenBlock,
+  mod,
+  rock,
+  trs,
+  v3,
+  type FindContext,
+  type Surface,
+} from './kit.js';
 import {
   anemone,
   barrelSponge,
@@ -423,73 +433,116 @@ function outcrop(c: FindContext, st: FaceStyle): Face {
   const reach = D * 3.2;
   const gx = 56;
   const gz = 40;
-  const pos = new Float32Array((gx + 1) * (gz + 1) * 3);
-  const idx: number[] = [];
   const x1 = W * 0.85;
   const z0 = -D * 0.6 - reach;
   const z1 = D * 2;
-  for (let j = 0; j <= gz; j++)
-    for (let i = 0; i <= gx; i++) {
-      const x = -x1 + (2 * x1 * i) / gx;
-      const z = z0 + ((z1 - z0) * j) / gz;
-      const behind = front(x) - setBack(x) - z;
-      const lump = noise2(x * 0.3, z * 0.3, s1, 27);
-      const rise = crown(x) * 1.02 - 0.55;
-      const up =
-        behind > 0
-          ? // Just under the lip of the rock, then easing back into the slope.
-            rise * smooth(0.1, 2.2, behind) * (1 - smooth(0.12 * reach, reach, behind))
-          : 0;
-      const spill =
-        (st.fan ?? 1) *
-        (0.25 + 0.1 * H * (0.25 + 1.3 * (st.front ? 0.2 : chute(x)))) *
-        Math.exp(
-          -Math.max(0, z - front(x) + (st.groove?.(x, 0) ?? 0)) /
-            ((1.6 + 2.2 * lump) * (st.fan ?? 1)),
-        );
-      const rim = smooth(
-        0.8,
-        1,
-        Math.max(Math.abs(x) / x1, (z - z1) / (z1 * 1.6) + 1, (z0 - z) / reach + 1),
-      );
-      const y = Math.max(up, spill * (1 - smooth(0.62, 0.95, end(x)))) * (0.75 + 0.5 * lump);
-      const w = v3(x, ground(x, z) + (0.05 + y) * (1 - rim) - 0.4 * rim, z).applyMatrix4(to);
-      const k = j * (gx + 1) + i;
-      pos.set([w.x, w.y, w.z], k * 3);
-      if (i && j) idx.push(k - gx - 2, k - 1, k, k - gx - 2, k, k - gx - 1);
-    }
-  const bed = new THREE.BufferGeometry();
-  bed.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  bed.setIndex(idx);
-  bed.computeVertexNormals();
-  // The seabed shader takes a steep face for bare rock; this is mud however it lies.
-  const lit = bed.getAttribute('normal');
-  const m = v3(0, 0, 0);
-  for (let i = 0; i < (st.rocky ? 0 : lit.count); i++) {
-    m.fromBufferAttribute(lit, i);
-    m.set(m.x * 0.25, Math.max(0.6, Math.abs(m.y)), m.z * 0.25).normalize();
-    lit.setXYZ(i, m.x, m.y, m.z);
-  }
+  const bed = sliced(
+    function* (): Steps<THREE.BufferGeometry> {
+      const pos = new Float32Array((gx + 1) * (gz + 1) * 3);
+      const idx: number[] = [];
+      for (let j = 0; j <= gz; j++) {
+        if (j > 0 && j % 6 === 0) yield;
+        for (let i = 0; i <= gx; i++) {
+          const x = -x1 + (2 * x1 * i) / gx;
+          const z = z0 + ((z1 - z0) * j) / gz;
+          const behind = front(x) - setBack(x) - z;
+          const lump = noise2(x * 0.3, z * 0.3, s1, 27);
+          const rise = crown(x) * 1.02 - 0.55;
+          const up =
+            behind > 0
+              ? // Just under the lip of the rock, then easing back into the slope.
+                rise * smooth(0.1, 2.2, behind) * (1 - smooth(0.12 * reach, reach, behind))
+              : 0;
+          const spill =
+            (st.fan ?? 1) *
+            (0.25 + 0.1 * H * (0.25 + 1.3 * (st.front ? 0.2 : chute(x)))) *
+            Math.exp(
+              -Math.max(0, z - front(x) + (st.groove?.(x, 0) ?? 0)) /
+                ((1.6 + 2.2 * lump) * (st.fan ?? 1)),
+            );
+          const rim = smooth(
+            0.8,
+            1,
+            Math.max(Math.abs(x) / x1, (z - z1) / (z1 * 1.6) + 1, (z0 - z) / reach + 1),
+          );
+          const y = Math.max(up, spill * (1 - smooth(0.62, 0.95, end(x)))) * (0.75 + 0.5 * lump);
+          const w = v3(x, ground(x, z) + (0.05 + y) * (1 - rim) - 0.4 * rim, z).applyMatrix4(to);
+          const k = j * (gx + 1) + i;
+          pos[k * 3] = w.x;
+          pos[k * 3 + 1] = w.y;
+          pos[k * 3 + 2] = w.z;
+          if (i && j) idx.push(k - gx - 2, k - 1, k, k - gx - 2, k, k - gx - 1);
+        }
+      }
+      yield;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      // The seabed shader takes a steep face for bare rock; this is mud however it lies.
+      const lit = g.getAttribute('normal');
+      const m = v3(0, 0, 0);
+      for (let i = 0; i < (st.rocky ? 0 : lit.count); i++) {
+        m.fromBufferAttribute(lit, i);
+        m.set(m.x * 0.25, Math.max(0.6, Math.abs(m.y)), m.z * 0.25).normalize();
+        lit.setXYZ(i, m.x, m.y, m.z);
+      }
+      return g;
+    },
+    (g) => g.clone(),
+  );
   const mud = new THREE.Mesh(bed);
   mud.name = 'slope-mud';
   mud.userData.seabed = true;
   c.beds.push(mud);
-  // Rubble too small to sculpt, thickest right under the face.
+  // Rubble too small to sculpt, thickest right under the face. Pre-sample random values now so
+  // callers drawing from `c.rnd` after `outcrop()` keep the exact same sequence, while geometry runs in slices.
   const loose = st.rubble ?? { n: 90, size: 0.47, colors: [0x5b5243, 0x3a352d, 0x3a352d] };
-  for (let i = 0; i < Math.round(loose.n * c.detail); i++) {
+  const looseCount = Math.round(loose.n * c.detail);
+  const rubbleSpecs: Array<{
+    bw: number;
+    bh: number;
+    bd: number;
+    seed: number;
+    color: number;
+    m: THREE.Matrix4;
+  }> = [];
+  for (let i = 0; i < looseCount; i++) {
     const x = (rnd() * 2 - 1) * W * 0.5;
     const z = front(x) + 0.2 + rnd() ** 1.7 * D * 1.1;
     const s = 0.07 + rnd() ** 3 * (loose.size - 0.07);
-    c.fine.add(
-      brokenBlock(s * (0.9 + rnd()), s * (0.4 + rnd() * 0.4), s * 1.1, seed + i, 0.4),
-      mod(st.skin, { color: loose.colors[i % loose.colors.length]!, relief: 0.02 }),
-      to
-        .clone()
-        .multiply(
-          trs(x, ground(x, z) + s * 0.08, z, (rnd() - 0.5) * 0.7, rnd() * PI2, (rnd() - 0.5) * 0.7),
-        ),
-    );
+    const bw = s * (0.9 + rnd());
+    const bh = s * (0.4 + rnd() * 0.4);
+    const bd = s * 1.1;
+    const rx = (rnd() - 0.5) * 0.7;
+    const ry = rnd() * PI2;
+    const rz = (rnd() - 0.5) * 0.7;
+    rubbleSpecs.push({
+      bw,
+      bh,
+      bd,
+      seed: seed + i,
+      color: loose.colors[i % loose.colors.length]!,
+      m: to.clone().multiply(trs(x, ground(x, z) + s * 0.08, z, rx, ry, rz)),
+    });
   }
+  const rubbleBin = sliced(
+    function* (): Steps<SurfaceBin> {
+      const bin = new SurfaceBin();
+      for (let i = 0; i < rubbleSpecs.length; i++) {
+        if (i > 0 && i % 6 === 0) yield;
+        const r = rubbleSpecs[i]!;
+        bin.add(
+          brokenBlock(r.bw, r.bh, r.bd, r.seed, 0.4),
+          mod(st.skin, { color: r.color, relief: 0.02 }),
+          r.m,
+        );
+      }
+      return bin;
+    },
+    (done) => done,
+  );
+  c.fine.addBin(rubbleBin);
   for (let i = -2; i <= 2; i++) {
     const x = (i * W) / 5;
     const h = crown(x);

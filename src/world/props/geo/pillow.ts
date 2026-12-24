@@ -6,6 +6,7 @@
  */
 
 import * as THREE from 'three';
+import { sliced, type Steps } from '../../../util/slices.js';
 import { geoDetail } from './detail.js';
 import { geoMaterial, LIFE_TINT, rockSurface, vertexGlow } from './materials.js';
 import { shimmerPlume } from './plume.js';
@@ -64,11 +65,21 @@ export function buildPillowField(input: GeoBuildInput): BuiltProp {
   };
   /** Heap surface: the shape lifted onto the terrain. */
   const env = (x: number, z: number): number => shape(x, z) + gnd(x, z);
-  const parts: THREE.BufferGeometry[] = [
-    heightMesh(L, W, Math.round(30 * d.meshDensity), Math.round(30 * d.meshDensity), env),
-  ];
   const n = Math.round(340 * d.meshDensity);
-  const tmpl = [0, 1, 2, 3, 4, 5].map((k) => lump(d.sphereDetail, seed + k * 17, 0.16, 1.8));
+  const pillowSpecs: Array<{
+    k: number;
+    t: {
+      x: number;
+      y: number;
+      z: number;
+      rx: number;
+      ry: number;
+      rz: number;
+      sx: number;
+      sy: number;
+      sz: number;
+    };
+  }> = [];
   for (let i = 0; i < n; i++) {
     const a = rnd() * 6.283;
     const rr = Math.pow(rnd(), 0.65) * 0.9;
@@ -77,8 +88,9 @@ export function buildPillowField(input: GeoBuildInput): BuiltProp {
     if (shape(x, z) < -0.2) continue;
     const base = env(x, z);
     const s = (0.45 + rnd() * rnd() * 1.5) * (H > 4 ? 1.3 : 1);
-    parts.push(
-      place(tmpl[i % tmpl.length]!.clone(), {
+    pillowSpecs.push({
+      k: i % 6,
+      t: {
         x,
         y: base + s * 0.35 + rnd() * s * 0.5,
         z,
@@ -88,11 +100,29 @@ export function buildPillowField(input: GeoBuildInput): BuiltProp {
         sx: s * (1 + rnd() * 0.7),
         sy: s * (0.55 + rnd() * 0.25),
         sz: s,
-      }),
-    );
+      },
+    });
   }
-  const geom = mergeAll(parts);
-  for (const t of tmpl) t.dispose();
+  const geom = sliced(
+    function* (): Steps<THREE.BufferGeometry> {
+      const parts: THREE.BufferGeometry[] = [
+        heightMesh(L, W, Math.round(30 * d.meshDensity), Math.round(30 * d.meshDensity), env),
+      ];
+      yield;
+      const tmpl = [0, 1, 2, 3, 4, 5].map((k) => lump(d.sphereDetail, seed + k * 17, 0.16, 1.8));
+      yield;
+      for (let i = 0; i < pillowSpecs.length; i++) {
+        if (i > 0 && i % 40 === 0) yield;
+        const spec = pillowSpecs[i]!;
+        parts.push(place(tmpl[spec.k]!.clone(), spec.t));
+      }
+      yield;
+      const merged = mergeAll(parts);
+      for (const t of tmpl) t.dispose();
+      return merged;
+    },
+    (g) => g.clone(),
+  );
   paint(geom, (x, y, z, ny, out) => {
     const n1 = fbm3(x * 0.5, y * 0.5, z * 0.5, seed ^ 0x81, 3);
     const n2 = fbm3(x * 0.15, y * 0.15, z * 0.15, seed ^ 0x82, 3);

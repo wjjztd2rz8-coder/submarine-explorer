@@ -11,6 +11,7 @@
  */
 
 import * as THREE from 'three';
+import { sliced, type Steps } from '../../../util/slices.js';
 import { boxCH, mulberry32, smooth, type BuiltProp } from '../geo/shared.js';
 import { geoDetail } from '../geo/detail.js';
 import { shimmerPlume } from '../geo/plume.js';
@@ -378,28 +379,41 @@ export function buildVent(input: GeoBuildInput, lone = false): BuiltProp {
     }
   }
   bin.add(rockSkin, skin, undefined, tint);
-  if (style === 'ashes' && form !== 'anhydrite' && tier !== 'low')
-    for (let i = 0; i < Math.round((lone ? 4 : 6) * g01) + 1; i++) {
-      const a = i * 2.1 + rnd();
-      const r = (lone ? 0.55 + H * 0.09 : 0.9 + H * 0.25) * (1 + rnd() * 0.5);
-      const x = Math.cos(a) * r;
-      const z = Math.sin(a) * r;
-      const rise = lone ? 0 : THREE.MathUtils.clamp(H * 0.2, 0.7, 3.4) * 0.6;
-      tubeworms(bin, trs(x, g(x, z) + rise, z), 0.8 + rnd() * 0.5, 12, rnd, 0.35);
-    }
-  const talus = Math.round((lone ? 10 : 34) * g01);
-  for (let i = 0; i < talus; i++) {
-    const a = rnd() * PI2;
-    const q = (lone ? 1.2 + rnd() * 2.2 : 0.4 + rnd() * 0.16) * (lone ? Math.max(1, H * 0.3) : 1);
-    const x = Math.cos(a) * q * (lone ? 1 : L);
-    const z = Math.sin(a) * q * (lone ? 1 : W);
-    const s = 0.12 + rnd() ** 2.4 * 0.7;
-    bin.add(
-      brokenBlock(s * (0.8 + rnd()), s * (0.5 + rnd() * 0.5), s, seed + i, 0.4),
-      mod(squat ? S.basalt : S.sulfide, { relief: 0.02, freq: 8 }),
-      trs(x, g(x, z) + s * 0.12, z, rnd() * 0.8, rnd() * PI2, rnd() * 0.8),
-    );
-  }
+  // Pre-sample tubeworms and talus random streams synchronously, then build their pieces in slices.
+  const detailBin = sliced(
+    function* (): Steps<SurfaceBin> {
+      const part = new SurfaceBin();
+      if (style === 'ashes' && form !== 'anhydrite' && tier !== 'low')
+        for (let i = 0; i < Math.round((lone ? 4 : 6) * g01) + 1; i++) {
+          if (i > 0) yield;
+          const a = i * 2.1 + rnd();
+          const r = (lone ? 0.55 + H * 0.09 : 0.9 + H * 0.25) * (1 + rnd() * 0.5);
+          const x = Math.cos(a) * r;
+          const z = Math.sin(a) * r;
+          const rise = lone ? 0 : THREE.MathUtils.clamp(H * 0.2, 0.7, 3.4) * 0.6;
+          tubeworms(part, trs(x, g(x, z) + rise, z), 0.8 + rnd() * 0.5, 12, rnd, 0.35);
+        }
+      yield;
+      const talus = Math.round((lone ? 10 : 34) * g01);
+      for (let i = 0; i < talus; i++) {
+        if (i > 0 && i % 5 === 0) yield;
+        const a = rnd() * PI2;
+        const q =
+          (lone ? 1.2 + rnd() * 2.2 : 0.4 + rnd() * 0.16) * (lone ? Math.max(1, H * 0.3) : 1);
+        const x = Math.cos(a) * q * (lone ? 1 : L);
+        const z = Math.sin(a) * q * (lone ? 1 : W);
+        const s = 0.12 + rnd() ** 2.4 * 0.7;
+        part.add(
+          brokenBlock(s * (0.8 + rnd()), s * (0.5 + rnd() * 0.5), s, seed + i, 0.4),
+          mod(squat ? S.basalt : S.sulfide, { relief: 0.02, freq: 8 }),
+          trs(x, g(x, z) + s * 0.12, z, rnd() * 0.8, rnd() * PI2, rnd() * 0.8),
+        );
+      }
+      return part;
+    },
+    (done) => done,
+  );
+  bin.addBin(detailBin);
   const body = bin.mesh('smoker-body')!;
   full.add(body);
 

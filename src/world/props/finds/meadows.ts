@@ -654,16 +654,30 @@ function wormBush(c: FindContext): void {
       );
     },
   );
-  spots.forEach((q, i) =>
-    tubeworms(c.big, seat(q, 1, rnd() * PI2, 0.75), 0.6 + rnd() * 0.55, i < 6 ? 17 : 10, rnd, 0.24),
+  c.jobs.push(
+    (function* () {
+      for (let i = 0; i < spots.length; i++) {
+        if (i > 0 && i % 2 === 0) yield;
+        const q = spots[i]!;
+        tubeworms(
+          c.big,
+          seat(q, 1, rnd() * PI2, 0.75),
+          0.6 + rnd() * 0.55,
+          i < 6 ? 17 : 10,
+          rnd,
+          0.24,
+        );
+      }
+      yield;
+      for (let i = 0; i < 7; i++) {
+        const a = rnd() * PI2;
+        const x = Math.cos(a) * 1.9;
+        const z = Math.sin(a) * 1.5;
+        if (i % 3 === 0) squatLobster(c.fine, trs(x, ground(x, z), z, 0, rnd() * PI2, 0), 0.12);
+        else anemone(c.fine, trs(x, ground(x, z), z), 0.07, 0xe9ddcc, rnd);
+      }
+    })(),
   );
-  for (let i = 0; i < 7; i++) {
-    const a = rnd() * PI2;
-    const x = Math.cos(a) * 1.9;
-    const z = Math.sin(a) * 1.5;
-    if (i % 3 === 0) squatLobster(c.fine, trs(x, ground(x, z), z, 0, rnd() * PI2, 0), 0.12);
-    else anemone(c.fine, trs(x, ground(x, z), z), 0.07, 0xe9ddcc, rnd);
-  }
   c.solids.push(boxCH(0, y0 + 0.4, 0, 1.6, 0.6, 1));
 }
 
