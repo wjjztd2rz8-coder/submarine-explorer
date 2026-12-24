@@ -15,6 +15,7 @@
  */
 
 import * as THREE from 'three';
+import { veil } from '../../render/waterOptics.js';
 import type { EnvPresetName } from '../../core/Config.js';
 import { clamp01, mulberry, particleBudget } from './maths.js';
 import {
@@ -226,6 +227,7 @@ export class VentPreset implements EnvPreset {
       transparent: true,
       depthWrite: false,
     });
+    veil(this.smoke);
     const pts = makePoints(geo, this.smoke, 'ventSmoke');
     this.scene!.add(pts);
     this.objects.push(pts);

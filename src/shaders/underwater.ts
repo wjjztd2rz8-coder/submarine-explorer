@@ -274,7 +274,8 @@ float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
 // The pulse, drawn on whatever the depth buffer holds: world position from
 // depth, the normal from its neighbours, silhouettes from the breaks between.
-vec3 ping(float z, vec3 ray) {
+// room, 0..1, is what smoke in front and lamplight on it leave for the ink.
+vec3 ping(float z, vec3 ray, float room) {
   if (z > 1500.0) return vec3(0.0);
   vec2 dx = vec2(uTexel.x, 0.0);
   vec2 dy = vec2(0.0, uTexel.y);
@@ -298,7 +299,7 @@ vec3 ping(float z, vec3 ray) {
   float own = smoothstep(12.0, 20.0, distance(uCamPos + ray * front, uBoat));
   vec3 ink = vec3(0.0);
   if (uOptics[1].w >= 0.0)
-    ink = pingInk(world - uOptics[1].xyz, world.y, n, edge, px, uOptics[1].w, uOptics[2]);
+    ink = pingInk(world - uOptics[1].xyz, world.y, n, edge, px, uOptics[1].w, uOptics[2]) * room;
   // With the lamps out the reef answers in its own light, and the pulse's ink steps back.
   if (uBio[0].x > 0.0)
     ink = ink * (1.0 - min(uBio[0].x * 4.0, 1.0))
@@ -308,7 +309,8 @@ vec3 ping(float z, vec3 ray) {
 
 void main() {
   vec2 ndc = vUv * 2.0 - 1.0;
-  vec3 color = texture2D(tDiffuse, vUv).rgb;
+  vec4 scene = texture2D(tDiffuse, vUv);
+  vec3 color = scene.rgb;
   vec3 ray = viewRay(vUv);
   vec3 dir = normalize(ray);
   float z = viewZ(vUv);
@@ -352,7 +354,7 @@ void main() {
     color += light.rgb;
   #endif
 
-  if (uOptics[1].w >= 0.0 || uBio[0].x > 0.0) color += ping(z, ray);
+  if (uOptics[1].w >= 0.0 || uBio[0].x > 0.0) color += ping(z, ray, pingRoom(color) * clamp(scene.a, 0.0, 1.0));
   // A volume a moment has marched (rgb light, a = what still shows through).
   if (uCloud > 0.0) {
     vec4 cloud = texture2D(tCloud, vUv);
