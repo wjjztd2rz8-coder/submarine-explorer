@@ -427,8 +427,9 @@ export function anemoneGeometry(): THREE.BufferGeometry {
       parts.push(normalise(t));
     }
     const g = mergeGeometries(parts, false)!;
-    const base = new THREE.Color(0.85, 0.8, 0.78);
-    const tipC = new THREE.Color(1, 0.95, 0.92);
+    // A dark, mud-stained foot; only the crown is pale.
+    const base = new THREE.Color(0.2, 0.16, 0.13);
+    const tipC = new THREE.Color(0.72, 0.66, 0.6);
     const c = new THREE.Color();
     return colourise(g, (_x, y) => c.copy(base).lerp(tipC, THREE.MathUtils.clamp(y, 0, 1)));
   });
@@ -450,10 +451,12 @@ export function squirtGeometry(): THREE.BufferGeometry {
     siphon.rotateZ(0.4);
     siphon.translate(0.08, 0.88, 0);
     const g = mergeGeometries([normalise(body), normalise(siphon)], false)!;
-    const c = new THREE.Color(0.95, 0.93, 0.85);
-    return colourise(g, () => c);
+    const foot = new THREE.Color(0.22, 0.19, 0.15);
+    const top = new THREE.Color(0.66, 0.63, 0.55);
+    const c = new THREE.Color();
+    return colourise(g, (_x, y) => c.copy(foot).lerp(top, THREE.MathUtils.clamp(y, 0, 1)));
   });
 }
 
 /** Instance tints for sessile life on the Endurance (white, cream, pink, orange). */
-export const LIFE_TINTS = [0xf2ece4, 0xf0d9c4, 0xe9a8a0, 0xe98a5a, 0xf5e6b0, 0xc9b8d8] as const;
+export const LIFE_TINTS = [0xd8d0c4, 0xc9b198, 0xb98a80, 0xb06a48, 0xbdb088, 0x9a8fa0] as const;

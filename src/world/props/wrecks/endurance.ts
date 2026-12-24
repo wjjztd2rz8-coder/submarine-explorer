@@ -432,7 +432,12 @@ export function buildEndurance(
       const p = loftPoint(spec, s, top(s), side, new THREE.Vector3());
       p.x -= side * 0.09;
       p.y += 0.15;
-      place(anem, p, v3(0, 1, 0), 0.1 + rnd() * 0.16);
+      place(
+        anem,
+        p,
+        v3((rnd() - 0.5) * 0.8, 1, (rnd() - 0.5) * 0.8).normalize(),
+        0.06 + rnd() ** 2 * 0.2,
+      );
     } else if (r < 0.8) {
       // On the outer planking below the rail.
       const { p, n } = hullFrame(spec, s, deck(s) - rnd() * 3, side);
@@ -454,20 +459,27 @@ export function buildEndurance(
     }
   }
   // Rail growth: sparse clusters of anemones and pale sponges along the rail caps.
-  const clusters = Math.round(14 * detail.growth);
+  const clusters = Math.round(9 * detail.growth);
   for (let c = 0; c < clusters; c++) {
     const side = (rnd() < 0.5 ? -1 : 1) as -1 | 1;
     const s0 = 1 + rnd() * (L - 2);
+    // Clumps of a few, thick in the middle and straggling out, never a row.
     for (let j = 0; j < 7; j++) {
-      const s = THREE.MathUtils.clamp(s0 + (rnd() - 0.5) * 1.6, 0.5, L - 0.5);
+      const s = THREE.MathUtils.clamp(s0 + (rnd() - 0.5) ** 3 * 14, 0.5, L - 0.5);
       const p = loftPoint(spec, s, top(s), side, new THREE.Vector3());
       p.x -= side * (0.09 + (rnd() - 0.5) * 0.08);
       p.y += 0.15;
       if (j % 3 === 2) {
         const q = new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), rnd() * 6.28);
-        const sz = 0.16 + rnd() * 0.12;
-        squirt.push(new THREE.Matrix4().compose(p, q, v3(sz * 1.3, sz, sz * 1.3)), 0xd9cfa6);
-      } else place(anem, p, v3(0, 1, 0), 0.12 + rnd() * 0.14);
+        const sz = 0.08 + rnd() ** 2 * 0.16;
+        squirt.push(new THREE.Matrix4().compose(p, q, v3(sz * 1.3, sz, sz * 1.3)), 0x8f866c);
+      } else
+        place(
+          anem,
+          p,
+          v3((rnd() - 0.5) * 0.9, 1, (rnd() - 0.5) * 0.9).normalize(),
+          0.06 + rnd() ** 2 * 0.2,
+        );
     }
   }
   const am = makeInstanced(anemoneGeometry(), growthMaterial(), anem, 'endurance-anemones');

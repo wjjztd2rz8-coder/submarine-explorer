@@ -136,7 +136,8 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
   // One axis or the other: weighed by the normal, every dent in a plate would bend the runs round it.
   float along = abs(vHullN.x) > abs(vHullN.z) ? P.z : P.x;
 
-  float n0 = rNoise(P * vec3(0.13, 0.2, 0.13) + 5.0);
+  // The broadest patches, a deck high and several plates long, are what is left at a hundred metres.
+  float n0 = rNoise(P * vec3(0.06, 0.13, 0.06) + 5.0);
   vec3 P1 = S_TURN * P, P2 = S_TURN * P1, P3 = S_TURN * P2;
   float n1 = sOct(P1, 0.55, 11.0);
   float n2 = sOct(P2, 2.1, 23.0);
@@ -200,7 +201,8 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
   float r1 = rNoise(rq * vec3(1.7, 0.13, 1.0) + 4.0);
   float r2 = sOct(rq * vec3(1.0, 0.055, 1.0), 6.1, 8.0);
   float r3 = sOct(rq * vec3(1.0, 0.05, 1.0), 21.0, 15.0);
-  float fall = 0.42 * r1 + 0.35 * r2 + 0.23 * r3;
+  // Where one run has started more follow: whole stretches of side stream with rust, others are bare.
+  float fall = 0.42 * r1 + 0.35 * r2 + 0.23 * r3 + 0.22 * (n0 - 0.5);
   float wet = side * smoothstep(0.5, 0.68, fall + 0.1 * (1.0 - smoothstep(0.0, 0.6, dv)) * seamFade - 0.05);
   float weep = side * smoothstep(0.47, 0.33, fall);
   float stain = 0.0, dirt = 0.0;
@@ -235,7 +237,9 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
   c *= 0.62 + 0.76 * mix(n4, n5, 0.45);
   c *= 1.0 + 0.4 * max(rv, 0.0) + 0.6 * min(rv, 0.0);
   c *= 1.0 - 0.18 * hollow * side;
-  diffuseColor.rgb = c * (0.52 + 0.2 * h1);
+  // Broad patches, and dark under an overhang, where nothing settles.
+  c *= (0.2 + 1.55 * mix(n0, n1, 0.25)) * (1.0 + 0.7 * min(vHullN.y + 0.15, 0.0));
+  diffuseColor.rgb = c * (0.56 + 0.12 * h1);
 
   // ---- heights, in metres
   sHeight = 0.05 * (n1 - 0.5) + 0.03 * (n2 - 0.5)
@@ -263,7 +267,7 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
     diffuseColor.rgb *= 0.25 + 0.4 * held;
   }
   float ledge = 0.3 * smoothstep(0.3, 0.75, inverseTransformDirection(normal, viewMatrix).y);
-  vec3 mud = vec3(0.066, 0.058, 0.047) * (0.8 + 0.4 * drift);
+  vec3 mud = vec3(0.05, 0.037, 0.025) * (0.55 + 0.9 * drift);
   diffuseColor.rgb = mix(diffuseColor.rgb, mud, max(0.88 * silt, ledge) * sOpen);
 }`,
       )
@@ -277,7 +281,7 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
 #include <opaque_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => `wreck-steel-5-${fine}`;
+  mat.customProgramCacheKey = () => `wreck-steel-7-${fine}`;
   // Geometry without a place on a stain map says so.
   Object.assign(mat, { defaultAttributeValues: { uv1: [-1, -1] } });
 }

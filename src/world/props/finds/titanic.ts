@@ -11,14 +11,28 @@
  */
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { runThrough, type Steps } from '../../../util/slices.js';
 import type { FindSetId } from './sets.js';
-import { bag, bathtub, benchFrame, boot, bottle, cup, plate, porthole, stones } from './objects.js';
+import {
+  bag,
+  bathtub,
+  benchFrame,
+  boot,
+  bottle,
+  brokenBottle,
+  cup,
+  plate,
+  porthole,
+  stones,
+} from './objects.js';
 import {
   S,
+  SurfaceBin,
   beam,
   curl,
   fbm3,
+  groundPatch,
   rock,
   jitter,
   lathe,
@@ -298,48 +312,88 @@ export function hangingRust(
   }
 }
 
+/**
+ * Half a crate of twelve by seven on its side, and two ranks of dishes. The rows hold where the wood
+ * last held them and come apart from there: bottles rolled off the pile, plates gone over like
+ * dominoes, a few broken, all of it sunk unevenly and under a century of silt.
+ */
 function crateBottles(c: FindContext): void {
   c.jobs.push(
     (function* () {
       const { rnd, ground, seed } = c;
-      // A crate of twelve by seven, laid on its side: three layers deep, heads all one way, the outer
-      // ranks slumped now that nothing holds them.
-      const pitch = 0.105;
-      const m = new THREE.Matrix4();
+      const segs = c.detail > 0.6 ? 14 : 9;
+      const some = (k: number): number => (rnd() - 0.5) * 2 * k;
+      const glass = () =>
+        mod(rnd() < 0.7 ? S.glassGreen : S.glassBrown, { rough: 0.34, worn: 0.4 + rnd() * 0.3 });
+      const pile = new SurfaceBin();
+      const pitch = 0.108;
+      // How far the pile has gone at place k: whole at the left, slumped and spread at the right.
+      const gone = (k: number, row: number): number =>
+        THREE.MathUtils.smoothstep(k + (row ? 1.6 : 0), 5.5, 11.5);
       for (let layer = 0; layer < 3; layer++)
         for (let row = 0; row < 2; row++) {
           for (let k = 0; k < 12 - layer; k++) {
-            if (layer === 2 && (k < 2 || rnd() < 0.35)) continue;
-            if (rnd() < 0.05) continue;
-            const out = Math.max(0, Math.abs(k - 5.5 + layer / 2) - 4.2);
+            const g = gone(k + layer, row);
+            const keep = [0.94, 0.86 - 0.95 * g, 0.6 - 1.2 * g][layer]!;
+            if (rnd() > keep || (layer === 2 && k < 1)) continue;
+            const loose = 0.25 + g;
             const x =
-              (k - 5.5 + layer * 0.5) * pitch +
-              (rnd() - 0.5) * 0.012 +
-              Math.sign(k - 5.5) * out * 0.05;
-            const z = (row ? 0.18 : -0.18) + (rnd() - 0.5) * 0.03;
-            const y = ground(x, z) + 0.03 + layer * 0.082 - out * 0.02;
-            // Two ranks, necks together.
-            m.copy(
-              trs(x, y, z, (row ? -1 : 1) * (PI / 2) + (rnd() - 0.5) * 0.09, (rnd() - 0.5) * 0.16),
+              (k - 5.5 + layer * 0.5) * pitch + some(0.016) + g * (0.07 * (k - 6) + some(0.05));
+            const z = (row ? 0.18 : -0.18) * (1 + 0.35 * g) + some(0.03 + 0.09 * g);
+            // The mud has taken them to different depths, the far end of the crate deepest.
+            const sunk = layer ? 0 : 0.012 + 0.03 * rnd() + 0.018 * g;
+            const y =
+              ground(x, z) +
+              0.036 -
+              sunk +
+              layer * 0.08 -
+              (layer ? 0.024 + 0.03 * g : 0) +
+              some(0.006);
+            const m = trs(
+              x,
+              y,
+              z,
+              (row ? -1 : 1) * (PI / 2) + some(0.12 * loose + 0.03),
+              some(0.13 + 0.5 * g),
+              some(0.12 * loose),
             );
-            bottle(
-              c.big,
-              mod(rnd() < 0.7 ? S.glassGreen : S.glassBrown, { worn: 0.2 + rnd() * 0.3 }),
-              m,
-              c.detail > 0.6 ? 14 : 9,
-            );
+            if (rnd() < 0.07 + 0.1 * g) brokenBottle(pile, glass(), m, rnd);
+            else bottle(pile, glass(), m, segs);
           }
           yield;
         }
-      // What is left of the crate: nail-sick slivers of its base and two rusted straps.
-      for (const z of [-0.42, 0.42])
-        c.fine.add(
-          jitter(new THREE.BoxGeometry(1.3, 0.02, 0.05, 14, 1, 1), 0.02, 4, seed),
-          S.wood,
-          trs(0, ground(0, z) + 0.01, z, 0, 0.04),
-        );
+      yield* pile.silt(ground, 0.62, 0.045);
+      yield;
+      c.big.addBin(pile);
+      // What is left of the crate: a rotten side board under the pile's edge, slivers of its base,
+      // two rusted straps.
+      const board = (
+        x: number,
+        z: number,
+        l: number,
+        w: number,
+        yaw: number,
+        tip: number,
+        i: number,
+      ) => {
+        const g = new THREE.BoxGeometry(l, 0.018, w, 12, 1, 3);
+        const p = g.getAttribute('position');
+        for (let v = 0; v < p.count; v++) {
+          // Ends eaten back to points, edges gnawed.
+          const u = Math.abs(p.getX(v)) / (l / 2);
+          const n = fbm3(p.getX(v) * 9, i * 7, p.getZ(v) * 14, seed, 2);
+          p.setZ(v, p.getZ(v) * (1 - 0.75 * u ** 5) * (0.62 + 0.7 * n));
+          p.setY(v, p.getY(v) + 0.03 * (n - 0.5));
+        }
+        g.computeVertexNormals();
+        wood.add(g, S.wood, trs(x, ground(x, z) + 0.012, z, tip, yaw, some(0.03)));
+      };
+      const wood = new SurfaceBin();
+      board(-0.18, 0.47, 0.95, 0.13, 0.06, 0.32, 1);
+      board(0.42, -0.45, 0.7, 0.07, -0.11, -0.1, 2);
+      board(0.93, 0.18, 0.42, 0.09, 1.1, 0.05, 3);
       for (const x of [-0.45, 0.45])
-        c.fine.add(
+        wood.add(
           tube(
             [
               v3(x, 0.02, -0.5),
@@ -348,57 +402,146 @@ function crateBottles(c: FindContext): void {
               v3(x + 0.04, 0.02, 0.55),
             ].map((p) => p.setY(p.y + ground(p.x, p.z) - 0.02)),
             0.012,
-            20,
+            16,
             5,
           ),
           S.rustPale,
         );
-      // Strays.
-      for (const [x, z, a] of [
-        [1.0, 0.5, 0.6],
-        [-0.95, 0.72, 2.2],
-        [0.35, 1.0, 1.1],
-        [-1.3, -0.35, 4],
-      ] as const)
-        bottle(c.fine, S.glassGreen, trs(x, ground(x, z) + 0.035, z, PI / 2, a));
+      yield* wood.silt(ground, 0.7, 0.03);
+      c.fine.addBin(wood);
       yield;
-      // The dishes: a rank standing on edge like plates in a rack, the wooden case gone from round it.
-      for (let i = 0; i < 17; i++) {
-        const x = 0.95 + i * 0.045 + (rnd() - 0.5) * 0.006;
-        const lean = 0.22 + i * 0.012 + (rnd() - 0.5) * 0.05;
-        const z = -0.55;
+      // Strays, each settled into the mud its own way; one stands on its neck.
+      const strays = new SurfaceBin();
+      for (const [x, z, a, tip] of [
+        [1.0, 0.5, 0.6, 1.72],
+        [-0.95, 0.72, 2.2, 1.45],
+        [0.35, 1.0, 1.1, 1.62],
+        [-1.3, -0.35, 4, 1.2],
+      ] as const)
+        bottle(strays, glass(), trs(x, ground(x, z) + 0.014, z, tip, a), segs);
+      brokenBottle(strays, glass(), trs(0.98, ground(0.98, 0.02) + 0.01, 0.02, 1.4, 5.1), rnd);
+      yield;
+      // The dishes: most of a rank still on edge, leaning more and more until the last lie flat on
+      // each other; here and there one has gone from between.
+      const dishes = new SurfaceBin();
+      const pSegs = c.detail > 0.6 ? 24 : 16;
+      let x = 0.95;
+      let lean = 0.12;
+      for (let i = 0; i < 14; i++) {
+        x += 0.034 + 0.026 * rnd() + (i === 5 || i === 9 ? 0.06 : 0);
+        lean = i < 9 ? 0.12 + 0.03 * i + some(0.1) : Math.min(1.42, lean + 0.2 + 0.12 * rnd());
+        const z = -0.55 + some(0.022);
+        const down = lean > 0.75 ? 0.125 * (1 - Math.cos(lean - 0.4)) : 0;
         plate(
-          c.big,
+          dishes,
           0.125,
-          trs(x, ground(x, z) + 0.075, z + (rnd() - 0.5) * 0.015, 0, 0, PI / 2 + lean),
+          trs(
+            x,
+            ground(x, z) + 0.066 - down * 0.62 - 0.03 * rnd(),
+            z,
+            some(0.1),
+            some(0.13),
+            PI / 2 + lean,
+          ),
           true,
-          c.detail > 0.6 ? 26 : 16,
+          pSegs,
+          i === 3 ? 0.35 : i === 11 ? 0.1 : 1,
         );
       }
-      // A second rank, half swallowed.
-      for (let i = 0; i < 9; i++) {
-        const x = 1.05 + i * 0.036;
-        const z = -0.86;
-        plate(c.fine, 0.095, trs(x, ground(x, z) + 0.03, z, 0, 0, PI / 2 + 0.35), false, 18);
+      yield;
+      // A second rank, little more than its rims above the mud.
+      for (let i = 0; i < 7; i++) {
+        const px = 1.05 + i * 0.043 + some(0.012);
+        const pz = -0.86 + some(0.02);
+        plate(
+          dishes,
+          0.095,
+          trs(
+            px,
+            ground(px, pz) + 0.022 - 0.02 * rnd(),
+            pz,
+            some(0.09),
+            some(0.1),
+            PI / 2 + 0.3 + 0.07 * i,
+          ),
+          false,
+          18,
+        );
       }
-      cup(c.fine, trs(0.78, ground(0.78, -0.3) + 0.02, -0.3, 0.5, 1, 0.9));
-      cup(c.fine, trs(1.55, ground(1.55, -0.2), -0.2, 0, 2.4, 0.12));
-      cup(c.fine, trs(-0.85, ground(-0.85, 0.1) + 0.02, 0.1, 1.2, 0.4, 0));
-      plate(c.fine, 0.13, trs(0.72, ground(0.72, 0.55) + 0.0, 0.55, 0.14, 0, 0.1));
+      // Two that slid out, one of them in pieces.
+      plate(
+        dishes,
+        0.125,
+        trs(1.78, ground(1.78, -0.36) + 0.004, -0.36, 0.13, 0.4, 0.16),
+        true,
+        pSegs,
+      );
+      plate(
+        dishes,
+        0.125,
+        trs(0.8, ground(0.8, -0.78) + 0.002, -0.78, -0.1, 2.2, 0.09),
+        true,
+        18,
+        0.15,
+      );
+      plate(dishes, 0.13, trs(0.72, ground(0.72, 0.62) - 0.004, 0.62, 0.14, 0, 0.1), true, 18);
+      cup(dishes, trs(0.78, ground(0.78, -0.3) + 0.014, -0.3, 0.5, 1, 0.9));
+      cup(dishes, trs(1.62, ground(1.62, -0.16) - 0.02, -0.16, 0.2, 2.4, 0.22));
+      cup(dishes, trs(-0.85, ground(-0.85, 0.1) + 0.01, 0.1, 1.2, 0.4, 0));
+      yield* dishes.silt(ground, 0.62, 0.075);
+      yield* strays.silt(ground, 0.7, 0.04);
+      c.big.addBin(dishes);
+      c.fine.addBin(strays);
+      yield;
+      // Mud the current has banked against one side of both: the seabed itself, in one mesh.
+      const banks = (
+        [
+          [-0.05, -0.37, 0.85, 0.24, 0.085],
+          [1.3, -0.68, 0.5, 0.2, 0.07],
+          [0.6, 0.3, 0.34, 0.27, 0.055],
+        ] as const
+      ).map(([cx, cz, rx, rz, h], i) =>
+        groundPatch(
+          rx,
+          rz,
+          (px, pz) => ground(px + cx, pz + cz),
+          (px, pz, t) => {
+            const lump = fbm3((px + cx) * 4, i, (pz + cz) * 4, seed, 2);
+            // Uneven in outline too: where it runs out it dips under the sand.
+            return (
+              h * (0.5 + lump) * (1 - t * t) - 0.05 * Math.max(0, t - 0.35 - 0.8 * (lump - 0.3))
+            );
+          },
+          8,
+          26,
+          0.012,
+        ).translate(cx, 0, cz),
+      );
+      const bank = new THREE.Mesh(mergeGeometries(banks, false)!);
+      // The seabed shader takes a steep face for bare rock; these little ones are mud.
+      const lie = bank.geometry.getAttribute('normal');
+      const m = v3(0, 0, 0);
+      for (let i = 0; i < lie.count; i++) {
+        m.set(lie.getX(i) * 0.3, 1, lie.getZ(i) * 0.3).normalize();
+        lie.setXYZ(i, m.x, m.y, m.z);
+      }
+      bank.name = 'mud-bank';
+      bank.userData.seabed = true;
+      c.beds.push(bank);
       yield;
       // Coal, thrown out of the bunkers when she broke.
       stones(
         c.big,
         S.coal,
-        Math.round(46 * c.detail + 10),
+        Math.round(38 * c.detail + 10),
         1.9,
-        [0.03, 0.15],
+        [0.03, 0.13],
         rnd,
         ground,
         [-1.1, -0.9],
       );
       yield;
-      stones(c.fine, S.coal, Math.round(80 * c.detail), 4.5, [0.02, 0.1], rnd, ground);
+      stones(c.fine, S.coal, Math.round(70 * c.detail), 4.5, [0.02, 0.1], rnd, ground);
     })(),
   );
 }
@@ -408,16 +551,30 @@ function boots(c: FindContext): void {
     (function* () {
       const { ground, rnd } = c;
       // Lying together the way they came to rest, both on their outer sides, toes one way.
-      boot(c.big, S.leather, -1, trs(-0.11, ground(-0.11, 0) + 0.035, 0.0, 0, 0.32, 1.28));
-      boot(c.big, S.leather, 1, trs(0.1, ground(0.1, 0.03) + 0.0, 0.03, -0.06, -0.08, -0.1), 0.35);
+      const worn = new SurfaceBin();
+      const leather = mod(S.leather, { rough: 0.8, worn: 0.75 });
+      boot(worn, leather, -1, trs(-0.11, ground(-0.11, 0) + 0.035, 0.0, 0, 0.32, 1.28));
+      boot(worn, leather, 1, trs(0.1, ground(0.1, 0.03) - 0.018, 0.03, -0.06, -0.08, -0.1), 0.35);
       yield;
-      bag(c.big, trs(-0.85, ground(-0.85, -0.55) - 0.02, -0.55, 0.05, 0.5, 0.12));
-      benchFrame(c.big, trs(1.35, ground(1.35, -1.7) + 0.16, -1.7, 0, 0.35, -1.42));
+      bag(worn, trs(-0.85, ground(-0.85, -0.55) - 0.055, -0.55, 0.05, 0.5, 0.16));
       yield;
-      bathtub(c.big, trs(-2.1, ground(-2.1, -2.7) - 0.06, -2.7, 0.1, 0.5, 0.06));
-      plate(c.fine, 0.12, trs(0.62, ground(0.62, 0.42) + 0.004, 0.42, 0.2, 0, -0.1));
-      cup(c.fine, trs(-0.5, ground(-0.5, 0.5) + 0.02, 0.5, 1.3, 0.8, 0));
-      bottle(c.fine, S.glassGreen, trs(0.75, ground(0.75, -0.35) + 0.035, -0.35, PI / 2, 2.2));
+      benchFrame(worn, trs(1.35, ground(1.35, -1.7) + 0.16, -1.7, 0, 0.35, -1.42));
+      yield;
+      bathtub(worn, trs(-2.1, ground(-2.1, -2.7) - 0.16, -2.7, 0.1, 0.5, 0.1));
+      yield;
+      yield* worn.silt(ground, 0.6, 0.07);
+      yield;
+      c.big.addBin(worn);
+      const small = new SurfaceBin();
+      plate(small, 0.12, trs(0.62, ground(0.62, 0.42) - 0.006, 0.42, 0.2, 0, -0.1), true, 24);
+      cup(small, trs(-0.5, ground(-0.5, 0.5) + 0.012, 0.5, 1.3, 0.8, 0));
+      bottle(
+        small,
+        mod(S.glassGreen, { rough: 0.34, worn: 0.5 }),
+        trs(0.75, ground(0.75, -0.35) + 0.014, -0.35, PI / 2 + 0.12, 2.2),
+      );
+      yield* small.silt(ground, 0.85, 0.05);
+      c.fine.addBin(small);
       yield;
       stones(c.fine, S.coal, Math.round(60 * c.detail), 4, [0.02, 0.09], rnd, ground);
     })(),

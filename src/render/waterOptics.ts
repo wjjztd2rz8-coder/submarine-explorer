@@ -54,14 +54,13 @@ export function setWaterOptics(on: boolean): void {
  * per pixel there.
  */
 export const PING_GLSL = /* glsl */ `
-float pingHash(vec2 p) {
-  vec3 q = fract(vec3(p.xyx) * 0.1031);
-  q += dot(q, q.yzx + 33.33);
-  return fract((q.x + q.y) * q.z);
-}
 float pingLine(float v, float width) {
   float f = abs(fract(v - 0.5) - 0.5);
   return 1.0 - smoothstep(width * 0.6, width * 1.6, f);
+}
+vec2 pingRake(vec3 rel, float d) {
+  vec2 to = -rel.xz / max(d, 0.01);
+  return vec2(to.x * 0.62 - to.y * 0.78, to.x * 0.78 + to.y * 0.62);
 }
 // Where the lamps already show a thing, the ink steps back instead of whitening it.
 float pingRoom(vec3 lit) {
@@ -77,16 +76,18 @@ vec3 pingInk(vec3 rel, float y, vec3 n, float edge, float px, float age, vec4 sh
   float front = exp(-since * 26.0) + 0.22 * exp(-since * 5.0);
   // Close to the boat the crest is wider than what it crosses: it must draw, not flood.
   front *= 0.2 + 0.8 * smoothstep(12.0, 95.0, d);
-  // Echo strength: surfaces facing the ping answer loudest.
-  float face = max(dot(n, -rel / max(d, 0.01)), 0.0);
-  float relief = 0.10 + 0.90 * face * face;
+  // A face square to the pulse is reached all at once: there it swells and passes, a glow, no flash.
+  float swell = min(since * 5.0, 1.0);
+  front *= mix(1.0, 0.9 * swell, smoothstep(0.35, 0.8, abs(dot(n, rel)) / max(d, 0.01)));
+  // The pulse rakes across the relief like a low lamp, a little to one side of its source, so ribs
+  // and gullies show on a wall that faces it. Nothing finer is drawn: a pattern here could only weave.
+  // Kept faint, because n is a triangle's own; the seabed draws its smooth relief itself.
+  float relief = clamp(0.2 + 0.8 * dot(n.xz, pingRake(rel, d)), 0.0, 1.0);
   // Depth contours: every 4 m, a heavier one every 20 m. Fade each set before it moires.
   float steep = max(length(n.xz), 0.004) * px;
   float fine = pingLine(y / 4.0, steep / 4.0) * (1.0 - smoothstep(0.10, 0.34, steep / 4.0));
   float bold = pingLine(y / 20.0, steep / 20.0) * (1.0 - smoothstep(0.12, 0.40, steep / 20.0));
-  // A little speckle: the return is made of soundings, not paint.
-  float grain = 0.65 + 0.7 * pingHash(floor(rel.xz * 2.2) + floor(y * 2.2));
-  float ink = relief * grain * 0.16 + fine * 0.30 + bold * 0.85 + edge * 1.25;
+  float ink = (relief * 0.10 + fine * 0.30 + bold * 0.85) * swell + edge * 1.25;
   vec3 cold = mix(vec3(0.05, 0.36, 0.62), vec3(0.42, 0.86, 1.0), clamp(ink * 0.8 + front, 0.0, 1.0));
   return cold * (ink * hold + front * (0.22 + 0.7 * relief + 0.5 * edge)) * reach * shape.x;
 }

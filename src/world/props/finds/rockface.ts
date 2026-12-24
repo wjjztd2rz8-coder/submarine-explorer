@@ -460,10 +460,12 @@ function outcrop(c: FindContext, st: FaceStyle): Face {
               -Math.max(0, z - front(x) + (st.groove?.(x, 0) ?? 0)) /
                 ((1.6 + 2.2 * lump) * (st.fan ?? 1)),
             );
+          // Round and ragged in outline: a straight side or a corner would read as a sheet laid down.
           const rim = smooth(
-            0.8,
-            1,
-            Math.max(Math.abs(x) / x1, (z - z1) / (z1 * 1.6) + 1, (z0 - z) / reach + 1),
+            0.62,
+            0.95,
+            Math.hypot(x / x1, Math.max(0, (z - z1) / (z1 * 1.6) + 1, (z0 - z) / reach + 1)) +
+              0.35 * (lump - 0.5),
           );
           const y = Math.max(up, spill * (1 - smooth(0.62, 0.95, end(x)))) * (0.75 + 0.5 * lump);
           const w = v3(x, ground(x, z) + (0.05 + y) * (1 - rim) - 0.4 * rim, z).applyMatrix4(to);
@@ -482,10 +484,25 @@ function outcrop(c: FindContext, st: FaceStyle): Face {
       // The seabed shader takes a steep face for bare rock; this is mud however it lies.
       const lit = g.getAttribute('normal');
       const m = v3(0, 0, 0);
-      for (let i = 0; i < (st.rocky ? 0 : lit.count); i++) {
-        m.fromBufferAttribute(lit, i);
-        m.set(m.x * 0.25, Math.max(0.6, Math.abs(m.y)), m.z * 0.25).normalize();
-        lit.setXYZ(i, m.x, m.y, m.z);
+      const own = v3(0, 0, 0);
+      for (let j = 0; j <= gz; j++) {
+        if (j % 6 === 5) yield;
+        for (let i = 0; i <= gx; i++) {
+          const k = j * (gx + 1) + i;
+          m.fromBufferAttribute(lit, k);
+          if (!st.rocky) m.set(m.x * 0.25, Math.max(0.6, Math.abs(m.y)), m.z * 0.25).normalize();
+          // Toward its rim it is lit as the open seabed is, or its outline would show as a sheet.
+          const out = Math.max(Math.abs(2 * i - gx) / gx, Math.abs(2 * j - gz) / gz);
+          const px = pos[k * 3]!;
+          const pz = pos[k * 3 + 2]!;
+          own.set(
+            c.ground(px - 5, pz) - c.ground(px + 5, pz),
+            10,
+            c.ground(px, pz - 5) - c.ground(px, pz + 5),
+          );
+          m.lerp(own.normalize(), smooth(0.35, 0.8, out)).normalize();
+          lit.setXYZ(k, m.x, m.y, m.z);
+        }
       }
       return g;
     },
@@ -594,6 +611,8 @@ const PINK = C(0x48303a);
 const ORANGE = C(0x64381c);
 const PURPLE = C(0x322a38);
 const YELLOW = C(0x6a5a2c);
+const DEEP_LIME = C(0x4a4740);
+const REEF_SILT = C(0x8a8674);
 
 const reefStyle: FaceStyle = {
   beds: 6,
@@ -713,23 +732,32 @@ function reefBlock(c: FindContext): void {
     floor: (x, z) => ground(x, z) - 0.6,
   });
   const n = C(0);
+  const faces = geometry.getAttribute('normal');
   const f: Face = { geometry, ground, to: new THREE.Matrix4(), W, H, y0 };
-  c.big.add(geometry.clone(), reefStyle.skin, undefined, (x, y, z, k) =>
-    reefStyle.tint(x, y, z, (y - ground(x, z)) / H, 0, k, n),
-  );
+  c.big.add(geometry.clone(), reefStyle.skin, undefined, (x, y, z, k, i) => {
+    reefStyle.tint(x, y, z, (y - ground(x, z)) / H, 0, k, n);
+    // Too deep for the bright crusts of the reef top: bare grey limestone with a memory of them,
+    // black where it overhangs, silt on every ledge and banked round its foot.
+    k.lerp(DEEP_LIME, 0.62);
+    const up = faces.getY(i);
+    const grain = noise2(x * 0.8, y * 0.8, z * 0.8, 31);
+    k.multiplyScalar(1 - 0.5 * smooth(0.1, -0.6, up));
+    k.lerp(REEF_SILT, 0.85 * smooth(0.35, 0.8, up + 0.7 * (grain - 0.5)));
+    k.lerp(REEF_SILT, 0.7 * (1 - smooth(0.1, 0.9, y - ground(x, z) + grain - 0.5)));
+  });
   c.solids.push(boxCH(0, y0 + H * 0.4, 0, W * 0.36, H * 0.4, D * 0.34));
   settle(
     c,
     f,
-    12,
-    1.8,
+    3,
+    2.6,
     (_p, m, h) => m.y > 0.5 && h > 0.35,
     (at, i) =>
       barrelSponge(
         c.fine,
         at(1, 0.8),
-        0.6 + rnd() * 0.9,
-        [0x7d3f2c, 0x8f5a4a, 0x6b4a5c][i % 3]!,
+        0.35 + rnd() * 0.4,
+        [0x5c4036, 0x6a5a4c, 0x4d4246][i % 3]!,
         rnd,
       ),
   );
@@ -740,20 +768,20 @@ function reefBlock(c: FindContext): void {
     1.6,
     (_p, m, h) => h > 0.45 && m.y > -0.1,
     (at, i) =>
-      seaFan(c.fine, at(1, 0.5), 1 + rnd() * 1.1, [0x7a3d6e, 0xb5562a, 0x8b2f3c][i % 3]!, rnd, 6),
+      seaFan(c.fine, at(1, 0.5), 0.7 + rnd() * 0.8, [0x54404e, 0x7a5238, 0x5e3438][i % 3]!, rnd, 6),
   );
   settle(
     c,
     f,
-    14,
-    1.1,
+    5,
+    1.8,
     (_p, m, h) => h > 0.2 && m.y > -0.2,
     (at, i) =>
       tubeSponges(
         c.fine,
         at(1, 0.5),
-        0.5 + rnd() * 0.6,
-        [0xd0a02a, 0x8a5aa0, 0xc7662c][i % 3]!,
+        0.3 + rnd() * 0.35,
+        [0x8a7440, 0x5f5468, 0x7c5236][i % 3]!,
         rnd,
       ),
   );
@@ -763,7 +791,7 @@ function reefBlock(c: FindContext): void {
     18,
     0.8,
     (_p, m, h) => h > 0.3 && m.y < 0.6,
-    (at) => whipCoral(c.fine, at(1, 0.1), 1 + rnd() * 1.4, 0xc04a26, rnd),
+    (at) => whipCoral(c.fine, at(1, 0.1), 1 + rnd() * 1.4, 0x8a4a32, rnd),
   );
   c.jobs.push(
     (function* () {
