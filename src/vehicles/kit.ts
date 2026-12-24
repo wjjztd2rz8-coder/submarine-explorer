@@ -36,7 +36,7 @@ export const PAINT = {
   seat: [0.12, 0.2, 0.3],
 } as const satisfies Record<string, Rgb>;
 
-/** Face colour rule: centroid and face normal (part space) -> colour. */
+/** Colour rule: point and smooth normal (part space) -> one of the PAINT entries (compared by identity). */
 export type Painter = (c: THREE.Vector3, n: THREE.Vector3) => Rgb;
 
 const _q = new THREE.Quaternion();
@@ -89,48 +89,89 @@ function normalise(geo: THREE.BufferGeometry, color?: Rgb | Painter): THREE.Buff
   g.clearGroups();
   if (keepColor) return g;
   color ??= PAINT.white;
+  if (typeof color === 'function') return paintSharp(g, color);
   const colors = new Float32Array(pos.count * 3);
-  if (typeof color === 'function') {
-    // Paint whole quads where two consecutive triangles share an edge (the
-    // layout of lofts, lathes and Three's primitives), so paint boundaries
-    // follow the grid instead of zigzagging across each quad's diagonal.
-    const nrm = g.getAttribute('normal');
-    const c = new THREE.Vector3();
-    const n = new THREE.Vector3();
-    const tris = pos.count / 3;
-    const same = (a: number, b: number): boolean =>
-      Math.abs(pos.getX(a) - pos.getX(b)) < 1e-7 &&
-      Math.abs(pos.getY(a) - pos.getY(b)) < 1e-7 &&
-      Math.abs(pos.getZ(a) - pos.getZ(b)) < 1e-7;
-    const shared = (t: number, u: number): number => {
-      let k = 0;
-      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (same(t * 3 + i, u * 3 + j)) k++;
-      return k;
-    };
-    for (let t = 0; t < tris;) {
-      const pair = t + 1 < tris && shared(t, t + 1) === 2 ? 2 : 1;
-      const verts = pair * 3;
-      const i0 = t * 3;
-      c.set(0, 0, 0);
-      n.set(0, 0, 0);
-      for (let k = 0; k < verts; k++) {
-        c.x += pos.getX(i0 + k) / verts;
-        c.y += pos.getY(i0 + k) / verts;
-        c.z += pos.getZ(i0 + k) / verts;
-        n.x += nrm.getX(i0 + k);
-        n.y += nrm.getY(i0 + k);
-        n.z += nrm.getZ(i0 + k);
-      }
-      n.normalize();
-      const rgb = color(c, n);
-      for (let k = 0; k < verts; k++) colors.set(rgb, (i0 + k) * 3);
-      t += pair;
-    }
-  } else {
-    for (let i = 0; i < pos.count; i++) colors.set(color, i * 3);
-  }
+  for (let i = 0; i < pos.count; i++) colors.set(color, i * 3);
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   return g;
+}
+
+/** Position, normal and uv of one corner while paint edges are being cut. */
+type Corner = readonly number[];
+
+/**
+ * Paint a surface by rule, cutting triangles where the colour changes: the edge follows the rule and
+ * not the mesh, so a paint line on a coarse hull is as clean as a masked one. Corners are evaluated on
+ * the smooth normal; a crossing is found by bisection along each edge, the same from both sides.
+ */
+function paintSharp(g: THREE.BufferGeometry, paint: Painter): THREE.BufferGeometry {
+  const pos = g.getAttribute('position');
+  const nrm = g.getAttribute('normal');
+  const uvs = g.getAttribute('uv');
+  const c = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const out: Record<'p' | 'n' | 'u' | 'c', number[]> = { p: [], n: [], u: [], c: [] };
+  const at = (v: Corner): Rgb =>
+    paint(c.set(v[0]!, v[1]!, v[2]!), n.set(v[3]!, v[4]!, v[5]!).normalize());
+  const mix = (a: Corner, b: Corner, t: number): Corner => a.map((x, i) => x + (b[i]! - x) * t);
+  const emit = (tri: readonly Corner[], rgb: Rgb): void => {
+    for (const v of tri) {
+      out.p.push(v[0]!, v[1]!, v[2]!);
+      out.n.push(v[3]!, v[4]!, v[5]!);
+      out.u.push(v[6]!, v[7]!);
+      out.c.push(rgb[0], rgb[1], rgb[2]);
+    }
+  };
+  const crossing = (a: Corner, b: Corner, ca: Rgb): Corner => {
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 9; i++) {
+      const mid = (lo + hi) / 2;
+      if (at(mix(a, b, mid)) === ca) lo = mid;
+      else hi = mid;
+    }
+    return mix(a, b, (lo + hi) / 2);
+  };
+  const cut = (a: Corner, b: Corner, d: Corner, depth: number): void => {
+    const [ca, cb, cd] = [at(a), at(b), at(d)];
+    const middle = at(mix(mix(a, b, 0.5), d, 1 / 3));
+    if (ca === cb && cb === cd && (middle === ca || depth === 0)) return emit([a, b, d], ca);
+    if (depth > 0) {
+      const [ab, bd, da] = [mix(a, b, 0.5), mix(b, d, 0.5), mix(d, a, 0.5)];
+      cut(a, ab, da, depth - 1);
+      cut(ab, b, bd, depth - 1);
+      cut(da, bd, d, depth - 1);
+      cut(ab, bd, da, depth - 1);
+      return;
+    }
+    if (ca !== cb && cb !== cd && cd !== ca) return emit([a, b, d], middle);
+    // One corner differs from the other two: `x` is that one, in winding order.
+    const [x, y, z, cx, co] =
+      cb === cd ? [a, b, d, ca, cb] : cd === ca ? [b, d, a, cb, cd] : [d, a, b, cd, ca];
+    const p = crossing(x, y, cx);
+    const q = crossing(x, z, cx);
+    emit([x, p, q], cx);
+    emit([p, y, z], co);
+    emit([p, z, q], co);
+  };
+  const corner = (i: number): Corner => [
+    pos.getX(i),
+    pos.getY(i),
+    pos.getZ(i),
+    nrm.getX(i),
+    nrm.getY(i),
+    nrm.getZ(i),
+    uvs.getX(i),
+    uvs.getY(i),
+  ];
+  for (let i = 0; i + 2 < pos.count; i += 3) cut(corner(i), corner(i + 1), corner(i + 2), 2);
+  g.dispose();
+  const painted = new THREE.BufferGeometry();
+  painted.setAttribute('position', new THREE.Float32BufferAttribute(out.p, 3));
+  painted.setAttribute('normal', new THREE.Float32BufferAttribute(out.n, 3));
+  painted.setAttribute('uv', new THREE.Float32BufferAttribute(out.u, 2));
+  painted.setAttribute('color', new THREE.Float32BufferAttribute(out.c, 3));
+  return painted;
 }
 
 /**
@@ -147,7 +188,7 @@ export class PartBuilder {
 
   /**
    * Add a part. The geometry is consumed. `color` is a flat colour or a
-   * per-face painter evaluated in the part's own space, before `matrix`;
+   * painter evaluated in the part's own space, before `matrix`;
    * omitted, an existing colour attribute is kept (else white).
    */
   add(slot: Slot, geo: THREE.BufferGeometry, matrix?: THREE.Matrix4, color?: Rgb | Painter): void {
@@ -244,6 +285,15 @@ export function loft(
       uvs[k * 2] = arc;
       uvs[k * 2 + 1] = z;
     }
+  }
+  // Girth in shares of the widest section: panel seams run true along the hull instead of wandering
+  // as it tapers.
+  const girth = (i: number): number => uvs[(i * ring + radial) * 2]!;
+  let widest = 0;
+  for (let i = 0; i <= steps; i++) widest = Math.max(widest, girth(i));
+  for (let i = 0; i <= steps; i++) {
+    const k = widest / Math.max(girth(i), 1e-6);
+    for (let j = 0; j <= radial; j++) uvs[(i * ring + j) * 2]! *= k;
   }
   for (let i = 0; i < steps; i++) {
     for (let j = 0; j < radial; j++) {

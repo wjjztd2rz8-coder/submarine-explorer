@@ -8,7 +8,129 @@ import type * as THREE from 'three';
 import { Builder, curvePoint, lerp, mixRgb, scaleRgb, smooth, type V3 } from './kit.js';
 import { col, num, type Look } from './look.js';
 
+/**
+ * A crown jelly (Atolla): a smooth central disc cut off by the deep groove the order is named for, a
+ * ring of thick radial blocks (pedalia), then the thin scalloped skirt of lappets. One tentacle
+ * leaves each notch between blocks, rises over the rim and trails; one more is far longer than the
+ * rest. The gut shows blood red through clear tissue, hiding the glow of what it has eaten.
+ */
+function buildCrown(look: Look, size: number, detail: 0 | 1 | 2): THREE.BufferGeometry {
+  const R = size / 2;
+  const H = num(look, 'H', 0.6) * R;
+  const cBell = col(look, 'cBell', 0xa04a5a);
+  const cRim = col(look, 'cRim', 0xb8737c);
+  const cGut = col(look, 'cGonad', 0x7a0d18);
+  const cTent = col(look, 'cTent', 0xa51c2e);
+  const glow = num(look, 'glowRim', 1);
+  const lobes = num(look, 'lobes', 20);
+  const per = [3, 4, 6][detail]!;
+  const sides = lobes * per;
+  const b = new Builder();
+  const PI2 = Math.PI * 2;
+
+  // Gut and gonads first, so the clear bell is blended over them.
+  const gut = [6, 9, 12][detail]!;
+  b.sweep({
+    path: Array.from({ length: gut }, (_, k): V3 => [0, H * (0.74 - 0.98 * (k / (gut - 1))), 0]),
+    rings: gut,
+    sides: Math.max(12, sides / 3),
+    up: [0, 0, 1],
+    radius: (t, a) =>
+      R *
+      0.47 *
+      Math.sin(Math.PI * Math.min(1, t * 0.92 + 0.06)) ** 0.6 *
+      (1 - 0.45 * t) *
+      (1 + 0.12 * Math.cos(a * 8) * smooth(0.2, 0.6, t)),
+    color: (t) => mixRgb(cGut, scaleRgb(cGut, 0.45), t),
+    anim: (t) => [0.35 * t, 0, 0],
+  });
+
+  // The bell in one skin: [share of the radius, height as a share of H].
+  const profile: [number, number][] = [
+    [0, 1],
+    [0.1, 0.993],
+    [0.2, 0.968],
+    [0.29, 0.92],
+    [0.36, 0.862],
+    [0.42, 0.785],
+    [0.47, 0.7],
+    [0.53, 0.56],
+    [0.56, 0.44],
+    [0.6, 0.5],
+    [0.67, 0.5],
+    [0.76, 0.4],
+    [0.83, 0.24],
+    [0.87, 0.12],
+    [0.93, -0.02],
+    [1, -0.16],
+  ];
+  let prev: number[] = [];
+  profile.forEach(([r, h], k) => {
+    const row: number[] = [];
+    const block = smooth(0.56, 0.64, r) * (1 - smooth(0.84, 0.9, r));
+    const skirt = smooth(0.84, 1, r);
+    for (let j = 0; j < sides; j++) {
+      const a = (j / sides) * PI2;
+      // 0 in the notch between two blocks, 1 along the middle of each.
+      const crown = Math.abs(Math.sin((a * lobes) / 2));
+      const lappet = Math.abs(Math.sin(a * lobes));
+      const rr = R * r * (1 - 0.1 * skirt * (1 - lappet ** 0.6) - 0.02 * block * (1 - crown));
+      const y = H * (h + 0.13 * block * (crown ** 0.5 - 0.6));
+      let c = mixRgb(cBell, cRim, skirt);
+      c = scaleRgb(
+        c,
+        1 - 0.6 * block * (1 - crown) ** 2 - 0.5 * smooth(0.06, 0, Math.abs(r - 0.56)),
+      );
+      // Fine canals fan across the disc.
+      c = scaleRgb(
+        c,
+        1 - 0.22 * smooth(0.15, 0.4, r) * (1 - skirt) * (0.5 + 0.5 * Math.cos(a * lobes * 2)),
+      );
+      const light =
+        glow *
+        (0.035 + 0.3 * block * (1 - crown) ** 3 + 0.3 * smooth(0.9, 1, r) * (1 - lappet) ** 2);
+      row.push(b.vertex([Math.cos(a) * rr, y, Math.sin(a) * rr], c, [r ** 1.6, 0, light]));
+    }
+    if (k)
+      for (let j = 0; j < sides; j++) {
+        const n = (j + 1) % sides;
+        b.tri(prev[j]!, prev[n]!, row[j]!);
+        b.tri(prev[n]!, row[n]!, row[j]!);
+      }
+    prev = row;
+  });
+
+  const step = detail === 0 ? 2 : 1;
+  for (let i = 0; i < lobes; i += step) {
+    const a = (i / lobes) * PI2;
+    const long = i === 0;
+    const len = R * (long ? 3.6 : 1.5 + 1.1 * hashed(i + 1));
+    const flare = long ? 0.1 : 0.28 + 0.3 * hashed(i + 7);
+    const path: V3[] = [];
+    for (let k = 0; k <= 10; k++) {
+      const u = k / 10;
+      // Out over the rim in one easy arch, then down and in behind the bell, each with its own bend.
+      const arch = Math.sin(Math.PI * Math.min(1, u * 1.15) ** 0.62);
+      const out = R * (0.8 + flare * arch * 1.15 - 0.12 * u);
+      const turn = a + 0.4 * u * u * (hashed(i + 3) - 0.5) + 0.09 * Math.sin(u * 7 + i * 1.9) * u;
+      const y = H * (0.2 + 0.32 * Math.sin(Math.PI * Math.min(1, u * 3.2))) - len * u ** 1.7;
+      path.push([Math.cos(turn) * out, y, Math.sin(turn) * out]);
+    }
+    b.sweep({
+      path,
+      rings: [12, 18, 28][detail]!,
+      sides: detail === 0 ? 3 : 5,
+      radius: (t) => R * (long ? 0.034 : 0.027) * (1 - 0.8 * t) + R * 0.002,
+      color: (t) => mixRgb(cTent, cRim, 0.55 * t),
+      // The root moves with the rim; the rest lags and trails.
+      anim: (t) => [0.75 * (1 - 0.7 * t), t, glow * (0.03 + 0.1 * smooth(0.5, 1, t))],
+    });
+  }
+  return b.toGeometry();
+}
+
 export function buildMedusa(look: Look, size: number, detail: 0 | 1 | 2): THREE.BufferGeometry {
+  if (num(look, 'crown', 0) > 0) return buildCrown(look, size, detail);
   const R = size / 2;
   const H = num(look, 'H', 0.7) * R;
   const cBell = col(look, 'cBell', 0xc7d9e6);

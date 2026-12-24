@@ -326,6 +326,9 @@ export function skids(
       [x, y + radius * 1.5, z1],
     ];
     pb.add('frame', tube(pts, radius, 8, 6), undefined, color);
+    // Rounded ends: an open tube reads as torn metal from astern.
+    for (const p of [pts[0]!, pts[4]!])
+      pb.add('frame', new THREE.SphereGeometry(radius, seg(8), 5), T(...p), color);
     // Wear shoe along the bottom.
     pb.add(
       'frame',
