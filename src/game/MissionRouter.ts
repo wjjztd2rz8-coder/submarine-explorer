@@ -284,9 +284,9 @@ export function debriefText(
   return {
     title:
       reason === 'all'
-        ? 'All objectives complete'
+        ? 'All finds complete'
         : primaries.total > 0 && primaries.completed === primaries.total
-          ? 'Primaries complete'
+          ? 'Main finds complete'
           : 'Dive summary',
   };
 }

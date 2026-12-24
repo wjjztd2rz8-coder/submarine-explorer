@@ -4,7 +4,7 @@
   "pois": [
     {
       "id": "hc-coral-ledge",
-      "name": "Coral-habitat ledge",
+      "name": "Coral ledge",
       "lat": 39.41,
       "lon": -72.18,
       "snap_to_seabed": true,
@@ -29,7 +29,7 @@
     },
     {
       "id": "hc-wall-transect",
-      "name": "Canyon flank transect",
+      "name": "Canyon slope",
       "lat": 39.41250662210746,
       "lon": -72.17990112304688,
       "snap_to_seabed": true,
@@ -51,7 +51,7 @@
     },
     {
       "id": "hc-canyon-wall",
-      "name": "North wall of the upper canyon",
+      "name": "North wall",
       "lat": 39.42,
       "lon": -72.21,
       "snap_to_seabed": true,
@@ -73,7 +73,7 @@
     },
     {
       "id": "hc-down-axis",
-      "name": "Canyon flank, toward the axis",
+      "name": "Lower canyon slope",
       "lat": 39.41317,
       "lon": -72.17814,
       "snap_to_seabed": true,
@@ -95,7 +95,7 @@
     },
     {
       "id": "hc-sanctuary-waters",
-      "name": "Proposed sanctuary waters",
+      "name": "Whale and coral waters",
       "lat": 39.41129,
       "lon": -72.18069,
       "snap_to_seabed": true,

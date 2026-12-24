@@ -21,10 +21,10 @@ function formatProgress(objectives: readonly ObjectiveStatus[]): string {
   const done = live.filter((o) => o.complete).length;
   const primary = live.filter((o) => o.primary);
   const primaryDone = primary.filter((o) => o.complete).length;
-  const all = `${done} of ${live.length} objectives`;
+  const all = `${done} of ${live.length} finds`;
   if (live.length && done === live.length) return `${all} · all complete`;
-  if (primary.length && primaryDone === primary.length) return `${all} · primaries done`;
-  return `${all} · ${primaryDone} of ${primary.length} primary`;
+  if (primary.length && primaryDone === primary.length) return `${all} · main finds done`;
+  return `${all} · ${primaryDone} of ${primary.length} main`;
 }
 
 /** Keep a checklist step selected while mission positions are still loading. */
@@ -72,7 +72,7 @@ export class ObjectivesPanel {
 
   constructor(parent: HTMLElement = hudRegions()) {
     this.root = el('div', 'objectives-panel');
-    this.root.setAttribute('aria-label', 'Mission objectives');
+    this.root.setAttribute('aria-label', 'What to find');
     this.root.hidden = true;
     const head = el('div', 'obj-head');
     this.titleEl = el('span', 'obj-title', 'Mission');

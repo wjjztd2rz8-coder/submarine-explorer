@@ -148,7 +148,7 @@ export class Debrief {
     this.root = el('div', 'debrief');
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
-    this.root.setAttribute('aria-label', 'Dive debrief');
+    this.root.setAttribute('aria-label', 'End of dive');
     this.root.setAttribute('aria-modal', 'true');
     this.panel = el('div', 'debrief-panel');
     this.root.append(this.panel);

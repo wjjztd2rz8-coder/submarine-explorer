@@ -198,7 +198,7 @@
       "fact": "Only 300 m west of these vents, the seafloor climbs more than 120 m up the sheer fault wall that marks where Axial's summit once caved in.",
       "paragraphs": [
         "ASHES sits close to the base of the caldera's western boundary fault, the scarp that marks the edge of the collapsed summit. On this tile's real bathymetry, the seabed rises steadily from about 1,540 m at the vent field to around 1,416 m only 300 m to the west, consistent with the toe of that wall.",
-        "The fault trace itself -- described in the literature as roughly 130 m west of ASHES -- is finer than this tile's ~43 x 61 m grid cells can resolve individually, so this POI marks the real, surveyed rising terrain rather than a specific fault line."
+        "The fault trace itself -- described in the literature as roughly 130 m west of ASHES -- is finer than this tile's ~43 x 61 m grid cells can resolve individually, so this stop marks the real, surveyed rising terrain rather than a specific fault line."
       ],
       "facts": [
         {
@@ -237,7 +237,7 @@
       ],
       "facts": [
         {
-          "label": "This POI's depth",
+          "label": "Depth here",
           "value": "about 1,460 m (vs. ~1,530-1,540 m nearby)"
         }
       ],

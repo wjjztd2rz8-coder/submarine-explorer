@@ -27,7 +27,7 @@
     "facts": [
       "The wreck was found on 1 September 1985 by a French–American team led by Jean-Louis Michel and Robert Ballard.",
       "The ship broke apart as it sank. The bow faces roughly north, and the stern turned around as it fell, so its rear end points back at the bow.",
-      "By default you start beside the first objective. With a surface start you begin at the surface about 2 km north-north-west of the bow. Head south-south-east (about 150°) and descend.",
+      "By default you start beside the first find. With a surface start you begin at the surface about 2 km north-north-west of the bow. Head south-south-east (about 150°) and descend.",
       "The open bathymetry is too coarse to show the wreck itself."
     ],
     "hazards": [
@@ -45,7 +45,7 @@
       "type": "scan",
       "poi": "titanic-bow",
       "primary": true,
-      "title": "Scan the bow",
+      "title": "The bow",
       "hint": "Find the upright bow at the north end of the wreck area, around 3,790 m."
     },
     {
@@ -53,7 +53,7 @@
       "type": "scan",
       "poi": "titanic-stern",
       "primary": true,
-      "title": "Scan the stern",
+      "title": "The stern",
       "hint": "Head roughly 700 m south from the bow to the damaged stern, around 3,795 m."
     },
     {
@@ -61,15 +61,15 @@
       "type": "scan",
       "poi": "titanic-debris-coal",
       "primary": false,
-      "title": "Survey the coal and ceramics",
-      "hint": "Follow the debris trail south from the bow to the coal and ceramics scatter, around 3,798 m."
+      "title": "Coal and china",
+      "hint": "Follow the debris trail south from the bow to the scattered coal and china, around 3,798 m."
     },
     {
       "id": "missing-piece",
       "type": "scan",
       "poi": "titanic-missing-piece",
       "primary": false,
-      "title": "Find the \"missing piece\"",
+      "title": "The \"missing piece\"",
       "hint": "Look for the 70 ft hull-bottom section in the debris field between the bow and stern, around 3,797 m."
     },
     {
@@ -77,7 +77,7 @@
       "type": "scan",
       "poi": "titanic-boilers",
       "primary": false,
-      "title": "Survey the boiler field",
+      "title": "Boiler field",
       "hint": "Look east of the stern for the boilers in the debris, around 3,795 m."
     },
     {
@@ -85,8 +85,8 @@
       "type": "scan",
       "poi": "titanic-memorial",
       "primary": false,
-      "title": "Visit the memorial plaque site",
-      "hint": "Find the memorial site on the stern, south of the bow, near 3,790 m."
+      "title": "Stern memorial",
+      "hint": "Find the memorial on the stern, south of the bow, near 3,790 m."
     }
   ],
   "completion": "all_primary"

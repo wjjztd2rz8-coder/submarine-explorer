@@ -35,7 +35,7 @@
       "type": "scan",
       "poi": "hunga-tonga-rim-wall",
       "primary": true,
-      "title": "Follow the volcanic rim slope",
+      "title": "Volcanic rim slope",
       "hint": "Find the volcanic slope beyond the shallow basin, near 470 m."
     },
     {
@@ -43,8 +43,8 @@
       "type": "scan",
       "poi": "hunga-tonga-flank-transect",
       "primary": true,
-      "title": "Survey the nearby volcanic flank",
-      "hint": "Follow the volcanic flank east-northeast from the rim-slope scan, near 293 m."
+      "title": "Volcano slope, before 2022",
+      "hint": "Follow the volcanic slope east-northeast from the rim, near 293 m."
     }
   ],
   "completion": "all_primary"

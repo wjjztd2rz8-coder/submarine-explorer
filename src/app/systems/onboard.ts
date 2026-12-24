@@ -75,15 +75,17 @@ export function createOnboardSystem(): GameSystem {
 
   const hintLabels = (device: InputDevice): HintLabels => {
     const input = ctxRef!.input;
-    if (device === 'touch') return { photo: 'Photo', lights: 'Lights' };
+    if (device === 'touch') return { photo: 'Photo', lights: 'Lights', record: 'Hold' };
     if (device === 'gamepad')
       return {
         photo: padLabel('togglePhotoMode', 'Start'),
         lights: padLabel('toggleLights', 'X'),
+        record: `Hold ${padLabel('ping', 'LB').split(' / ')[0]}`,
       };
     return {
       photo: input.primaryKeyLabel('togglePhotoMode'),
       lights: input.primaryKeyLabel('toggleLights'),
+      record: `Hold ${input.primaryKeyLabel('ping')}`,
     };
   };
 

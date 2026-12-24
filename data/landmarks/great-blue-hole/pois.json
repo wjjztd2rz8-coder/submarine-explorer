@@ -79,7 +79,7 @@
     },
     {
       "id": "great-blue-hole-outer-dropoff",
-      "name": "Eastern atoll drop-off",
+      "name": "East reef drop-off",
       "lat": 17.3153,
       "lon": -87.4946,
       "snap_to_seabed": true,
@@ -102,7 +102,7 @@
     },
     {
       "id": "great-blue-hole-western-dropoff",
-      "name": "Western atoll drop-off",
+      "name": "West reef drop-off",
       "lat": 17.3153,
       "lon": -87.596,
       "snap_to_seabed": true,

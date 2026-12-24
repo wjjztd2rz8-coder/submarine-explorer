@@ -45,7 +45,7 @@
       "type": "scan",
       "poi": "bismarck-hull",
       "primary": true,
-      "title": "Scan the main hull",
+      "title": "The hull",
       "hint": "Find the upright hull on the seamount's southeastern flank, around 4,210 m."
     },
     {
@@ -53,8 +53,8 @@
       "type": "scan",
       "poi": "bismarck-damage",
       "primary": true,
-      "title": "Inspect the battle damage",
-      "hint": "Inspect the battle-damage marker near the main hull, around 4,210 m."
+      "title": "Battle damage",
+      "hint": "Look along the hull for shell and torpedo damage, around 4,210 m."
     }
   ],
   "completion": "all_primary"

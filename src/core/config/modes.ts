@@ -27,7 +27,7 @@ const GAMEPLAY_ORDER: ReadonlyArray<keyof GameplayOptions> = [
   'startPosition',
 ];
 export const GAMEPLAY_NOTES: Partial<Record<keyof GameplayOptions, string>> = {
-  visualHints: 'Edge marks and spoken directions to objectives in the dive view.',
+  visualHints: 'Edge marks and directions to the next find in the dive view.',
 };
 export function gameplayKeysInOrder(options: object): Array<keyof GameplayOptions> {
   return GAMEPLAY_ORDER.filter((key) => Object.hasOwn(options, key));

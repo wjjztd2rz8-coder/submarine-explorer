@@ -67,7 +67,7 @@
     {
       "id": "wreck-hull",
       "title": "Upright on the seamount",
-      "fact": "Nearly five kilometres down, Bismarck sits upright in sediment with her stern broken away, yet surviving teak decking and hull paint remain visible.",
+      "fact": "Bismarck sits upright in sediment on an extinct undersea volcano with her stern broken away, yet surviving teak decking and hull paint remain visible.",
       "paragraphs": [
         "Bismarck rests upright on the south face of an extinct undersea volcano. Much of the hull survives, embedded in sediment, while the stern has broken away. The 2001 expedition photographed the surviving bow, empty gun barbettes and damaged upper decks.",
         "The falling hull struck the slope and slid before settling. An impact crater, a long slide scar and detached structures trace that final journey. The 2001 survey describes a slide of roughly 1.5 km on a 14.5° slope.",
@@ -213,7 +213,7 @@
         },
         {
           "label": "Data source",
-          "value": "GMRT Synthesis (coarse fill here, not a dedicated survey)"
+          "value": "Public seafloor map (coarse global fill here, not a dedicated survey)"
         }
       ],
       "reconstruction": false,

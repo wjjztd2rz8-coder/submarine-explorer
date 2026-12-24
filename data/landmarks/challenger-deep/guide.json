@@ -72,14 +72,14 @@
       "title": "The Eastern Pool",
       "fact": "In May 2019 the sub Limiting Factor dived into this Eastern Pool to free a stuck lander at 10,927 m, billed as the deepest salvage operation ever.",
       "paragraphs": [
-        "The deepest cell in this tile's survey grid, -10,930.89 m (GMRT Synthesis; Ryan et al. 2009), sits in the Eastern Pool. A peer-reviewed review of published Challenger Deep soundings lists two published positions landing almost exactly here: Nakanishi and Hashimoto (2011), using the RV Kairei's 1998/99 multibeam data, at 11.371 deg N / 142.593 deg E, 10,920 +/- 5 m; and the long-cited IHO-IOC GEBCO Gazetteer position, 11.373333 deg N / 142.591667 deg E, 10,920 +/- 10 m.",
+        "The deepest cell in this area's public seafloor map, -10,930.89 m, sits in the Eastern Pool. A peer-reviewed review of published Challenger Deep soundings lists two published positions landing almost exactly here: Nakanishi and Hashimoto (2011), using the RV Kairei's 1998/99 multibeam data, at 11.371 deg N / 142.593 deg E, 10,920 +/- 5 m; and the long-cited IHO-IOC GEBCO Gazetteer position, 11.373333 deg N / 142.591667 deg E, 10,920 +/- 10 m.",
         "The Five Deeps Expedition's DSV Limiting Factor dove twice into this same Eastern Pool in 2019 -- 28 April (10,928 m, Victor Vescovo solo, 248 minutes on the bottom) and 1 May (10,927 m, Vescovo solo, 217 minutes, including a survey of the Deep's southern rocky slope) -- plus a third dive on 3 May to recover a stranded scientific lander from 10,927 m, the deepest marine salvage on record at the time.",
-        "A separate, independent review of published Mariana Trench soundings put the single deepest point instead in the trench's westernmost of three basins, well outside this tile (van Haren et al. 2017: 11.332417 deg N / 142.20205 deg E, 10,925 +/- 12 m, about 15 km west of this tile’s western edge) -- a reminder that different careful surveys, using different instruments and methods, still do not agree on which specific pool holds the absolute deepest point on Earth. This tile's real GMRT bathymetry is used as-is: the two required scan points sample nearby floor at about 10,925 m and 10,920 m, rather than the deepest grid cell."
+        "A separate, independent review of published Mariana Trench soundings put the single deepest point instead in the trench's westernmost of three basins, well outside this tile (van Haren et al. 2017: 11.332417 deg N / 142.20205 deg E, 10,925 +/- 12 m, about 15 km west of this tile’s western edge) -- a reminder that different careful surveys, using different instruments and methods, still do not agree on which specific pool holds the absolute deepest point on Earth. This area's public seafloor map is used as-is: the two required scan points sample nearby floor at about 10,925 m and 10,920 m, rather than the deepest grid cell."
       ],
       "facts": [
         {
           "label": "This tile's deepest cell",
-          "value": "-10,930.89 m (GMRT, Ryan et al. 2009)"
+          "value": "-10,930.89 m (public seafloor map)"
         },
         {
           "label": "Nakanishi & Hashimoto (2011), RV Kairei 1998/99",
@@ -261,7 +261,7 @@
       "fact": "This steep trench wall is a collision zone in slow motion, where the old, dense Pacific Plate bends downward and sinks straight into Earth's mantle.",
       "paragraphs": [
         "The Mariana Trench marks a convergent plate boundary: the Pacific Plate subducts (is thrust downward) beneath the smaller Mariana Arc system, part of the Philippine Sea Plate, to the west -- one plate diving into the Earth's mantle while the other rides up over it, the same basic mechanism that produces every ocean trench on the planet.",
-        "This mission’s north-wall scan point, on the trench’s landward inner wall, reads 9,977.7 m on the shipped GMRT grid. Its sampled slope is roughly 25–29° depending on the sampling baseline; this approximately 60 m grid cannot establish the slope of smaller features."
+        "This mission’s north-wall scan point, on the trench’s landward inner wall, reads 9,977.7 m on the public seafloor map. Its sampled slope is roughly 25–29° depending on the sampling baseline; this approximately 60 m grid cannot establish the slope of smaller features."
       ],
       "facts": [
         {
@@ -304,7 +304,7 @@
       "fact": "Challenger Deep is not a single pit but at least three separate basins strung along the trench axis, each more than 10.9 km below the Pacific surface.",
       "paragraphs": [
         "Challenger Deep is not a single deepest point but at least three elongated sub-basins strung along the trench axis: the Five Deeps Expedition's 2019 dive program named and explicitly targeted an 'Eastern Pool' (three dives, 28 April-3 May) and a 'Central Pool' (one dive, 5 May, focused on the trench's north and south subduction-zone edges). A 2019 peer-reviewed review of Mariana Trench bathymetry independently confirms a three-basin structure, noting that the deepest published soundings sit in the westernmost of the three.",
-        "This tile only reaches as far west as the Central Pool (10,926.5 m in this tile, about 18.6 km from the Eastern Pool); the Western Pool referenced by that 2019 review lies further west, outside this survey's bounding box. Between the Central and Eastern Pools this mission also marks a shallower sill, about 10,704 m at its lowest point in this tile -- roughly 220 m higher than either pool -- located this session by tracing the deepest continuous path along the trench axis through the real GMRT heightmap, the same method used for the Monterey Canyon pack's canyon-axis points. No source consulted publishes an exact coordinate for this specific sill; the pools' existence and general en-echelon structure are well documented, but this particular point is a terrain trace, not a citation.",
+        "This tile only reaches as far west as the Central Pool (10,926.5 m in this tile, about 18.6 km from the Eastern Pool); the Western Pool referenced by that 2019 review lies further west, outside this survey's bounding box. Between the Central and Eastern Pools this mission also marks a shallower sill, about 10,704 m at its lowest point in this tile -- roughly 220 m higher than either pool -- located by tracing the deepest continuous path along the trench axis through the public seafloor map, the same method used for the Monterey Canyon pack's canyon-axis points. No source consulted publishes an exact coordinate for this specific sill; the pools' existence and general en-echelon structure are well documented, but this particular point is a terrain trace, not a citation.",
         "The Mariana Trench also holds two other named deeps entirely separate from Challenger Deep's own sub-basins -- the Sirena Deep and the Nero Deep -- which are sometimes confused with a 'fourth pool' but are distinct features of the wider trench system, roughly 100+ miles away."
       ],
       "facts": [
@@ -347,7 +347,7 @@
       "title": "The sill between the pools",
       "fact": "Between the Central and Eastern Pools a low sill rises across the trench floor. Its crest stands about 220 m above the pools, yet still 10.7 km down.",
       "paragraphs": [
-        "Between the Central and Eastern Pools this mission marks a shallower sill, about 10,704 m at its lowest point in this tile, roughly 220 m higher than either pool. It was located by tracing the deepest continuous path along the trench axis through the real GMRT heightmap.",
+        "Between the Central and Eastern Pools this mission marks a shallower sill, about 10,704 m at its lowest point in this tile, roughly 220 m higher than either pool. It was located by tracing the deepest continuous path along the trench axis through the public seafloor map.",
         "No source consulted publishes an exact coordinate for this sill; this point is a terrain trace, not a citation. Stewart & Jamieson (2019) independently confirm a three-basin structure."
       ],
       "facts": [
@@ -386,7 +386,7 @@
       "title": "Eastern Pool floor transect",
       "fact": "In 1875, HMS Challenger's crew lowered a weighted line near here and sounded 8,184 m, still more than 2.7 km short of the deepest floor known today.",
       "paragraphs": [
-        "This second floor scan lies about 350 m north-east of the Leggo bait-station site. The shipped GMRT grid reads about 10,920 m here. It is a terrain survey point chosen for this dive, not the position of another lander deployment.",
+        "This second floor scan lies about 350 m north-east of the Leggo bait-station site. The public seafloor map reads about 10,920 m here. It is a terrain survey point chosen for this dive, not the position of another lander deployment.",
         "The two required scans sample the same Eastern Pool floor: the terrain is about 10,925 m deep at the historic bait-station site and about 10,920 m here. These values come from the shipped survey grid; they do not establish a new deepest sounding."
       ],
       "facts": [

@@ -55,10 +55,11 @@ interface GuideEmitter {
 
 /** The statement the front page makes once, instead of per-entry caveats. */
 const JOURNAL_HONESTY =
-  'Dives use real survey data. Recreation tags mark plausible landforms, wrecks, structures and ' +
-  'scan markers based on published sources. Game addition tags mark secrets and staged animal ' +
-  'encounters. Species lists use OBIS survey records: counts reflect sampling effort and recorded ' +
-  'depths reflect sampled occurrences, rather than complete habitat limits.';
+  'Dives use real public seafloor maps. Recreation tags mark plausible landforms, wrecks, structures ' +
+  'and scan markers based on published sources. Game addition tags mark secrets and staged animal ' +
+  'encounters. Sonar echoes are slowed about 5 times so they can be heard as separate answers. ' +
+  'Species lists use OBIS survey records: counts reflect sampling effort and recorded depths ' +
+  'reflect sampled occurrences, rather than complete habitat limits.';
 
 type View =
   | { kind: 'front' }
@@ -78,7 +79,7 @@ const PHONE_QUERY = '(max-width: 760px), (max-height: 520px) and (pointer: coars
 /** Entry groups on a site page and in the contents tree, in reading order. */
 const GROUPS: ReadonlyArray<readonly [label: string, kind: JournalEntry['kind']]> = [
   ['Overview', 'site'],
-  ['Points of interest', 'poi'],
+  ['Landmarks', 'poi'],
   ['Species', 'species'],
   ['Wildlife', 'life'],
   ['Finds', 'secret'],

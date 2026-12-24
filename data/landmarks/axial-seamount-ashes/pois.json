@@ -4,7 +4,7 @@
   "pois": [
     {
       "id": "axial-ashes-mushroom",
-      "name": "Mushroom (ASHES vent field)",
+      "name": "Mushroom chimney",
       "lat": 45.9337,
       "lon": -130.0139,
       "depth_m": 1536,
@@ -30,7 +30,7 @@
     },
     {
       "id": "axial-ashes-inferno",
-      "name": "Inferno (ASHES vent field)",
+      "name": "Inferno chimney",
       "lat": 45.93379,
       "lon": -130.0139,
       "snap_to_seabed": true,
@@ -79,7 +79,7 @@
     },
     {
       "id": "axial-caldera-wall",
-      "name": "Base of the western caldera wall",
+      "name": "West caldera wall",
       "lat": 45.93368,
       "lon": -130.01563,
       "snap_to_seabed": true,
@@ -104,7 +104,7 @@
     },
     {
       "id": "axial-ashes-vent-life",
-      "name": "Vent animal community",
+      "name": "Vent life",
       "lat": 45.93332,
       "lon": -130.01305,
       "snap_to_seabed": true,

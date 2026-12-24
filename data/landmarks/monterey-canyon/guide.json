@@ -62,7 +62,7 @@
       "paragraphs": [
         "Monterey Canyon's head lies right off the beach at Moss Landing. The seafloor here drops away steeply, and MBARI's research vessels can reach areas more than a mile deep in a little over two and a half hours.",
         "This closeness to shore helps explain why the canyon is so well studied: deep-sea habitats and processes are within easy reach of MBARI's shore-based marine laboratory.",
-        "The scan point samples the upper canyon's GMRT terrain at about 44 m depth."
+        "The scan point samples the upper canyon's public seafloor map at about 44 m depth."
       ],
       "facts": [
         {
@@ -121,7 +121,7 @@
       ],
       "facts": [
         {
-          "label": "Depth at this scan point (GMRT grid)",
+          "label": "Depth at this scan point (public seafloor map)",
           "value": "~1,015 m"
         },
         {
@@ -192,7 +192,7 @@
       "paragraphs": [
         "A few kilometres down-canyon from the head marker, this tile shows the bottom dropping from about 44 m to 265 m over about 2.85 km in a straight line. The descent exposes the steep channel within the continental shelf; depth alone does not establish the regional shelf-break position.",
         "The upper channel carries sediment toward deeper water and is close enough to the head marker for a short dive before continuing toward the deeper wall and the MARS observatory farther offshore.",
-        "This point is real GMRT terrain, traced by sampling depth along the line from the canyon head toward the axis."
+        "This point is real terrain from public seafloor maps, traced by sampling depth along the line from the canyon head toward the axis."
       ],
       "facts": [
         {

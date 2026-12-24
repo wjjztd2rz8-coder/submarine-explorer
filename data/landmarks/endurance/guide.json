@@ -11,7 +11,7 @@
         "Endurance carried Sir Ernest Shackleton's Imperial Trans-Antarctic Expedition into the Weddell Sea in 1914-15. Construction began in 1911 at the Framnæs yard in Sandefjord, Norway. Launched as Polaris on 17 December 1912, she was a three-masted barquentine reinforced for polar ice. The Conservation Management Plan dates Shackleton’s purchase and renaming to 25 March 1914. Pack ice closed around her in January 1915, and after ten months drifting, beset, the ice finally crushed her hull. Captain Frank Worsley recorded her sinking position on 21 November 1915. All 28 men aboard survived; they camped on the drifting ice and eventually reached Elephant Island, from where Shackleton and five others made the 1,300 km open-boat journey to South Georgia for rescue.",
         "The wreck was found on 5 March 2022 by the Endurance22 expedition, organised by the Falklands Maritime Heritage Trust (FMHT) aboard the South African polar vessel S.A. Agulhas II -- exactly 100 years to the day after Shackleton was buried at Grytviken, South Georgia. She lies 3,008 m deep in the Weddell Sea, within the search area the team had defined before departure. The expedition found her upright, with much of her hull and fittings preserved.",
         "The wreck had already been designated a protected Historic Site and Monument (HSM No. 93) under the Antarctic Treaty System in 2019, three years before anyone knew exactly where she lay. The UK Antarctic Heritage Trust (UKAHT), working with Historic England, now leads the Conservation Management Plan for the site.",
-        "This tile uses GMRT's coarser GEBCO-derived grid, smoothing small features. Endurance22's published imagery shows the 44 m ship in much finer detail; the Conservation Management Plan describes soft mud with pockmarks, small mounds and occasional dropstones around the site."
+        "This area uses the coarser global seafloor map, smoothing small features. Endurance22's published imagery shows the 44 m ship in much finer detail; the Conservation Management Plan describes soft mud with pockmarks, small mounds and occasional dropstones around the site."
       ],
       "facts": [
         {
@@ -338,7 +338,7 @@
         },
         {
           "label": "Data source",
-          "value": "GMRT Synthesis (GEBCO-derived fill here, not a dedicated multibeam survey)"
+          "value": "Public seafloor map (coarse global fill here, not a dedicated multibeam survey)"
         }
       ],
       "reconstruction": false,

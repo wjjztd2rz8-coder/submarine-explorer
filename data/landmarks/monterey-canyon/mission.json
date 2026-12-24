@@ -44,7 +44,7 @@
       "type": "scan",
       "poi": "monterey-canyon-wall",
       "primary": true,
-      "title": "Survey the north canyon wall",
+      "title": "North wall",
       "hint": "Face the nearby north wall, around 750 m."
     },
     {
@@ -52,7 +52,7 @@
       "type": "scan",
       "poi": "monterey-canyon-inner-bend",
       "primary": true,
-      "title": "Survey the inner canyon bend",
+      "title": "Canyon bend",
       "hint": "Follow the descending channel south from the wall."
     },
     {
@@ -60,7 +60,7 @@
       "type": "scan",
       "poi": "monterey-canyon-axis",
       "primary": true,
-      "title": "Survey the inner canyon floor",
+      "title": "Canyon floor",
       "hint": "Continue south along the nearby canyon floor."
     }
   ],

@@ -4,7 +4,7 @@
   "pois": [
     {
       "id": "lost-city-poseidon",
-      "name": "Poseidon carbonate tower",
+      "name": "Poseidon tower",
       "lat": 30.124,
       "lon": -42.1195,
       "depth_m": 775,
@@ -83,7 +83,7 @@
     },
     {
       "id": "lost-city-microbial-mat",
-      "name": "Microbial biofilm sampling site",
+      "name": "Microbe mat",
       "lat": 30.12365,
       "lon": -42.11955,
       "depth_m": 790,

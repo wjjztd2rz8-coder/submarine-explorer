@@ -4,7 +4,7 @@
   "pois": [
     {
       "id": "kh-hiolo-north",
-      "name": "Hiolo North vent site",
+      "name": "Hiolo North vents",
       "lat": 18.91245,
       "lon": -155.26781,
       "snap_to_seabed": true,
@@ -30,7 +30,7 @@
     },
     {
       "id": "kh-hiolo-south",
-      "name": "Hiolo South vent site",
+      "name": "Hiolo South vents",
       "lat": 18.91125,
       "lon": -155.26601,
       "snap_to_seabed": true,
@@ -56,7 +56,7 @@
     },
     {
       "id": "kh-south-rift",
-      "name": "South rift zone",
+      "name": "South rift",
       "lat": 18.90862,
       "lon": -155.26534,
       "snap_to_seabed": true,
@@ -82,7 +82,7 @@
     },
     {
       "id": "kh-peles-pit",
-      "name": "Pele's Pit floor",
+      "name": "Pele's Pit",
       "lat": 18.91185,
       "lon": -155.26691,
       "snap_to_seabed": true,
