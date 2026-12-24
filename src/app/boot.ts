@@ -87,6 +87,16 @@ export async function resolveDive(
   };
 }
 
+/** What the graphics card is, asked of a throwaway context: the real one is shaped by the answer. */
+function probeCaps(): ReturnType<typeof readDeviceCaps> {
+  const gl = document
+    .createElement('canvas')
+    .getContext('webgl2', { powerPreference: 'high-performance' });
+  const caps = readDeviceCaps(gl);
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return caps;
+}
+
 /** Build the boot context, or return null after showing a fatal error. */
 export async function boot(): Promise<BootContext | null> {
   const config = makeConfig();
@@ -109,16 +119,20 @@ export async function boot(): Promise<BootContext | null> {
 
   // ---------------------------------------------------------------- renderer
   const canvas = document.getElementById('viewport') as HTMLCanvasElement;
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: true,
-    powerPreference: 'high-performance',
-  });
   // Quality tiers v2: `?tier=low|medium|high` beats the saved setting,
   // and `auto` (the default) detects from the GPU and device (core/Quality.ts).
-  const caps = readDeviceCaps(renderer.getContext());
+  const caps = probeCaps();
   const quality = resolveQuality(params.get('tier'), settings.graphicsTier, caps);
   const tier = quality.tier;
+  // Only Low draws the scene to the canvas. The others lay one finished picture on it: four samples a
+  // pixel and a depth buffer there would be some 200 MB on a Retina screen, written every frame.
+  const direct = !config.water.tiers[tier].post;
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: direct,
+    depth: direct,
+    powerPreference: 'high-performance',
+  });
   // Before the first shader compiles: Low draws the sonar pulse in the materials themselves.
   installWaterOptics(tier === 'low');
   console.info(`[quality] ${tier} (${quality.source}: ${quality.reason})`);

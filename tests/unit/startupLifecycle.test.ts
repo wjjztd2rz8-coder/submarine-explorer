@@ -397,6 +397,7 @@ function runtimeSetup(state: 'home' | 'dive' = 'home') {
     Object.assign(new EventTarget(), {
       body: { append: (node: (typeof nodes)[number]) => nodes.push(node) },
       createElement: () => ({
+        getContext: () => null,
         id: '',
         removed: false,
         append() {},

@@ -280,9 +280,7 @@ export function prewarmSeabedShader(
   scene.add(mesh);
 
   const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-  const target = atmoTier.post
-    ? makeSceneTarget(config.water.tiers[tier].msaa)
-    : null;
+  const target = atmoTier.post ? makeSceneTarget(config.water.tiers[tier].msaa) : null;
   const prevTarget = renderer.getRenderTarget();
   const prevShadows = renderer.shadowMap.enabled;
   const prevAutoShadow = renderer.shadowMap.autoUpdate;
