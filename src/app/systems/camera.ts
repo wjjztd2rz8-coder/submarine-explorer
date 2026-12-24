@@ -85,6 +85,8 @@ export const cameraControlsSystem: GameSystem = {
     cleanup.listen(canvas, 'dblclick', () => {
       if (
         ctx.app.state === 'dive' &&
+        // Photo mode is made last of these: without it, the dive is still being built.
+        ctx.photoMode &&
         !ctx.photoMode.active &&
         !ctx.settingsScreen.isOpen &&
         !ctx.descent.active &&

@@ -294,6 +294,23 @@ Pictures: `.cache/winter/owner-1224b/`. Liked: Titanic is "very interesting", th
 
 - **W25 Light and shape** (Opus): "weird lighting on shallower dives and when the lights aren't on assets. Just feels wrong/fake". Dark grid-like smears on unlit ground and rock (`no-lamp-shading.png`). Suspects: depth occlusion in `src/shaders/underwater.ts`, baked `aCavity`, W23's curvature shading. Switch each off in turn to find the cause before fixing. Then believable daylight on unlit things. Cave overhang edges paper-thin (`thin-edges.png`): real thickness. Titanic's hull flat from afar.
 - **W26 Entrances** (Opus): nothing appears or grows in view, at home, in the fall or in a dive. Animals swim or drift in from outside the picture or out of the dark; the home sub is already there and the camera pans to it (replaces the grow-in of `src/descent/hazeIn.ts`). The humpback (`home-whale.png`) reads as a dolphin with a dragonfly's fins: rebuild it.
-- **W27 Ending** (small, director): at the last find `MissionRouter.showBanner('all')` surfaces at once. Instead a popup: Surface (U) or Keep exploring.
+- **W27 Ending** (small, director): (also teach `tour.mjs` and `touch-drive.mjs` the new popup, or every gate waits out its 300 s limit) at the last find `MissionRouter.showBanner('all')` surfaces at once. Instead a popup: Surface (U) or Keep exploring.
 - **W28 Animals close up** (Opus; words by Neon, facts checked): see a scanned animal close and read more about it, after the scan and in the Journal.
 - **W29 Safari and weak machines** (Opus, on the Mac muted, and here): Safari "noticeably more choppy". Owner's report: 28 hitches at the Blue Hole, a run of 54 to 68 ms frames at 8.3 to 9.3 s, then 639 and 210 ms; it guessed a 78 Hz screen on a 60 Hz one, so frame timing is jittery. Add the spread of frame times to the report. Weak laptop stand-in on this box: slowed CPU, Low quality, software drawing as a worst case; does the automatic quality choose well? This gives a bound, not a promise: no weak GPU here.
+
+#### Time rules for W25 to W29 (owner, Dec 24: nothing over 5 minutes that can be shorter)
+
+Measured from the logs of Dec 23 and 24, every item over 5 minutes:
+
+| Item                                                    | Took               | Now                             |
+| ------------------------------------------------------- | ------------------ | ------------------------------- |
+| Whole unit suite, run by each helper                    | 10 to 20 min       | about 5 s (suite cut on Dec 23) |
+| Gate, all 13 dives and touch                            | 15.5 min, then 7.0 | 4 min 10 s                      |
+| Gate, 4 to 6 dives, 3 or 4 at once                      | 5 to 6 min         | about 3 min                     |
+| Helpers' own dive captures and tours, one after another | 5 to 11 min        | rules below                     |
+
+- The gate starts the longest dives first, six at once (7.4 of 12 threads at the peak), and skips the fall except at the Titanic, the Blue Hole and on touch. Changing the fall or the warm-up: `GATE_FALLS=all`.
+- Per merge: the default gate plus the dives the change touches. All 13 once, for the release that closes this round. Merge packages that are ready together and gate them once.
+- Helpers, put this in every brief: do not run the gate; run `npx vitest run`, typecheck and Prettier side by side. To look at something, one dive with `TOUR_SKIP_FALL=1`, or a `?moment=1` picture, never a full tour. Compare before and after in the same run, side by side. Any script ends within about a minute; several sites run through `xargs -P`, at most three at once per helper.
+- Hold `/tmp/bathyline-gpu.lock` for one short run at a time and only for timings and gates; plain pictures do not need it. Never `sleep` in a loop for another job: run it in the background and be woken.
+- On the Mac: check one browser first, then all three; two cold falls each, not four, unless the numbers disagree.

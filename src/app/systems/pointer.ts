@@ -73,6 +73,8 @@ export function createPointerSystem(): GameSystem {
       cleanup.add(() => hint.remove());
       pointerLookBlocked = (): boolean =>
         app.state !== 'dive' ||
+        // A click can land while the dive is still being built; photo mode is made last of these.
+        !ctx.photoMode ||
         ctx.pause.isOpen ||
         ctx.settingsScreen.isOpen ||
         ctx.descent.active ||

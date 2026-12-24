@@ -38,7 +38,7 @@ const hook = process.env.TOUR_HOOK
     })
   : null;
 const errs = [];
-page.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
+page.on('pageerror', (e) => errs.push(String(e.stack ?? e).slice(0, 600)));
 page.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 200)));
 let n = 0;
 const shot = async (name) => {
