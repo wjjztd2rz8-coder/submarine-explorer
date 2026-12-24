@@ -17,6 +17,7 @@ import { pacer } from '../../util/pace.js';
 import { inSlices } from '../../util/slices.js';
 import type { GameContext } from '../context.js';
 import type { GameSystem } from '../System.js';
+import { releasePrewarmedSeabed } from '../../world/TerrainMaterial.js';
 import { dropSpecks, shadowSpecks, skipFirstWarm } from './render.js';
 
 export interface DescentState {
@@ -452,6 +453,7 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
     for (const w of waiting) w.object.layers.mask = w.mask;
     for (const h of hidden) h.object.layers.mask = h.mask;
     dropSpecks(specks);
+    releasePrewarmedSeabed();
   }
   skipFirstWarm();
 }

@@ -9,6 +9,7 @@
  */
 
 import { createRevealSystem } from './systems/reveal.js';
+export { prewarmSeabedShader, releasePrewarmedSeabed } from '../world/TerrainMaterial.js';
 import { createControlsSystem } from './systems/controls.js';
 import { createDailySystem } from './systems/daily.js';
 import { createAscentSystem } from './systems/ascent.js';

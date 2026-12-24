@@ -179,6 +179,7 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
   let current = ctx;
   let disposed = false;
   let cancelAhead = (): void => {};
+  let releaseSeabed: (() => void) | null = null;
   const dispose = () => {
     if (disposed) return;
     disposed = true;
@@ -188,6 +189,8 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
     stopAlone?.();
     closeSound();
     startup.dispose();
+    releaseSeabed?.();
+    releaseSeabed = null;
     current.fall?.dispose();
     current.ocean?.dispose();
     window.removeEventListener('pagehide', onPageHide);
@@ -277,8 +280,11 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
         ctx.ocean = new OceanStage(ctx.renderer, ctx.tier);
         sound = openSound(ctx);
         void ctx.ocean.load(hullOf(ctx, site, !ctx.route), ctx.progress.cosmetics, false);
-        await Promise.all([ctx.ocean.subReady, systemsReady]);
+        const [, systems] = await Promise.all([ctx.ocean.subReady, systemsReady]);
         if (disposed) return dispose;
+        // Link the site's seabed PBR shader while the screen is still black (~50 ms, zero mid-fall hitch).
+        systems.prewarmSeabedShader(ctx.renderer, ctx.tileId, ctx.tier, ctx.config);
+        releaseSeabed = systems.releasePrewarmedSeabed;
         openFall(ctx, site, !ctx.route);
         void sound.tryNow();
         await nextFrame();
