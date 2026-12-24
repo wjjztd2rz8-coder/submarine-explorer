@@ -218,10 +218,28 @@ export function welinDavit(
     bin.add(beam(pts[i]!, pts[i + 1]!, 0.13, 0.11, 6), color);
 }
 
+/** A flat outline (z, y) forged `t` thick across x, its edges bevelled. */
+function forging(outline: readonly (readonly [number, number])[], t: number, bevel: number) {
+  const g = new THREE.ExtrudeGeometry(
+    new THREE.Shape(outline.map(([z, y]) => new THREE.Vector2(z, y))),
+    {
+      depth: t - 2 * bevel,
+      bevelEnabled: true,
+      bevelSize: bevel,
+      bevelThickness: bevel,
+      bevelSegments: 1,
+      curveSegments: 3,
+    },
+  );
+  g.translate(0, 0, -t / 2 + bevel);
+  // Outline x runs along the head (z), its thickness across it (x).
+  return g.rotateY(-Math.PI / 2);
+}
+
 /**
- * A stockless bower anchor seated against the hull: shank up the side, crown
- * at the bottom, two flukes turned up against the plating. `p` is the crown,
- * `n` the hull's outward normal there.
+ * A Hall stockless anchor: a tapering forged shank let into a broad cast head that turns on a pin,
+ * and two flat flukes standing up from the head's ends, wide at the shoulder and drawn to a bill.
+ * `p` is the crown, `n` the way its face looks (out from the hull), `up` the way the shank runs.
  */
 export function stocklessAnchor(
   bin: PartBin,
@@ -229,36 +247,79 @@ export function stocklessAnchor(
   n: THREE.Vector3,
   size: number,
   color: number,
+  up = new THREE.Vector3(0, 1, 0),
 ): void {
-  // Local frame: X = outward normal, Y = up, Z = along the hull.
-  const up = new THREE.Vector3(0, 1, 0);
+  // Local frame: X = outward normal, Y = up the shank, Z = along the head.
   const along = new THREE.Vector3().crossVectors(n, up).normalize();
   const basis = new THREE.Matrix4().makeBasis(n, up, along);
   basis.setPosition(p);
-  const s = size;
-  const shank = new THREE.CylinderGeometry(0.2 * s, 0.3 * s, 3 * s, 8);
-  shank.scale(0.8, 1, 1.15);
-  shank.translate(0.25 * s, 1.5 * s, 0);
-  bin.add(shank, color, basis);
-  const crown = new THREE.CylinderGeometry(0.36 * s, 0.44 * s, 2 * s, 10);
-  crown.rotateX(Math.PI / 2);
-  crown.translate(0.3 * s, 0.05 * s, 0);
-  bin.add(crown, color, basis);
-  for (const side of [-1, 1]) {
-    // A broad palm tapering to its bill, tilted out over the lip.
-    const fluke = new THREE.CylinderGeometry(0.06 * s, 0.4 * s, 1.75 * s, 4, 3);
-    fluke.rotateY(Math.PI / 4);
-    fluke.scale(0.5, 1, 1.25);
-    fluke.rotateZ(-0.3);
-    fluke.rotateX(side * 0.16);
-    fluke.translate(0.55 * s, 0.95 * s, side * 0.8 * s);
-    bin.add(fluke, color, basis);
+  basis.scale(new THREE.Vector3(size, size, size));
+  const add = (g: THREE.BufferGeometry): void => bin.add(g, color, basis);
+  const shank = forging(
+    [
+      [-0.25, 0.1],
+      [0.25, 0.1],
+      [0.19, 1.6],
+      [0.17, 2.75],
+      [-0.17, 2.75],
+      [-0.19, 1.6],
+    ],
+    0.32,
+    0.05,
+  );
+  add(shank.translate(0.25, 0, 0));
+  // The head: a casting with sloped shoulders, thickest over the pin.
+  const head = forging(
+    [
+      [-1.02, -0.12],
+      [-0.55, -0.34],
+      [0.55, -0.34],
+      [1.02, -0.12],
+      [1.06, 0.3],
+      [0.5, 0.46],
+      [0.32, 0.3],
+      [-0.32, 0.3],
+      [-0.5, 0.46],
+      [-1.06, 0.3],
+    ],
+    0.74,
+    0.14,
+  );
+  add(head.translate(0.28, 0, 0));
+  for (const x of [-0.12, 0.68]) {
+    const boss = new THREE.CylinderGeometry(0.2, 0.24, 0.12, 10).rotateZ(Math.PI / 2);
+    add(boss.translate(x, 0.02, 0));
   }
-  // Shackle ring at the top of the shank.
-  const ring = new THREE.TorusGeometry(0.22 * s, 0.07 * s, 5, 10);
-  ring.rotateY(Math.PI / 2);
-  ring.translate(0.25 * s, 2.7 * s, 0);
-  bin.add(ring, color, basis);
+  for (const side of [-1, 1] as const) {
+    const fluke = forging(
+      (
+        [
+          [0.42, 0.2],
+          [1.04, 0.2],
+          [1.12, 0.62],
+          [1.05, 1.12],
+          [0.84, 1.98],
+          [0.74, 1.98],
+          [0.6, 1.3],
+          [0.46, 0.75],
+        ] as const
+      ).map(([z, y]) => [side * z, y] as const),
+      0.36,
+      0.05,
+    );
+    const pos = fluke.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const t = Math.min(1, Math.max(0, (pos.getY(i) - 0.3) / 1.7));
+      const mid = 1 - Math.min(1, Math.abs(Math.abs(pos.getZ(i)) - 0.8 + 0.05 * t) / 0.34);
+      // Thinning to the bill, with a rib down the middle, and turned out over the lip.
+      pos.setX(i, pos.getX(i) * (1 - 0.68 * t) * (0.8 + 0.35 * mid) + 0.3 + 0.42 * t);
+    }
+    fluke.computeVertexNormals();
+    add(fluke);
+  }
+  // Shackle at the head of the shank.
+  const ring = new THREE.TorusGeometry(0.2, 0.06, 5, 10).rotateY(Math.PI / 2);
+  add(ring.translate(0.25, 2.8, 0));
 }
 
 /** A deck house (box) with an optional crushed roof (a sag in the middle). */

@@ -31,7 +31,7 @@ import {
   makeInstanced,
   portholeGeometry,
   railing,
-  rusticleGeometry,
+  makeRusticles,
 } from './instances.js';
 import {
   PartBin,
@@ -53,7 +53,6 @@ import {
 import {
   WRECK_COLORS as C,
   openingMaterial,
-  rusticleMaterial,
   paintWreck,
   silhouetteMaterial,
   stainedSteel,
@@ -668,8 +667,7 @@ export function buildBismarck(
     hangRusticle(rust, p, 0.3 + rnd() * 1.1, rnd);
   }
   rust.thin(detail.growth);
-  const rm = makeInstanced(rusticleGeometry(), rusticleMaterial(), rust, 'bismarck-rusticles');
-  if (rm) near.push(rm);
+  near.push(...makeRusticles(rust, 'bismarck'));
 
   // ---- far silhouette
   const coarse: LoftSpec = { ...spec, stations: makeStations(endS, 14, 7, [[0, 40]]), levels: 2 };
