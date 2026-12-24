@@ -158,7 +158,9 @@ vec3 beam(vec3 ray, float z) {
   return sum * stepM * uMurk * 0.0042;
 }
 
-// Creases and contacts: how far a point sits behind the average of opposite neighbours.
+// Creases and contacts: how deep a point lies in a hollow of its own size. Depth runs along the eye's
+// axis, so on a slope seen at a glance the least bend of the ground's mesh looks like a chasm: what counts
+// is the angle of the hollow, across the surface, and a gentle one is just the lie of the land.
 float occlusion(float z) {
   if (z > 260.0) return 1.0;
   float turn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 1.5708;
@@ -168,13 +170,14 @@ float occlusion(float z) {
     float r = (i < 2 ? 1.1 : 3.4);
     vec2 o = vec2(cos(a), sin(a)) * clamp(r / (z * uTanHalf.y * 2.0), uTexel.y * 1.5, 0.05)
            * vec2(uTanHalf.y / uTanHalf.x, 1.0);
-    float d1 = z - viewZ(vUv + o);
-    float d2 = z - viewZ(vUv - o);
+    float d1 = (z - viewZ(vUv + o)) / r;
+    float d2 = (z - viewZ(vUv - o)) / r;
+    float tilt = 0.5 * (d1 - d2);
     // A neighbour far in front is another object, not a crease: it does not count.
-    float w = (1.0 - smoothstep(r, r * 2.2, d1)) * (1.0 - smoothstep(r, r * 2.2, d2));
-    occ += smoothstep(0.04, 0.7, 0.5 * (d1 + d2) / r) * w;
+    float w = 1.0 - smoothstep(0.9, 1.7, max(d1, d2));
+    occ += smoothstep(0.12, 0.75, 0.5 * (d1 + d2) / (1.0 + tilt * tilt)) * w;
   }
-  return 1.0 - occ * 0.25 * (1.0 - smoothstep(150.0, 260.0, z));
+  return 1.0 - occ * 0.15 * (1.0 - smoothstep(60.0, 160.0, z));
 }
 
 void main() {
@@ -327,7 +330,9 @@ void main() {
       texture2D(tLight, vUv + uLightTexel * vec2( 0.5, -0.5)) +
       texture2D(tLight, vUv + uLightTexel * vec2(-0.5,  0.5)) +
       texture2D(tLight, vUv + uLightTexel * vec2( 0.5,  0.5)));
-    color *= mix(light.a * light.a, 1.0, max(fogAmt, step(1.0, luma(color))));
+    // Only the surface is shaded, never the water in front of it nor what shines.
+    float open = mix(light.a, 1.0, smoothstep(0.35, 1.0, luma(color)));
+    color = min(color, mix(uFogColor * fogAmt, color, open));
   #endif
 
   // Open water is brighter toward the light and falls away below.

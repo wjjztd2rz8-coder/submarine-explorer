@@ -204,7 +204,8 @@ totalEmissiveRadiance += vColor.rgb * vFx.y;`,
   // Lamps at arm's length: roll highlights off so pale china and carbonate keep their form.
   vec3 lit = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
   float pk = max(lit.r, max(lit.g, lit.b));
-  float k = 1.0 / (1.0 + max(0.0, pk - 0.18) * 1.15);
+  // From afar more so: fittings and blocks are darker than the sand, not white specks on it.
+  float k = 1.0 / (1.0 + max(0.0, pk - 0.18) * mix(1.15, 3.2, smoothstep(26.0, 60.0, length(vViewPosition))));
   reflectedLight.directDiffuse *= k;
   reflectedLight.indirectDiffuse *= k;
   // Rough rock and rust drink light; the standard model leaves a grey sheen on black stone.
@@ -213,6 +214,6 @@ totalEmissiveRadiance += vColor.rgb * vFx.y;`,
 }`,
       );
   };
-  m.customProgramCacheKey = () => (swims ? 'relic-swarm-4' : 'relic-4');
+  m.customProgramCacheKey = () => (swims ? 'relic-swarm-5' : 'relic-5');
   return m;
 }

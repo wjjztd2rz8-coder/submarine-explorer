@@ -56,6 +56,18 @@ function withMean(mat: THREE.MeshStandardMaterial, map: THREE.Texture | null): v
 }
 
 /**
+ * Iron drinks the lamps. A hull stays darker than the sand it lies in, and keeps the falloff of the beam
+ * across its plates instead of filling up with white. `far` is the share it sends back from 60 m away.
+ */
+const drinksLight = (far: number): string => /* glsl */ `{
+  float full = max(max3(reflectedLight.directDiffuse + reflectedLight.directSpecular), 0.0001);
+  float kept = min(1.0, mix(1.0, ${far.toFixed(2)}, smoothstep(26.0, 60.0, length(vViewPosition))) * pow(full, -0.35));
+  reflectedLight.directDiffuse *= kept;
+  reflectedLight.directSpecular *= kept;
+}
+#include <lights_fragment_end>`;
+
+/**
  * Rusted riveted steel, all in the shader: no canvas textures to draw, load or stretch.
  *
  * Tone comes from 3D noise in the hull's own metres, in octaves from ten metres down to a
@@ -239,7 +251,10 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
   c *= 1.0 - 0.18 * hollow * side;
   // Broad patches, and dark under an overhang, where nothing settles.
   c *= (0.2 + 1.55 * mix(n0, n1, 0.25)) * (1.0 + 0.7 * min(vHullN.y + 0.15, 0.0));
-  diffuseColor.rgb = c * (0.56 + 0.12 * h1);
+  float sFar = smoothstep(26.0, 60.0, length(vViewPosition));
+  // From afar a side is read by its plates and by patches as broad as a deck: both stand out more there.
+  c *= mix(1.0, 0.4 + 1.2 * smoothstep(0.28, 0.68, 0.6 * n0 + 0.4 * n1), sFar) * (1.0 - 0.45 * sFar * seamFade * corner);
+  diffuseColor.rgb = c * mix(0.56 + 0.12 * h1, 0.36 + 0.5 * h1, sFar * side);
 
   // ---- heights, in metres
   sHeight = 0.05 * (n1 - 0.5) + 0.03 * (n2 - 0.5)
@@ -271,6 +286,7 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
   diffuseColor.rgb = mix(diffuseColor.rgb, mud, max(0.88 * silt, ledge) * sOpen);
 }`,
       )
+      .replace('#include <lights_fragment_end>', drinksLight(0.3))
       .replace(
         '#include <opaque_fragment>',
         `// Cool grazing-angle edge light separates the hull from the dark water behind it.
@@ -281,7 +297,7 @@ const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
 #include <opaque_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => `wreck-steel-7-${fine}`;
+  mat.customProgramCacheKey = () => `wreck-steel-8-${fine}`;
   // Geometry without a place on a stain map says so.
   Object.assign(mat, { defaultAttributeValues: { uv1: [-1, -1] } });
 }
@@ -478,9 +494,10 @@ export function rusticleMaterial(): THREE.MeshStandardMaterial {
         .replace(
           '#include <normal_fragment_maps>',
           '#include <normal_fragment_maps>\nnormal = rBump(-vViewPosition, normal, gH, 1.0);',
-        );
+        )
+        .replace('#include <lights_fragment_end>', drinksLight(0.25));
     };
-    m.customProgramCacheKey = () => 'wreck-rusticle-1';
+    m.customProgramCacheKey = () => 'wreck-rusticle-2';
     m.name = 'wreck-rusticle';
     return m;
   });
@@ -530,6 +547,7 @@ varying vec3 vAy;`,
 }`,
         );
       shader.fragmentShader = shader.fragmentShader
+        .replace('#include <lights_fragment_end>', drinksLight(0.12))
         .replace(
           '#include <common>',
           `#include <common>
@@ -592,7 +610,7 @@ float oRough;`,
 if (dot(oWall, oWall) > 0.1) normal = normalize(vAx * oWall.x + vAy * oWall.y + 0.35 * normal);`,
         );
     };
-    m.customProgramCacheKey = () => 'wreck-opening-1';
+    m.customProgramCacheKey = () => 'wreck-opening-2';
     m.name = 'wreck-opening';
     return m;
   });
