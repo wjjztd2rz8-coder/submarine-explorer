@@ -348,7 +348,6 @@ export function buildStalactiteCluster(input: GeoBuildInput): BuiltProp {
   const surfaceMaterial: typeof geoMaterial = (kind, detail, opts) => {
     const m = geoMaterial(kind, detail, { ...opts, side: THREE.DoubleSide });
     if (opts?.side !== THREE.DoubleSide) m.shadowSide = THREE.BackSide;
-    if (hood) m.emissive.set(0xa4ced8).multiplyScalar(0.1);
     // Without a hood nothing is far enough in to lose the light.
     openingLight(m, hood ? new THREE.Vector2(-D * 0.95, -D * 0.12) : FULL_LIGHT);
     return m;
@@ -440,6 +439,16 @@ export function buildStalactiteCluster(input: GeoBuildInput): BuiltProp {
   };
 
   // --- the wall
+  // Beds of uneven strength: two to five metres of limestone over the mouth, broken in steps.
+  const roof = {
+    from: 0.47 * H,
+    to: 0.568 * H,
+    thick: (x: number, z: number): number => {
+      const bed = Math.floor(x / 3.1 + 1.4 * fbm3(x * 0.2, z * 0.2, 2, seed + 67, 2));
+      const block = fbm3(bed * 2.3, 4, seed + 73, seed + 21, 2);
+      return scale * (2.4 + 3.6 * block + 1.8 * (fbm3(x * 0.35, z * 0.35, 9, seed + 79, 3) - 0.5));
+    },
+  };
   const wall = extrudeProfile(
     profile,
     W,
@@ -449,7 +458,7 @@ export function buildStalactiteCluster(input: GeoBuildInput): BuiltProp {
     H,
     (x) => liftAt(x),
     EDGE_START,
-    { plan, sink: sinkAt, ground: gnd, uvTile: [6, 6], rise: roofRise },
+    { plan, sink: sinkAt, ground: gnd, uvTile: [6, 6], rise: roofRise, roof },
   );
   paint(wall, (x, yAbs, z, ny, out) => {
     const y = yAbs - liftAt(x);

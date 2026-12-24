@@ -39,7 +39,7 @@ export function updateCommonUniforms(
   (u.uSubPos!.value as THREE.Vector3).copy(ctx.subPosition);
   (u.uAmbient!.value as THREE.Color)
     .copy(ctx.atmo.ambientColor)
-    .multiplyScalar(0.6 * ctx.atmo.ambientIntensity);
+    .multiplyScalar((0.02 + 0.7 * ctx.atmo.daylight) * ctx.atmo.ambientIntensity);
   u.uScale!.value = ctx.viewportH / (2 * Math.tan((ctx.camera.fov * Math.PI) / 360));
   u.fogDensity!.value = ctx.atmo.fogDensity;
   (u.fogColor!.value as THREE.Color).copy(ctx.atmo.fogColor);

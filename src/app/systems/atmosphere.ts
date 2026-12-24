@@ -82,7 +82,12 @@ export const atmosphereSystem: GameSystem = {
       // The hull is lit by what is there: open water by day, a cold edge in the dark.
       const hull = ctx.subMesh.vehicle.materials.uniforms;
       const day = f.atmo.daylight;
-      hull.uKeyColor.value.copy(keyColor.setRGB(0.3, 0.42, 0.46)).multiplyScalar(0.12 + 0.88 * day);
+      // Paint loses its red and its brightness with the water above it, like everything around it.
+      const red = 0.7 + 0.3 * Math.sqrt(f.atmo.sunColor.r);
+      const shade = day * Math.min(1, 0.4 + 0.4 * f.atmo.sunIntensity);
+      hull.uKeyColor.value
+        .copy(keyColor.setRGB(0.3 * red, 0.42, 0.46))
+        .multiplyScalar(0.12 + 0.88 * shade);
       hull.uRimColor.value.copy(rimColor.setRGB(0.05, 0.13, 0.19)).multiplyScalar(0.75 + 0.6 * day);
       const ground = ctx.terrain.sampleHeight.bind(ctx.terrain);
       const picture = ctx.discovery?.reveal;
