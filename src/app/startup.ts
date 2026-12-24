@@ -8,6 +8,7 @@ import { OceanStage } from '../descent/OceanStage.js';
 import { lineSite, type LineSite } from '../descent/sites.js';
 import { DiscoveryStore } from '../game/DiscoveryStore.js';
 import { siteName } from '../game/Tour.js';
+import { FrameClock } from '../util/frameClock.js';
 import { pacer } from '../util/pace.js';
 import type { Tile } from '../util/types.js';
 import { resolveDive, showFatal } from './boot.js';
@@ -74,11 +75,10 @@ function openSound(ctx: BootContext): {
 
 /** Draw the fall while there is no game loop to do it. */
 function fallAlone(ctx: BootContext, idle: () => void): () => void {
-  let last = 0;
+  const clock = new FrameClock();
   let id = requestAnimationFrame(function draw(now) {
     id = requestAnimationFrame(draw);
-    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
-    last = now;
+    const dt = Math.min(0.1, clock.tick(now) / 1000);
     ctx.fall!.update(dt);
     idle();
     if (ctx.fall!.still) return;
