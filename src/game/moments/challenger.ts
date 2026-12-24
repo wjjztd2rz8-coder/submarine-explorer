@@ -163,7 +163,7 @@ export function touchdown(): Moment {
       low = 1 - smooth(h, 1, 24);
       s.ink = 0;
       // Close to the mud the full lamps would burn it white.
-      s.ctx.headlights.dim = lerp(1, 0.36, 1 - smooth(h, 3, 70));
+      s.ctx.headlights.dim = lerp(1, 0.13, 1 - smooth(h, 1, 60));
       s.tension(landed < 0 ? 0.55 * (1 - h / LIFT_M) : Math.max(0, 0.4 - (t - landed) * 0.1));
 
       if (landed < 0) {

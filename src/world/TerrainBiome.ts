@@ -230,7 +230,7 @@ export const BIOMES: Record<string, Biome> = {
     stainAmount: 0.07,
     patch: 0.45,
     burrow: 0.9,
-    ripple: 1.8,
+    ripple: 0.8,
     rippleReach: 0.2,
     // Separate the crests from the fine silt texture in the approach view.
     rippleLenM: 1.6,

@@ -74,11 +74,13 @@ export class ControlCues {
 
   get visible(): CueId[] {
     const out: CueId[] = [];
-    if (!this.used.has('move')) out.push('move');
+    const depth = this.depth && !(this.used.has('up') && this.used.has('down'));
+    // Three at once is plenty: somebody already rising can wait to be told how to turn.
+    if (!depth && !this.used.has('move')) out.push('move');
     // Near a subject the same control records, and the mark on it says so.
     if (!this.inReach && (!this.used.has('ping') || this.quietS >= PING.cueAgainS))
       out.push('ping');
-    if (this.depth && !(this.used.has('up') && this.used.has('down'))) out.push('up', 'down');
+    if (depth) out.push('up', 'down');
     return out;
   }
 }

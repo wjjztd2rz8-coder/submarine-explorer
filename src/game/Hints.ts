@@ -26,7 +26,7 @@ export const HINT_TEXT: Record<HintId, (l: HintLabels) => string> = {
   'battery-low': (l) => `Battery low. Ascend or turn off lights (${l.lights}).`,
   'near-hull': () => 'Deeper than this sub is built for. Go up.',
   creature: (l) =>
-    `Animal nearby. Go close and ${l.record ?? 'Hold E'} to record it, or use ${l.photo} for a photo.`,
+    `Animal nearby. Go close and ${l.record ?? 'hold E'} to record it, or use ${l.photo} for a photo.`,
 };
 
 export interface HintContext {
