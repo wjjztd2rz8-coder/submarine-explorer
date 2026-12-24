@@ -117,6 +117,7 @@ export function createLineSystem(): GameSystem<ShellContext, { dt: number }> {
         ocean.update(f.dt, { places: line.places });
       },
       'render.draw': (_f, ctx) => {
+        if (ctx.closeUp?.covers) return;
         ocean.render();
         Object.assign(ctx.renderStats, ocean.view.stats);
       },
