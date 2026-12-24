@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import type { GraphicsTier } from '../core/Config.js';
+import { caughtUp, hasParallelCompile, nextFrame } from '../render/gently.js';
 import { clamp01, smoothstep } from '../util/math.js';
 import { daylight } from './daylight.js';
 import {
@@ -59,6 +60,8 @@ const WAKE_POINTS = 10;
 
 export class OceanView {
   readonly scene = new THREE.Scene();
+  /** Present from the first frame so materials on the stage compile once with fog instead of twice. */
+  readonly fog = new THREE.FogExp2(0x000000, 0);
   readonly camera = new THREE.PerspectiveCamera(OCEAN_FOV, 1, 0.5, 4000);
   readonly frame: OceanFrame = {
     origin: 0,
@@ -106,6 +109,7 @@ export class OceanView {
 
   constructor(tier: GraphicsTier) {
     this.detail = DETAIL[tier];
+    this.scene.fog = this.fog;
     const triangle = new THREE.BufferGeometry();
     triangle.setAttribute(
       'position',
@@ -362,6 +366,71 @@ export class OceanView {
     work();
     renderer.setRenderTarget(target);
     renderer.toneMapping = toneMapping;
+  }
+
+  /** Compile and first-draw each ocean shader one per frame into a 1x1 pixel before the stage moves. */
+  async warm(renderer: THREE.WebGLRenderer, cancelled: () => boolean): Promise<void> {
+    if (this.disposed) return;
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    const wait = (): Promise<void> => (hasParallelCompile(gl) ? nextFrame() : caughtUp(gl));
+    const restoreTone = renderer.toneMapping;
+    const restoreTarget = renderer.getRenderTarget();
+    const drawPass = (
+      material: THREE.ShaderMaterial,
+      target: THREE.WebGLRenderTarget | null,
+    ): void => {
+      renderer.toneMapping = THREE.NoToneMapping;
+      if (target) {
+        target.scissor.set(0, 0, 1, 1);
+        target.scissorTest = true;
+      }
+      renderer.setRenderTarget(target);
+      if (!target) {
+        renderer.setScissor(0, 0, 1, 1);
+        renderer.setScissorTest(true);
+      }
+      this.screen.material = material;
+      renderer.render(this.screenScene, this.screenCamera);
+      if (target) {
+        target.scissor.set(0, 0, target.width, target.height);
+        target.scissorTest = false;
+      } else renderer.setScissorTest(false);
+      renderer.setRenderTarget(restoreTarget);
+      renderer.toneMapping = restoreTone;
+    };
+    // Warm water, plankton (far+near share one shader), line one at a time in the scene target.
+    const sceneMeshes: THREE.Mesh[] = [];
+    this.scene.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) sceneMeshes.push(o as THREE.Mesh);
+    });
+    const prevVis = sceneMeshes.map((m) => m.visible);
+    for (const m of sceneMeshes) m.visible = false;
+    try {
+      for (const m of sceneMeshes) {
+        if (this.disposed || cancelled()) return;
+        this.target.scissor.set(0, 0, 1, 1);
+        this.target.scissorTest = true;
+        m.visible = true;
+        this.aimed(renderer, () => renderer.render(this.scene, this.camera));
+        m.visible = false;
+        this.target.scissor.set(0, 0, this.target.width, this.target.height);
+        this.target.scissorTest = false;
+        await wait();
+      }
+    } finally {
+      sceneMeshes.forEach((m, i) => (m.visible = prevVis[i]!));
+    }
+    if (this.disposed || cancelled()) return;
+    if (this.detail.bloom) {
+      this.blur.uniforms.tScene!.value = this.target.texture;
+      drawPass(this.blur, this.bloomA);
+      await wait();
+      if (this.disposed || cancelled()) return;
+    }
+    this.composite.uniforms.tScene!.value = this.target.texture;
+    this.composite.uniforms.tBloom!.value = this.bloomB.texture;
+    drawPass(this.composite, null);
+    await wait();
   }
 
   /** Draw to the canvas. Below 1, `alpha` lays the ocean over whatever is already there. */

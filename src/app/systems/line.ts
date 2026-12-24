@@ -100,8 +100,8 @@ export function createLineSystem(): GameSystem<ShellContext, { dt: number }> {
     frame: {
       'play.line': (f, ctx) => {
         // The boat waiting at the surface is the one the next dive needs; swap it while it is out of sight.
-        still = line.scroll.speed && !line.scroll.atTop ? 0 : still + f.dt;
-        if (started && still > 0.5) fitHull(ctx);
+        still = Math.abs(line.scroll.speed) > 5 && !line.scroll.atTop ? 0 : still + f.dt;
+        if (started && still > 0.25) fitHull(ctx);
         ocean.view.frame.calm = document.documentElement.dataset.reduceMotion === 'true';
         line.update(f.dt);
         const { depth } = line.scroll;

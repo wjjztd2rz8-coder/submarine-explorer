@@ -12,6 +12,8 @@ import {
 } from '../world/life/speciesMesh.js';
 import type { GraphicsTier } from '../core/Config.js';
 import { clamp01, smoothstep } from '../util/math.js';
+import type { Pause } from '../util/pace.js';
+import { inSlices } from '../util/slices.js';
 import { daylight } from './daylight.js';
 import type { OceanView } from './OceanView.js';
 
@@ -115,8 +117,8 @@ interface Placed {
 const HALF_PI = Math.PI / 2;
 
 export class Creatures {
+  readonly group = new THREE.Group();
   private readonly placed: Placed[] = [];
-  private readonly fog = new THREE.FogExp2(0x000000, 0.001);
   private readonly matrix = new THREE.Matrix4();
   private readonly position = new THREE.Vector3();
   private readonly rotation = new THREE.Quaternion();
@@ -127,35 +129,70 @@ export class Creatures {
   constructor(
     private readonly view: OceanView,
     tier: GraphicsTier,
+    defer = false,
   ) {
+    this.group.name = 'ocean-creatures';
+    view.scene.add(this.group);
+    if (!defer) {
+      for (const def of DRIFTERS) this.addDrifter(def, tier);
+    }
+  }
+
+  /** Build the drifter species one at a time between frames so the fall never stalls. */
+  static async inSlices(
+    view: OceanView,
+    tier: GraphicsTier,
+    pause: Pause,
+    cancelled: () => boolean,
+  ): Promise<Creatures> {
+    const creatures = new Creatures(view, tier, true);
+    const detail = tier === 'low' ? 0 : 2;
     for (const def of DRIFTERS) {
+      if (cancelled()) break;
       const species = SPECIES_BY_ID.get(def.species);
       if (!species) continue;
       const count = def.count ?? 1;
-      const mesh = createSpeciesMesh(species, tier === 'low' ? 0 : 2, count);
-      const box = new THREE.Box3().setFromBufferAttribute(
-        mesh.mesh.geometry.getAttribute('position') as THREE.BufferAttribute,
-      );
-      const size = box.getSize(new THREE.Vector3());
-      const offsets = new Float32Array(count * 4);
-      for (let i = 0; i < count; i++) {
-        const a = i * 2.39996;
-        const r = count > 1 ? Math.sqrt((i + 0.5) / count) * (def.spread ?? 5) : 0;
-        offsets.set(
-          [Math.cos(a) * r * 1.9, Math.sin(a) * r * 0.5, Math.sin(a * 1.7) * r * 0.6, i * 1.7],
-          i * 4,
-        );
+      const mesh = await inSlices(() => createSpeciesMesh(species, detail, count), pause);
+      if (cancelled()) {
+        disposeSpeciesMesh(mesh);
+        break;
       }
-      // Below the last daylight only the boat's own spill reaches them: lift the skin so it still reads.
-      if (def.species === 'atolla')
-        (mesh.mesh.material as THREE.MeshStandardMaterial).color.setScalar(DEEP_LIFT);
-      mesh.mesh.visible = false;
-      mesh.mesh.count = count;
-      mesh.mesh.renderOrder = 1;
-      view.scene.add(mesh.mesh);
-      this.placed.push({ def, mesh, offsets, unit: Math.max(size.x, size.y, size.z) });
+      creatures.attach(def, mesh, count);
+      const wait = pause();
+      if (wait) await wait;
     }
-    view.scene.fog = this.fog;
+    return creatures;
+  }
+
+  private addDrifter(def: Drifter, tier: GraphicsTier): void {
+    const species = SPECIES_BY_ID.get(def.species);
+    if (!species) return;
+    const count = def.count ?? 1;
+    this.attach(def, createSpeciesMesh(species, tier === 'low' ? 0 : 2, count), count);
+  }
+
+  private attach(def: Drifter, mesh: SpeciesMesh, count: number): void {
+    const box = new THREE.Box3().setFromBufferAttribute(
+      mesh.mesh.geometry.getAttribute('position') as THREE.BufferAttribute,
+    );
+    const size = box.getSize(new THREE.Vector3());
+    const offsets = new Float32Array(count * 4);
+    for (let i = 0; i < count; i++) {
+      const a = i * 2.39996;
+      const r = count > 1 ? Math.sqrt((i + 0.5) / count) * (def.spread ?? 5) : 0;
+      offsets.set(
+        [Math.cos(a) * r * 1.9, Math.sin(a) * r * 0.5, Math.sin(a * 1.7) * r * 0.6, i * 1.7],
+        i * 4,
+      );
+    }
+    // Below the last daylight only the boat's own spill reaches them: lift the skin so it still reads.
+    if (def.species === 'atolla')
+      (mesh.mesh.material as THREE.MeshStandardMaterial).color.setScalar(DEEP_LIFT);
+    mesh.mesh.visible = false;
+    mesh.mesh.count = count;
+    mesh.mesh.renderOrder = 1;
+    this.group.add(mesh.mesh);
+    this.placed.push({ def, mesh, offsets, unit: Math.max(size.x, size.y, size.z) });
   }
 
   /** `flowAt` gives how much water has streamed past (m) by the time a depth is reached in the Fall. */
@@ -165,10 +202,10 @@ export class Creatures {
     flowAt: ((depthM: number) => number) | null,
   ): void {
     this.time += dt;
-    const { frame, camera } = this.view;
-    this.fog.color.setRGB(water.r, water.g, water.b);
+    const { frame, camera, fog } = this.view;
+    fog.color.setRGB(water.r, water.g, water.b);
     const day = daylight(frame.origin - camera.position.y);
-    this.fog.density = (0.34 + 0.35 * smoothstep(0.1, 0.8, day)) / frame.reach;
+    fog.density = (0.34 + 0.35 * smoothstep(0.1, 0.8, day)) / frame.reach;
     const camDepth = frame.origin - camera.position.y;
     const span = frame.reach * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const halfW = (span / 2) * camera.aspect;
@@ -265,6 +302,7 @@ export class Creatures {
       disposeSpeciesMesh(p.mesh);
     }
     this.placed.length = 0;
-    this.view.scene.fog = null;
+    this.group.removeFromParent();
+    this.view.fog.density = 0;
   }
 }

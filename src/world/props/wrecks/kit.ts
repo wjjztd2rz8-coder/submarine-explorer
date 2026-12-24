@@ -40,7 +40,12 @@ export class PartBin {
     _c.set(color);
     const n = g.getAttribute('position').count;
     const col = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) col.set([_c.r, _c.g, _c.b], i * 3);
+    const { r, g: gr, b } = _c;
+    for (let i = 0; i < n; i++) {
+      col[i * 3] = r;
+      col[i * 3 + 1] = gr;
+      col[i * 3 + 2] = b;
+    }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     this.parts.push(g);
   }

@@ -733,7 +733,10 @@ diffuseColor.rgb *= 1.0 + 0.05 * siltRipple + 0.1 * (siltGrain - 0.5);`,
   });
   const wallBoxCount = colliders.length;
   colliders.push(...talusColliders(talus, W));
-  const parts: THREE.BufferGeometry[] = [];
+  const pendantSpecs: Array<{
+    shape: Parameters<typeof pendant>[0];
+    at: { x: number; y: number; z: number; rx: number; ry: number; rz: number };
+  }> = [];
   let galleryGeometry: THREE.BufferGeometry | undefined;
   const longest: { x: number; z: number; y: number; len: number; r: number }[] = [];
   const clusters = Math.max(4, Math.round((hood ? 10 : 8) * Math.sqrt(d.growth)));
@@ -774,26 +777,24 @@ diffuseColor.rgb *= 1.0 + 0.05 * siltRipple + 0.1 * (siltGrain - 0.5);`,
     // Feature pendants are slender cones; stubs and the original gallery vary in girth.
     const girth =
       o.stub || !hood ? (1 + vr() * 1.4) * (hood ? 1 + 0.5 * clump : 1) : 0.8 + 0.5 * vr();
-    parts.push(
-      place(
-        pendant({
-          h: len,
-          r0: r,
-          girth,
-          seed: seed + o.id * 3,
-          segs: 10 * d.meshDensity + 4,
-          rings: 8 + 6 * d.meshDensity,
-        }),
-        {
-          x,
-          y: yTop,
-          z,
-          rx: Math.PI + lean * Math.cos(leanDir),
-          ry: rnd() * 6.28,
-          rz: (rnd() - 0.5) * 0.1 + lean * Math.sin(leanDir),
-        },
-      ),
-    );
+    pendantSpecs.push({
+      shape: {
+        h: len,
+        r0: r,
+        girth,
+        seed: seed + o.id * 3,
+        segs: 10 * d.meshDensity + 4,
+        rings: 8 + 6 * d.meshDensity,
+      },
+      at: {
+        x,
+        y: yTop,
+        z,
+        rx: Math.PI + lean * Math.cos(leanDir),
+        ry: rnd() * 6.28,
+        rz: (rnd() - 0.5) * 0.1 + lean * Math.sin(leanDir),
+      },
+    });
     longest.push({ x, z, y: yTop, len, r });
   };
   for (let k = 0; k < clusters; k++) {
@@ -816,8 +817,20 @@ diffuseColor.rgb *= 1.0 + 0.05 * siltRipple + 0.1 * (siltGrain - 0.5);`,
   (propManifest(input.def.id)?.pendants ?? []).forEach(([u, f, len], i) =>
     hang({ x: u * W, f, len: len * H, main: true, id: 100 + i, stub: false }),
   );
-  if (parts.length) {
-    const stal = mergeAll(parts);
+  if (pendantSpecs.length) {
+    const stal = sliced(
+      function* (): Steps<THREE.BufferGeometry> {
+        const parts: THREE.BufferGeometry[] = [];
+        for (let i = 0; i < pendantSpecs.length; i++) {
+          if (i > 0 && i % 2 === 0) yield;
+          const spec = pendantSpecs[i]!;
+          parts.push(place(pendant(spec.shape), spec.at));
+        }
+        yield;
+        return mergeAll(parts);
+      },
+      (g) => g.clone(),
+    );
     galleryGeometry = stal;
     // Cream at the tips, amber-stained toward the ceiling where each flares into the shelf.
     paint(stal, (x, y, z, ny, out) => {

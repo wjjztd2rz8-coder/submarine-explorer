@@ -50,13 +50,15 @@ export function buildFindSet(input: GeoBuildInput): BuiltProp {
   };
   BUILDERS[id](begun);
   // The finished context is what a rerun gets back, so the jobs may draw from its random stream.
-  const c = sliced(
-    function* () {
-      for (const job of begun.jobs) yield* job;
-      return begun;
-    },
-    (done) => done,
-  );
+  const c = begun.jobs.length
+    ? sliced(
+        function* () {
+          for (const job of begun.jobs) yield* job;
+          return begun;
+        },
+        (done) => done,
+      )
+    : begun;
 
   const full = new THREE.Group();
   full.name = `find-${id}`;

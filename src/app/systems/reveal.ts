@@ -47,6 +47,7 @@ export function createRevealSystem(): GameSystem {
   let returning = false;
   let readMore = false;
   let ready = false;
+  let disposed = false;
   let probeConsumed = false;
   let card: DiscoveryCard;
   const stillTarget = new Vector3();
@@ -165,7 +166,6 @@ export function createRevealSystem(): GameSystem {
         skip();
       };
       cleanup.listen(window, 'keydown', dismiss, { capture: true, passive: false });
-      let disposed = false;
       cleanup.add(() => {
         disposed = true;
       });
@@ -343,32 +343,57 @@ export function createRevealSystem(): GameSystem {
         if (!poi.def.reveal) return;
         stillTarget.copy(poi.position);
         const subjectY = revealStillSubjectY(ctx.rig.camera, stillTarget);
-        const image = canvasThumbnail(
-          ctx.renderer.domElement,
-          // Authored subject crop is at most 4:3, so 480 wide also caps the long side.
-          480,
-          undefined,
-          ctx.progress.cosmetics.frame,
-          subjectY,
-        );
-        keepBestShot(ctx.renderer.domElement, subjectY, poi.primary !== false ? 1.5 : 1);
-        if (!image) return;
-        const result = ctx.photos.save({
-          id: `reveal-${Date.now().toString(36)}-${poi.id}`,
-          image,
-          framedReveal: true,
-          siteId: ctx.contentLandmark,
-          siteName: ctx.discovery.siteName,
-          poiId: poi.id,
-          poiName: poi.name,
-          at: new Date().toISOString(),
-          depthM: Math.max(0, -poi.position.y),
-        });
-        if (result.saved) {
-          ctx.progress.award('photo', `${ctx.contentLandmark}/${poi.id}`);
-          ctx.journal.refresh();
-        }
+        // Copy the WebGL drawing buffer once in this task; JPEG encoding, contrast scoring and
+        // storage run after the frame presents so a Retina readback never stacks on the render.
+        const snap = snapshotCanvas(ctx.renderer.domElement, 1200);
+        if (!snap) return;
+        const frameStyle = ctx.progress.cosmetics.frame;
+        const weight = poi.primary !== false ? 1.5 : 1;
+        const siteId = ctx.contentLandmark;
+        const siteName = ctx.discovery.siteName;
+        const poiId = poi.id;
+        const poiName = poi.name;
+        const depthM = Math.max(0, -poi.position.y);
+        window.setTimeout(() => {
+          if (disposed) return;
+          const image = canvasThumbnail(snap, 480, undefined, frameStyle, subjectY);
+          keepBestShot(snap, subjectY, weight);
+          if (!image) return;
+          const result = ctx.photos.save({
+            id: `reveal-${Date.now().toString(36)}-${poiId}`,
+            image,
+            framedReveal: true,
+            siteId,
+            siteName,
+            poiId,
+            poiName,
+            at: new Date().toISOString(),
+            depthM,
+          });
+          if (result.saved) {
+            ctx.progress.award('photo', `${siteId}/${poiId}`);
+            ctx.journal.refresh();
+          }
+        }, 0);
       },
     },
   };
+}
+
+/** One-shot copy of the WebGL drawing buffer onto a 2D canvas, scaled to at most `maxWidth`. */
+function snapshotCanvas(source: HTMLCanvasElement, maxWidth: number): HTMLCanvasElement | null {
+  if (source.width < 1 || source.height < 1) return null;
+  const w = Math.min(maxWidth, source.width);
+  const h = Math.max(1, Math.round((source.height * w) / source.width));
+  const out = document.createElement('canvas');
+  out.width = w;
+  out.height = h;
+  try {
+    const ctx = out.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(source, 0, 0, source.width, source.height, 0, 0, w, h);
+    return out;
+  } catch {
+    return null;
+  }
 }

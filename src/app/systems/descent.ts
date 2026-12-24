@@ -5,7 +5,14 @@
  */
 import * as THREE from 'three';
 import { applySettle, type Fall } from '../../descent/Fall.js';
-import { compileGently, programWatch } from '../../render/gently.js';
+import {
+  caughtUp,
+  compileGently,
+  hasParallelCompile,
+  nextFrame,
+  programWatch,
+  runShaderStep,
+} from '../../render/gently.js';
 import { pacer } from '../../util/pace.js';
 import { inSlices } from '../../util/slices.js';
 import type { GameContext } from '../context.js';
@@ -153,18 +160,53 @@ export function createDescentSystem(): GameSystem {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
+/** Maximum buffer bytes uploaded to the GPU per fall frame once shaders are compiled. */
+const WARM_BYTES_PER_FRAME = 160_000;
 
-/** Every loaded picture a set of materials samples, uploaded one at a time rather than on first draw. */
-function texturesOf(materials: Iterable<THREE.Material | THREE.Material[]>): Set<THREE.Texture> {
+type Renderable = THREE.Object3D & {
+  material?: THREE.Material | THREE.Material[];
+  geometry?: THREE.BufferGeometry;
+};
+
+function isRenderable(o: THREE.Object3D): o is Renderable {
+  return !!(
+    (o as THREE.Mesh).isMesh ||
+    (o as THREE.Points).isPoints ||
+    (o as THREE.Line).isLine ||
+    (o as THREE.Sprite).isSprite
+  );
+}
+
+function geometryBytes(o: Renderable): number {
+  const g = o.geometry;
+  if (!g) return 0;
+  let bytes = g.index ? g.index.array.byteLength : 0;
+  for (const attr of Object.values(g.attributes)) bytes += attr.array.byteLength;
+  const inst = o as THREE.InstancedMesh;
+  if (inst.isInstancedMesh) {
+    bytes += inst.instanceMatrix.array.byteLength;
+    if (inst.instanceColor) bytes += inst.instanceColor.array.byteLength;
+  }
+  return bytes;
+}
+
+/** Every loaded picture a set of materials (or lights) samples, uploaded one per frame. */
+function texturesOf(
+  materials: Iterable<THREE.Material | THREE.Material[]>,
+  extra: Iterable<THREE.Texture | null | undefined> = [],
+): Set<THREE.Texture> {
   const out = new Set<THREE.Texture>();
   const take = (value: unknown): void => {
     const t = value as THREE.Texture | null;
     if (t?.isTexture && !t.isRenderTargetTexture && t.image) out.add(t);
   };
+  for (const t of extra) take(t);
   for (const material of [...materials].flat()) {
     Object.values(material).forEach(take);
     const { uniforms } = material as THREE.ShaderMaterial;
     for (const u of Object.values(uniforms ?? {})) take(u?.value);
+    const custom = material.userData?.uniforms as Record<string, THREE.IUniform> | undefined;
+    for (const u of Object.values(custom ?? {})) take(u?.value);
   }
   return out;
 }
@@ -172,7 +214,10 @@ function texturesOf(materials: Iterable<THREE.Material | THREE.Material[]>): Set
 /** Compile and upload before the site is on screen, a little per frame. */
 async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
   const { renderer, scene, rig } = ctx;
-  const pause = pacer(4, () => (ctx.fall?.blackout ?? 0) >= 1);
+  const skipping = (): boolean => (ctx.fall?.blackout ?? 0) >= 1;
+  const pause = pacer(4, skipping);
+  const gl = renderer.getContext() as WebGL2RenderingContext;
+  const parallel = hasParallelCompile(gl);
   // Every animal that may turn up here, so none is built or compiled on its first appearance.
   const { life } = ctx;
   const animals: THREE.InstancedMesh[] = [];
@@ -181,12 +226,22 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
     animals.push(made.mesh);
     if (made.far) animals.push(made.far.mesh);
     if (cancelled()) return;
+    await pause();
+    if (cancelled()) return;
   }
+  const animalSet = new Set<THREE.Object3D>(animals);
+  // Wait for seabed maps so texturesOf uploads the real 1024px pictures one per frame, not 1x1 stand-ins.
+  await ctx.terrain.texturesReady;
+  if (cancelled()) return;
+
   // Layers, not `visible`: the systems keep running and own that flag.
-  const waiting: Array<{ object: THREE.Mesh; mask: number }> = [];
+  const waiting: Array<{ object: Renderable; mask: number }> = [];
+  const waitingSet = new Set<THREE.Object3D>();
   scene.traverseVisible((object) => {
-    if ((object as THREE.Mesh).isMesh && !animals.includes(object as THREE.InstancedMesh))
-      waiting.push({ object: object as THREE.Mesh, mask: object.layers.mask });
+    if (isRenderable(object) && !animalSet.has(object)) {
+      waiting.push({ object, mask: object.layers.mask });
+      waitingSet.add(object);
+    }
   });
   // Warm the very target the frame draws to, one pixel of it: its colour space is part of a program's
   // key and its format part of the driver's. Under the ocean nobody sees it.
@@ -211,79 +266,187 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
   };
   await compileGently(renderer, scene, rig.camera, scene, aimed, cancelled);
   if (cancelled()) return;
+
   const materials = new Set<THREE.Material | THREE.Material[]>();
+  const lightMaps: Array<THREE.Texture | null | undefined> = [
+    ...(ctx.atmosphere?.causticFrames ?? []),
+  ];
   scene.traverse((o) => {
-    const { material } = o as THREE.Mesh;
+    const { material } = o as Renderable;
     if (material) materials.add(material);
+    const map = (o as THREE.SpotLight).map;
+    if (map) lightMaps.push(map);
   });
-  for (const texture of texturesOf(materials)) {
+  for (const texture of texturesOf(materials, lightMaps)) {
     renderer.initTexture(texture);
-    await pause();
+    // IPC uploads are async on the main thread: yield a frame per texture so they never bunch up.
+    await (skipping() ? pause() : nextFrame());
     if (cancelled()) return;
   }
 
-  // What a signature moment or a far view brings out later: one of each material not drawn above.
-  const drawn = new Set([...waiting.map((w) => w.object), ...animals].map((o) => o.material));
-  const later: THREE.Object3D[] = [];
+  // Every renderable currently hidden (far terrain chunks, impostor/full prop LODs, scatter, moments):
+  // upload their geometries in small per-frame budgets so turning or revealing never uploads a burst.
+  const hidden: Array<{ object: Renderable; mask: number }> = [];
   scene.traverse((object) => {
-    const { material } = object as THREE.Mesh;
-    if (!material || drawn.has(material) || animals.includes(object as THREE.InstancedMesh)) return;
-    drawn.add(material);
-    later.push(object);
+    if (!isRenderable(object) || !object.material) return;
+    if (waitingSet.has(object) || animalSet.has(object)) return;
+    hidden.push({ object, mask: object.layers.mask });
   });
+
   const linked = programWatch(renderer);
   if (ctx.atmoTier.post) await ctx.post.compile(renderer, linked);
   if (cancelled()) return;
   // compile() cannot reach the shadow pass's own shaders: cast one speck of each kind.
   const specks = shadowSpecks();
   scene.add(specks);
-  for (const speck of specks.children as THREE.Mesh[])
-    waiting.push({ object: speck, mask: speck.layers.mask });
+  const speckList = (specks.children as THREE.Mesh[]).map((object) => ({
+    object,
+    mask: object.layers.mask,
+  }));
   for (const w of waiting) w.object.layers.mask = 0;
-  const draw = (): void => {
-    ctx.headlights.refreshShadow();
-    aimed(() => renderer.render(scene, rig.camera));
-  };
+  for (const h of hidden) h.object.layers.mask = 0;
+  for (const s of speckList) s.object.layers.mask = 0;
+
   /** Draw one object whether or not the camera or its owner shows it yet: a turn or a cue will. */
-  const drawAlone = (object: THREE.Object3D): void => {
+  const drawAlone = (object: Renderable, refreshShadow: boolean): void => {
     const { frustumCulled } = object;
     const shown: THREE.Object3D[] = [];
-    for (let o: THREE.Object3D | null = object; o; o = o.parent)
+    const lods: THREE.LOD[] = [];
+    for (let o: THREE.Object3D | null = object; o; o = o.parent) {
       if (!o.visible) {
         o.visible = true;
         shown.push(o);
       }
+      // Pause autoUpdate on LOD ancestors (e.g. wreck BoxLod) so render() does not hide near detail again.
+      if ((o as THREE.LOD).isLOD && (o as THREE.LOD).autoUpdate) {
+        (o as THREE.LOD).autoUpdate = false;
+        lods.push(o as THREE.LOD);
+      }
+    }
     object.frustumCulled = false;
-    draw();
+    if (refreshShadow) ctx.headlights.refreshShadow();
+    aimed(() => renderer.render(scene, rig.camera));
     object.frustumCulled = frustumCulled;
+    for (const lod of lods) lod.autoUpdate = true;
     for (const o of shown) o.visible = false;
   };
+
+  const drawnMaterials = new Set<THREE.Material | THREE.Material[]>();
+  let frameBytes = 0;
+  const paceDraw = async (object: Renderable): Promise<void> => {
+    const fresh = !!object.material && !drawnMaterials.has(object.material);
+    if (object.material) drawnMaterials.add(object.material);
+    const linkWait = linked();
+    if (linkWait) {
+      frameBytes = 0;
+      await linkWait;
+      return;
+    }
+    if (fresh) {
+      frameBytes = 0;
+      if (!skipping()) await (parallel ? nextFrame() : caughtUp(gl));
+      else await pause();
+      return;
+    }
+    const bytes = geometryBytes(object);
+    frameBytes += bytes;
+    if (bytes >= 500_000) {
+      frameBytes = 0;
+      await (skipping() ? pause() : caughtUp(gl));
+    } else if (frameBytes >= WARM_BYTES_PER_FRAME) {
+      frameBytes = 0;
+      await (skipping() ? pause() : nextFrame());
+    } else {
+      const wait = pause();
+      if (wait) {
+        frameBytes = 0;
+        await wait;
+      }
+    }
+  };
+
+  /** Serialize any draw that might link or inspect a shader so it cannot overlap OceanStage. */
+  const drawLocked = async (
+    object: Renderable,
+    refreshShadow: boolean,
+    before?: () => void,
+    after?: () => void,
+  ): Promise<void> => {
+    const fresh = refreshShadow || (!!object.material && !drawnMaterials.has(object.material));
+    const run = async (): Promise<void> => {
+      if (cancelled()) return;
+      before?.();
+      drawAlone(object, refreshShadow);
+      after?.();
+      if (refreshShadow) {
+        await (linked() ?? (skipping() ? pause() : parallel ? nextFrame() : caughtUp(gl)));
+      } else {
+        await paceDraw(object);
+      }
+    };
+    if (fresh) await runShaderStep(run);
+    else await run();
+  };
+
+  const prevShadowAuto = renderer.shadowMap.autoUpdate;
   try {
+    // Warm all shadow-pass shader variants first, one speck per frame.
+    renderer.shadowMap.autoUpdate = true;
+    for (const s of speckList) {
+      await drawLocked(
+        s.object,
+        true,
+        () => (s.object.layers.mask = s.mask),
+        () => (s.object.layers.mask = 0),
+      );
+      if (cancelled()) return;
+    }
+    // Shadow shaders are warm; skip re-rendering the shadow map for each individual object upload.
+    renderer.shadowMap.autoUpdate = false;
     for (const w of waiting) {
-      w.object.layers.mask = w.mask;
-      // Only what is new gets uploaded; the rest of the draw is a few small calls.
-      drawAlone(w.object);
-      w.object.layers.mask = 0;
-      await (linked() ?? pause());
+      await drawLocked(
+        w.object,
+        false,
+        () => (w.object.layers.mask = w.mask),
+        () => (w.object.layers.mask = 0),
+      );
       if (cancelled()) return;
     }
     for (const mesh of animals) {
       // As many as may come, of no size (all zero until the life system writes them): some drivers
       // build another shader once a draw is big.
       const { count } = mesh;
-      mesh.count = mesh.instanceMatrix.count;
-      drawAlone(mesh);
-      mesh.count = count;
-      await (linked() ?? pause());
+      await drawLocked(
+        mesh,
+        false,
+        () => (mesh.count = mesh.instanceMatrix.count),
+        () => (mesh.count = count),
+      );
       if (cancelled()) return;
     }
-    for (const object of later) {
-      drawAlone(object);
-      await (linked() ?? pause());
+    for (const h of hidden) {
+      const { object, mask } = h;
+      const inst = object as THREE.InstancedMesh;
+      const savedCount = inst.isInstancedMesh ? inst.count : -1;
+      await drawLocked(
+        object,
+        false,
+        () => {
+          if (inst.isInstancedMesh && savedCount === 0)
+            inst.count = Math.min(1, inst.instanceMatrix.count);
+          object.layers.mask = mask;
+        },
+        () => {
+          object.layers.mask = 0;
+          if (inst.isInstancedMesh) inst.count = savedCount;
+        },
+      );
       if (cancelled()) return;
     }
   } finally {
+    renderer.shadowMap.autoUpdate = prevShadowAuto;
     for (const w of waiting) w.object.layers.mask = w.mask;
+    for (const h of hidden) h.object.layers.mask = h.mask;
     dropSpecks(specks);
   }
   skipFirstWarm();

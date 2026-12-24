@@ -92,6 +92,7 @@ export class SubActor {
       }),
     );
     this.beams.renderOrder = 4;
+    this.beams.visible = false;
     this.group.add(this.mesh.group);
     view.scene.add(
       this.group,

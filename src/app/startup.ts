@@ -8,6 +8,7 @@ import { OceanStage } from '../descent/OceanStage.js';
 import { lineSite, type LineSite } from '../descent/sites.js';
 import { DiscoveryStore } from '../game/DiscoveryStore.js';
 import { siteName } from '../game/Tour.js';
+import { nextFrame } from '../render/gently.js';
 import { pacer } from '../util/pace.js';
 import type { Tile } from '../util/types.js';
 import { resolveDive, showFatal } from './boot.js';
@@ -270,12 +271,19 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
     } else {
       if (!NO_FALL.some((key) => ctx.params.has(key))) {
         const site = siteFor(ctx);
+        // Start fetching the site tile and game systems while the ocean and boat warm behind black.
+        shelf.fetchAhead(ctx.tileId);
+        const systemsReady = loadSystems();
         ctx.ocean = new OceanStage(ctx.renderer, ctx.tier);
-        document.body.dataset.descent = 'true';
         sound = openSound(ctx);
         void ctx.ocean.load(hullOf(ctx, site, !ctx.route), ctx.progress.cosmetics, false);
+        await Promise.all([ctx.ocean.subReady, systemsReady]);
+        if (disposed) return dispose;
         openFall(ctx, site, !ctx.route);
         void sound.tryNow();
+        await nextFrame();
+        if (disposed) return dispose;
+        document.body.dataset.descent = 'true';
         stopAlone = fallAlone(ctx, idle);
       }
       await startup.start({ state: 'dive', dive: { key: ctx.params.toString(), request: ctx } });

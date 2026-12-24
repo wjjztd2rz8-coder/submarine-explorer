@@ -8,8 +8,26 @@ import { pacer } from '../util/pace.js';
 
 const LONGEST_WAIT_FRAMES = 30;
 
+/** Serializes individual shader-link steps across concurrent callers (OceanStage and dive warm-up). */
+let compileTail: Promise<void> = Promise.resolve();
+
+/** Run one shader-compiling step without overlapping another caller's step in the same frame. */
+export function runShaderStep<T>(step: () => Promise<T>): Promise<T> {
+  const result = compileTail.then(step, step);
+  compileTail = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+
+/** Whether this browser compiles and links WebGL shaders off the main thread. */
+export function hasParallelCompile(gl: WebGL2RenderingContext): boolean {
+  return gl.getExtension('KHR_parallel_shader_compile') !== null;
+}
+
 /** Resolves when the graphics process has done all it was sent, checking once a frame. */
-async function caughtUp(gl: WebGL2RenderingContext): Promise<void> {
+export async function caughtUp(gl: WebGL2RenderingContext): Promise<void> {
   const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   gl.flush();
   for (let i = 0; i < LONGEST_WAIT_FRAMES; i++) {
@@ -21,7 +39,7 @@ async function caughtUp(gl: WebGL2RenderingContext): Promise<void> {
 }
 
 /** A frame, or a moment in a hidden tab, where none come. */
-const nextFrame = (): Promise<void> =>
+export const nextFrame = (): Promise<void> =>
   new Promise((done) => {
     const late = window.setTimeout(done, 200);
     requestAnimationFrame(() => {
@@ -33,7 +51,7 @@ const nextFrame = (): Promise<void> =>
 /** After any work that may have made programs: wait as long as this browser needs. */
 export function programWatch(renderer: THREE.WebGLRenderer): () => Promise<void> | undefined {
   const gl = renderer.getContext() as WebGL2RenderingContext;
-  const inBackground = gl.getExtension('KHR_parallel_shader_compile') !== null;
+  const inBackground = hasParallelCompile(gl);
   let newest = Math.max(0, ...renderer.info.programs!.map((p) => p.id));
   return () => {
     const last = Math.max(0, ...renderer.info.programs!.map((p) => p.id));
@@ -58,18 +76,32 @@ export async function compileGently(
   root.traverse((o) => {
     if ((o as THREE.Mesh).material) parts.push(o);
   });
+  // Start on a clean frame so the first heavy shader (such as seabed) does not stack on prior work.
+  await nextFrame();
+  if (cancelled()) return;
   for (const part of parts) {
     // Only this part: its children come round by themselves, and the lights come from the scene.
     const alone = {
       traverse: (visit: (o: THREE.Object3D) => void) => visit(part),
       traverseVisible: () => undefined,
     } as unknown as THREE.Object3D;
-    aimed(() => renderer.compile(alone, camera, scene));
-    const wait = linked() ?? pause();
+    const wait = await runShaderStep(async () => {
+      if (cancelled()) return undefined;
+      aimed(() => renderer.compile(alone, camera, scene));
+      const linkedWait = linked();
+      if (linkedWait) {
+        await linkedWait;
+        return null;
+      }
+      return pause();
+    });
     if (wait) await wait;
     if (cancelled()) return;
   }
-  let ready: Promise<unknown> = Promise.resolve();
-  aimed(() => (ready = renderer.compileAsync(root, camera, scene)));
-  await ready.catch(() => undefined);
+  await runShaderStep(async () => {
+    if (cancelled()) return;
+    let ready: Promise<unknown> = Promise.resolve();
+    aimed(() => (ready = renderer.compileAsync(root, camera, scene)));
+    await ready.catch(() => undefined);
+  });
 }
