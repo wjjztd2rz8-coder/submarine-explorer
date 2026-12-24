@@ -29,6 +29,7 @@ import * as THREE from 'three';
 import type { GraphicsTier, TerrainConfig } from '../core/Config.js';
 import type { Tile, TileMeta } from '../util/types.js';
 import { LOD_LEVELS, TerrainChunk } from './TerrainChunk.js';
+import { TerrainFar } from './TerrainFar.js';
 import { biomeFor, type Biome } from './TerrainBiome.js';
 import { createTerrainMaterial } from './TerrainMaterial.js';
 import { Scatter } from './scatter/Scatter.js';
@@ -84,6 +85,9 @@ interface RampStop {
   b: number;
 }
 
+/** Chunks along each side of a block drawn as one mesh in the distance. */
+const FAR_BLOCK_CHUNKS = 4;
+
 export class Terrain {
   /** Add this to the scene. */
   readonly group = new THREE.Group();
@@ -110,6 +114,9 @@ export class Terrain {
   private readonly exaggeration: number;
   private readonly ramp: RampStop[];
   private readonly chunks: TerrainChunk[] = [];
+  private readonly far: TerrainFar[] = [];
+  /** Chunks by the block they join when far away. */
+  private readonly blocks = new Map<string, TerrainChunk[]>();
   private readonly detail: DetailParams;
   private readonly fidelity: TerrainFidelity | null;
   private readonly focus: { x: number; z: number } | null;
@@ -285,6 +292,15 @@ export class Terrain {
         yield;
       }
     }
+
+    for (const chunks of this.blocks.values()) {
+      if (chunks.length < 2) continue;
+      const far = new TerrainFar(chunks, this.material);
+      this.far.push(far);
+      this.group.add(far.mesh);
+      yield;
+    }
+    this.blocks.clear();
 
     const normal = new THREE.Vector3();
     this.scatter = new Scatter({
@@ -598,6 +614,7 @@ export class Terrain {
         counts[chunk.currentLod] = (counts[chunk.currentLod] as number) + 1;
       }
     }
+    for (const block of this.far) block.update(LOD_LEVELS - 1);
     this.scatter.update(camera);
     this.stats.visibleChunks = visible;
     this.stats.drawnTriangles = drawn;
@@ -627,6 +644,8 @@ export class Terrain {
     this.scatter.dispose();
     for (const chunk of this.chunks) chunk.dispose();
     this.chunks.length = 0;
+    for (const block of this.far) block.mesh.geometry.dispose();
+    this.far.length = 0;
     this.material.dispose();
     for (const t of this.textures) t.dispose();
     this.group.clear();
@@ -742,6 +761,11 @@ export class Terrain {
         : new TerrainChunk(options);
       this.group.add(chunk.mesh);
       this.chunks.push(chunk);
+      const blockCells = chunkCells * FAR_BLOCK_CHUNKS;
+      const block = `${Math.floor(c0 / blockCells)}|${Math.floor(r0 / blockCells)}`;
+      const joined = this.blocks.get(block);
+      if (joined) joined.push(chunk);
+      else this.blocks.set(block, [chunk]);
       vertices += chunk.vertexCount;
       triangles += chunk.lodTriangles[0] as number;
       yield;

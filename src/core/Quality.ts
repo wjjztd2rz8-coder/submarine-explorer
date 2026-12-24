@@ -245,6 +245,18 @@ export function resolveQuality(
 /** A rejected upper ratio is retried only when the lower ratio now runs this much faster than before. */
 const REJECTED_RETRY_FACTOR = 0.8;
 
+/** Displays quicker than this (ms a frame) get their own budget; 120 fps is the most asked for. */
+const FAST_DISPLAY_MS = 14;
+const FASTEST_MS = 1000 / 120;
+/** Room over the display's frame, as the 60 Hz budget has. */
+const DISPLAY_SLACK = 1.09;
+/** The share of full resolution that may go to reach a fast display's rate; sharpness matters more after. */
+const FAST_MIN_SCALE = 0.8;
+/** Still this many display frames long at that floor: the rate is out of reach. */
+const OUT_OF_REACH = 1.6;
+const FAST_RETRY_S = 120;
+const DISPLAY_SAMPLES = 64;
+
 /**
  * Dynamic resolution controller. Feed it the real frame time every frame;
  * it returns a new pixel ratio when one should be applied, else null.
@@ -258,6 +270,11 @@ const REJECTED_RETRY_FACTOR = 0.8;
  * ratio is also remembered with the lower-ratio frame time at the time; it is
  * only retried once that frame time has dropped materially, so a stable
  * ratio-dependent workload settles instead of cycling between two ratios.
+ *
+ * The display's own rate shows in the shortest frames that keep coming. On a
+ * 120 Hz screen the budget is that screen's frame, but only a fifth of the
+ * resolution is spent on it; when that is not enough the controller goes back
+ * to the ordinary budget, and tries again only after quick frames return.
  */
 export class DynamicResolution {
   private ratio: number;
@@ -271,6 +288,14 @@ export class DynamicResolution {
   private emaBeforeUp = 0;
   /** An upper ratio a recent up-step showed to be too heavy, and the lower-ratio frame time then. */
   private rejected: { ratio: number; lowerMs: number } | null = null;
+
+  private readonly recent: number[] = [];
+  private recentAt = 0;
+  /** Shortest frame that keeps coming (ms), ever and over the last frames. */
+  private displayMs = Infinity;
+  private quickMs = Infinity;
+  /** Seconds until the fast display's rate may be tried again. */
+  private fastHoldS = 0;
 
   constructor(
     private readonly cfg: DynamicResolutionConfig,
@@ -296,6 +321,15 @@ export class DynamicResolution {
     return Math.min(this.maxRatio, this.cfg.minPixelRatio);
   }
 
+  /** Learn the display's rate; every shown frame counts, also in menus. */
+  observe(frameMs: number): void {
+    if (!(frameMs > 0) || frameMs > 250) return;
+    this.recent[this.recentAt++ % DISPLAY_SAMPLES] = frameMs;
+    if (this.recentAt % DISPLAY_SAMPLES) return;
+    this.quickMs = [...this.recent].sort((a, b) => a - b)[DISPLAY_SAMPLES >> 3]!;
+    this.displayMs = Math.max(FASTEST_MS, Math.min(this.displayMs, this.quickMs));
+  }
+
   /**
    * @param frameMs real time since the previous frame (ms)
    * @returns the new pixel ratio, or null when unchanged
@@ -303,7 +337,9 @@ export class DynamicResolution {
   update(frameMs: number): number | null {
     // A hidden tab or a debugger pause is not a slow frame.
     if (!(frameMs > 0) || frameMs > 250) return null;
+    this.observe(frameMs);
     const dtS = frameMs / 1000;
+    if (this.fastHoldS > 0 && this.quickMs < this.displayMs * 1.2) this.fastHoldS -= dtS;
     const k = 1 - Math.exp(-dtS / Math.max(1e-3, this.cfg.smoothingS));
     this.ema = this.ema === 0 ? frameMs : this.ema + (frameMs - this.ema) * k;
     this.sinceUpS += dtS;
@@ -311,7 +347,9 @@ export class DynamicResolution {
       this.cooldownS -= dtS;
       return null;
     }
-    const budget = this.cfg.budgetMs;
+    const fast = this.displayMs < FAST_DISPLAY_MS && this.fastHoldS <= 0;
+    const budget = fast ? this.displayMs * DISPLAY_SLACK : this.cfg.budgetMs;
+    const floor = fast ? Math.max(this.minRatio, this.maxRatio * FAST_MIN_SCALE) : this.minRatio;
     if (this.ema > budget * this.cfg.overBudgetFactor) {
       this.overS += dtS;
       this.underS = 0;
@@ -322,12 +360,22 @@ export class DynamicResolution {
       this.overS = 0;
       this.underS = 0;
     }
-    if (this.overS >= this.cfg.downHoldS && this.ratio > this.minRatio + 1e-6) {
+    if (fast && this.overS >= this.cfg.downHoldS && this.ratio <= floor + 1e-6) {
+      if (this.ema > this.displayMs * OUT_OF_REACH) {
+        this.fastHoldS = FAST_RETRY_S;
+        this.overS = 0;
+        this.rejected = null;
+        this.upHoldS = this.cfg.upHoldS;
+        this.sinceUpS = Infinity;
+      }
+      return null;
+    }
+    if (this.overS >= this.cfg.downHoldS && this.ratio > floor + 1e-6) {
       if (this.sinceUpS < this.cfg.upHoldS * 4) {
         this.upHoldS = Math.min(60, this.upHoldS * 2);
         this.rejected = { ratio: this.ratio, lowerMs: this.emaBeforeUp };
       }
-      return this.apply(Math.max(this.minRatio, this.ratio - this.cfg.step));
+      return this.apply(Math.max(floor, this.ratio - this.cfg.step));
     }
     if (this.underS >= this.upHoldS && this.ratio < this.maxRatio - 1e-6) {
       const next = Math.min(this.maxRatio, this.ratio + this.cfg.step);

@@ -294,6 +294,11 @@ export class TerrainChunk {
     return true;
   }
 
+  /** The coarsest level's triangles, as indices into the shared vertices. */
+  get coarseIndex(): Iterable<number> {
+    return this.lodIndex[this.lodIndex.length - 1]!.array;
+  }
+
   /** Triangles actually submitted at the current LOD. */
   get activeTriangles(): number {
     return this.lodTriangles[this.lod] as number;
