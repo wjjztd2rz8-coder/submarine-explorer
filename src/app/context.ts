@@ -110,6 +110,8 @@ export interface BootContext {
   canvas: HTMLCanvasElement;
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
+  /** Animals close up, over a dive or home (`systems/closeView.ts`). */
+  closeUp?: import('./systems/closeView.js').CloseUp;
   /** Debug handles for `window.__game`; add with `expose()`. */
   exposed: Record<string, unknown>;
   /** Copy the given properties (getters included) onto `window.__game`. */

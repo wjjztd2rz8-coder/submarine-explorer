@@ -52,8 +52,18 @@ const JOURNAL_HONESTY =
   'Species lists use OBIS survey records: counts reflect sampling effort and recorded depths ' +
   'reflect sampled occurrences, rather than complete habitat limits.';
 
+/** Draws animals and shows them close up (`app/systems/closeView.ts`). */
+export interface AnimalHost {
+  picture(id: string): Promise<HTMLCanvasElement | null>;
+  open(id: string): void;
+}
+
+/** This many animals stand on the front page; the rest have a page of their own. */
+const FRONT_ANIMALS = 6;
+
 type View =
   | { kind: 'front' }
+  | { kind: 'animals' }
   | { kind: 'photos' }
   | { kind: 'site'; siteId: string }
   | { kind: 'entry'; key: string; focus?: string };
@@ -68,7 +78,6 @@ const NO_STORE: DiscoveryReader = { isDiscovered: () => false };
 const GROUPS: ReadonlyArray<readonly [label: string, kind: JournalEntry['kind']]> = [
   ['Landmarks', 'poi'],
   ['Species', 'species'],
-  ['Wildlife', 'life'],
   ['Hidden finds', 'secret'],
   ['The place', 'site'],
 ];
@@ -134,6 +143,7 @@ export class Journal {
   private photos: PhotoStore | null = null;
   private photoGallery: PhotoGallery | null = null;
   // --- D-PHOTO end ---
+  private animals: AnimalHost | null = null;
 
   constructor(
     private readonly bus: GuideEmitter | null = null,
@@ -193,7 +203,7 @@ export class Journal {
   /** What is on screen: 'front', a site id, or an entry key (for tests). */
   get viewKey(): string {
     const v = this.view;
-    return v.kind === 'front' || v.kind === 'photos'
+    return v.kind === 'front' || v.kind === 'photos' || v.kind === 'animals'
       ? v.kind
       : v.kind === 'site'
         ? v.siteId
@@ -220,6 +230,11 @@ export class Journal {
     );
   }
   // --- D-PHOTO end ---
+
+  setAnimals(host: AnimalHost): void {
+    this.animals = host;
+    this.refresh();
+  }
 
   /** The persistent discovery store the unlocks read. */
   setStore(store: DiscoveryReader): void {
@@ -336,7 +351,7 @@ export class Journal {
   /** Show the front page, a site page (site id) or an entry (entry key). */
   show(target: 'front' | string): void {
     if (target === 'front') this.view = { kind: 'front' };
-    else if (target === 'photos') this.view = { kind: 'photos' };
+    else if (target === 'photos' || target === 'animals') this.view = { kind: target };
     else if (this.sites.some((s) => s.id === target)) this.view = { kind: 'site', siteId: target };
     else this.view = { kind: 'entry', key: target };
     this.render();
@@ -460,7 +475,8 @@ export class Journal {
         );
       return;
     }
-    if (entry && site) this.renderEntry(site, entry);
+    if (v.kind === 'animals') this.renderAnimals();
+    else if (entry && site) this.renderEntry(site, entry);
     else if (site) this.renderSite(site);
     else this.renderFront(sites);
   }
@@ -485,6 +501,75 @@ export class Journal {
     if (note) b.append(el('span', 'jr-note', note));
     b.addEventListener('click', () => this.show(target));
     return b;
+  }
+
+  private hasSeen = (e: JournalEntry): boolean =>
+    this.sites.some(
+      (s) =>
+        (s.id === e.siteId || this.view.kind !== 'site') &&
+        this.store.isDiscovered(s.id, lifeDiscoveryId(e.id)),
+    );
+
+  /** Every animal there is to meet, those met first; each once, however many places it lives in. */
+  private allAnimals(): JournalEntry[] {
+    const once = new Map<string, JournalEntry>();
+    for (const site of this.sites)
+      for (const e of site.entries) if (e.kind === 'life' && !once.has(e.id)) once.set(e.id, e);
+    return [...once.values()].sort(
+      (a, b) => Number(this.hasSeen(b)) - Number(this.hasSeen(a)) || a.title.localeCompare(b.title),
+    );
+  }
+
+  /** Animals as pictures. One not met yet is only its outline, and has no name. */
+  private animalGrid(list: readonly JournalEntry[]): HTMLElement {
+    const grid = el('div', 'jr-animals');
+    for (const e of list) {
+      const seen = this.hasSeen(e);
+      const named = seen || this.spoilers_;
+      const cell = named ? el('button', 'jr-animal') : el('div', 'jr-animal');
+      const frame = el('span', 'jr-animal-frame');
+      cell.append(frame);
+      if (named) cell.append(el('span', 'jr-name', e.title));
+      else {
+        // The outline says it; words under every one would only repeat.
+        cell.classList.add('is-unmet');
+        cell.setAttribute('role', 'img');
+        cell.setAttribute('aria-label', 'An animal not met yet');
+      }
+      if (cell instanceof HTMLButtonElement) {
+        cell.type = 'button';
+        cell.dataset.target = e.key;
+        cell.addEventListener('click', () => this.animals?.open(e.id));
+        if (!seen) cell.append(el('span', 'jr-note', 'Not met yet'));
+      }
+      this.fillAnimal(frame, e.id);
+      grid.append(cell);
+    }
+    return grid;
+  }
+
+  private fillAnimal(frame: HTMLElement, id: string): void {
+    void this.animals?.picture(id).then((picture) => {
+      if (!picture || !frame.isConnected) return;
+      picture.setAttribute('aria-hidden', 'true');
+      frame.append(picture);
+    });
+  }
+
+  private animalCount(list: readonly JournalEntry[]): string {
+    return `${list.filter(this.hasSeen).length} of ${list.length} met`;
+  }
+
+  private renderAnimals(): void {
+    const list = this.allAnimals();
+    this.page.append(
+      el('h1', 'jr-title', 'Animals'),
+      el('p', 'jr-meta', this.animalCount(list)),
+      this.animalGrid(list),
+    );
+    const more = el('div', 'jr-links');
+    more.append(this.spoilerBtn);
+    this.page.append(more);
   }
 
   private renderFront(sites: JournalSite[]): void {
@@ -527,6 +612,18 @@ export class Journal {
       seen.filter((s) => !image(s)),
       note,
     );
+    const animals = this.allAnimals();
+    if (this.animals && animals.some(this.hasSeen)) {
+      const all = el('button', 'jr-link', `All animals (${this.animalCount(animals)})`);
+      all.type = 'button';
+      all.dataset.target = 'animals';
+      all.addEventListener('click', () => this.show('animals'));
+      b.append(
+        el('h2', 'jr-heading', 'Animals'),
+        this.animalGrid(animals.slice(0, FRONT_ANIMALS)),
+        all,
+      );
+    }
     list(seen.length ? 'Still to visit' : 'Places to visit', rest, depthOf);
     const more = el('div', 'jr-links');
     if (this.photoGallery && this.photos?.photos.length) {
@@ -576,12 +673,17 @@ export class Journal {
   /** What was seen there: everything with a picture together, then the rest by name under quiet headings. */
   private renderFinds(site: JournalSite): void {
     const image = (e: JournalEntry): string | undefined => this.entryPhotos(site, e)[0]?.image;
-    const shown = this.groupRows(site, site.entries);
+    const shown = this.groupRows(site, site.entries).filter((e) => e.kind !== 'life');
     const pictured = shown.filter(image);
     if (pictured.length) {
       const tiles = el('div', 'jr-tiles');
       for (const e of pictured) tiles.append(this.tile(e.key, e.title, '', image(e)));
       this.page.append(tiles);
+    }
+    const animals = site.entries.filter((e) => e.kind === 'life');
+    if (this.animals && animals.length) {
+      animals.sort((a, z) => Number(this.hasSeen(z)) - Number(this.hasSeen(a)));
+      this.page.append(el('h2', 'jr-heading', 'Animals'), this.animalGrid(animals));
     }
     for (const [label, kind] of GROUPS) {
       const list = shown.filter((e) => e.kind === kind && !pictured.includes(e));
@@ -693,6 +795,12 @@ export class Journal {
 
   /** The player's own picture of it first, else the guide's. */
   private renderPicture(site: JournalSite, entry: JournalEntry): HTMLElement | null {
+    // The animal itself: a scan's own photo rarely shows more of it than a speck.
+    if (entry.life && this.animals) {
+      const box = el('div', 'jr-figure jr-animal-frame');
+      this.fillAnimal(box, entry.id);
+      return box;
+    }
     const own = this.entryPhotos(site, entry)[0];
     const guide = entry.guide?.image;
     if (!own && !guide) return null;
@@ -726,7 +834,8 @@ export class Journal {
   /** The full set, when there is more than the hero to browse. */
   private renderEntryPhotos(site: JournalSite, entry: JournalEntry): void {
     const photos = this.entryPhotos(site, entry);
-    if (photos.length < 2 || !this.photoGallery) return;
+    // An animal's page leads with the animal, so even one photo of it is still to be shown.
+    if (photos.length < (entry.kind === 'life' ? 1 : 2) || !this.photoGallery) return;
     const section = el('section', 'jr-entry-photos');
     this.page.append(section);
     this.photoGallery.render(
@@ -741,6 +850,13 @@ export class Journal {
   private renderLife(entry: JournalEntry, b: HTMLElement): void {
     const { info } = entry.life!;
     b.append(el('p', 'jr-lead', info.text));
+    if (this.animals) {
+      const look = el('button', 'jr-look', 'Look closer');
+      look.type = 'button';
+      look.dataset.target = `${entry.key}/look`;
+      look.addEventListener('click', () => this.animals?.open(entry.id));
+      b.append(look);
+    }
     const more = this.disclosure('Details and sources');
     if (info.facts) more.append(this.factsTable(Object.entries(info.facts)));
     this.renderSources(

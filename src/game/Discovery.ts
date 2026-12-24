@@ -33,8 +33,6 @@ import {
   type SpawnPose,
 } from './Pois.js';
 import type { RevealController } from './Reveal.js';
-import { revealExcerpt } from './Reveal.js';
-import { loadLifeDoc } from '../world/life/tables.js';
 import { Scanner } from './Scanner.js';
 
 interface DiscoveryOptions {
@@ -73,7 +71,6 @@ export class Discovery {
   readonly ready: Promise<void>;
 
   reveal?: RevealController;
-  private lifeFacts: Record<string, { text: string; fact?: string }> = {};
   pois: PlacedPoi[] = [];
   guideDoc: GuideDoc | null = null;
   entries: GuideEntry[] = [];
@@ -116,9 +113,6 @@ export class Discovery {
       }),
     );
     this.ready = this.load();
-    void loadLifeDoc().then((doc) => {
-      if (!this.disposed) this.lifeFacts = doc.species;
-    });
 
     const params = opts.params;
     if (params?.get('debrief') === '1') {
@@ -226,16 +220,9 @@ export class Discovery {
     if (firstTime) this.stats.noteNewEntry(entryId, title);
     this.guide.focus(entryId);
     this.guide.refresh();
-    this.overlay.showComplete(
-      title,
-      firstTime,
-      this.lifeFacts[entryId.replace(/^life\//, '')]?.fact ??
-        revealExcerpt(
-          this.lifeFacts[entryId.replace(/^life\//, '')]?.text ?? 'Logged in the Journal.',
-          220,
-          1,
-        ),
-    );
+    // An animal has a card of its own (`ui/AnimalCard.ts`).
+    if (!entryId.startsWith('life/'))
+      this.overlay.showComplete(title, firstTime, 'Logged in the Journal.');
   }
 
   /** Pose for the `?poi=` spawn, or null if the POI is unknown. */
