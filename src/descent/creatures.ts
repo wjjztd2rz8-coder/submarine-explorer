@@ -14,7 +14,7 @@ import type { GraphicsTier } from '../core/Config.js';
 import { smoothstep } from '../util/math.js';
 import type { Pause } from '../util/pace.js';
 import { inSlices } from '../util/slices.js';
-import { daylight } from './daylight.js';
+import { daylight, waterColour } from './daylight.js';
 import type { OceanView } from './OceanView.js';
 
 export interface Drifter {
@@ -36,6 +36,8 @@ export interface Drifter {
 
 /** Only the boat's spill reaches a deep jelly in the Fall: its skin is lifted so it still reads. */
 const DEEP_LIFT = 9;
+/** How far below the eye the home picture's water is as dark and blue as behind its animals (m). */
+const HAZE_BELOW_M = 170;
 
 export const DRIFTERS: readonly Drifter[] = [
   { species: 'sea-lion', depthM: 62, x: -0.52, size: 0.07, heading: 1, away: 30, length: 5 },
@@ -253,9 +255,13 @@ export class Creatures {
   update(dt: number, water: { r: number; g: number; b: number }, passing: Passing | null): void {
     this.time += dt;
     const { frame, camera, fog } = this.view;
-    fog.color.setRGB(water.r, water.g, water.b);
-    const day = daylight(frame.origin - camera.position.y);
-    fog.density = (0.34 + 0.35 * smoothstep(0.1, 0.8, day)) / frame.reach;
+    const depth = frame.origin - camera.position.y;
+    const day = smoothstep(0.1, 0.8, daylight(depth));
+    // Seen from the line, they swim well below the bright top of the picture: haze from up there
+    // would paint a dark whale green.
+    const haze = passing ? water : waterColour(depth + HAZE_BELOW_M * day);
+    fog.color.setRGB(haze.r, haze.g, haze.b);
+    fog.density = (0.34 + (passing ? 0.35 : 0.21) * day) / frame.reach;
     // The Line gives way to the Fall behind the dark: everyone gets a new place.
     if (!!passing !== this.falling) for (const p of this.placed) p.settled = false;
     this.falling = !!passing;

@@ -199,7 +199,7 @@ ${RELIC_GLSL}`,
           reflectedLight.directSpecular *= 0.4;
           reflectedLight.indirectSpecular *= 0.4;
           vec3 lit = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + reflectedLight.directSpecular + reflectedLight.indirectSpecular;
-          float peak = max( lit.r, max( lit.g, lit.b ) );
+          float peak = max( 0.0, max( lit.r, max( lit.g, lit.b ) ) );
           float capped = peak < LIT_KNEE ? peak : LIT_KNEE + ( LIT_CEIL - LIT_KNEE ) * ( 1.0 - exp( -( peak - LIT_KNEE ) / ( LIT_CEIL - LIT_KNEE ) ) );
           float k = capped / max( peak, 1e-4 );
           reflectedLight.directDiffuse *= k;
