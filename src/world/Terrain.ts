@@ -330,10 +330,9 @@ export class Terrain {
         // Carbonate flour is cooler than the olive silt it drapes.
         cool = [1 - 0.12 * near, 1, 1 + 0.1 * near];
       }
-      colors.set(
-        [tint[0] * rim * cool[0], tint[1] * rim * cool[1], tint[2] * rim * cool[2]],
-        i * 3,
-      );
+      colors[i * 3] = tint[0] * rim * cool[0];
+      colors[i * 3 + 1] = tint[1] * rim * cool[1];
+      colors[i * 3 + 2] = tint[2] * rim * cool[2];
     }
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   }

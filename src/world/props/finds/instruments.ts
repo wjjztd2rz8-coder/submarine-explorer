@@ -265,18 +265,24 @@ function smartBoulder(c: FindContext): void {
     );
   };
   ball(0, 0, 0.42, 0.42, 0.5, mod(S.paintOrange, { worn: 0.5 }));
-  for (let i = 0; i < Math.round(90 * c.detail); i++) {
-    const a = rnd() * PI2;
-    const q = 0.55 + rnd() ** 0.8 * 3.4;
-    const s = 0.03 + rnd() ** 2.4 * 0.3;
-    const x = Math.cos(a) * q * 1.3;
-    const z = Math.sin(a) * q;
-    c.fine.add(
-      roughen(new THREE.IcosahedronGeometry(s, 2), s * 0.3, 0.8 / s, seed + i),
-      rnd() < 0.3 ? mod(S.ash, { relief: 0.01 }) : mod(S.basalt, { relief: 0.01, freq: 12 }),
-      trs(x, ground(x, z) + s * 0.25, z, 0, rnd() * PI2, 0, 1.2, 0.75, 1),
-    );
-  }
+  c.jobs.push(
+    (function* () {
+      const n = Math.round(90 * c.detail);
+      for (let i = 0; i < n; i++) {
+        if (i > 0 && i % 6 === 0) yield;
+        const a = rnd() * PI2;
+        const q = 0.55 + rnd() ** 0.8 * 3.4;
+        const s = 0.03 + rnd() ** 2.4 * 0.3;
+        const x = Math.cos(a) * q * 1.3;
+        const z = Math.sin(a) * q;
+        c.fine.add(
+          roughen(new THREE.IcosahedronGeometry(s, 2), s * 0.3, 0.8 / s, seed + i),
+          rnd() < 0.3 ? mod(S.ash, { relief: 0.01 }) : mod(S.basalt, { relief: 0.01, freq: 12 }),
+          trs(x, ground(x, z) + s * 0.25, z, 0, rnd() * PI2, 0, 1.2, 0.75, 1),
+        );
+      }
+    })(),
+  );
 }
 
 /** The MARS node: titanium housings under a low sloping frame that trawl gear rides over. */

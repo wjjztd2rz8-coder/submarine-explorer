@@ -149,7 +149,7 @@ export class Atmosphere {
   readonly sample: AtmosphereSample = makeSample();
 
   private readonly fog: THREE.FogExp2;
-  private readonly causticFrames: THREE.Texture[] = [];
+  readonly causticFrames: THREE.Texture[] = [];
   private causticClock = 0;
   private causticFrame = 0;
   private lastBand: DepthBandName | null = null;

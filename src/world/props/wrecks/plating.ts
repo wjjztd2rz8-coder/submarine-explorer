@@ -11,6 +11,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { sliced, type Steps } from '../../../util/slices.js';
 import { loftPoint, type LoftSpec } from './kit.js';
 import { hullFrame } from './ship.js';
 import { mulberry32, valueNoise3 } from './shared.js';
@@ -62,6 +63,13 @@ export function plateRelief(
 }
 
 export function platedSides(spec: LoftSpec, o: PlatingSpec, seed: number): Plated {
+  return sliced(
+    () => platedSidesSteps(spec, o, seed),
+    (done) => ({ geometry: done.geometry.clone(), uv: done.uv.slice() }),
+  );
+}
+
+function* platedSidesSteps(spec: LoftSpec, o: PlatingSpec, seed: number): Steps<Plated> {
   const from = o.from ?? 0;
   const to = o.to ?? spec.L;
   const st: number[] = [from];
@@ -72,18 +80,20 @@ export function platedSides(spec: LoftSpec, o: PlatingSpec, seed: number): Plate
   const parts: THREE.BufferGeometry[] = [];
   const n = o.seams(from).length - 1;
   const p = new THREE.Vector3();
-  const strip = (
+  const strip = function* (
     side: -1 | 1,
     row: number,
     heights: (s: number) => readonly number[],
     push: (s: number, y: number, k: number) => number,
     v: (k: number) => number,
-  ): void => {
+  ): Steps<void> {
     const nk = heights(from).length;
     const pos = new Float32Array(st.length * nk * 3);
     const uv = new Float32Array(st.length * nk * 2);
     const idx: number[] = [];
-    st.forEach((s, i) => {
+    for (let i = 0; i < st.length; i++) {
+      if (i > 0 && i % 25 === 0) yield;
+      const s = st[i]!;
       const ys = heights(s);
       for (let k = 0; k < nk; k++) {
         const y = ys[k]!;
@@ -92,8 +102,11 @@ export function platedSides(spec: LoftSpec, o: PlatingSpec, seed: number): Plate
         // Both sides close on the stem bar.
         if (s < 0.6) p.x = side * Math.max(0.05, Math.abs(p.x));
         const at = i * nk + k;
-        pos.set([p.x, p.y, p.z], at * 3);
-        uv.set([s / PLATE_M, (row + v(k)) / 4], at * 2);
+        pos[at * 3] = p.x;
+        pos[at * 3 + 1] = p.y;
+        pos[at * 3 + 2] = p.z;
+        uv[at * 2] = s / PLATE_M;
+        uv[at * 2 + 1] = (row + v(k)) / 4;
         if (!i || !k) continue;
         const sm = (s + st[i - 1]!) / 2;
         if (o.open?.(sm, (y + ys[k - 1]!) / 2, side)) continue;
@@ -103,7 +116,7 @@ export function platedSides(spec: LoftSpec, o: PlatingSpec, seed: number): Plate
         if (side < 0) idx.push(a, b, at, a, at, d);
         else idx.push(a, at, b, a, d, at);
       }
-    });
+    }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
@@ -117,7 +130,7 @@ export function platedSides(spec: LoftSpec, o: PlatingSpec, seed: number): Plate
       const outer = (r & 1) === 1;
       const under = outer ? 0 : 0.12;
       const lift = (s: number, y: number): number => plateRelief(o, s, y, side, r, seed);
-      strip(
+      yield* strip(
         side,
         r,
         (s) => {
@@ -129,10 +142,11 @@ export function platedSides(spec: LoftSpec, o: PlatingSpec, seed: number): Plate
         lift,
         (k) => THREE.MathUtils.clamp(k / o.rows, 0.002, 0.998),
       );
+      yield;
       if (!outer) continue;
       // The plate's own edge, top and bottom: a step the lamps can catch.
-      for (const e of [0, 1] as const)
-        strip(
+      for (const e of [0, 1] as const) {
+        yield* strip(
           side,
           r,
           (s) => {
@@ -142,6 +156,8 @@ export function platedSides(spec: LoftSpec, o: PlatingSpec, seed: number): Plate
           (s, y, k) => lift(s, y) - (k === e ? PROUD + 0.16 : 0),
           () => (e ? 0.998 : 0.002),
         );
+        yield;
+      }
     }
   const merged = mergeGeometries(parts, false)!;
   for (const g of parts) g.dispose();
@@ -212,6 +228,19 @@ export class HullStains {
     }
   }
 
+  /** Raw RG pixel buffer for sliced stain passes. */
+  pixels(): Uint8Array {
+    return this.px;
+  }
+
+  /** Copy pixel data from another `HullStains` result (used by sliced stain painting). */
+  mergePixels(from: Uint8Array): void {
+    for (let i = 0; i < this.px.length; i++) {
+      const v = this.px[i]! + from[i]!;
+      this.px[i] = v > 255 ? 255 : v;
+    }
+  }
+
   texture(): THREE.DataTexture {
     const t = new THREE.DataTexture(this.px, MAP_W, MAP_H, THREE.RGFormat);
     t.magFilter = THREE.LinearFilter;
@@ -257,33 +286,47 @@ export function weepHull(
     edge: number;
   },
 ): void {
-  const rnd = mulberry32(o.seed);
-  for (const [s, y, side] of o.openings) {
-    stains.ring(s, y, side, 0.5, 0.75);
-    if (rnd() < 0.8)
-      stains.run(s, y - 0.25, side, 0.8 + 3.2 * rnd() ** 1.6, 0.3, 0.5 + 0.5 * rnd(), rnd);
-  }
-  const len = o.s1 - o.s0;
-  for (const side of [-1, 1] as const) {
-    for (let i = 0; i < len * 3; i++) {
-      const s = o.s0 + rnd() * len;
-      const laps = o.laps(s);
-      if (!laps.length) break;
-      const y = laps[Math.floor(rnd() * laps.length)]!;
-      if (valueNoise3(s * 0.12, y, side, o.seed ^ 0x44) < 0.42) continue;
-      stains.run(s, y, side, 0.4 + 2.4 * rnd() ** 2, 0.12 + 0.3 * rnd(), 0.4 + 0.5 * rnd(), rnd);
-    }
-    for (let i = 0; i < len * o.edge; i++) {
-      const s = o.s0 + rnd() * len;
-      stains.run(
-        s,
-        o.top(s),
-        side,
-        1 + 7 * rnd() ** 2,
-        0.15 + 0.6 * rnd(),
-        0.35 + 0.5 * rnd(),
-        rnd,
-      );
-    }
-  }
+  const px = sliced(
+    function* (): Steps<Uint8Array> {
+      const tmp = new HullStains(stains.length, stains.y0, stains.y1);
+      const rnd = mulberry32(o.seed);
+      for (let i = 0; i < o.openings.length; i++) {
+        if (i > 0 && i % 40 === 0) yield;
+        const [s, y, side] = o.openings[i]!;
+        tmp.ring(s, y, side, 0.5, 0.75);
+        if (rnd() < 0.8)
+          tmp.run(s, y - 0.25, side, 0.8 + 3.2 * rnd() ** 1.6, 0.3, 0.5 + 0.5 * rnd(), rnd);
+      }
+      const len = o.s1 - o.s0;
+      for (const side of [-1, 1] as const) {
+        for (let i = 0; i < len * 3; i++) {
+          if (i > 0 && i % 80 === 0) yield;
+          const s = o.s0 + rnd() * len;
+          const laps = o.laps(s);
+          if (!laps.length) break;
+          const y = laps[Math.floor(rnd() * laps.length)]!;
+          if (valueNoise3(s * 0.12, y, side, o.seed ^ 0x44) < 0.42) continue;
+          tmp.run(s, y, side, 0.4 + 2.4 * rnd() ** 2, 0.12 + 0.3 * rnd(), 0.4 + 0.5 * rnd(), rnd);
+        }
+        yield;
+        for (let i = 0; i < len * o.edge; i++) {
+          if (i > 0 && i % 60 === 0) yield;
+          const s = o.s0 + rnd() * len;
+          tmp.run(
+            s,
+            o.top(s),
+            side,
+            1 + 7 * rnd() ** 2,
+            0.15 + 0.6 * rnd(),
+            0.35 + 0.5 * rnd(),
+            rnd,
+          );
+        }
+        yield;
+      }
+      return tmp.pixels();
+    },
+    (done) => done,
+  );
+  stains.mergePixels(px);
 }

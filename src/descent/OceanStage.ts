@@ -5,8 +5,16 @@
  */
 import type * as THREE from 'three';
 import type { GraphicsTier } from '../core/Config.js';
-import { compileGently } from '../render/gently.js';
+import {
+  caughtUp,
+  compileGently,
+  hasParallelCompile,
+  nextFrame,
+  programWatch,
+  runShaderStep,
+} from '../render/gently.js';
 import { setWaterOptics } from '../render/waterOptics.js';
+import { pacer } from '../util/pace.js';
 import type { CosmeticSelection } from '../game/Cosmetics.js';
 import type { Creatures } from './creatures.js';
 import { waterColour } from './daylight.js';
@@ -39,7 +47,10 @@ export class OceanStage {
   private reliefs: Reliefs | null = null;
   private life: StageLife | null = null;
   private wantedHull = '';
+  private buildingHull = '';
   private loading: Promise<void> | null = null;
+  private subDone: Promise<void> | null = null;
+  private warmedMaterials = new Set<THREE.Material | THREE.Material[]>();
   private disposed = false;
 
   constructor(
@@ -50,6 +61,11 @@ export class OceanStage {
     this.resize();
   }
 
+  /** Resolves once the ocean shaders and the first submarine actor are compiled and drawn. */
+  get subReady(): Promise<void> {
+    return this.subDone ?? Promise.resolve();
+  }
+
   /**
    * The sub first, because it is the thing you are about to be. Animals and reliefs after. Safe to call
    * again: only a different boat is rebuilt.
@@ -57,20 +73,58 @@ export class OceanStage {
   load(hullClass: string, cosmetics: CosmeticSelection, reliefs: boolean): Promise<void> {
     this.wantedHull = hullClass;
     if (this.loading) {
-      if (this.life && this.sub && this.sub.hullClass !== hullClass)
-        this.refit(this.life, cosmetics);
+      if (
+        this.life &&
+        this.sub &&
+        this.sub.hullClass !== hullClass &&
+        this.buildingHull !== hullClass
+      )
+        void this.refit(this.life, cosmetics);
       return this.loading;
     }
+    this.buildingHull = hullClass;
+    let markSubDone = (): void => {};
+    this.subDone = new Promise<void>((resolve) => {
+      markSubDone = resolve;
+    });
     return (this.loading = (async () => {
-      this.life = await import('./stageLife.js');
-      const { SubActor, Creatures, loadReliefs } = this.life;
-      if (this.disposed) return;
-      const sub = new SubActor(this.view, this.tier, hullClass, cosmetics);
-      await this.settleIn(() => (this.sub = sub), sub);
-      if (this.disposed) return;
-      if (this.wantedHull !== hullClass) this.refit(this.life, cosmetics);
-      const creatures = new Creatures(this.view, this.tier);
-      await this.settleIn(() => (this.creatures = creatures), creatures);
+      try {
+        await this.view.warm(this.renderer, () => this.disposed);
+        if (this.disposed) return;
+        this.life = await import('./stageLife.js');
+        const { SubActor } = this.life;
+        if (this.disposed) return;
+        const sub = new SubActor(this.view, this.tier, hullClass, cosmetics);
+        sub.group.visible = false;
+        await this.settleIn(
+          sub.group,
+          () => {
+            sub.group.visible = true;
+            this.sub = sub;
+          },
+          sub,
+        );
+        if (this.disposed) return;
+        if (this.wantedHull !== hullClass) await this.refit(this.life, cosmetics);
+      } finally {
+        markSubDone();
+      }
+      // Let the opening fall frames land cleanly before starting background creature builds.
+      await nextFrame();
+      await nextFrame();
+      if (this.disposed || !this.life) return;
+      const { Creatures, loadReliefs } = this.life;
+      const creatures = await Creatures.inSlices(
+        this.view,
+        this.tier,
+        pacer(4),
+        () => this.disposed,
+      );
+      if (this.disposed) {
+        creatures.dispose();
+        return;
+      }
+      await this.settleIn(creatures.group, () => (this.creatures = creatures), creatures);
       if (this.disposed || !reliefs) return;
       const made = await loadReliefs(this.view);
       if (this.disposed) made?.dispose();
@@ -78,43 +132,115 @@ export class OceanStage {
     })());
   }
 
-  private refit(life: StageLife, cosmetics: CosmeticSelection): void {
+  private async refit(life: StageLife, cosmetics: CosmeticSelection): Promise<void> {
+    const hull = this.wantedHull;
+    this.buildingHull = hull;
+    await nextFrame();
+    if (this.disposed || this.wantedHull !== hull) return;
     const old = this.sub;
-    this.sub = new life.SubActor(this.view, this.tier, this.wantedHull, cosmetics);
+    const pose = old
+      ? {
+          yaw: old.yaw,
+          position: old.group.position.clone(),
+          scale: old.group.scale.clone(),
+        }
+      : null;
     if (old) {
-      this.sub.yaw = old.yaw;
-      this.sub.group.position.copy(old.group.position);
-      this.sub.group.scale.copy(old.group.scale);
+      this.sub = null;
       old.dispose();
+      // Give any dive-start audio convolver pieces (0/60/120 ms) room to finish before building the new hull.
+      await new Promise((done) => window.setTimeout(done, 200));
     }
+    if (this.disposed || this.wantedHull !== hull) return;
+    // Build the replacement hull on its own clean frame, never stacked on a creature shader link.
+    const next = await runShaderStep(async () => {
+      if (this.disposed) return null;
+      const built = new life.SubActor(this.view, this.tier, hull, cosmetics);
+      built.group.visible = false;
+      await nextFrame();
+      return built;
+    });
+    if (!next) return;
+    if (this.disposed) {
+      next.dispose();
+      return;
+    }
+    if (pose) {
+      next.yaw = pose.yaw;
+      next.group.position.copy(pose.position);
+      next.group.scale.copy(pose.scale);
+    }
+    await this.settleIn(
+      next.group,
+      () => {
+        next.group.visible = true;
+        this.sub = next;
+      },
+      next,
+    );
+    if (!this.disposed && this.wantedHull !== hull) void this.refit(life, cosmetics);
   }
 
   /** Link shaders off the main thread where the browser can, then let the piece be seen. */
-  private async settleIn(show: () => void, piece: { dispose(): void }): Promise<void> {
+  private async settleIn(
+    root: THREE.Object3D,
+    show: () => void,
+    piece: { dispose(): void },
+  ): Promise<void> {
     const { view, renderer } = this;
     const aimed = (work: () => void): void => view.aimed(renderer, work);
-    await compileGently(renderer, view.scene, view.camera, view.scene, aimed, () => this.disposed);
-    await this.drawHidden();
+    await compileGently(renderer, root, view.camera, view.scene, aimed, () => this.disposed);
+    if (!this.disposed) await this.drawHidden(root);
     if (this.disposed) piece.dispose();
     else show();
   }
 
   /** Draw what is not in sight yet once, one piece a frame: some drivers finish a shader only then. */
-  private async drawHidden(): Promise<void> {
+  private async drawHidden(root: THREE.Object3D): Promise<void> {
     const { scene, camera, target } = this.view;
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const parallel = hasParallelCompile(gl);
+    const linked = programWatch(this.renderer);
     const hidden: THREE.Mesh[] = [];
-    scene.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh && !o.visible) hidden.push(o as THREE.Mesh);
+    root.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) hidden.push(o as THREE.Mesh);
     });
-    for (const mesh of hidden) {
-      if (this.disposed) return;
-      target.scissor.set(0, 0, 1, 1);
-      target.scissorTest = true;
-      mesh.visible = true;
-      this.view.aimed(this.renderer, () => this.renderer.render(scene, camera));
-      mesh.visible = false;
-      target.scissorTest = false;
-      await new Promise(requestAnimationFrame);
+    // Also catch any sibling hidden meshes added to the scene (such as the sub's beam cone).
+    scene.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && !o.visible && !hidden.includes(o as THREE.Mesh))
+        hidden.push(o as THREE.Mesh);
+    });
+    // Hide the root's own visible children so each mesh uploads and links by itself, never in a burst.
+    const savedVis = hidden.map((m) => m.visible);
+    for (const m of hidden) m.visible = false;
+    try {
+      for (const mesh of hidden) {
+        if (this.disposed) return;
+        const freshMaterial = !this.warmedMaterials.has(mesh.material);
+        await runShaderStep(async () => {
+          if (this.disposed) return;
+          const { frustumCulled } = mesh;
+          const shown: THREE.Object3D[] = [];
+          for (let o: THREE.Object3D | null = mesh; o; o = o.parent)
+            if (!o.visible) {
+              o.visible = true;
+              shown.push(o);
+            }
+          mesh.frustumCulled = false;
+          target.scissor.set(0, 0, 1, 1);
+          target.scissorTest = true;
+          this.view.aimed(this.renderer, () => this.renderer.render(scene, camera));
+          target.scissor.set(0, 0, target.width, target.height);
+          target.scissorTest = false;
+          mesh.frustumCulled = frustumCulled;
+          for (const o of shown) o.visible = false;
+          this.warmedMaterials.add(mesh.material);
+          const wait = linked() ?? (freshMaterial && !parallel ? caughtUp(gl) : nextFrame());
+          await wait;
+        });
+      }
+    } finally {
+      hidden.forEach((m, i) => (m.visible = savedVis[i]!));
     }
   }
 

@@ -1047,20 +1047,29 @@ export function buildScarp(id: ScarpPresetId, input: GeoBuildInput): BuiltProp {
   // Keep vertices, normals and bounds for anchors and seated colonies. Smaller walls
   // retain their original topology and avoid this terrain-sampling cost.
   if (fidelity && ground && nx === limits[0] && ny === limits[1]) {
-    const pos = wall.getAttribute('position');
-    const buried = Array.from(
-      { length: pos.count },
-      (_, i) => pos.getY(i) < ground(pos.getX(i), pos.getZ(i)) - 1,
+    const visible = sliced(
+      function* (): Steps<number[]> {
+        const pos = wall.getAttribute('position');
+        const buried = new Uint8Array(pos.count);
+        for (let i = 0; i < pos.count; i++) {
+          if (i > 0 && i % 1500 === 0) yield;
+          buried[i] = pos.getY(i) < ground(pos.getX(i), pos.getZ(i)) - 1 ? 1 : 0;
+        }
+        yield;
+        const index = wall.getIndex()!;
+        const kept: number[] = [];
+        for (let i = 0; i < index.count; i += 3) {
+          if (i > 0 && i % 9000 === 0) yield;
+          const a = index.getX(i),
+            b = index.getX(i + 1),
+            c = index.getX(i + 2);
+          if (buried[a] && buried[b] && buried[c]) continue;
+          kept.push(a, b, c);
+        }
+        return kept;
+      },
+      (done) => done,
     );
-    const index = wall.getIndex()!;
-    const visible: number[] = [];
-    for (let i = 0; i < index.count; i += 3) {
-      const a = index.getX(i),
-        b = index.getX(i + 1),
-        c = index.getX(i + 2);
-      if (buried[a] && buried[b] && buried[c]) continue;
-      visible.push(a, b, c);
-    }
     wall.setIndex(visible);
   }
 
@@ -1081,26 +1090,37 @@ export function buildScarp(id: ScarpPresetId, input: GeoBuildInput): BuiltProp {
   // Clip the already deformed mesh sections instead of reconstructing its shape;
   // widen only depth, retaining the tapered tops and open undercuts. Capture the
   // distant stand-in first so collision coverage cannot reshape visible rock.
-  const pos = wall.getAttribute('position');
-  const sections = Array.from({ length: nx + 1 }, (_, i) =>
-    Array.from({ length: ny + 1 }, (_, j): [number, number] => {
-      const n = i * (ny + 1) + j;
-      return [pos.getY(n), pos.getZ(n)];
-    }),
-  );
-  for (const box of colliders.slice(0, wallBoxCount)) {
+  const widened = sliced(function* (): Steps<THREE.Box3[]> {
+    const pos = wall.getAttribute('position');
+    const sections: Array<[number, number][]> = [];
     for (let i = 0; i <= nx; i++) {
-      const x = pos.getX(i * (ny + 1));
-      if (x < box.min.x || x > box.max.x) continue;
-      const section = sections[i]!;
-      const zs = [...crossings(section, box.min.y), ...crossings(section, box.max.y)];
-      for (const [y, z] of section) if (y >= box.min.y && y <= box.max.y) zs.push(z);
-      for (const z of zs) {
-        box.min.z = Math.min(box.min.z, z);
-        box.max.z = Math.max(box.max.z, z);
+      if (i > 0 && i % 30 === 0) yield;
+      const sec: [number, number][] = [];
+      for (let j = 0; j <= ny; j++) {
+        const n = i * (ny + 1) + j;
+        sec.push([pos.getY(n), pos.getZ(n)]);
+      }
+      sections.push(sec);
+    }
+    const boxes = copyBoxes(colliders.slice(0, wallBoxCount));
+    for (let b = 0; b < boxes.length; b++) {
+      if (b > 0 && b % 12 === 0) yield;
+      const box = boxes[b]!;
+      for (let i = 0; i <= nx; i++) {
+        const x = pos.getX(i * (ny + 1));
+        if (x < box.min.x || x > box.max.x) continue;
+        const section = sections[i]!;
+        const zs = [...crossings(section, box.min.y), ...crossings(section, box.max.y)];
+        for (const [y, z] of section) if (y >= box.min.y && y <= box.max.y) zs.push(z);
+        for (const z of zs) {
+          box.min.z = Math.min(box.min.z, z);
+          box.max.z = Math.max(box.max.z, z);
+        }
       }
     }
-  }
+    return boxes;
+  }, copyBoxes);
+  colliders.splice(0, wallBoxCount, ...widened);
   return {
     full,
     impostor,
