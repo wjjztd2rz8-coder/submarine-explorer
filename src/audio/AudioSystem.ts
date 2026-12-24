@@ -11,8 +11,14 @@ import { AudioEngine } from './AudioEngine.js';
 import { SoundWorld } from './SoundWorld.js';
 import { CaptionBus, type AudioFrameInput, type TerrainSampler } from './events.js';
 
-/** Fade before suspending, so a pause does not click. */
-const FADE_S = 0.03;
+/** What a panel or the pause menu leaves of the sound: still there, well behind. */
+const UNDER_PANEL = 0.3;
+/** Fades (s): sinking under a panel and coming back; leaving the page or the tab; a change of volume. */
+const SINK_S = 1.1;
+const LEAVE_S = 0.38;
+const VOLUME_S = 0.12;
+/** The first sound, which may be the splash of a fall already begun. */
+const OPEN_S = 0.25;
 /** iOS can report a running context whose clock has stopped. Restart it after this long. */
 const STALL_MS = 1500;
 
@@ -33,7 +39,12 @@ export class AudioSystem {
   private lineDepth: number | null = null;
   private fall: { site: string; toDepthM: number } | null = null;
   private settings: AudioSettings;
+  /** The dive stands still: its place is heard from behind the panel, its events are not. */
   private paused = false;
+  /** A panel lies over home. */
+  private sunk = false;
+  /** This page is about to be left. */
+  private leaving = false;
   private hidden = false;
   private disposed = false;
   private suspendTimer: ReturnType<typeof setTimeout> | null = null;
@@ -63,7 +74,7 @@ export class AudioSystem {
     if (typeof document !== 'undefined') {
       const onVisibility = (): void => {
         this.hidden = document.hidden;
-        this.syncPlayback();
+        this.syncPlayback(SINK_S);
       };
       this.hidden = document.hidden;
       document.addEventListener('visibilitychange', onVisibility);
@@ -71,8 +82,10 @@ export class AudioSystem {
     }
   }
 
-  private get blocked(): boolean {
-    return this.paused || this.hidden;
+  /** Where the master belongs now. */
+  private get level(): number {
+    if (this.hidden || this.leaving || this.settings.muted) return 0;
+    return this.settings.masterVolume * (this.paused || this.sunk ? UNDER_PANEL : 1);
   }
 
   get isReady(): boolean {
@@ -107,16 +120,17 @@ export class AudioSystem {
     this.settings.muted = settings.muted ?? this.settings.muted;
     if (!this.engine || this.disposed) return;
     this.engine.setVolumes({ effects: this.settings.sfxVolume, music: this.settings.musicVolume });
-    if (!this.blocked) this.fadeMaster(this.settings.muted ? 0 : this.settings.masterVolume);
+    this.fadeMaster(VOLUME_S);
   }
 
-  private fadeMaster(to: number): void {
+  /** Move the master to where it belongs. Every change of level goes through here, so none can jump. */
+  private fadeMaster(seconds: number): void {
     const { gain } = this.engine!.master;
     const now = this.engine!.now;
     const from = gain.value;
     gain.cancelScheduledValues(now);
     gain.setValueAtTime(from, now);
-    gain.linearRampToValueAtTime(to, now + FADE_S);
+    gain.linearRampToValueAtTime(this.level, now + seconds);
   }
 
   /** Echoes come off this ground. */
@@ -129,10 +143,10 @@ export class AudioSystem {
   unlock(): void {
     if (this.disposed) return;
     if (this.engine) {
-      // A paused game stays asleep, unless iOS took the context away and this gesture can win it back.
+      // A hidden game stays asleep, unless iOS took the context away and this gesture can win it back.
       if (
         this.engine.ctx.state === 'running' ||
-        (this.blocked && this.engine.ctx.state === 'suspended')
+        (this.hidden && this.engine.ctx.state === 'suspended')
       )
         return;
       void this.engine.unlock().then(() => this.syncPlayback());
@@ -146,13 +160,14 @@ export class AudioSystem {
       return;
     }
     this.engine = engine;
-    engine.master.gain.value = this.blocked || this.settings.muted ? 0 : this.settings.masterVolume;
+    // Sound opens out of silence.
+    engine.master.gain.value = 0;
     engine.setVolumes({ effects: this.settings.sfxVolume, music: this.settings.musicVolume }, true);
     const world = (this.world = new SoundWorld(
       engine,
       this.bus,
       this.captions,
-      () => !this.blocked,
+      () => !this.paused && !this.hidden,
     ));
     world.setTerrain(this.terrain);
     world.bank.warm();
@@ -160,40 +175,58 @@ export class AudioSystem {
     else if (this.lineDepth !== null) world.setLine(this.lineDepth);
     // A phone call, Siri or an alarm stops the context; take it back as soon as the system allows.
     engine.ctx.onstatechange = () => {
-      if (!this.disposed && !this.blocked && engine.ctx.state === 'suspended') this.syncPlayback();
+      if (!this.disposed && !this.hidden && engine.ctx.state === 'suspended') this.syncPlayback();
     };
     void engine.unlock().then(() => this.syncPlayback());
   }
 
-  /** Silence everything while the shell has frozen the game. */
+  /** The dive stands still behind a menu or a panel: its sound sinks, and comes back with it. */
   setPaused(paused: boolean): void {
     if (this.paused === paused) return;
     this.paused = paused;
-    this.syncPlayback();
+    this.fade(SINK_S);
   }
 
-  private syncPlayback(): void {
+  /** The same for a panel over home, where nothing stands still. */
+  setSunk(sunk: boolean): void {
+    if (this.sunk === sunk) return;
+    this.sunk = sunk;
+    this.fade(SINK_S);
+  }
+
+  /** The page goes dark on its way to another: the sound goes with it. */
+  setLeaving(leaving: boolean): void {
+    if (this.leaving === leaving) return;
+    this.leaving = leaving;
+    this.fade(LEAVE_S);
+  }
+
+  private fade(seconds: number): void {
+    if (this.engine && !this.disposed && !this.hidden) this.fadeMaster(seconds);
+  }
+
+  private syncPlayback(opens = OPEN_S): void {
     const { engine } = this;
     if (!engine || this.disposed) return;
     if (this.suspendTimer !== null) clearTimeout(this.suspendTimer);
     this.suspendTimer = null;
-    const blocked = this.blocked;
-    // Pausing can reverse while a suspend or resume is pending; settle on the latest wish.
+    const { hidden } = this;
+    // The tab can come back while a suspend or resume is pending; settle on the latest wish.
     const settle = (): void => {
-      if (!this.disposed && blocked !== this.blocked) this.syncPlayback();
+      if (!this.disposed && hidden !== this.hidden) this.syncPlayback(SINK_S);
     };
-    if (blocked) {
-      this.fadeMaster(0);
+    if (hidden) {
+      this.fadeMaster(LEAVE_S);
       this.suspendTimer = setTimeout(
         () => {
           this.suspendTimer = null;
           void engine.ctx.suspend().then(settle, () => {});
         },
-        FADE_S * 1000 + 15,
+        LEAVE_S * 1000 + 60,
       );
       return;
     }
-    this.fadeMaster(this.settings.muted ? 0 : this.settings.masterVolume);
+    this.fadeMaster(opens);
     this.clock.audio = -1;
     if (engine.ctx.state !== 'running') void engine.ctx.resume().then(settle, () => {});
   }
@@ -214,7 +247,7 @@ export class AudioSystem {
   }
 
   private get playable(): SoundWorld | null {
-    return this.disposed || this.blocked ? null : this.world;
+    return this.disposed || this.hidden ? null : this.world;
   }
 
   /** Once per rendered frame of a dive. */
@@ -224,7 +257,7 @@ export class AudioSystem {
     this.playable?.update(frame);
   }
 
-  /** Once per rendered frame where nothing is being piloted: home, photo mode. */
+  /** Once per rendered frame where nothing is being piloted: home, photo mode, behind a panel. */
   idle(): void {
     if (!this.playable) return;
     this.watchClock();

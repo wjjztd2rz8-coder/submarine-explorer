@@ -150,14 +150,6 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.jr-site-more > summary {
-  display: list-item;
-  width: fit-content;
-  min-height: 44px;
-  padding: 12px 0;
-  color: var(--b1-cyan);
-  cursor: pointer;
-}
 /* No Enter key on a touch screen. */
 
 /* Short landscape screens: facts on the left, Dive settings and Begin dive in a column that

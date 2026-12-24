@@ -21,14 +21,13 @@
   width: min(780px, 100%);
   max-height: 100%;
   overflow: hidden;
-  padding: 18px 22px;
-  border: 1px solid var(--hud-border);
-  border-radius: 10px;
-  background: var(--b1-panel-solid);
+  padding: 24px 30px;
+  border-radius: 16px;
+  background: var(--sheet);
 }
 .controls-card-title {
-  margin: 0 0 10px;
-  font-size: 24px;
+  margin: 0 0 14px;
+  font-size: clamp(32px, 3.6vw, 46px);
 }
 .controls-card-tabs,
 .controls-card-actions {
@@ -44,31 +43,29 @@
   min-height: 44px;
   min-width: 44px;
   padding: 0 14px;
-  border: 1px solid var(--hud-border);
-  border-radius: 6px;
-  background: rgba(214, 235, 238, 0.1);
+  border: 0;
+  border-radius: 12px;
+  background: rgba(214, 235, 238, 0.11);
   color: inherit;
   font: inherit;
   font-size: 15px;
   cursor: pointer;
 }
 .controls-card button[aria-pressed='true'] {
-  background: rgba(214, 235, 238, 0.28);
-  border-color: var(--hud-accent);
+  background: var(--foam);
+  color: #0a2639;
 }
-.controls-card button:hover,
-.controls-card button:focus-visible {
-  color: var(--hud-accent);
+.controls-card button:not([aria-pressed='true']):hover {
+  background: rgba(214, 235, 238, 0.22);
 }
 .controls-card-note {
   margin: 12px 0 4px;
-  color: #9fc9c3;
+  color: var(--quiet);
   font-size: 14px;
 }
 .controls-card-heading {
-  margin: 12px 0 4px;
-  color: var(--hud-accent);
-  font-size: 1.15em;
+  margin: 18px 0 4px;
+  font-size: 21px;
 }
 .controls-card-list {
   margin: 0;
@@ -77,7 +74,6 @@
   display: flex;
   gap: 16px;
   padding: 5px 0;
-  border-bottom: 1px solid rgba(214, 235, 238, 0.12);
   font-size: 15px;
 }
 .controls-card-control {

@@ -270,9 +270,7 @@
   input[type='checkbox'],
   input[type='range'],
   [role='button'],
-  [role='tab'],
-  .jr-nav-item,
-  .jr-site-card {
+  [role='tab'] {
     min-height: 44px;
   }
   button,
@@ -286,23 +284,8 @@
     min-height: 24px;
   }
   .settings label,
-  .settings-row,
-  .jr-spoilers {
+  .settings-row {
     min-height: 44px;
-  }
-  .jr-header {
-    flex-wrap: wrap;
-  }
-  .jr-spoilers {
-    white-space: normal;
-    min-width: 0;
-  }
-  .jr-spoilers input {
-    flex: none;
-  }
-  .jr-inline-link {
-    display: inline-flex;
-    align-items: center;
   }
   /* Scrollable panels scroll by finger. */
   .pause-detail,

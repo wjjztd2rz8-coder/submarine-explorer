@@ -8,7 +8,6 @@
 import { Color, Mesh, type MeshStandardMaterial, type Object3D, type Vector3 } from 'three';
 import { siteWater } from '../../core/config/atmosphere.js';
 import { Atmosphere, atmosphereTier } from '../../render/Atmosphere.js';
-import { prepareCausticFrames } from '../../render/caustics.js';
 import { LampRig } from '../../render/LampRig.js';
 import { MarineSnow } from '../../render/MarineSnow.js';
 import { Water } from '../../world/Water.js';
@@ -47,8 +46,6 @@ function lampSubject(ctx: GameContext): Vector3 | null {
 export const atmosphereSystem: GameSystem = {
   name: 'atmosphere',
   dispose: () => cleanup.dispose(),
-  prepare: (ctx, pause) =>
-    prepareCausticFrames(atmosphereTier(ctx.config.water, ctx.tier).causticsSize, pause),
   init(ctx) {
     const { config, tier, scene, bus, terrain, renderer } = ctx;
     const atmoTier = atmosphereTier(config.water, tier);
