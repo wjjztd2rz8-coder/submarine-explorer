@@ -8,7 +8,6 @@ import type { GraphicsTier } from '../core/Config.js';
 import {
   caughtUp,
   compileGently,
-  hasParallelCompile,
   nextFrame,
   programWatch,
   runShaderStep,
@@ -203,7 +202,6 @@ export class OceanStage {
   private async drawHidden(root: THREE.Object3D): Promise<void> {
     const { scene, camera, target } = this.view;
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
-    const parallel = hasParallelCompile(gl);
     const linked = programWatch(this.renderer);
     const hidden: THREE.Mesh[] = [];
     root.traverse((o) => {
@@ -239,7 +237,7 @@ export class OceanStage {
           mesh.frustumCulled = frustumCulled;
           for (const o of shown) o.visible = false;
           this.warmedMaterials.add(mesh.material);
-          const wait = linked() ?? (freshMaterial && !parallel ? caughtUp(gl) : nextFrame());
+          const wait = linked() ?? (freshMaterial ? caughtUp(gl) : nextFrame());
           await wait;
         });
       }

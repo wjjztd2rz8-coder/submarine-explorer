@@ -133,7 +133,7 @@ export async function boot(): Promise<BootContext | null> {
   renderer.toneMappingExposure = 1.0;
 
   const scene = new THREE.Scene();
-  reserveGlowLights(scene);
+  reserveGlowLights(scene, dive.tileId);
 
   return {
     ...dive,

@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import type { LampRig } from '../render/LampRig.js';
 import { LAMP_GLSL, LAMP_UNIFORMS } from '../render/LampRig.js';
 import { BIO, BIO_GLSL, BIO_VEC4 } from '../render/bio.js';
+import { caughtUp, linksDone, nextFrame, runShaderStep } from '../render/gently.js';
 import { OPTICS, PING_GLSL } from '../render/waterOptics.js';
 
 const VERT = /* glsl */ `
@@ -416,6 +417,22 @@ function makeTarget(): THREE.WebGLRenderTarget {
   });
 }
 
+/** What the scene is drawn to. Its formats are part of every pipeline the driver builds. */
+export function makeSceneTarget(samples: number): THREE.WebGLRenderTarget {
+  const depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
+  depthTexture.minFilter = THREE.NearestFilter;
+  depthTexture.magFilter = THREE.NearestFilter;
+  return new THREE.WebGLRenderTarget(1, 1, {
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    // Linear HDR: an 8-bit linear target bands badly in the abyss.
+    type: THREE.HalfFloatType,
+    depthBuffer: true,
+    depthTexture,
+    samples,
+  });
+}
+
 /**
  * The post stack. Usage:
  *
@@ -444,18 +461,8 @@ export class UnderwaterPass {
 
   constructor(width: number, height: number, tier: PostTier, lamps: LampRig | null = null) {
     this.tier = tier;
-    const depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
-    depthTexture.minFilter = THREE.NearestFilter;
-    depthTexture.magFilter = THREE.NearestFilter;
-    this.target = new THREE.WebGLRenderTarget(1, 1, {
-      minFilter: THREE.LinearFilter,
-      magFilter: THREE.LinearFilter,
-      // Linear HDR: an 8-bit linear target bands badly in the abyss.
-      type: THREE.HalfFloatType,
-      depthBuffer: true,
-      depthTexture,
-      samples: tier.msaa,
-    });
+    this.target = makeSceneTarget(tier.msaa);
+    const depthTexture = this.target.depthTexture;
     for (let i = 0; i < tier.bloomLevels; i++) this.bloomTargets.push(makeTarget(), makeTarget());
 
     this.view = {
@@ -582,29 +589,67 @@ export class UnderwaterPass {
     );
   }
 
-  /** Every pass's shader, compiled for the target it draws to; `linked` is awaited after each. */
-  async compile(
+  /**
+   * Link every pass and draw one pixel of it where it will go, one at a time. After the scene has been
+   * drawn once: the light pass reads the shadow map.
+   */
+  async warm(
     renderer: THREE.WebGLRenderer,
-    linked: () => Promise<void> | undefined,
+    lamps: LampRig,
+    cancelled: () => boolean,
   ): Promise<void> {
-    const bloom = this.bloomTargets[0] ?? null;
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    const [near = null, spare = null] = this.bloomTargets;
+    this.aimLight(lamps);
+    this.downsample.uniforms.tSrc!.value = this.blur.uniforms.tSrc!.value = near?.texture;
     const passes: Array<[THREE.ShaderMaterial | null, THREE.WebGLRenderTarget | null]> = [
       [this.light, this.lightTarget],
-      [bloom && this.prefilter, bloom],
-      [bloom && this.downsample, bloom],
-      [bloom && this.blur, bloom],
+      [near && this.prefilter, near],
+      [near && this.downsample, spare],
+      [near && this.blur, spare],
       [this.cloud, this.cloudTarget],
       [this.material, null],
     ];
     for (const [material, target] of passes) {
-      if (!material) continue;
-      const previous = renderer.getRenderTarget();
-      renderer.setRenderTarget(target);
-      this.quad.material = material;
-      renderer.compile(this.scene, this.camera);
-      renderer.setRenderTarget(previous);
-      await linked();
+      if (!material || cancelled()) continue;
+      await runShaderStep(async () => {
+        const at = (work: () => void): void => {
+          const previous = renderer.getRenderTarget();
+          this.quad.material = material;
+          renderer.setRenderTarget(target);
+          work();
+          renderer.setRenderTarget(previous);
+        };
+        at(() => renderer.compile(this.scene, this.camera));
+        await linksDone(renderer, 0, cancelled);
+        await nextFrame();
+        if (cancelled()) return;
+        if (target) {
+          target.scissor.set(0, 0, 1, 1);
+          target.scissorTest = true;
+        } else {
+          renderer.setScissor(0, 0, 1, 1);
+          renderer.setScissorTest(true);
+        }
+        at(() => renderer.render(this.scene, this.camera));
+        if (target) {
+          target.scissor.set(0, 0, target.width, target.height);
+          target.scissorTest = false;
+        } else renderer.setScissorTest(false);
+        await caughtUp(gl);
+      });
     }
+    this.cloudWarm = true;
+  }
+
+  /** Whether the light pass may draw: it reads a shadow map that the first shadow pass makes. */
+  private aimLight(lamps: LampRig): boolean {
+    if (!this.light || !lamps.shadows) return !!this.light;
+    const { shadow } = lamps.key;
+    if (!shadow.map) return false;
+    this.light.uniforms.tShadow!.value = shadow.map.depthTexture;
+    this.light.uniforms.uShadowMatrix!.value = shadow.matrix;
+    return true;
   }
 
   private run(
@@ -652,14 +697,8 @@ export class UnderwaterPass {
     const th = Math.tan((cam.fov * Math.PI) / 360);
     (v.uTanHalf!.value as THREE.Vector2).set(th * cam.aspect, th);
 
-    if (this.light) {
-      const u = this.light.uniforms;
-      u.uMurk!.value = f.murk;
-      const shadow = f.lamps.key.shadow;
-      if (f.lamps.shadows && shadow.map) {
-        u.tShadow!.value = shadow.map.depthTexture;
-        u.uShadowMatrix!.value = shadow.matrix;
-      }
+    if (this.light && this.aimLight(f.lamps)) {
+      this.light.uniforms.uMurk!.value = f.murk;
       this.run(renderer, this.light, this.lightTarget);
     }
 

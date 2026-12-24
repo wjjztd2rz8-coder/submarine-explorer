@@ -41,13 +41,13 @@ let warmed = 0;
 let warmS = 0;
 let specks: Group | null = null;
 
-/** Shadow specks are drawn by the fall's warm-up already: do not cast them again. */
-export function skipFirstWarm(): void {
-  warmed = Math.max(warmed, 1);
+/** The fall has built and drawn every shader there is. */
+export function skipWarmRounds(): void {
+  warmed = WARM_AT_S.length;
 }
 
 /** Invisible casters of every kind (plain, instanced, coloured; one- and two-sided), to draw the shadow shaders they need. */
-export function shadowSpecks(): Group {
+function shadowSpecks(): Group {
   const group = new Group();
   for (const side of [FrontSide, BackSide, DoubleSide])
     for (const kind of ['plain', 'instanced', 'coloured']) {
@@ -67,7 +67,7 @@ export function shadowSpecks(): Group {
   return group;
 }
 
-export function dropSpecks(group: Group): void {
+function dropSpecks(group: Group): void {
   group.removeFromParent();
   for (const speck of group.children as Mesh[]) {
     speck.geometry.dispose();
@@ -127,9 +127,7 @@ export const renderSystem: GameSystem = {
       setWaterOptics(true);
       // The target decides the output colour space, which is part of a program's key.
       renderer.setRenderTarget(atmoTier.post ? post.target : null);
-      // A fall does the first round itself, out of sight.
-      const due = (): boolean =>
-        ctx.descent.rehearse ? warmed === 0 : (warmS += f.dt) >= WARM_AT_S[warmed]!;
+      const due = (): boolean => !ctx.descent.rehearse && (warmS += f.dt) >= WARM_AT_S[warmed]!;
       if (warmed < WARM_AT_S.length && ctx.props?.loaded && due()) {
         warmed += 1;
         renderer.compile(scene, rig.camera);

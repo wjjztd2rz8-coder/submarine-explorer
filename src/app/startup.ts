@@ -219,7 +219,7 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
       scene: new THREE.Scene(),
       ...makeExposer(),
     };
-    reserveGlowLights(dive.scene);
+    reserveGlowLights(dive.scene, site.id);
     current = dive;
     line.leave();
     home.stop();
