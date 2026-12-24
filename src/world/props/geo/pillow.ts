@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { geoDetail } from './detail.js';
-import { geoMaterial, LIFE_TINT, vertexGlow } from './materials.js';
+import { geoMaterial, LIFE_TINT, rockSurface, vertexGlow } from './materials.js';
 import { shimmerPlume } from './plume.js';
 import {
   boxCH,
@@ -110,8 +110,19 @@ export function buildPillowField(input: GeoBuildInput): BuiltProp {
   full.name = 'pillow-field';
   // Basalt glass is near black: a faint warm self-lit lift (as on the smokers) keeps the heap
   // readable beyond the headlight beams.
-  const pillowMat = geoMaterial('pillow', d, { roughness: 0.55, bumpScale: 1.6 });
+  const pillowMat = geoMaterial('pillow', d, { roughness: 0.78 });
+  pillowMat.map = null;
+  pillowMat.bumpMap = null;
   vertexGlow(pillowMat, 0.5, 0xd0a080, 0.45);
+  // Quenched skin: shrinkage cracks, a wrinkled glass rind, and silt lying on the crowns.
+  rockSurface(pillowMat, {
+    depth: d.bump ? 0.07 : 0,
+    beds: 0,
+    pits: 0.25,
+    cracks: 0.9,
+    drip: 0,
+    silt: 1,
+  });
   full.add(new THREE.Mesh(geom, pillowMat));
 
   // Orange iron-bacteria mats draped between the pillows.

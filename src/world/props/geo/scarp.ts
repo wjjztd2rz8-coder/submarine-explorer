@@ -27,7 +27,7 @@ import type { GraphicsTier } from '../../../core/Config.js';
 import { canyonRockDetail } from './materials.js';
 import { geoDetail } from './detail.js';
 import { branchingColony } from './coral.js';
-import { geoMaterial, LIFE_TINT, vertexGlow } from './materials.js';
+import { geoMaterial, LIFE_TINT, rockSurface, vertexGlow } from './materials.js';
 import { shimmerPlume } from './plume.js';
 import type { GeoTexKind } from './textures.js';
 import {
@@ -887,6 +887,16 @@ export function buildScarp(id: ScarpPresetId, input: GeoBuildInput): BuiltProp {
   };
   glow(wallMat, 'wall');
   if (fidelity) canyonRockDetail(wallMat, fidelity.normalStrength);
+  wallMat.bumpMap = null;
+  const relief = d.bump ? 1 : 0;
+  rockSurface(wallMat, {
+    depth: 0.22 * relief,
+    beds: P.joints ? 0.5 : 1,
+    pits: 0.2,
+    cracks: 0.7,
+    drip: 0,
+    silt: 0.8,
+  });
   calmWithDistance(wallMat, P.base);
   const wallMesh = new THREE.Mesh(wall, wallMat);
   // A wall hundreds of metres long is background: it takes shadows but does not cast them.
@@ -915,6 +925,14 @@ export function buildScarp(id: ScarpPresetId, input: GeoBuildInput): BuiltProp {
   apron.computeBoundingBox();
   const apronMat = geoMaterial('rock', d, { roughness: P.rough });
   glow(apronMat, 'rubble');
+  rockSurface(apronMat, {
+    depth: 0.1 * relief,
+    beds: 0,
+    pits: 0,
+    cracks: 0,
+    drip: 0,
+    silt: 0.6,
+  });
   full.add(new THREE.Mesh(apron, apronMat));
 
   // --- rocks seated on the final apron surface (instanced)
@@ -973,6 +991,14 @@ export function buildScarp(id: ScarpPresetId, input: GeoBuildInput): BuiltProp {
     const bm = geoMaterial('rock', d, { roughness: 0.96 });
     bm.flatShading = true;
     glow(bm, 'rubble');
+    rockSurface(bm, {
+      depth: 0.08 * relief,
+      beds: 0.6,
+      pits: 0.2,
+      cracks: 0.6,
+      drip: 0,
+      silt: 0.7,
+    });
     const meshes = tmpl.map((g, k) => {
       const m = new THREE.InstancedMesh(g, bm, Math.max(1, Math.ceil((rocks.length - k) / 3)));
       m.count = 0;
