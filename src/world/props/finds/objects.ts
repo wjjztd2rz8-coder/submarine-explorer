@@ -44,8 +44,45 @@ export function bottle(b: SurfaceBin, s: Surface, m: THREE.Matrix4, segs = 14): 
   );
 }
 
+/** What is left of a bottle whose neck has gone: the base and body, with a jagged rim. */
+export function brokenBottle(
+  b: SurfaceBin,
+  s: Surface,
+  m: THREE.Matrix4,
+  rnd: () => number,
+  segs = 12,
+): void {
+  const h = 0.09 + rnd() * 0.08;
+  const g = lathe(
+    [
+      [0, 0.02],
+      [0.041, 0],
+      [0.044, 0.01],
+      [0.044, h],
+      [0.041, h],
+      [0.04, 0.02],
+      [0, 0.024],
+    ],
+    segs,
+  );
+  const teeth = Array.from({ length: segs }, () => (rnd() - 0.35) * 0.07);
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++)
+    if (p.getY(i) > h - 1e-4) p.setY(i, h + teeth[Math.floor(i / 7) % segs]!);
+  g.computeVertexNormals();
+  b.add(g, s, m);
+}
+
 /** A shallow soup plate, `r` across; White Star china carries a coloured band. */
-export function plate(b: SurfaceBin, r: number, m: THREE.Matrix4, band = true, segs = 28): void {
+export function plate(
+  b: SurfaceBin,
+  r: number,
+  m: THREE.Matrix4,
+  band = true,
+  segs = 28,
+  /** Snapped across, this far from the middle (of the radius); the rest is gone. */
+  snap = 1,
+): void {
   const blue = new THREE.Color(S.chinaBlue.color);
   const p = lathe(
     [
@@ -64,6 +101,14 @@ export function plate(b: SurfaceBin, r: number, m: THREE.Matrix4, band = true, s
     ],
     segs,
   );
+  if (snap < 1) {
+    const v = p.getAttribute('position');
+    for (let i = 0; i < v.count; i++) {
+      const z = v.getZ(i);
+      const cut = r * (snap + 0.12 * Math.sin((z / r) * 7) + 0.07 * Math.sin((z / r) * 17));
+      if (v.getX(i) > cut) v.setX(i, cut);
+    }
+  }
   const inv = m.clone().invert();
   const q = new THREE.Vector3();
   b.add(p, S.china, m, (x, y, z, c) => {

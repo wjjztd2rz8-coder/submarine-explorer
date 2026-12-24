@@ -49,7 +49,7 @@ import {
 } from './materials.js';
 import { cowlVent } from './ship.js';
 import { layoutScatter, type ScatterKind, type ScatterSpec } from './scatterLayout.js';
-import { mulberry32, type LocalHeightFn } from './shared.js';
+import { mulberry32, valueNoise3, type LocalHeightFn } from './shared.js';
 import type { WreckScatterId } from './variants.js';
 
 type MatKind = 'steel' | 'wood' | 'fitting' | 'growth' | 'sediment';
@@ -267,7 +267,14 @@ function* makeBoilerSteps(): Steps<THREE.BufferGeometry> {
   yield;
   const g = b.merge()!;
   yield;
-  paintWreck(g, { seed: 0xb01, rustiness: 0.8, growth: 0.2, silt: 0.5, mudBand: 0.6 });
+  paintWreck(g, {
+    seed: 0xb01,
+    rustiness: 0.9,
+    growth: 0.2,
+    silt: 0.6,
+    mudBand: 2.2,
+    shadeAt: (x, y, z) => 0.3 + 0.5 * valueNoise3(x * 0.7, y * 0.4, z * 0.7, 5),
+  });
   yield;
   projectUVs(g, 4);
   g.computeBoundingBox();
@@ -420,6 +427,16 @@ function makePiece(id: PieceId): THREE.BufferGeometry {
       g.translate(0, 0, 0.5);
       curl(g, 1, 0.7);
       g.translate(0, 0, -0.35);
+      // Torn, not cut: its outline wanders and one corner is gone.
+      const p = g.getAttribute('position');
+      for (let i = 0; i < p.count; i++) {
+        const [x, z] = [p.getX(i), p.getZ(i)];
+        const s =
+          1 -
+          0.45 * valueNoise3(x * 4, 3, z * 4, 0x55) * Math.max(Math.abs(x), Math.abs(z)) * 2 -
+          0.5 * Math.max(0, x + z - 0.45);
+        p.setXYZ(i, x * s, p.getY(i), z * s);
+      }
       b.add(jitter(g, 0.04, 2.3, 0x91), C.blackPaint);
       return finish(b, 'steel', 0x91, 1);
     }
@@ -614,8 +631,8 @@ function turretPiece(id: 'turretInverted' | 'turretSide' | 'turretUpright'): THR
   else if (id === 'turretSide') g.rotateZ(Math.PI / 2 + 0.15);
   else g.rotateX(-0.06);
   g.computeBoundingBox();
-  g.translate(0, -g.boundingBox!.min.y - (id === 'turretUpright' ? 4.5 : 1.8), 0);
-  paintWreck(g, { seed: 0x38, rustiness: 0.5, growth: 0.2, silt: 0.65, mudBand: 1.6 });
+  g.translate(0, -g.boundingBox!.min.y - (id === 'turretUpright' ? 4.5 : 2.6), 0);
+  paintWreck(g, { seed: 0x38, rustiness: 0.78, growth: 0.25, silt: 0.7, mudBand: 3.2 });
   projectUVs(g, 6);
   g.computeBoundingBox();
   g.computeBoundingSphere();
@@ -648,7 +665,7 @@ const KITS: Record<WreckScatterId, Kit> = {
           count: 5,
           size: [0.98, 1.02],
           pose: 'upright',
-          sink: 0.75,
+          sink: 1.15,
           // A tight cluster, as found (positions illustrative).
           fixed: [
             [-6.5, -3, 0.5, 0.1],
