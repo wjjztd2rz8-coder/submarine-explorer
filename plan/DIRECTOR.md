@@ -161,3 +161,10 @@ Status is kept in the State section.
 - **Dec 23, 18:20, milestone 1 live.** W3 merged, gate passed (1,248 units; 3 sites by keyboard, Titanic by touch, 0 errors). Fixed the Blue Hole start (it fell back to 3.8 km out; the crowded-primaries rule in `Spawn.ts` is now a preference). All 13 sites start 106-240 m from their first target. `?fps=1` shows a frame-rate readout. Test path for the owner: https://claude.ai/artifact/HdsTPiBx7v5Kaac4orA41V. 378 old test-output folders deleted (owner OK).
 - **Next:** review and merge W4 (signature moments), then W8 (speed; also: ping turns Beebe smoke solid white). Hold big changes until the owner's test-path feedback. Before release: all-13 gate.
 - **Dec 23, evening: W4 merged and published** (gate6: 1,248 units, 5 moment sites by keyboard, Titanic by touch, 0 errors). Running: whale and ping white-out fixes (W4 thread), W8 speed pass (worktree). Then: owner feedback, all-13 gate, final.
+
+### Dec 23, late: W4 follow-up merged and published
+
+- The ping no longer floods things the lamps already light. Smoke, silt and event clouds take no ping.
+- Hudson's whale is a true 16 m, dark slate, and passes about 5 m from the boat. Blake's glow is up about 4 s after lamps off.
+- gate7 passed: Hudson, Monterey, Endurance, Challenger, Beebe by keyboard, Titanic by touch; 0 errors.
+- Still open: W8 speed pass, the owner's playtest feedback, copy tidy, final gate at all 13 sites.
