@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { afterEach, vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { DEFAULT_CONFIG, GRAPHICS_TIERS, resolveGraphicsTier } from '../../src/core/Config.js';
 import {
   DynamicResolution,
@@ -14,6 +14,7 @@ import {
   dynamicResolutionEnabled,
   type PerfStats,
 } from '../../src/app/systems/quality.js';
+import { framePace } from '../../src/util/framePace.js';
 import type { ShellContext } from '../../src/app/context.js';
 import { Save, SETTINGS_STORAGE_KEY } from '../../src/core/Save.js';
 
@@ -517,8 +518,11 @@ describe('DynamicResolution', () => {
 });
 
 describe('frame quality sampling', () => {
+  beforeEach(() => vi.stubGlobal('localStorage', { getItem: () => null, setItem: remember }));
+  const remember = vi.fn();
+
   function setup() {
-    const doc = { hidden: false };
+    const doc = { hidden: false, hasFocus: () => true };
     vi.stubGlobal('document', doc);
     let perf!: PerfStats;
     const resize = vi.fn();
@@ -564,8 +568,11 @@ describe('frame quality sampling', () => {
 
   // Regression: accepting stalls only in telemetry still leaves dynamic resolution blind to load.
   it('lowers resolution when active frames repeatedly stall above the old cutoff', () => {
-    const { perf, resize, canvas, frame } = setup();
-    for (let i = 1; i <= 40; i++) frame(16 + i * 500);
+    framePace.release();
+    framePace.held.reset();
+    const page = setup();
+    const { perf, resize, canvas } = page;
+    play(page, 16, 20, (at, drew) => at + (drew ? 500 : BEAT));
     expect(perf.frameMs).toBeGreaterThan(240);
     expect(perf.frameMs).toBeLessThanOrEqual(250);
     expect(perf.pixelRatio).toBeLessThan(perf.maxPixelRatio);
@@ -575,6 +582,93 @@ describe('frame quality sampling', () => {
     expect(resize).toHaveBeenCalled();
     // Resizing the canvas clears it: a black flash. Only the scene's own target may change.
     expect(canvas).not.toHaveBeenCalled();
+  });
+
+  /** The page at 60 Hz: `next` says when the refresh after one at `at` comes, `drew` or not. */
+  function play(page: ReturnType<typeof setup>, from: number, s: number, next: Next) {
+    const drawn: number[] = [];
+    let at = from;
+    while (at < from + s * 1000) {
+      const drew = framePace.draws(at);
+      if (drew) {
+        drawn.push(at);
+        page.frame(at);
+      }
+      at = next(at, drew);
+    }
+    return { at, drawn, gaps: drawn.slice(1).map((t, i) => t - drawn[i]!) };
+  }
+  type Next = (at: number, drew: boolean) => number;
+  const BEAT = 1000 / 60;
+  const every =
+    (beats: number): Next =>
+    (at) =>
+      at + BEAT * beats;
+
+  it('leaves everything as it is while the system holds the page at 30, 20 and 60 again', () => {
+    remember.mockClear();
+    framePace.release();
+    framePace.held.reset();
+    const page = setup();
+    let { at } = play(page, 1000, 10, every(1));
+    for (const beats of [2, 3]) {
+      const spell = play(page, at, 40, every(beats));
+      at = spell.at;
+      expect(page.perf.heldBack).toBe(true);
+      expect(page.perf.pixelRatio).toBe(2);
+      // A few refreshes left out to find out, then none.
+      expect(spell.gaps.filter((g) => g > BEAT * (beats + 0.5)).length).toBeLessThanOrEqual(6);
+    }
+    const after = play(page, at, 10, every(1));
+    expect(Math.max(...after.gaps)).toBeLessThan(BEAT * 1.5);
+    expect(page.perf).toMatchObject({ heldBack: false, pixelRatio: 2 });
+    expect(remember).not.toHaveBeenCalled();
+  });
+
+  it('restores the picture and the rate when a slow machine turns out to be held back', () => {
+    framePace.release();
+    framePace.held.reset();
+    const page = setup();
+    let { at } = play(page, 1000, 10, every(1));
+    at = play(page, at, 20, (t, drew) => t + (drew ? 2 : 1) * BEAT).at;
+    expect(page.perf.pixelRatio).toBeLessThan(2);
+    at = play(page, at, 30, every(2)).at;
+    expect(page.perf).toMatchObject({ heldBack: true, pixelRatio: 2 });
+    expect(framePace.every).toBe(1);
+  });
+
+  it('helps a truly weak machine at an uneven 35 to 40, and remembers it only when certain', () => {
+    remember.mockClear();
+    framePace.release();
+    framePace.held.reset();
+    const page = setup();
+    let { at } = play(page, 1000, 10, every(1));
+    let n = 0;
+    /** Two or one refreshes for a drawn frame by turns, never late after an empty one. */
+    const weak: Next = (t, drew) => t + (drew && n++ % 3 ? 2 : 1) * BEAT;
+    page.doc.hasFocus = () => false;
+    const slow = play(page, at, 40, weak);
+    at = slow.at;
+    expect(page.perf.heldBack).toBe(false);
+    expect(page.perf.pixelRatio).toBe(1);
+    expect(framePace.every).toBe(2);
+    expect(remember).not.toHaveBeenCalled();
+    page.doc.hasFocus = () => true;
+    play(page, at, 30, weak);
+    expect(remember).toHaveBeenCalled();
+  });
+
+  it('knows a very slow machine although its queued pictures delay the next refresh too', () => {
+    framePace.release();
+    framePace.held.reset();
+    const page = setup();
+    let queued = 0;
+    play(page, 1000, 30, (t, drew) => {
+      queued = drew ? Math.min(3, queued + 1) : queued - 1;
+      return t + (queued > 0 ? 6 : 1) * BEAT;
+    });
+    expect(page.perf.heldBack).toBe(false);
+    expect(page.perf.pixelRatio).toBe(1);
   });
 
   it('changes resolution only before a frame is drawn, never after', () => {

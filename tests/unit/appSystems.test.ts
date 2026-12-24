@@ -235,7 +235,6 @@ it('resumes dive clocks and quality sampling without counting paused or hidden t
     // Phone keyboard/share/address-bar interruptions need no visibility event.
     // Pairs before one RAF coalesce; active frames still reach quality sampling.
     ctx.input.touchActive = true;
-    // 6.5 s of play: the first four never step the resolution down.
     for (let i = 0; i < 130; i++) {
       const before = perf.frameMs;
       for (let pair = 0; pair < 3; pair++) {
@@ -250,6 +249,12 @@ it('resumes dive clocks and quality sampling without counting paused or hidden t
       expect(stats.snapshot().elapsedS).toBeCloseTo(active);
     }
     expect(perf.frameMs).toBeGreaterThan(45);
+    // Slow only where something was drawn: the machine's own doing, so the resolution goes down.
+    for (let i = 0; i < 200; i++) {
+      const drawn = frames.length;
+      step(now);
+      now += frames.length > drawn ? 50 : 17;
+    }
     expect(perf.pixelRatio).toBeLessThan(2);
     expect(ctx.resize).toHaveBeenCalled();
     // Camera/UI animation time still advances during frozen frames.

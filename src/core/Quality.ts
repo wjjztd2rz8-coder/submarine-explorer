@@ -368,6 +368,21 @@ export class DynamicResolution {
     );
   }
 
+  /** Frames come too slowly for the ordinary rate, or for a fast display's while that is tried. */
+  get over(): boolean {
+    const budget = this.fast ? this.displayMs * DISPLAY_SLACK : this.cfg.budgetMs;
+    return this.settleS <= 0 && this.ema > budget * this.cfg.overBudgetFactor;
+  }
+
+  /** The slow frames were not the picture's fault: back to `ratio`, and none of it counts against it. */
+  restore(ratio: number): number {
+    this.ratio = ratio;
+    this.ema = this.overS = this.underS = this.cooldownS = 0;
+    this.failures.clear();
+    this.givenUp = Infinity;
+    return ratio;
+  }
+
   /** A dive is about to be handed over. */
   settle(): void {
     this.settleS = SETTLE_S;
@@ -376,6 +391,11 @@ export class DynamicResolution {
   /** Learn the display's rate; every shown frame counts, also in menus and the fall. */
   observe(frameMs: number): void {
     this.screen.add(frameMs);
+  }
+
+  /** Following a fast display's own rate. */
+  private get fast(): boolean {
+    return this.displayMs < FAST_DISPLAY_MS && this.fastHoldS <= 0;
   }
 
   /** The display's own frame (ms), as far as it is worth following. */
@@ -401,7 +421,7 @@ export class DynamicResolution {
       this.cooldownS -= dtS;
       return null;
     }
-    const fast = this.displayMs < FAST_DISPLAY_MS && this.fastHoldS <= 0;
+    const { fast } = this;
     const budget = fast ? this.displayMs * DISPLAY_SLACK : this.cfg.budgetMs;
     const sharp = Math.min(
       this.maxRatio,

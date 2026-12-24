@@ -16,8 +16,8 @@
 import { DynamicResolution, noteTooHeavy } from '../../core/Quality.js';
 import type { GameContext, ShellContext } from '../context.js';
 import type { GameSystem } from '../System.js';
+import { screenRate } from '../../util/frameClock.js';
 import { framePace } from '../../util/framePace.js';
-import { SpareTime } from '../../util/spareTime.js';
 import { drawnPixelRatio, sceneScale } from '../../render/sceneScale.js';
 
 /** The live `window.__game.perf` shape. */
@@ -34,7 +34,7 @@ export interface PerfStats {
   /** `pixelRatio / maxPixelRatio`: 1 at full resolution. */
   readonly resolutionScale: number;
   readonly dynamicResolution: boolean;
-  /** Frames come slowly although their work is done early: a covered window, most likely. */
+  /** Something outside slows the page: a covered window or a battery saver, most likely. */
   readonly heldBack: boolean;
   /** Objects attached to the main scene, including hidden meshes and groups. */
   readonly sceneObjects: number;
@@ -44,7 +44,7 @@ export interface PerfStats {
 }
 
 /** This long without keeping up is no passing load. */
-const TOO_HEAVY_S = 8;
+const TOO_HEAVY_S = 20;
 
 /** Is dynamic resolution on for this dive? */
 export function dynamicResolutionEnabled(
@@ -64,8 +64,8 @@ export function createQualitySystem(): GameSystem<
   let lastNowMs: number | null = null;
   let frameMs = 0;
   let strugglingS = 0;
-  const spare = new SpareTime();
-  let began = 0;
+  /** The ratio before frames became slow. */
+  let goodRatio = 0;
   /** Decided after one frame, applied before the next is drawn. */
   let pending: number | null = null;
   return {
@@ -103,7 +103,7 @@ export function createQualitySystem(): GameSystem<
         },
         dynamicResolution: dynres !== null,
         get heldBack() {
-          return spare.heldBack;
+          return framePace.held.verdict === 'held';
         },
         get sceneObjects() {
           let count = 0;
@@ -121,7 +121,6 @@ export function createQualitySystem(): GameSystem<
     },
     frame: {
       'gate.shell': (_f, ctx) => {
-        began = performance.now();
         if (pending === null || !dynres) return;
         // Low draws the dive straight to the canvas; resizing that is safe only here, before a draw.
         if (ctx.atmoTier?.post === false) ctx.renderer.setPixelRatio(pending);
@@ -130,6 +129,9 @@ export function createQualitySystem(): GameSystem<
         ctx.resize();
       },
       'late.perf': (f, ctx) => {
+        const config = ctx.config.quality.dynamicResolution;
+        const { held } = framePace;
+        held.suspect = false;
         const ms = lastNowMs === null ? 0 : Math.min(250, f.nowMs - lastNowMs);
         lastNowMs = f.nowMs;
         // Exclude interrupted intervals; real stalls still count, with bounded influence.
@@ -139,17 +141,26 @@ export function createQualitySystem(): GameSystem<
         frameMs = frameMs ? frameMs + (ms - frameMs) * 0.1 : ms;
         // Building a site behind the fall says nothing about what the dive will cost.
         if (ctx.descent?.active) return dynres?.observe(ms);
-        spare.ask(ctx.renderer.getContext?.() as WebGL2RenderingContext | null, ms, began);
-        // A covered window: neither a smaller picture nor fewer of them would help.
-        if (spare.heldBack && framePace.every === 1) {
+        const over = dynres ? dynres.over : frameMs > config.budgetMs * config.overBudgetFactor;
+        if (dynres && !over) goodRatio = dynres.pixelRatio;
+        held.suspect = over;
+        if (held.verdict === 'held') {
+          // Neither a smaller picture nor fewer of them would help.
+          framePace.release();
           strugglingS = 0;
+          if (dynres && dynres.pixelRatio < goodRatio) pending = dynres.restore(goodRatio);
           return dynres?.observe(ms);
         }
+        // Change nothing on slow frames until it is known whose fault they are.
+        const beat = screenRate.intervalMs || 1000 / 60;
+        if (over && ms > beat * 1.5 && held.verdict === null) return dynres?.observe(ms);
         pending = dynres?.update(ms) ?? pending;
         framePace.learn(ms, !dynres || dynres.pixelRatio <= dynres.minRatio);
         if (ctx.quality.source !== 'auto') return;
         strugglingS = dynres?.struggling ? strugglingS + ms / 1000 : 0;
-        if (strugglingS > TOO_HEAVY_S) noteTooHeavy(ctx.tier);
+        // Lasting for days, so only what is certain: proven slow just now, in a window in use.
+        const certain = held.verdict === 'free' && document.hasFocus();
+        if (strugglingS > TOO_HEAVY_S && certain) noteTooHeavy(ctx.tier);
       },
     },
   };

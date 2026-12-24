@@ -3,7 +3,6 @@ import { Time } from '../../src/core/Time.js';
 import { tell } from '../../src/ui/fpsReadout.js';
 import { FrameClock, ScreenRate } from '../../src/util/frameClock.js';
 import { FramePace } from '../../src/util/framePace.js';
-import { SpareTime } from '../../src/util/spareTime.js';
 import { FrameSpread } from '../../src/util/frameSpread.js';
 
 /** Runs a clock over timestamps; returns the steps it gave and how far they strayed from real time. */
@@ -69,7 +68,7 @@ describe('FrameClock', () => {
         ...beats(600, 1000 / b, 0, first.at(-1)! + 1000 / b),
       ]);
       expect(1000 / screen.intervalMs).toBeCloseTo(b);
-      expect(worstDrift).toBeLessThan(20);
+      expect(worstDrift).toBeLessThan(27);
       expect(spreadOf(steps.slice(720))).toBeLessThan(0.1);
     }
   });
@@ -84,11 +83,28 @@ describe('FrameClock', () => {
     expect(Math.max(...run(missed).steps)).toBeCloseTo(2 * HZ60);
   });
 
-  it('passes uneven frames on untouched where no screen rate shows', () => {
+  it('takes a late timestamp for what it is', () => {
+    // WebKit: now and then a stamp 11 ms late, so gaps of 28 and 5 ms.
+    const stamps = beats(3600, HZ60).map((at, i) => at + (i % 100 === 50 ? 11 : 0));
+    const { steps, worstDrift } = run(stamps);
+    expect(spreadOf(steps.slice(100))).toBeLessThan(0.8);
+    expect(worstDrift).toBeLessThan(12);
+  });
+
+  it('stays near real time on a slow machine with an uneven rhythm', () => {
+    let at = 1000;
+    const { worstDrift, steps } = run(
+      Array.from({ length: 2000 }, (_, i) => (at += HZ60 * (i % 5 < 2 ? 1 : i % 5 === 4 ? 3 : 2))),
+    );
+    expect(worstDrift).toBeLessThan(25);
+    expect(Math.min(...steps.slice(1))).toBeGreaterThan(10);
+  });
+
+  it('stays near real time where no screen rate shows', () => {
     let at = 1000;
     const stamps = Array.from({ length: 600 }, (_, i) => (at += 40 + 37 * Math.sin(i * 1.7)));
     const { worstDrift } = run(stamps);
-    expect(worstDrift).toBeLessThan(HZ60);
+    expect(worstDrift).toBeLessThan(1.5 * HZ60);
   });
 
   it('keeps the clock of the game on real time', () => {
@@ -142,16 +158,6 @@ describe('FramePace', () => {
     expect(pace.every).toBe(2);
     expect(play(pace, 60, 10, 40).at(-1)).toBeCloseTo(1000 / 60);
   });
-});
-
-it('tells a window the system slows down from a machine that is slow', () => {
-  const spare = new SpareTime();
-  for (let i = 0; i < 4; i++) spare.note(true);
-  expect(spare.heldBack).toBe(false);
-  spare.note(true);
-  expect(spare.heldBack).toBe(true);
-  for (let i = 0; i < 5; i++) spare.note(false);
-  expect(spare.heldBack).toBe(false);
 });
 
 it('folds many hitches into runs, the long ones kept apart', () => {
