@@ -6,10 +6,10 @@
  *   urgent     hull, supplies and seabed warnings
  *   scan       a find being recorded
  *   discovery  a result: New Journal entry, a sample, a sighting
- *   hint       the tutorial step or a one-shot contextual hint
+ *   hint       a one-shot contextual hint
  *   objective  the standing "where next" line
  *
- * Hints and tutorial steps are timed or one-shot, so they preempt the standing
+ * Hints are timed or one-shot, so they preempt the standing
  * objective line; otherwise the objective would hide them for the whole dive.
  */
 
@@ -37,8 +37,6 @@ export interface GuidanceMessage {
   tone: GuidanceTone;
   /** A progress ring with a short label (percent or range). */
   ring?: { progress: number; label: string };
-  /** Tutorial step id; the slot shows a Skip button for it. */
-  step?: string;
   /** Shows a Skip button that calls this. */
   onSkip?: () => void;
 }

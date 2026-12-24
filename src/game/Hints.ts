@@ -24,7 +24,7 @@ export interface HintLabels {
 export const HINT_TEXT: Record<HintId, (l: HintLabels) => string> = {
   'battery-low': (l) => `Battery low. Ascend or turn off lights (${l.lights}).`,
   'near-hull': () => 'Near hull rating. Ascend to ease pressure.',
-  creature: (l) => `Animal nearby. Hold your lamps on it, or use ${l.photo} for a photo.`,
+  creature: (l) => `Animal nearby. Go close to record it, or use ${l.photo} for a photo.`,
 };
 
 export interface HintContext {
@@ -35,7 +35,7 @@ export interface HintContext {
   /** Opening grace period and authored-depth suppression have cleared. */
   hullHintEligible: boolean;
   creatureInView: boolean;
-  /** False while a menu, the tutorial or a debrief owns the screen. */
+  /** False while a menu, the first controls to learn or a debrief own the screen. */
   canShow: boolean;
 }
 

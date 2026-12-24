@@ -390,12 +390,17 @@ describe('save schema soak', () => {
     const storage = new MemoryStorage();
     storage.setItem(
       ONBOARD_STORAGE_KEY,
-      JSON.stringify({ version, tutorialDone: true, seenHints: ['rov', 'battery-low', 'unknown'] }),
+      JSON.stringify({
+        version,
+        tutorialDone: true,
+        used: ['ping', 'fly'],
+        seenHints: ['rov', 'battery-low', 'unknown'],
+      }),
     );
     const save = new TutorialSave(storage);
     expect(save.get()).toEqual({
       version: 1,
-      tutorialDone: true,
+      used: ['ping'],
       seenHints: ['battery-low'],
     });
     expect(JSON.parse(storage.getItem(ONBOARD_STORAGE_KEY)!)).toEqual(save.get());
@@ -452,7 +457,7 @@ describe('damaged localStorage recovery', () => {
     [PHOTO_STORAGE_KEY, (storage: MemoryStorage) => new PhotoStore(storage).save(photo)],
     [
       ONBOARD_STORAGE_KEY,
-      (storage: MemoryStorage) => new TutorialSave(storage).save({ tutorialDone: true }),
+      (storage: MemoryStorage) => new TutorialSave(storage).save({ used: ['ping'] }),
     ],
   ] as const;
 
@@ -521,8 +526,8 @@ describe('damaged localStorage recovery', () => {
     expect(photos.photos).toEqual([]);
     expect(photos.save(photo).saved).toBe(true);
     const onboard = new TutorialSave(storage);
-    expect(onboard.get().tutorialDone).toBe(false);
-    onboard.save({ tutorialDone: true });
+    expect(onboard.get().used).toEqual([]);
+    onboard.save({ used: ['ping'] });
     expect(new Save({ config: DEFAULT_CONFIG, storage }).get().captions).toBe(true);
     expect(new Input({ storage }).getAction('thrustForward')?.keys).toEqual(['KeyI']);
     expect(new ProgressSave(storage).get()).toEqual(progress.get());

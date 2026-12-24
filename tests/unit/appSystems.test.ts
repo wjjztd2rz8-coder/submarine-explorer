@@ -373,7 +373,7 @@ describe('createSystems', () => {
     // Find marks step around the completed HUD, including scan rewards.
     for (const hook of ['hud.draw: hud', 'hud.draw: onboard', 'play.mission: mission'])
       expect(runner.order.indexOf(hook)).toBeLessThan(runner.order.indexOf('render.prepare: ping'));
-    // Tutorial and sonar still receive this frame's objective before drawing.
+    // The control cues and sonar still receive this frame's objective before drawing.
     expect(runner.order.indexOf('guide.waypoints: waypoints')).toBeLessThan(
       runner.order.indexOf('hud.draw: onboard'),
     );
@@ -396,7 +396,11 @@ describe('Journal gamepad input through the freeze gate', () => {
       const ctx = {
         descent: NO_DESCENT,
         app: { state: 'dive' },
-        discovery: { guide, update, scanner: { setObjective: vi.fn() } },
+        discovery: {
+          guide,
+          update,
+          scanner: { setObjective: vi.fn(), view: { candidateId: null } },
+        },
         headlights: { on: true },
         rig: {},
       } as unknown as GameContext;

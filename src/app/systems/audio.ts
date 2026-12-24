@@ -91,7 +91,10 @@ export const audioSystem: GameSystem = {
       // Photo mode freezes physics but keeps its shutter and ambience available.
       const falling = ctx.audio.isFalling;
       // The fall ends part way through a frame that began frozen; that frame must not duck the sound.
-      const covered = f.shellFrozen && !((falling || wasFalling) && ctx.app.state !== 'pause');
+      // A find's picture freezes the boat, not the sea: the chord and the score play on over it.
+      const picture = !!ctx.discovery.reveal?.playing;
+      const covered =
+        f.shellFrozen && !((falling || wasFalling || picture) && ctx.app.state !== 'pause');
       wasFalling = falling;
       ctx.audio.setPaused(covered || ctx.discovery.debrief.isOpen);
       if (f.frozen) {

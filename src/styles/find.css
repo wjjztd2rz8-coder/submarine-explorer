@@ -1,4 +1,4 @@
-/* Marks over the water (ui/FindMarks.ts): the recording ring and the ticks
+/* Marks over the water (ui/FindMarks.ts): the subject that can be recorded and the ticks
    that point to an answer out of sight. */
 .find-marks {
   position: fixed;
@@ -14,23 +14,55 @@ body[data-app-state='home'] .find-marks,
 body[data-app-state='pause'] .find-marks {
   display: none;
 }
-.find-ring {
+.find-mark {
   position: absolute;
   left: 0;
-  top: 0;
+  bottom: 100%;
+  width: 0;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  color: #fff3e4;
+  text-shadow:
+    0 0 4px rgba(0, 0, 0, 0.95),
+    0 0 16px rgba(0, 0, 0, 0.9);
+}
+.find-mark[hidden] {
+  display: none;
+}
+.find-ring {
   width: 72px;
   height: 72px;
+  margin: 6px -36px -36px;
   fill: none;
-  filter: drop-shadow(0 0 6px rgba(255, 207, 158, 0.55));
+  filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.8));
 }
 .find-ring-track {
-  stroke: rgba(255, 231, 206, 0.22);
-  stroke-width: 1;
+  stroke: rgba(255, 243, 228, 0.6);
+  stroke-width: 1.5;
 }
 .find-ring-arc {
-  stroke: #ffe7ce;
-  stroke-width: 1.6;
-  stroke-linecap: round;
+  stroke: #ffd9a8;
+  stroke-width: 4.5;
+}
+.find-mark b {
+  width: max-content;
+  max-width: min(300px, 48vw);
+  font:
+    600 20px/1.2 'Source Serif 4',
+    Georgia,
+    serif;
+}
+.find-mark span {
+  margin-top: 3px;
+  width: max-content;
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffd9a8;
+}
+.find-mark.is-pressed .find-ring-track {
+  stroke: #fff;
+  stroke-width: 2.5;
 }
 .find-tick {
   position: absolute;

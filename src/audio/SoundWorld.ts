@@ -20,7 +20,6 @@ import {
   playFind,
   playLamps,
   playMilestone,
-  playNotice,
   playRepeatFind,
   playServo,
   playShutter,
@@ -171,7 +170,8 @@ export class SoundWorld {
       this.recording = null;
       if (firstTime) {
         playFind(engine, bank, this.site.quietFinds === true);
-        this.score.rest(22);
+        // The next phrase comes soon after the chord has gone.
+        this.score.rest(11);
         this.say('discovery', this.site.quietFinds ? 'A low chord' : 'A chord opens', 3);
       } else {
         playRepeatFind(engine);
@@ -222,9 +222,6 @@ export class SoundWorld {
   manipulator(): void {
     playServo(this.engine);
     this.say('servo', 'Manipulator arm', 1.5);
-  }
-  notice(): void {
-    playNotice(this.engine);
   }
 
   // ------------------------------------------------------------------ hand-overs

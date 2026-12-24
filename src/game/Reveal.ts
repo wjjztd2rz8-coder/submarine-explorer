@@ -232,5 +232,9 @@ export interface RevealController {
   readonly subject?: Vector3 | null;
   /** The find is the ground itself, with no set piece on it. */
   readonly landscape?: boolean;
+  /** Where the authored picture is taken from; null once the camera is on its way back. */
+  readonly eye?: Vector3 | null;
+  /** The picture is up and nothing covers it. */
+  readonly playing?: boolean;
   skip(): void;
 }

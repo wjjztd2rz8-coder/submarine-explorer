@@ -1,13 +1,14 @@
 /**
- * Onboarding: the first-dive tutorial and one-shot contextual hints offered to
- * the guidance slot. Reads input state and game events without changing piloting input.
+ * Onboarding: the controls a player has not used yet, named on screen until
+ * they have, and one-shot contextual hints offered to the guidance slot. Reads
+ * input state and game events without changing piloting input.
  */
 
 import type { InputDevice } from '../../ui/ControlsCard.js';
 import { HINT_TEXT, HintEngine, creatureHintAllowed, hullHintAllowed } from '../../game/Hints.js';
 import type { HintLabels } from '../../game/Hints.js';
-import { Tutorial, tutorialText } from '../../game/Tutorial.js';
-import type { TutorialKeys } from '../../game/Tutorial.js';
+import { ControlCues, type CueId } from '../../game/ControlCues.js';
+import { ControlCuesView, type CueWords } from '../../ui/ControlCues.js';
 import { TutorialSave } from '../../game/TutorialSave.js';
 import type { GuidanceKind } from '../../game/Guidance.js';
 import type { ActionId } from '../../core/Input.js';
@@ -22,7 +23,8 @@ const slotBusy = (kind: GuidanceKind | null): boolean =>
 export function createOnboardSystem(): GameSystem {
   const cleanup = new Disposables();
   let ctxRef: GameContext | null = null;
-  let tutorial = new Tutorial(false);
+  let cues = new ControlCues();
+  let view: ControlCuesView | null = null;
   let hints = new HintEngine();
   let store = new TutorialSave(null);
   let diveS = 0;
@@ -32,25 +34,44 @@ export function createOnboardSystem(): GameSystem {
   const padLabel = (id: ActionId, fallback: string): string =>
     ctxRef?.input.actions.find((a) => a.id === id)?.pad ?? fallback;
 
-  const tutorialKeys = (device: InputDevice): TutorialKeys => {
-    const input = ctxRef!.input;
-    const key = (id: ActionId): string => input.primaryKeyLabel(id);
-    if (device === 'gamepad')
-      return {
-        move: 'Left stick',
-        turn: 'Left stick',
-        rise: padLabel('ballastBlow', 'A'),
-        sink: padLabel('ballastFlood', 'B'),
-        ping: padLabel('ping', 'Left bumper'),
-      };
-    return {
-      move: key('thrustForward'),
-      turn: `${key('yawPort')} or ${key('yawStarboard')}`,
-      rise: key('ballastBlow'),
-      sink: key('ballastFlood'),
-      ping: key('ping'),
+  const words =
+    (device: InputDevice) =>
+    (id: CueId): CueWords => {
+      const key = (action: ActionId): string => ctxRef!.input.primaryKeyLabel(action);
+      // "A / cross": the first name is enough in a line this short.
+      const pad = (action: ActionId, fallback: string): string =>
+        padLabel(action, fallback).split(' / ')[0]!;
+      const pick = (keyboard: string, gamepad: string, touch: string): string =>
+        device === 'touch' ? touch : device === 'gamepad' ? gamepad : keyboard;
+      switch (id) {
+        case 'move': {
+          const keys = (['thrustForward', 'yawPort', 'yawStarboard'] as const).map(key).join(' ');
+          return {
+            verb: pick('Hold', 'Push', 'Drag'),
+            control: pick(keys, 'Left stick', 'the left pad'),
+            does: 'to move and turn',
+          };
+        }
+        case 'ping':
+          return {
+            verb: pick('Press', 'Press', 'Tap'),
+            control: pick(key('ping'), pad('ping', 'Left bumper'), 'Ping'),
+            does: 'to ping',
+          };
+        case 'up':
+          return {
+            verb: pick('Hold', 'Hold', 'Push'),
+            control: pick(key('ballastBlow'), pad('ballastBlow', 'A'), 'the right slider up'),
+            does: pick('to go up', 'to go up', 'to rise'),
+          };
+        case 'down':
+          return {
+            verb: pick('Hold', 'Hold', 'Pull'),
+            control: pick(key('ballastFlood'), pad('ballastFlood', 'B'), 'the right slider down'),
+            does: pick('to go down', 'to go down', 'to sink'),
+          };
+      }
     };
-  };
 
   const hintLabels = (device: InputDevice): HintLabels => {
     const input = ctxRef!.input;
@@ -66,48 +87,37 @@ export function createOnboardSystem(): GameSystem {
     };
   };
 
-  const finishTutorial = (): void => store.save({ tutorialDone: true });
+  const learned = (): void => store.save({ used: [...cues.used] });
 
   return {
     name: 'onboard',
     dispose: () => cleanup.dispose(),
     init(ctx) {
       ctxRef = ctx;
-      const { bus, params } = ctx;
+      const { bus } = ctx;
       store = new TutorialSave();
       const record = store.get();
-      const forced = params.get('tutorial');
-      tutorial = new Tutorial(forced === '1' || (forced !== '0' && !record.tutorialDone));
+      cues = new ControlCues(record.used);
       hints = new HintEngine(record.seenHints);
-
-      ctx.guidance.setSkipHandler(() => {
-        if (tutorial.skipStep()) onAdvance();
-      });
-      cleanup.add(() => ctx.guidance.setSkipHandler(null));
-
+      view = new ControlCuesView();
+      cleanup.add(() => view?.dispose());
       cleanup.add(
         bus.on('sonar:ping', ({ auto }) => {
-          if (!auto && tutorial.notify('ping')) onAdvance();
+          if (!auto && cues.pinged()) learned();
         }),
       );
-      cleanup.add(
-        bus.on('scan:complete', () => {
-          if (tutorial.notify('scan:complete')) onAdvance();
-        }),
-      );
+      cleanup.add(bus.on('scan:complete', () => cues.restart()));
       cleanup.add(
         bus.on('mission:started', () => {
           diveS = 0;
           startDepth = null;
-          tutorial.forgetEarly();
+          cues.restart();
         }),
       );
 
       ctx.expose({
         onboard: {
-          get tutorial() {
-            return tutorial;
-          },
+          cues,
           hints,
           store,
         },
@@ -141,35 +151,29 @@ export function createOnboardSystem(): GameSystem {
         const firstTarget = f.nextScanObjective
           ? ctx.discovery.scanner.getTargets().find((t) => t.id === f.nextScanObjective?.poiId)
           : undefined;
-        const targetGapM = firstTarget ? Math.abs(f.sub.depth - firstTarget.position.y) : undefined;
-        if (tutorial.active && playing) {
-          if (
-            tutorial.update({
-              dt: f.dt,
-              throttle: f.state.throttle,
-              yaw: f.state.yaw,
-              ballast: f.state.ballast,
-              targetGapM,
-            })
-          )
-            onAdvance();
-        }
+        const targetGapM =
+          firstTarget && startDepth !== null
+            ? Math.abs(f.sub.depth - firstTarget.position.y)
+            : undefined;
+        const offered = ctx.discovery.scanner.view.candidateId !== null;
+        const running = playing && !f.blocked && !ctx.descent.active;
+        if (
+          running &&
+          cues.update({
+            dt: f.dt,
+            throttle: f.state.throttle,
+            yaw: f.state.yaw,
+            ballast: f.state.ballast,
+            inReach: offered,
+            depthGapM: targetGapM,
+          })
+        )
+          learned();
+        // A signature moment says for itself what to press.
+        const visible = running && !document.body.dataset.moment ? cues.visible : [];
+        view?.show(visible, words(device));
 
         const guidance = ctx.guidance;
-        const step = tutorial.step;
-        guidance.offer(
-          'tutorial',
-          'hint',
-          step && playing
-            ? {
-                kicker: '',
-                text: tutorialText(step.id, device, tutorialKeys(device)),
-                tone: 'cyan',
-                step: step.id,
-              }
-            : null,
-        );
-
         if (!playing) {
           guidance.offer('hint', 'hint', null);
           return;
@@ -190,7 +194,7 @@ export function createOnboardSystem(): GameSystem {
             !slotBusy(guidance.kind) &&
             !ctx.cameraTips.moved &&
             (ctx.life?.targets.length ?? 0) > 0,
-          canShow: !tutorial.active,
+          canShow: visible.length === 0,
         });
         if (id) {
           creatureHint = id === 'creature';
@@ -211,12 +215,4 @@ export function createOnboardSystem(): GameSystem {
       },
     },
   };
-
-  function onAdvance(): void {
-    if (tutorial.active) return;
-    finishTutorial();
-    creatureHint = false;
-    const guide = ctxRef?.controlsCard?.device === 'touch' ? 'How to play' : 'The Controls guide';
-    ctxRef?.guidance.notice(`Nice work. ${guide} is always in the Pause menu.`);
-  }
 }

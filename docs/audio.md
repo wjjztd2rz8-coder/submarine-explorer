@@ -48,7 +48,7 @@ sends (after volumes) -> space ------------------------+
 ```
 
 The master volume is after the limiter, so it never changes the balance. A ping lowers the water and the score;
-a find lowers the water and the boat. Everything tonal is in D. Low notes carry strong overtones, because a
+a find sinks the score by about 6 dB over a second and a half and lowers the water and the boat gently. The audio context keeps running while a find's picture is up. Everything tonal is in D. Low notes carry strong overtones, because a
 phone speaker plays little below about 350 Hz.
 
 ## Measuring

@@ -7,6 +7,7 @@ body.is-revealing .photo-mode {
   pointer-events: none !important;
 }
 .discovery-reveal {
+  -webkit-tap-highlight-color: transparent;
   position: fixed;
   inset: 0;
   z-index: 180;

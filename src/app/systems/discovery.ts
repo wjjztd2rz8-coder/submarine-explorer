@@ -7,10 +7,14 @@
 
 import { Discovery } from '../../game/Discovery.js';
 import { scanObjectiveFrom } from '../../game/Mission.js';
+import { PressToRecord } from '../../game/Ping.js';
+import { DEFAULT_SCAN } from '../../core/Config.js';
 import type { GameSystem } from '../System.js';
 import { Disposables } from '../Disposables.js';
 
 const cleanup = new Disposables();
+/** Tap to ping, hold to record: one control read once a frame. */
+export const press = new PressToRecord(DEFAULT_SCAN.tapSeconds);
 
 export const discoverySystem: GameSystem = {
   name: 'discovery',
@@ -41,6 +45,8 @@ export const discoverySystem: GameSystem = {
         if (state !== 'dive') discovery.overlay.setSuppressed(true);
       }),
     );
+    press.reset();
+    cleanup.add(bus.on('scan:complete', () => press.recorded()));
     ctx.expose({
       scanner: discovery.scanner,
       discoveries: discovery.store,
@@ -70,15 +76,23 @@ export const discoverySystem: GameSystem = {
         f.sampled.toggleGuide
           ? { ...f.state, toggleGuide: true }
           : f.state;
-      // By day the water itself lights the subject; in the dark only the lamps do.
-      ctx.discovery.scanner.lit = ctx.headlights.on || f.atmo.daylight > 0.25;
-      ctx.discovery.scanner.held = !!ctx.moment?.holdFinds;
+      const { scanner } = ctx.discovery;
+      scanner.held = !!ctx.moment?.holdFinds;
+      let play = input;
+      if (f.frozen || f.blocked || ctx.photoMode?.active) press.reset();
+      else {
+        const { ping = false, pingHeld = false, scan } = f.state;
+        const record = press.update(f.dt, ping, pingHeld, scan, scanner.view.candidateId !== null);
+        play = { ...input, scan: record };
+        // In the dark a find is a picture of what the lamps show: light it.
+        if (record && !ctx.headlights.on && f.atmo.daylight < 0.25) ctx.headlights.setEnabled(true);
+      }
       ctx.discovery.update(
         f.steps * f.fixedDt,
         f.dt,
         f.pilotPosition,
         f.pilotForward,
-        ctx.missionRouter?.debriefOpen ? { ...input, scan: false } : input, // No beam under the debrief
+        ctx.missionRouter?.debriefOpen ? { ...play, scan: false } : play, // No beam under the debrief
         f.clockDt,
         f.frozen || f.blocked || ctx.app.state !== 'dive' || !!ctx.missionRouter?.debriefOpen,
       );

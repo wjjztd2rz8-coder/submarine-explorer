@@ -64,7 +64,7 @@ const HOW_TO_PLAY: readonly HowToGroup[] = [
       {
         id: 'record',
         label: 'Record',
-        words: 'Hold your lamps on a find',
+        words: 'Near a find, hold the same button',
         art:
           '<path d="M6 26 30 18V46L6 38Z"/>' +
           '<circle cx="46" cy="32" r="13"/>' +

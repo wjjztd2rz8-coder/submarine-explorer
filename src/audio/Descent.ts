@@ -196,7 +196,8 @@ export class Descent {
       const breath = 0.86 + 0.14 * Math.sin(now / (3.1 + i * 0.73) + i * 2.1);
       this.chord.voices[i]!.to(level * breath, slew);
     });
-    this.chord.level.to(0.075 * open, over ? 1.6 : 1.2);
+    // On the home screen it is a held note under the swell, not a tune over it.
+    this.chord.level.to((this.falling || over ? 0.075 : 0.036) * open, over ? 1.6 : 1.2);
     this.chord.hz.to(lerp(2400, 640, clamp01(share * 1.25)), 0.8);
 
     // The surface. Air goes first, within a boat's length; the weight of the swell is felt far below.

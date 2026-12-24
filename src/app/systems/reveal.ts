@@ -33,6 +33,8 @@ export function createRevealSystem(): GameSystem {
   let gestures: RevealGestures | null = null;
   let subject: Object3D | null = null;
   const lookAt = new Vector3();
+  /** Where the authored picture is taken from: the light is set for this and stays put. */
+  const eye = new Vector3();
   let clearRect: RevealViewRect | null = null;
   let frameScale = 1;
   let frameWidth = 0;
@@ -61,10 +63,17 @@ export function createRevealSystem(): GameSystem {
         get active() {
           return queue.active;
         },
+        /** A find's picture is up and nothing (menu, Journal, hidden tab) covers it. */
+        get playing() {
+          return queue.active && !interrupted;
+        },
         skip,
         /** What the camera looks at, so the lamps can too. */
         get subject() {
           return queue.current ? lookAt : null;
+        },
+        get eye() {
+          return queue.current && !returning ? eye : null;
         },
         /** The find is the lie of the land itself: no set piece stands there. */
         get landscape() {
@@ -252,6 +261,17 @@ export function createRevealSystem(): GameSystem {
                 frameWidth = width;
                 frameHeight = height;
                 lookAt.copy(frame.target);
+                if (opening) {
+                  const turn = frame.azimuth + frame.sweep / 2;
+                  const flat = Math.cos(frame.elevation) * frame.distance;
+                  eye
+                    .set(
+                      Math.sin(turn) * flat,
+                      Math.sin(frame.elevation) * frame.distance,
+                      Math.cos(turn) * flat,
+                    )
+                    .add(frame.target);
+                }
                 if (opening) ctx.rig.beginReveal(frame);
                 else ctx.rig.reframeReveal(frame);
               };

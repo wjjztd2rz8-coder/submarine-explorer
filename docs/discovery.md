@@ -56,10 +56,10 @@ entry `debris`. Entry `site` is unreferenced, so it starts unlocked.
 Candidates must be within `radius_m` (3D distance) and
 `Config.scan.coneHalfAngleDeg` (35°) of `sub.getForward()`.
 Inside `closeRangeM` (25 m) the facing test is skipped. An eligible mission
-objective takes priority over nearer POIs or samples; otherwise the nearest
-eligible fixed contact wins, with wildlife as the fallback. An active scan
+objective gets a head start over other POIs or samples; otherwise the
+candidate is the one nearest the middle of the screen. An active scan
 keeps its target while that target remains eligible. While `InputState.scan`
-is held (G / gamepad RB) or the pilot simply keeps it in view, progress grows by `dt / scan_seconds`.
+is held (see the find flow below) progress grows by `dt / holdSeconds`.
 
 - Released, out of range or off-facing → one `scan:aborted`. Progress then
   decays at `decayPerSecond` (0.35/s), so a target re-acquired quickly resumes.
@@ -102,22 +102,27 @@ store in-memory only. Nothing ever throws.
 | Key           | Action                                                                  |
 | ------------- | ----------------------------------------------------------------------- |
 | E / LB        | ping (`InputState.ping`)                                                |
-| G (hold) / RB | record now (`InputState.scan`)                                          |
+| E / LB (hold) | record the offered subject (`InputState.pingHeld`)                      |
+| G / RB (hold) | the same (`InputState.scan`)                                            |
 | J             | toggle field guide (`toggleGuide` action, added to `src/core/Input.ts`) |
 | Esc           | close the field guide, then the debrief                                 |
 
 **The find flow.** Ping (E, PING, left bumper), see something answer, fly to it
-and keep the lamps on it. `Scanner.aimed()` starts a recording by itself once the
-boat has moved `aim.armM`, the lamps are lit, and the target has been inside the
-aim cone and `aim.reach` of its radius for `aim.dwellS`. Waiting farther out works
-too, a little later. Holding the scan key still records at once from anywhere in
-range. The objective always comes first: a passing animal cannot take the lamps
-while it is near.
+and hold the same control. Nothing records by itself. `Scanner` offers one
+candidate at a time: whatever is in range and nearest the middle of the screen
+(`viewAngle`), with a head start for the objective (`objectiveBonusDeg`) and for
+the one already offered (`keepBonusDeg`). Animals are offered only close by and
+near the middle, never while the objective is in reach and never before a dive's
+first find. `PressToRecord` (game/Ping.ts) splits the control: with nothing
+offered the ping leaves on the press; with a subject offered a press shorter than
+`tapSeconds` pings on release and a longer one records for `holdSeconds`. Pressing
+the subject on screen, G and the right bumper only record. While recording the
+lamps swing to the subject; let go and they return to the heading.
 
-`FindMarks` draws a ring on the subject that closes as it is recorded, and ticks
+`FindMarks` draws the subject's name, how to record it and a ring that closes, and ticks
 at the edge of the view towards answers that are out of sight. `ScanOverlay`
 offers one line of words: the goal and its distance, the one thing in the way
-(depth, lamps, an obstacle), and a direction after `PING.helpWordsS` without
+(depth, an obstacle), and a direction after `PING.helpWordsS` without
 progress. Finds that are not objectives show `New in the Journal`.
 
 Objectives follow `nextScanObjective`: unfinished primaries in authored order,

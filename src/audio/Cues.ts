@@ -31,8 +31,10 @@ const PURE = [
  * is left to ring. No melody and no beat: it should feel like a light coming up, not like a prize.
  */
 export function playFind(engine: AudioEngine, bank: Bank, quiet: boolean): void {
-  engine.duck('outside', quiet ? 0.6 : 0.35, 3, 5);
-  engine.duck('sub', 0.5, 2.5, 4);
+  // Everything else sinks under the chord as it swells, and rises again as it fades.
+  engine.duck('music', 0.5, 4.5, 5, 1.6);
+  engine.duck('outside', quiet ? 0.6 : 0.4, 3.5, 5, 1.6);
+  engine.duck('sub', 0.5, 3, 4, 1.2);
   if (quiet) {
     // A grave: low, open, over almost before it is noticed.
     const chord = [
@@ -124,24 +126,6 @@ export function playRepeatFind(engine: AudioEngine): void {
       decay: 1.6,
       gain: 0.07,
       send: 0.4,
-      delay,
-    });
-}
-
-/** Something nearby is worth a look: two soft falling notes. */
-export function playNotice(engine: AudioEngine): void {
-  for (const [hz, delay] of [
-    [NOTE.E5, 0],
-    [NOTE.A4, 0.22],
-  ] as const)
-    playTone(engine, {
-      bus: 'sonar',
-      hz,
-      partials: PURE,
-      attack: 0.02,
-      decay: 1.4,
-      gain: 0.07,
-      send: 0.6,
       delay,
     });
 }

@@ -5,7 +5,7 @@
 // With a siteId: open `?mission=<site>`, as a shared link would. Either way the fall plays out first
 // (TOUCH_SKIP_FALL=1 skips it).
 // The player taps PING, steers to what answers with the stick, changes depth with the
-// RISE/SINK slider, keeps the lamps on it while it records, taps Continue
+// RISE/SINK slider, holds the same button when a find is offered, taps Continue
 // on reveals, answers the completion banner (Keep exploring with TOUCH_FULL=1, which runs
 // until everything at the site is found; Surface and debrief otherwise) and stops on the
 // debrief or at the time cap. Prints one final JSON line.
@@ -385,6 +385,7 @@ let anchor = null;
 let anchorT = 0;
 let longestStall = 0;
 let stallWhere = '';
+const offeredShot = new Set();
 let lastGuide = '';
 let layoutStayedTouch = touchShown;
 let bannerAnswers = 0;
@@ -461,6 +462,28 @@ while (el() < MAX_S) {
     console.error(
       `[${now.toFixed(0)}s] ${s.guide} | depth ${s.depth?.toFixed(0)} | ${s.finds}/${s.total}`,
     );
+  }
+
+  if (s.offered) {
+    // Ping has become the hold button: keep a thumb on it.
+    await removeTouch(0);
+    await removeTouch(2);
+    const before = await page.evaluate(() => window.__game.scanner.scannedThisDive.size);
+    await addTouch(1, PING.x, PING.y);
+    await page.waitForTimeout(500);
+    if (!offeredShot.has(s.offered)) {
+      offeredShot.add(s.offered);
+      if (LOG) console.error(`[${now.toFixed(0)}s] OFFERED ${s.offered}`);
+      await shot('hold');
+    }
+    // Until it is recorded or gone; every find takes its own press.
+    await page
+      .waitForFunction((f) => window.__game.scanner.scannedThisDive.size !== f, before, {
+        timeout: 1500,
+      })
+      .catch(() => {});
+    await removeTouch(1);
+    continue;
   }
 
   const d = decide(s);

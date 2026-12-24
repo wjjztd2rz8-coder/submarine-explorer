@@ -66,7 +66,7 @@ export function lightsOut(): Moment {
     },
     start(s) {
       clock = 0;
-      s.quiet = true;
+      s.quiet = s.holdFinds = true;
       s.say(null);
       points.position.copy(s.ctx.sub.position);
       for (let i = 1; i < BIO_VEC4; i++) BIO[i * 4 + 3] = 1e3;
