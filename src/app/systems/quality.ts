@@ -13,9 +13,10 @@
  *   `?dynres=1` forces it on and `?dynres=0` off.
  */
 
-import { DynamicResolution } from '../../core/Quality.js';
+import { DynamicResolution, noteTooHeavy } from '../../core/Quality.js';
 import type { GameContext, ShellContext } from '../context.js';
 import type { GameSystem } from '../System.js';
+import { framePace } from '../../util/framePace.js';
 import { drawnPixelRatio, sceneScale } from '../../render/sceneScale.js';
 
 /** The live `window.__game.perf` shape. */
@@ -39,6 +40,9 @@ export interface PerfStats {
   readonly textures: number;
 }
 
+/** This long without keeping up is no passing load. */
+const TOO_HEAVY_S = 8;
+
 /** Is dynamic resolution on for this dive? */
 export function dynamicResolutionEnabled(
   param: string | null,
@@ -56,6 +60,7 @@ export function createQualitySystem(): GameSystem<
   let dynres: DynamicResolution | null = null;
   let lastNowMs: number | null = null;
   let frameMs = 0;
+  let strugglingS = 0;
   /** Decided after one frame, applied before the next is drawn. */
   let pending: number | null = null;
   return {
@@ -126,6 +131,10 @@ export function createQualitySystem(): GameSystem<
         // Building a site behind the fall says nothing about what the dive will cost.
         if (ctx.descent?.active) return dynres?.observe(ms);
         pending = dynres?.update(ms) ?? pending;
+        framePace.learn(ms, !dynres || dynres.pixelRatio <= dynres.minRatio);
+        if (ctx.quality.source !== 'auto') return;
+        strugglingS = dynres?.struggling ? strugglingS + ms / 1000 : 0;
+        if (strugglingS > TOO_HEAVY_S) noteTooHeavy(ctx.tier);
       },
     },
   };

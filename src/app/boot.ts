@@ -8,7 +8,13 @@ import { loadSavedProgress } from './systems/progress.js';
 import * as THREE from 'three';
 import { makeConfig } from '../core/Config.js';
 import { EventBus } from '../core/EventBus.js';
-import { qualityPixelRatio, readDeviceCaps, resolveQuality } from '../core/Quality.js';
+import {
+  isHandheld,
+  qualityPixelRatio,
+  readDeviceCaps,
+  resolveQuality,
+  tooHeavyTier,
+} from '../core/Quality.js';
 import { Save } from '../core/Save.js';
 import { chooseTileId, resolveMissionRoute } from '../game/MissionRouter.js';
 import { installWaterOptics } from '../render/waterOptics.js';
@@ -122,14 +128,15 @@ export async function boot(): Promise<BootContext | null> {
   // Quality tiers v2: `?tier=low|medium|high` beats the saved setting,
   // and `auto` (the default) detects from the GPU and device (core/Quality.ts).
   const caps = probeCaps();
-  const quality = resolveQuality(params.get('tier'), settings.graphicsTier, caps);
+  const quality = resolveQuality(params.get('tier'), settings.graphicsTier, caps, tooHeavyTier());
   const tier = quality.tier;
   // Only Low draws the scene to the canvas. The others lay one finished picture on it: four samples a
   // pixel and a depth buffer there would be some 200 MB on a Retina screen, written every frame.
   const direct = !config.water.tiers[tier].post;
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: direct,
+    // On a phone's tiled card that is nearly free; on a weak laptop's it can cost more than the picture.
+    antialias: direct && isHandheld(caps),
     depth: direct,
     powerPreference: 'high-performance',
   });

@@ -2,10 +2,14 @@
  * `?fps=1`: a small frame-rate readout for playtests, top centre (bottom corner on the home screen,
  * clear of its menu). Stays on for the tab, so it survives moving between dives; `?fps=0` turns it
  * off. "Hitches" counts frames over 50 ms; the last one says how long it was, when and where.
- * "Copy report" puts every hitch on the clipboard, with what the game and the graphics card were given
- * to do in that frame and the one before.
+ * "Copy report" puts on the clipboard the machine, the spread of frame times in the dive, how the
+ * resolution moved, and every hitch with what the game and the graphics card were given to do in that
+ * frame and the one before. Nothing in it says who is playing.
  */
 import { doing } from '../util/doing.js';
+import { screenRate } from '../util/frameClock.js';
+import { framePace } from '../util/framePace.js';
+import { FrameSpread } from '../util/frameSpread.js';
 
 const KEY = 'bathyline.fps';
 const HITCH_MS = 50;
@@ -71,18 +75,23 @@ interface Hitch {
   detail: string;
 }
 
-/** The report: one header, one line per hitch, short enough to paste in a chat. */
-function report(hitches: readonly Hitch[], frameMs: number): string {
-  const { perf, renderer } = (window.__game ?? {}) as {
+/** The report: a few lines on the machine and the dive, one per hitch, short enough to paste in a chat. */
+function report(hitches: readonly Hitch[], spread: FrameSpread, scales: readonly string[]): string {
+  const { perf, quality, renderer } = (window.__game ?? {}) as {
     perf?: Record<string, unknown>;
+    quality?: { source: string; reason: string };
     renderer?: { getContext(): WebGL2RenderingContext };
   };
   const gl = renderer?.getContext();
   const info = gl?.getExtension('WEBGL_debug_renderer_info');
   const card = gl?.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) as string;
+  const beat = screenRate.intervalMs;
+  const { hardwareConcurrency: cores } = navigator;
   return [
     `Bathyline ${location.search || '/'} ${navigator.userAgent}`,
-    `${card} · ${innerWidth}x${innerHeight} @${devicePixelRatio} · tier ${perf?.tier} · ratio ${perf?.pixelRatio}/${perf?.maxPixelRatio} · screen ${Math.round(1000 / frameMs)} Hz`,
+    `Machine: ${card || 'graphics card hidden'} · ${cores ? `${cores} cores` : 'cores hidden'} · ${innerWidth}x${innerHeight} @${devicePixelRatio} · screen ${beat ? `${Math.round(1000 / beat)} Hz` : 'rate unclear'}`,
+    `Quality: ${perf?.tier} (${quality?.source === 'auto' ? `automatic: ${quality.reason}` : 'chosen'}) · resolution ${scales.join(', ') || perf?.pixelRatio} of ${perf?.maxPixelRatio}`,
+    `Frames: ${spread.line(beat)}`,
     `${hitches.length} hitches over ${HITCH_MS} ms`,
     ...hitches.map(
       (h) => `${(h.at / 1000).toFixed(1)}s ${Math.round(h.ms)}ms ${h.where}${h.detail}`,
@@ -117,17 +126,25 @@ export function startFpsReadout(params: URLSearchParams): void {
   let ratio: unknown;
   let away = document.hidden;
   document.addEventListener('visibilitychange', () => (away = true));
-  /** The quickest frames show the screen's own rate. */
-  let fastest = 50;
+  const spread = new FrameSpread();
+  /** The resolution over the dive: "1.5, 1.25 from 12 s". */
+  const scales: string[] = [];
+  let scale: number | undefined;
+  let controlAt = 0;
   copy.onclick = () => {
-    const said = report(hitches, fastest);
+    const said = report(hitches, spread, scales);
     void navigator.clipboard.writeText(said).then(
       () => (copy.textContent = 'Copied'),
       () => window.prompt('Copy this', said),
     );
     window.setTimeout(() => (copy.textContent = 'Copy report'), 1500);
   };
-  const tick = (now: number): void => {
+  const tick = (refresh: number): void => {
+    requestAnimationFrame(tick);
+    screenRate.at(refresh);
+    // At half rate only the refreshes that were drawn count.
+    const now = framePace.every > 1 ? framePace.drawnAt : refresh;
+    if (now <= last) return;
     const ms = now - last;
     last = now;
     const work = takeWork();
@@ -137,7 +154,15 @@ export function startFpsReadout(params: URLSearchParams): void {
     else {
       frames++;
       worst = Math.max(worst, ms);
-      if (ms > 4) fastest += (Math.min(ms, fastest + 0.1) - fastest) * 0.05;
+      if (place() === 'dive') {
+        controlAt ||= now;
+        spread.add(ms);
+        if (drawnAt && drawnAt !== scale && scales.length < 20) {
+          const from = Math.round((now - controlAt) / 1000);
+          scales.push(`${+drawnAt.toFixed(2)}${scale ? ` from ${from} s` : ''}`);
+          scale = drawnAt;
+        }
+      }
       if (ms > HITCH_MS && hitches.length < 400) {
         const links = work.links + previous.links;
         const firsts = work.firsts + previous.firsts;
@@ -169,7 +194,6 @@ export function startFpsReadout(params: URLSearchParams): void {
       since = now;
       frames = worst = 0;
     }
-    requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
 }

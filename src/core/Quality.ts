@@ -17,12 +17,16 @@
  *      for a recent flagship GPU with ≥ 6 GB and ≥ 8 cores, else low.
  *   4. A tablet (mobile UA or touch-only, larger screen) -> medium, or low
  *      when it has ≤ 4 cores or ≤ 3 GB.
- *   5. A discrete desktop GPU (GeForce/RTX/Quadro, Radeon RX/Pro, Intel Arc,
- *      Apple M-series Pro/Max/Ultra) -> high.
- *   6. Old Intel HD graphics -> low; other integrated or unknown GPUs -> medium.
+ *   5. A small laptop GPU with a big card's name -> medium; any other discrete desktop
+ *      GPU (GeForce/RTX/Quadro, Radeon RX/Pro, Intel Arc, Apple M-series Pro/Max/Ultra)
+ *      -> high.
+ *   6. Intel HD and UHD graphics -> low; other integrated or unknown GPUs -> medium.
+ *   7. One tier less than the one that proved too heavy here in the last days.
  */
 
+import { ScreenRate } from '../util/frameClock.js';
 import {
+  GRAPHICS_TIERS,
   isGraphicsTier,
   type DynamicResolutionConfig,
   type GraphicsTier,
@@ -60,7 +64,9 @@ interface TierDecision {
 const SOFTWARE_RE = /swiftshader|llvmpipe|softpipe|software|basic render|lavapipe/i;
 const DISCRETE_RE =
   /geforce|rtx|gtx|quadro|tesla|nvidia (a|l|t)\d|radeon (rx|pro|vii|r9)|radeon\(tm\) (rx|pro)|intel.*arc|arc\(tm\)|apple m\d+ (pro|max|ultra)/i;
-const OLD_INTEL_RE = /intel.*\bhd graphics\b|intel\(r\) hd\b|gma/i;
+const OLD_INTEL_RE = /intel.*\bu?hd graphics\b|intel\(r\) hd\b|gma/i;
+/** Small laptop chips that carry a big card's name. */
+const SMALL_LAPTOP_RE = /vega (3|5|6|7|8|9|10|11)\b|geforce (mx ?\d|gt \d|[6-9]\d\da?m)/i;
 /** Phone GPUs that hold a medium tier: recent Adreno, Mali-G7xx/Immortalis, Apple. */
 const FLAGSHIP_MOBILE_RE =
   /adreno.*\b(7\d\d|8\d\d)\b|immortalis|mali-g7\d\d|mali-g(77|78)\b|apple gpu|apple a1[5-9]/i;
@@ -107,11 +113,12 @@ export function detectTier(caps: DeviceCaps): TierDecision {
     return weak ? { tier: 'low', reason: 'small tablet' } : { tier: 'medium', reason: 'tablet' };
   }
 
+  if (SMALL_LAPTOP_RE.test(gpu)) return { tier: 'medium', reason: 'small laptop GPU' };
   if (DISCRETE_RE.test(gpu))
     return caps.devicePixelRatio >= 2
       ? { tier: 'medium', reason: 'high-density desktop display' }
       : { tier: 'high', reason: 'discrete GPU' };
-  if (OLD_INTEL_RE.test(gpu)) return { tier: 'low', reason: 'older integrated GPU' };
+  if (OLD_INTEL_RE.test(gpu)) return { tier: 'low', reason: 'basic integrated GPU' };
   if (gpu === '') return { tier: 'medium', reason: 'unknown GPU' };
   return { tier: 'medium', reason: 'integrated or unrecognised GPU' };
 }
@@ -195,6 +202,35 @@ export interface QualityResolution {
   urlForced: boolean;
 }
 
+const TOO_HEAVY_KEY = 'bathyline.tooHeavy';
+const TOO_HEAVY_DAYS = 3;
+
+/** A tier could not keep up even at its lowest resolution: `auto` starts lower from the next page on. */
+export function noteTooHeavy(tier: GraphicsTier): void {
+  try {
+    localStorage.setItem(TOO_HEAVY_KEY, JSON.stringify({ tier, at: Date.now() }));
+  } catch {
+    /* No storage: the next page tries again. */
+  }
+}
+
+/** The tier that was too heavy for this machine lately, if any. */
+export function tooHeavyTier(): GraphicsTier | null {
+  try {
+    const { tier, at } = JSON.parse(localStorage.getItem(TOO_HEAVY_KEY) ?? '{}');
+    return isGraphicsTier(tier) && Date.now() - at < TOO_HEAVY_DAYS * 864e5 ? tier : null;
+  } catch {
+    return null;
+  }
+}
+
+function lighter(found: TierDecision, tooHeavy: GraphicsTier | null): TierDecision {
+  if (!tooHeavy) return found;
+  const most = Math.max(0, GRAPHICS_TIERS.indexOf(tooHeavy) - 1);
+  if (GRAPHICS_TIERS.indexOf(found.tier) <= most) return found;
+  return { tier: GRAPHICS_TIERS[most]!, reason: `${tooHeavy} was too slow here` };
+}
+
 /**
  * `?tier=` > saved fixed tier > detection (`auto`). `?tier=auto` forces
  * detection whatever the saved setting is.
@@ -203,8 +239,9 @@ export function resolveQuality(
   urlTier: string | null,
   setting: GraphicsTierSetting,
   caps: DeviceCaps,
+  tooHeavy: GraphicsTier | null = null,
 ): QualityResolution {
-  const detected = detectTier(caps);
+  const detected = lighter(detectTier(caps), tooHeavy);
   if (isGraphicsTier(urlTier))
     return {
       tier: urlTier,
@@ -255,9 +292,16 @@ const FAST_MIN_SCALE = 0.8;
 /** Still this many display frames long at that floor: the rate is out of reach. */
 const OUT_OF_REACH = 1.6;
 const FAST_RETRY_S = 120;
-const DISPLAY_SAMPLES = 64;
 /** The first seconds in hand still carry the end of the loading: no reason to go down. */
 const SETTLE_S = 4;
+/** A frame this many times the usual one is a stall. */
+const STALL = 2.5;
+/** This far over budget at the lowest resolution, the tier itself is too heavy: under 44 fps. */
+const STRUGGLE = 1.25;
+/** This far over budget one step will not do: take two. */
+const FAR_OVER = 1.6;
+/** Where a display has one pixel per CSS pixel, the least share of it a struggling machine draws. */
+const MIN_SHARE = 0.75;
 
 /**
  * Dynamic resolution controller. Feed it the real frame time every frame;
@@ -285,11 +329,7 @@ export class DynamicResolution {
   private readonly failures = new Map<number, number>();
   private givenUp = Infinity;
 
-  private readonly recent: number[] = [];
-  private recentAt = 0;
-  /** The usual frame (ms): the shortest it has ever been, and over the last frames. */
-  private displayMs = Infinity;
-  private quickMs = Infinity;
+  private readonly screen = new ScreenRate();
   /** Seconds until the fast display's rate may be tried again. */
   private fastHoldS = 0;
   private fastFailures = 0;
@@ -316,7 +356,16 @@ export class DynamicResolution {
 
   /** Lowest ratio the controller will use. */
   get minRatio(): number {
-    return Math.min(this.maxRatio, this.cfg.minPixelRatio);
+    return Math.min(this.maxRatio * MIN_SHARE, this.cfg.minPixelRatio);
+  }
+
+  /** Clearly too slow with no resolution left to give. */
+  get struggling(): boolean {
+    return (
+      this.settleS <= 0 &&
+      this.ratio <= this.minRatio + 1e-6 &&
+      this.ema > this.cfg.budgetMs * STRUGGLE
+    );
   }
 
   /** A dive is about to be handed over. */
@@ -324,16 +373,14 @@ export class DynamicResolution {
     this.settleS = SETTLE_S;
   }
 
-  /**
-   * Learn the display's rate; every shown frame counts, also in menus and the fall. By the middle
-   * frame, not a short one: Safari's frame times jitter by a third on a steady 60 Hz screen.
-   */
+  /** Learn the display's rate; every shown frame counts, also in menus and the fall. */
   observe(frameMs: number): void {
-    if (!(frameMs > 0) || frameMs > 250) return;
-    this.recent[this.recentAt++ % DISPLAY_SAMPLES] = frameMs;
-    if (this.recentAt % DISPLAY_SAMPLES) return;
-    this.quickMs = [...this.recent].sort((a, b) => a - b)[DISPLAY_SAMPLES >> 1]!;
-    this.displayMs = Math.max(FASTEST_MS, Math.min(this.displayMs, this.quickMs));
+    this.screen.add(frameMs);
+  }
+
+  /** The display's own frame (ms), as far as it is worth following. */
+  private get displayMs(): number {
+    return Math.max(FASTEST_MS, this.screen.intervalMs || Infinity);
   }
 
   /**
@@ -345,16 +392,22 @@ export class DynamicResolution {
     if (!(frameMs > 0) || frameMs > 250) return null;
     this.observe(frameMs);
     const dtS = frameMs / 1000;
-    if (this.fastHoldS > 0 && this.quickMs < this.displayMs * 1.2) this.fastHoldS -= dtS;
+    if (this.fastHoldS > 0 && this.screen.usualMs < this.displayMs * 1.2) this.fastHoldS -= dtS;
     const k = 1 - Math.exp(-dtS / Math.max(1e-3, this.cfg.smoothingS));
-    this.ema = this.ema === 0 ? frameMs : this.ema + (frameMs - this.ema) * k;
+    // One stall (a shader, a load) is not the price of the picture: only what keeps coming is.
+    const felt = Math.min(frameMs, (this.screen.usualMs || Infinity) * STALL);
+    this.ema = this.ema === 0 ? felt : this.ema + (felt - this.ema) * k;
     if (this.cooldownS > 0) {
       this.cooldownS -= dtS;
       return null;
     }
     const fast = this.displayMs < FAST_DISPLAY_MS && this.fastHoldS <= 0;
     const budget = fast ? this.displayMs * DISPLAY_SLACK : this.cfg.budgetMs;
-    const floor = fast ? Math.max(this.minRatio, this.maxRatio * FAST_MIN_SCALE) : this.minRatio;
+    const sharp = Math.min(
+      this.maxRatio,
+      Math.max(this.cfg.minPixelRatio, this.maxRatio * FAST_MIN_SCALE),
+    );
+    const floor = fast ? sharp : this.minRatio;
     if (this.settleS > 0) this.settleS -= dtS;
     if (this.ema > budget * this.cfg.overBudgetFactor) {
       if (this.settleS > 0) return null;
@@ -380,7 +433,8 @@ export class DynamicResolution {
       const failures = (this.failures.get(this.ratio) ?? 0) + 1;
       this.failures.set(this.ratio, failures);
       if (failures >= TRIES) this.givenUp = Math.min(this.givenUp, this.ratio);
-      return this.apply(Math.max(floor, this.ratio - this.cfg.step));
+      const steps = !fast && this.ema > budget * FAR_OVER ? 2 : 1;
+      return this.apply(Math.max(floor, this.ratio - this.cfg.step * steps));
     }
     if (this.underS >= this.cfg.upHoldS && this.ratio < this.maxRatio - 1e-6) {
       const next = Math.min(this.maxRatio, this.ratio + this.cfg.step);
