@@ -41,7 +41,15 @@ mkdirSync(OUT, { recursive: true });
 const INIT = ({ gl, exp, black }) => {
   const w = window;
   w.__exp = new Set(exp ? exp.split(',') : []);
-  const M = (w.__mp = { frames: [], marks: [], events: [], lum: [], ratios: [], info: {} });
+  const M = (w.__mp = {
+    frames: [],
+    marks: [],
+    events: [],
+    lum: [],
+    ratios: [],
+    seen: [],
+    info: {},
+  });
   const now = () => performance.now();
   w.__mark = (name) => M.marks.push([now(), name]);
   let cur = null;
@@ -84,6 +92,8 @@ const INIT = ({ gl, exp, black }) => {
       if (cur.gap > 25 && w.__doing) cur.doing = w.__doing.now;
       const ratio = w.__game?.perf?.pixelRatio;
       if (ratio && ratio !== M.ratios.at(-1)?.[1]) M.ratios.push([Math.round(ts), ratio]);
+      const seen = `${document.visibilityState}${document.hasFocus() ? ' focused' : ''}`;
+      if (seen !== M.seen.at(-1)?.[1]) M.seen.push([Math.round(ts), seen]);
       M.frames.push(cur);
     }
     cur = fresh();
@@ -635,6 +645,9 @@ function report(d, label) {
     );
   console.log(
     `ratio ${d.ratios.map(([t, r]) => `${((t - from) / 1000).toFixed(1)}s:${r}`).join(' ')}`,
+  );
+  console.log(
+    `page ${d.seen.map(([t, v]) => `${((t - from) / 1000).toFixed(1)}s:${v}`).join(' ')}`,
   );
   for (const ph of ['loading', 'still', 'fall', 'fall-crossfade', 'play']) {
     const p = fr.filter((f) => f.phase === ph).map((f) => f.gap);
