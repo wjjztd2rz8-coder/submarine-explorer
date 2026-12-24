@@ -280,3 +280,10 @@ Liked: E controls, the closing picture, surfaces up close, the Start button is a
 - Left: W19 round two (merge shader variants, build behind a still screen, shorter click to control), measured by W24 on the Mac. Then a final gate, the owner's playtest, clean up the Mac, final State.
 - W19 round two published after gate22 (all 13, Titanic touch, five moments, 1,262 units) and gate23 (Blue Hole, Titanic, Lost City, Blue Hole touch, on the last fix): 46 programs a dive, lit ones built behind the still "Falling to" picture, seabed meshed in workers, shorter falls. On the owner's Mac, cold, before the last fix: time lost in the fall at the Titanic Firefox 2.88 to 0.17 s, WebKit 1.28 to about 0.3, Chromium 0.65 to 0.12; click to control 26 to 27 s (was 38 to 40).
 - Open: WebKit once ran at a steady 30 fps on a second visit, cause unknown. First key or click after entering by address can hitch about 0.17 s.
+
+### State, Dec 24 midday: everything from the owner's playtest is live
+
+- Measured on the owner's M4 MacBook Air, cold, build `a8d24299` (what is live, bar a test edit): 12 falls in three browsers, one frame over 50 ms (59, WebKit). Time lost, this morning to now: Firefox 2.9 to 3.4 s, now 0 to 0.08; WebKit 1.3 to 1.4 s, now about 0.1; Chromium 0.65 to 0.8 s, now 0 to 0.03. Click to control 26 to 27 s Titanic, 14 s Blue Hole.
+- Titanic's bow, ratio 1.5, Chromium uncapped: 4.9 ms quiet, 4.6 ping, 6.2 turning (95th percentile 7.5). Room for 120 fps on an M4. An M1 is not measured, and neither is a 120 Hz screen.
+- Measuring script: `tools/playtest/mac-profile.mjs` on branch `t3/profile-submarine-freezes`. Its worktree is still on the Mac.
+- From here: only fixes from the owner's next play.
