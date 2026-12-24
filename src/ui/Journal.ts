@@ -891,10 +891,10 @@ export class Journal {
           'p',
           'jr-locked',
           entry.kind === 'life'
-            ? 'Find it and hold your lamps on it to log it, or show spoilers.'
+            ? 'Find it and record it, or show spoilers.'
             : entry.kind === 'species'
               ? 'Record its habitat to identify this species, or show spoilers.'
-              : 'Find it and hold your lamps on it to log it, or show spoilers.',
+              : 'Find it and record it, or show spoilers.',
         ),
       );
       this.renderEntryHero(site, entry);

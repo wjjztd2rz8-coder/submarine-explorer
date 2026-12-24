@@ -1,11 +1,10 @@
 /**
- * The ping and the find flow: a pulse on E, PING or the left bumper (and by
- * itself when a dive begins, after a find and when the player is stuck), the
- * glints that answer it, the ring on a subject being recorded, and the next
- * objective for the rest of the frame.
+ * The ping and the find flow: a pulse on E, PING or the left bumper (and one by
+ * itself when a dive begins), the glints that answer it, the mark on the subject
+ * that can be recorded, and the next objective for the rest of the frame.
  */
 
-import type { Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { PING } from '../../core/Config.js';
 import { unknownContactsForSite } from '../../game/Contacts.js';
 import { scanObjectiveFrom } from '../../game/Mission.js';
@@ -16,6 +15,7 @@ import { OPTICS } from '../../render/waterOptics.js';
 import { FindMarks } from '../../ui/FindMarks.js';
 import type { GameContext } from '../context.js';
 import { Disposables } from '../Disposables.js';
+import { press } from './discovery.js';
 import type { GameSystem } from '../System.js';
 
 const cleanup = new Disposables();
@@ -34,6 +34,22 @@ function* targets(ctx: GameContext): Generator<PingTarget> {
     for (const t of list) if (!scanner.isScanned(t.landmarkId, t.id)) yield t;
 }
 
+const eye = new Vector3();
+const toward = new Vector3();
+/** Degrees between the middle of the screen and a point in the world. */
+function offCentreDeg(ctx: GameContext, point: Vector3): number {
+  const { camera } = ctx.rig;
+  camera.getWorldDirection(eye);
+  return (eye.angleTo(toward.copy(point).sub(camera.position)) * 180) / Math.PI;
+}
+
+/** How to record, in the words of the device in hand. */
+function holdWords(ctx: GameContext): string {
+  const device = ctx.controlsCard?.device;
+  if (device === 'touch') return 'Hold to record';
+  return `Hold ${device === 'gamepad' ? 'LB' : ctx.input.primaryKeyLabel('ping')}`;
+}
+
 /** The echo's timbre from what answered; anything that is not a mapped find is alive. */
 export function echoKind(kind: string | undefined): 'wreck' | 'rock' | 'vent' | 'creature' {
   if (kind === undefined || kind === 'biology') return 'creature';
@@ -41,9 +57,11 @@ export function echoKind(kind: string | undefined): 'wreck' | 'rock' | 'vent' | 
   return kind === 'geology' || kind === 'other' ? 'rock' : 'wreck';
 }
 
+/** What the mark sits on: the thing being recorded, else the one on offer. */
 function subject(ctx: GameContext): ScanTarget | undefined {
   const { scanner } = ctx.discovery;
-  const id = scanner.view.activeId;
+  const { view } = scanner;
+  const id = view.phase === 'scanning' ? view.activeId : view.candidateId;
   if (id === null) return undefined;
   for (const list of [
     scanner.getTargets(),
@@ -55,7 +73,7 @@ function subject(ctx: GameContext): ScanTarget | undefined {
 }
 
 function send(ctx: GameContext, from: Vector3, auto: boolean): void {
-  if (!ctx.ping.send(from, targets(ctx), ctx.discovery.scanner.view.objectiveId)) return;
+  if (!ctx.ping.send(from, targets(ctx), ctx.discovery.scanner.view.objectiveId, auto)) return;
   if (!auto) helper.playerPinged();
   ctx.bus.emit('sonar:ping', { origin: { x: from.x, y: from.y, z: from.z }, auto });
 }
@@ -67,7 +85,11 @@ export const pingSystem: GameSystem = {
     const { bus, discovery, sonar, scene } = ctx;
     const ping = (ctx.ping = new Ping());
     helper.reset();
-    marks = ctx.findMarks = new FindMarks();
+    marks = ctx.findMarks = new FindMarks((down) => {
+      if (down) ctx.input.touchHeld.add('scan');
+      else ctx.input.touchHeld.delete('scan');
+    }, ctx.canvas);
+    discovery.scanner.viewAngle = (point) => offCentreDeg(ctx, point);
     glints = new Glints();
     scene.add(glints.points);
     cleanup.add(() => {
@@ -150,7 +172,7 @@ export const pingSystem: GameSystem = {
           objectiveId: view.objectiveId,
           distanceM: view.objectiveDistance,
         });
-        if (f.state.ping) send(ctx, from, false);
+        if (press.ping) send(ctx, from, false);
         else if (wanted) send(ctx, from, true);
       }
       discovery.overlay.setPointing(helper.words && ctx.effective.gameplay.visualHints);
@@ -191,13 +213,19 @@ export const pingSystem: GameSystem = {
       const active = subject(ctx);
       const view = discovery.scanner.view;
       marks.setHints(ctx.effective.gameplay.visualHints);
+      const offered = active && !revealing && !f.blocked && !ctx.descent.active;
       marks.update(rig.camera, f.dt, {
         visible:
           ctx.app.state === 'dive' && !ctx.photoMode.active && !ctx.missionRouter?.debriefOpen,
-        recording:
-          active && !revealing && view.progress > 0
-            ? { position: active.position, progress: view.progress }
-            : null,
+        subject: offered
+          ? {
+              position: active.position,
+              name: active.name,
+              hint: holdWords(ctx),
+              pressed: press.pressing || view.phase === 'scanning',
+              progress: view.activeId === active.id ? view.progress : 0,
+            }
+          : null,
         answers: revealing || quiet ? [] : ping.answers,
         from: f.renderPosition ?? ctx.sub.position,
       });

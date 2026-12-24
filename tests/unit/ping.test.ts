@@ -4,7 +4,8 @@ import { DEFAULT_CONFIG, PING, siteWater } from '../../src/core/Config.js';
 import { defaultSettings } from '../../src/core/Save.js';
 import { EventBus } from '../../src/core/EventBus.js';
 import { resolveEffective } from '../../src/game/EffectiveSettings.js';
-import { Helper, Ping, type Answer } from '../../src/game/Ping.js';
+import { ControlCues } from '../../src/game/ControlCues.js';
+import { Helper, Ping, PressToRecord, type Answer } from '../../src/game/Ping.js';
 import { Scanner, type ScanTarget } from '../../src/game/Scanner.js';
 import { sampleAtmosphere } from '../../src/render/Atmosphere.js';
 import { locate } from '../../src/ui/FindMarks.js';
@@ -65,71 +66,146 @@ describe('Helper', () => {
         pings.push(t);
     return pings;
   };
-  it('pings on arrival, then again and in words for a player who gets nowhere', () => {
+  it('pings once, on arrival, and only gives directions after that', () => {
     const h = new Helper();
-    const pings = run(h, PING.helpWordsS + 1, () => 400);
+    const pings = run(h, PING.helpWordsS * 4, () => 400);
+    expect(pings).toHaveLength(1);
     expect(pings[0]).toBeCloseTo(PING.arrivalS, 1);
-    expect(pings[1]).toBeCloseTo(PING.helpPingS, 1);
     expect(h.words).toBe(true);
+    h.found();
+    expect(run(h, 20, () => 400)).toEqual([]);
     // Getting closer is getting somewhere.
     run(h, 3, (t) => 380 - t * 15);
     expect(h.words).toBe(false);
   });
-  it('leaves a player who is on the way alone', () => {
-    const h = new Helper();
-    h.playerPinged();
-    expect(run(h, 60, (t) => 800 - t * 10)).toEqual([]);
-    expect(h.words).toBe(false);
+});
+
+describe('PressToRecord', () => {
+  const TAP = 0.2;
+  /** Holds for `holdS`, lets go, and reports what came of it. */
+  const act = (press: PressToRecord, holdS: number, subject: boolean) => {
+    const pings: number[] = [];
+    let recordS = 0;
+    for (let i = 0; i * DT < holdS + 0.5; i++) {
+      const held = i * DT < holdS;
+      if (press.update(DT, i === 0, held, false, subject)) recordS += DT;
+      if (press.ping) pings.push(i * DT);
+    }
+    return { pings, recordS };
+  };
+  it('pings at once with nothing near, and never records', () => {
+    expect(act(new PressToRecord(TAP), 2, false)).toEqual({ pings: [0], recordS: 0 });
+  });
+  it('near a subject a tap still pings on release, and a hold records without a ping', () => {
+    const tap = act(new PressToRecord(TAP), 0.1, true);
+    expect(tap.recordS).toBe(0);
+    expect(tap.pings).toHaveLength(1);
+    expect(tap.pings[0]).toBeLessThan(0.17);
+    const hold = act(new PressToRecord(TAP), 1.2, true);
+    expect(hold.pings).toEqual([]);
+    expect(hold.recordS).toBeGreaterThan(0.95);
+  });
+  it('sees a tap that began and ended between two frames', () => {
+    const press = new PressToRecord(TAP);
+    press.update(DT, true, false, false, true);
+    expect(press.ping).toBe(true);
+  });
+  it('needs a fresh press after a find', () => {
+    const press = new PressToRecord(TAP);
+    press.update(DT, true, true, false, true);
+    for (let t = 0; t < 1; t += DT) press.update(DT, false, true, false, true);
+    press.recorded();
+    expect(press.update(DT, false, true, false, true)).toBe(false);
+    press.update(DT, false, false, false, true);
+    expect(press.ping).toBe(false);
+    expect(act(press, 1, true).recordS).toBeGreaterThan(0.7);
   });
 });
 
-describe('recording by lamplight', () => {
+describe('ControlCues', () => {
+  const still = { dt: DT, throttle: 0, yaw: 0, ballast: 0, inReach: false };
+  const run = (cues: ControlCues, seconds: number, over: Partial<typeof still> = {}): void => {
+    for (let t = 0; t < seconds; t += DT) cues.update({ ...still, ...over });
+  };
+  it('names the ping until it is used, and again after a while with nothing in reach', () => {
+    const cues = new ControlCues(['move', 'up', 'down']);
+    run(cues, 120);
+    expect(cues.visible).toEqual(['ping']);
+    cues.pinged();
+    expect(cues.visible).toEqual([]);
+    run(cues, PING.cueAgainS - 1);
+    expect(cues.visible).toEqual([]);
+    run(cues, 2);
+    expect(cues.visible).toEqual(['ping']);
+    run(cues, 1, { inReach: true });
+    expect(cues.visible).toEqual([]);
+  });
+  it('shows up and down together once the first two are known, until both are used', () => {
+    const cues = new ControlCues(['move', 'ping']);
+    run(cues, 2, { ballast: 1 });
+    expect(cues.visible).toEqual(['up', 'down']);
+    run(cues, 10);
+    expect(cues.visible).toEqual(['up', 'down']);
+    run(cues, 1, { ballast: -1 });
+    expect(cues.visible).toEqual([]);
+  });
+});
+
+describe('recording', () => {
   const scan = resolveEffective(defaultSettings(DEFAULT_CONFIG), 'arcade', null).scan;
-  const thing = (id: string, z: number): ScanTarget => ({
+  const thing = (id: string, x: number, z = -40): ScanTarget => ({
     id,
     name: id,
     landmarkId: 's',
-    position: new Vector3(0, -100, z),
+    position: new Vector3(x, -100, z),
     radius: 60,
     scanSeconds: 2,
   });
   const north = new Vector3(0, 0, -1);
-  const approach = (scanner: Scanner, seconds: number, speed = 6): Vector3 => {
-    const p = new Vector3(0, -100, 60);
-    for (let t = 0; t < seconds; t += DT) {
-      scanner.update(DT, p, north, false);
-      p.z -= speed * DT;
-    }
-    return p;
-  };
-  it('needs an approach, an aim and lit lamps, and then no button', () => {
-    for (const { lit, speed, done } of [
-      { lit: true, speed: 6, done: true },
-      { lit: false, speed: 6, done: false },
-      { lit: true, speed: 0, done: false },
-    ]) {
-      const bus = new EventBus();
-      const complete = vi.fn();
-      bus.on('scan:complete', complete);
-      const scanner = new Scanner(scan, bus);
-      scanner.setTargets([thing('goal', -30)]);
-      scanner.setObjective('goal');
-      scanner.lit = lit;
-      approach(scanner, 10, speed);
-      expect(complete, JSON.stringify({ lit, speed })).toHaveBeenCalledTimes(done ? 1 : 0);
-    }
-  });
-  it('an animal in front never takes the lamps from the objective behind it', () => {
+  const here = new Vector3(0, -100, 0);
+  const setup = () => {
     const bus = new EventBus();
-    const order: string[] = [];
-    bus.on('scan:complete', ({ poiId }) => order.push(poiId));
-    const scanner = new Scanner(scan, bus);
-    scanner.setTargets([thing('goal', -30)]);
-    scanner.setExtraTargets([thing('life:fish', 0)]);
+    const complete = vi.fn();
+    bus.on('scan:complete', ({ poiId }) => complete(poiId));
+    return { complete, scanner: new Scanner(scan, bus) };
+  };
+  const hold = (scanner: Scanner, seconds: number, held = true): void => {
+    for (let t = 0; t < seconds; t += DT) scanner.update(DT, here, north, held);
+  };
+  it('never happens without holding, however long the boat looks', () => {
+    const { scanner, complete } = setup();
+    scanner.setTargets([thing('goal', 0)]);
     scanner.setObjective('goal');
-    scanner.lit = true;
-    approach(scanner, 9);
-    expect(order[0]).toBe('goal');
+    for (let t = 0; t < 30; t += DT)
+      scanner.update(DT, new Vector3(0, -100, 30 - t * 2), north, false);
+    expect(complete).not.toHaveBeenCalled();
+    expect(scanner.view.candidateId).toBe('goal');
+    hold(scanner, scan.holdSeconds! + 0.1);
+    expect(complete).toHaveBeenCalledWith('goal');
+  });
+  it('offers what is nearest the middle of the screen, with a head start for the goal', () => {
+    const { scanner } = setup();
+    scanner.setTargets([thing('goal', -30), thing('other', 5)]);
+    scanner.setObjective('goal');
+    hold(scanner, DT, false);
+    expect(scanner.view.candidateId).toBe('other');
+    scanner.viewAngle = (p) => (p.x < 0 ? 12 : 4);
+    scanner.resetDive();
+    hold(scanner, DT, false);
+    expect(scanner.view.candidateId).toBe('goal');
+  });
+  it('offers animals only close by, and nothing while a moment has the floor', () => {
+    const { scanner } = setup();
+    scanner.setExtraTargets([thing('life:fish', 0, -(scan.animalRangeM! + 5))]);
+    hold(scanner, DT, false);
+    expect(scanner.view.candidateId).toBeNull();
+    scanner.setExtraTargets([thing('life:fish', 0, -20)]);
+    hold(scanner, DT, false);
+    expect(scanner.view.candidateId).toBe('life:fish');
+    scanner.held = true;
+    hold(scanner, 3);
+    expect(scanner.view.candidateId).toBeNull();
+    expect(scanner.scannedThisDive.size).toBe(0);
   });
 });
 

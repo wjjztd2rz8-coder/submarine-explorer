@@ -52,7 +52,6 @@ export function createExploreSystem(): GameSystem {
     visual.begin(event, (x, z) => ctx.terrain.sampleHeight(x, z));
     eventWitnessed = false;
     loggedAtS = Infinity;
-    ctx.audio.playExploreCue();
   };
   return {
     name: 'explore',

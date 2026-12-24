@@ -235,11 +235,6 @@ export class AudioSystem {
     this.playable?.shutter();
   }
 
-  /** Something nearby is worth a look. */
-  playExploreCue(): void {
-    this.playable?.notice();
-  }
-
   playManipulator(): void {
     this.playable?.manipulator();
   }

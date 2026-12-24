@@ -1,6 +1,6 @@
 /**
  * The one on-screen guidance card. Sources (warnings, the scan beam,
- * discoveries, the tutorial and hints, the standing objective) each offer a
+ * discoveries, hints, the standing objective) each offer a
  * message under their own name; {@link pickGuidance} chooses the single one to
  * show. Placement lives in the stylesheet. The card catches no pointer events
  * except on its Skip button, so it never blocks the view or the controls.
@@ -37,7 +37,6 @@ export class GuidanceSlot {
   private readonly cache = new Map<string, string>();
   private serial = 0;
   private suppressed = false;
-  private skipHandler: (() => void) | null = null;
   private shown: { kind: GuidanceKind; message: GuidanceMessage } | null = null;
 
   constructor(ringSizePx = 44, ringStrokePx = 2) {
@@ -86,18 +85,11 @@ export class GuidanceSlot {
     this.skip = el('button', 'guidance-skip', 'Skip');
     this.skip.type = 'button';
     this.skip.addEventListener('click', () => {
-      const own = this.shown?.message.onSkip;
-      if (own) own();
-      else this.skipHandler?.();
+      this.shown?.message.onSkip?.();
       // Space (ballast) must not re-press a focused button.
       this.skip.blur();
     });
     this.root.append(this.ring, this.text, this.skip);
-  }
-
-  /** Called when the Skip button on a tutorial step is pressed. */
-  setSkipHandler(handler: (() => void) | null): void {
-    this.skipHandler = handler;
   }
 
   /** The kind on screen, or null when the slot is empty. */
@@ -191,8 +183,6 @@ export class GuidanceSlot {
     const { kind, message: m } = shown;
     this.root.dataset.kind = kind;
     this.root.dataset.tone = m.tone;
-    if (m.step) this.root.dataset.step = m.step;
-    else delete this.root.dataset.step;
     this.write(this.kicker, 'kicker', m.kicker);
     this.write(this.name, 'name', m.text);
     this.write(this.detail, 'detail', m.detail ?? '');
@@ -212,7 +202,7 @@ export class GuidanceSlot {
         this.ringText.textContent = m.ring.label;
       }
     }
-    this.skip.hidden = !m.step && !m.onSkip;
+    this.skip.hidden = !m.onSkip;
   }
 
   private write(target: HTMLElement, key: string, value: string): void {

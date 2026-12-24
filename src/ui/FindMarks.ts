@@ -1,7 +1,8 @@
 /**
  * The two marks a dive draws over the water, both quiet:
  *
- *   - a hairline ring on the subject that closes while it is being recorded;
+ *   - a ring on the subject that can be recorded, with its name and how to do
+ *     it; the ring closes while the control is held (pressing on it works too);
  *   - a short tick around the edge of the view for each answer to a ping that
  *     lies out of sight, pointing the way to turn. The objective's carries its
  *     distance.
@@ -16,6 +17,19 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const RING_R = 30;
 const RING_LEN = 2 * Math.PI * RING_R;
 const TICKS = 5;
+/** A press this close to the mark (px) is a press on the subject; dragging farther is looking around. */
+const PRESS_R = 64;
+const DRAG_PX = 18;
+
+export interface MarkedSubject {
+  position: Vector3;
+  name: string;
+  /** How to record it on the device in hand. */
+  hint: string;
+  /** The control is down on it. */
+  pressed: boolean;
+  progress: number;
+}
 
 interface Tick {
   root: HTMLDivElement;
@@ -41,6 +55,9 @@ export function locate(
 
 export class FindMarks {
   readonly root: HTMLDivElement;
+  private readonly mark: HTMLDivElement;
+  private readonly name: HTMLElement;
+  private readonly hint: HTMLElement;
   private readonly ring: SVGSVGElement;
   private readonly arc: SVGCircleElement;
   private readonly ticks: Tick[] = [];
@@ -48,8 +65,17 @@ export class FindMarks {
   private hints = true;
   private closing = 0;
   private closed: Vector3 | null = null;
+  /** Where the offered subject is drawn (CSS px); null when none is. */
+  private at: { x: number; y: number } | null = null;
+  private pointer: { id: number; x: number; y: number } | null = null;
+  private readonly offs: Array<() => void> = [];
 
-  constructor(parent: HTMLElement = document.body) {
+  /** @param onPress the view itself was pressed on the marked subject, or let go */
+  constructor(
+    private readonly onPress: (down: boolean) => void = () => {},
+    view: HTMLElement | null = null,
+    parent: HTMLElement = document.body,
+  ) {
     this.root = document.createElement('div');
     this.root.className = 'find-marks';
     this.root.setAttribute('aria-hidden', 'true');
@@ -67,8 +93,13 @@ export class FindMarks {
     }
     this.arc.setAttribute('transform', 'rotate(-90)');
     this.arc.setAttribute('stroke-dasharray', String(RING_LEN));
-    this.ring.style.display = 'none';
-    this.root.append(this.ring);
+    this.mark = document.createElement('div');
+    this.mark.className = 'find-mark';
+    this.mark.hidden = true;
+    this.name = document.createElement('b');
+    this.hint = document.createElement('span');
+    this.mark.append(this.name, this.hint, this.ring);
+    this.root.append(this.mark);
     for (let i = 0; i < TICKS; i++) {
       const root = document.createElement('div');
       root.className = 'find-tick';
@@ -79,6 +110,40 @@ export class FindMarks {
       this.ticks.push({ root, label });
     }
     parent.append(this.root);
+    if (view) this.listen(view);
+  }
+
+  /** Pressing on the subject records it; the same press may still turn into a drag to look. */
+  private listen(view: HTMLElement): void {
+    const on = (type: string, fn: (e: PointerEvent) => void): void => {
+      window.addEventListener(type, fn as EventListener, true);
+      this.offs.push(() => window.removeEventListener(type, fn as EventListener, true));
+    };
+    on('pointerdown', (e) => {
+      if (this.pointer || !this.at || e.target !== view || e.button > 0) return;
+      // A locked pointer has no place of its own: it aims with the middle of the view.
+      const locked = document.pointerLockElement != null;
+      const x = locked ? window.innerWidth / 2 : e.clientX;
+      const y = locked ? window.innerHeight / 2 : e.clientY;
+      if (Math.hypot(x - this.at.x, y - this.at.y) > PRESS_R * (locked ? 3 : 1)) return;
+      this.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      this.onPress(true);
+    });
+    on('pointermove', (e) => {
+      const p = this.pointer;
+      if (p?.id === e.pointerId && Math.hypot(e.clientX - p.x, e.clientY - p.y) > DRAG_PX)
+        this.release();
+    });
+    for (const type of ['pointerup', 'pointercancel'])
+      on(type, (e) => {
+        if (this.pointer?.id === e.pointerId) this.release();
+      });
+  }
+
+  private release(): void {
+    if (!this.pointer) return;
+    this.pointer = null;
+    this.onPress(false);
   }
 
   /** Off in Realistic: the glints stay, the pointing does not. */
@@ -101,32 +166,47 @@ export class FindMarks {
     dt: number,
     s: {
       visible: boolean;
-      recording: { position: Vector3; progress: number } | null;
+      subject: MarkedSubject | null;
       answers: readonly Answer[];
       from: Vector3;
     },
   ): void {
     this.root.hidden = !s.visible;
-    if (!s.visible) return;
+    this.at = null;
+    if (!s.visible) return this.release();
     const w = window.innerWidth;
     const h = window.innerHeight;
 
     this.closing = Math.max(0, this.closing - dt);
-    const at = s.recording?.position ?? (this.closing > 0 ? this.closed : null);
+    const { subject } = s;
+    const at = subject?.position ?? (this.closing > 0 ? this.closed : null);
+    this.mark.hidden = !at;
     if (at) {
       const p = locate(camera, at, this.scratch);
-      const x = Math.min(0.92, Math.max(0.08, p.x)) * w;
-      const y = Math.min(0.84, Math.max(0.16, p.y)) * h;
-      const progress = s.recording?.progress ?? 1;
-      const swell = s.recording ? 1 : 1 + (0.9 - this.closing) * 0.5;
-      this.ring.style.display = '';
-      this.ring.style.opacity = s.recording ? '1' : (this.closing / 0.9).toFixed(2);
-      this.ring.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) scale(${swell.toFixed(3)})`;
-      this.arc.setAttribute('stroke-dashoffset', (RING_LEN * (1 - progress)).toFixed(1));
-    } else this.ring.style.display = 'none';
+      const tall = h > w;
+      const side = Math.min(0.3, 100 / w);
+      const x = Math.min(1 - side, Math.max(side, p.x)) * w;
+      // The words stand over the ring, clear of the boat; all of it above the guidance and the thumbs.
+      const y = Math.min(tall ? 0.56 : 0.7, Math.max(0.24, p.y)) * h;
+      this.at = subject && { x, y };
+      const swell = subject ? 1 : 1 + (0.9 - this.closing) * 0.5;
+      this.mark.style.opacity = subject ? '1' : (this.closing / 0.9).toFixed(2);
+      this.mark.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      this.ring.style.transform = `scale(${swell.toFixed(3)})`;
+      this.mark.classList.toggle('is-pressed', !!subject?.pressed);
+      this.arc.setAttribute(
+        'stroke-dashoffset',
+        (RING_LEN * (1 - (subject?.progress ?? 1))).toFixed(1),
+      );
+      for (const [el, text] of [
+        [this.name, subject?.name ?? ''],
+        [this.hint, subject?.hint ?? ''],
+      ] as const)
+        if (el.textContent !== text) el.textContent = text;
+    }
 
     let n = 0;
-    if (this.hints && !s.recording)
+    if (this.hints && !(s.subject && s.subject.progress > 0))
       for (const pass of [true, false])
         for (const a of s.answers) {
           if (n >= TICKS) break;
@@ -155,6 +235,8 @@ export class FindMarks {
   }
 
   dispose(): void {
+    this.release();
+    for (const off of this.offs.splice(0)) off();
     this.root.remove();
   }
 }

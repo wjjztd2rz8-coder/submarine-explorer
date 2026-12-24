@@ -45,11 +45,17 @@ export class Ping {
     return 1 - Math.max(0, this.rechargeS) / PING.rechargeS;
   }
 
-  /** Send a pulse. Everything unrecorded in reach answers; the objective answers from any distance. */
-  send(from: Point, targets: Iterable<PingTarget>, objectiveId: string | null): boolean {
+  /** Send a pulse. Everything unrecorded in reach answers; the objective answers from any
+   *  distance. A free one leaves the player's next ping ready. */
+  send(
+    from: Point,
+    targets: Iterable<PingTarget>,
+    objectiveId: string | null,
+    free = false,
+  ): boolean {
     if (!this.ready) return false;
     this.age = 0;
-    this.rechargeS = PING.rechargeS;
+    if (!free) this.rechargeS = PING.rechargeS;
     Object.assign(this.origin, { x: from.x, y: from.y, z: from.z });
     // Answers already glowing keep glowing until the new pulse reaches them.
     const glowing = this.answers.filter((a) => a.age >= 0);
@@ -118,9 +124,9 @@ export class Ping {
 }
 
 /**
- * When the game should speak up. The first ping of a dive and the one after a
- * find go out on their own; a player who gets nowhere for a while gets another
- * ping and then a direction in words.
+ * When the game should speak up. The first ping of a dive goes out on its own,
+ * and no other does; a player who gets nowhere for a while is told the
+ * direction in words.
  */
 export class Helper {
   /** Seconds since the player last got somewhere. */
@@ -128,12 +134,11 @@ export class Helper {
   /** Say where to go. */
   words = false;
   private playedS = 0;
-  private due = PING.arrivalS as number;
-  private helpAt = PING.helpPingS as number;
+  private arrived = false;
   private nearest = Infinity;
   private objective: string | null = null;
 
-  /** Returns true when a ping should go out by itself. */
+  /** Returns true when the arrival ping should go out. */
   tick(
     dt: number,
     s: { recording: boolean; objectiveId: string | null; distanceM: number },
@@ -150,44 +155,91 @@ export class Helper {
       else this.progress(s.distanceM);
     }
     this.idleS += dt;
-    if (this.playedS >= this.due) {
-      this.due = Infinity;
-      return true;
-    }
-    if (s.objectiveId === null) {
-      this.words = false;
-      return false;
-    }
-    if (this.idleS >= PING.helpWordsS) this.words = true;
-    if (this.idleS >= this.helpAt) {
-      this.helpAt = this.idleS + PING.helpPingS;
-      return true;
-    }
-    return false;
+    this.words = s.objectiveId !== null && this.idleS >= PING.helpWordsS;
+    if (this.arrived || this.playedS < PING.arrivalS) return false;
+    this.arrived = true;
+    return true;
   }
 
   /** The player sent one: no need for ours. */
   playerPinged(): void {
-    this.due = Infinity;
+    this.arrived = true;
   }
 
   /** Something was recorded. */
   found(): void {
     this.progress(Infinity);
-    this.due = this.playedS + PING.afterFindS;
   }
 
   private progress(distanceM: number): void {
     this.idleS = 0;
     this.words = false;
-    this.helpAt = PING.helpPingS;
     this.nearest = distanceM;
   }
 
   reset(): void {
     this.progress(Infinity);
     this.playedS = 0;
-    this.due = PING.arrivalS;
+    this.arrived = false;
     this.objective = null;
+  }
+}
+
+/**
+ * One control, two meanings. A tap pings; near a subject, holding records it.
+ *
+ * With nothing near, the ping leaves the moment the control goes down. With a
+ * subject offered it leaves on release, because only then is it known to be a
+ * tap: a tap lasts about a tenth of a second and the ring reacts at once.
+ */
+export class PressToRecord {
+  private downS = 0;
+  private down = false;
+  /** This press has already pinged or recorded something. */
+  private pinged = false;
+  /** This frame's verdict: send a ping. */
+  ping = false;
+  private spent = false;
+
+  constructor(private readonly tapS: number) {}
+
+  /** The control is down on a subject and may yet be a tap. */
+  get pressing(): boolean {
+    return this.down && !this.spent;
+  }
+
+  /**
+   * @param pressed the control went down since the last frame (it may be up again already)
+   * @param held the control is down now
+   * @param direct a control that only records (press on the subject itself) is down
+   * @param subject something is offered for recording
+   * @returns whether to record this frame; `ping` holds the other half of the verdict
+   */
+  update(dt: number, pressed: boolean, held: boolean, direct: boolean, subject: boolean): boolean {
+    this.ping = false;
+    if (pressed) {
+      this.down = true;
+      this.downS = 0;
+      this.pinged = this.spent = false;
+      if (!subject) this.ping = this.pinged = true;
+    }
+    if (this.down && !held) {
+      // A slow tap still counts: too short to have recorded anything.
+      if (!this.pinged && !this.spent && this.downS < this.tapS * 2) this.ping = true;
+      this.down = false;
+    }
+    if (!held && !direct) this.spent = false;
+    if (this.down) this.downS += dt;
+    return subject && !this.spent && (direct || (this.down && this.downS >= this.tapS));
+  }
+
+  /** Something was recorded: the next one needs a fresh press. */
+  recorded(): void {
+    this.spent = true;
+  }
+
+  reset(): void {
+    this.down = this.spent = this.pinged = this.ping = false;
+    this.downS = 0;
   }
 }

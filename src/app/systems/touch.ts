@@ -29,10 +29,12 @@ export function createTouchSystem(): GameSystem {
     },
     frame: {
       'late.input': (f, ctx) => {
+        const view = ctx.discovery?.scanner.view;
         touch?.update(
           !f.frozen && ctx.app.state === 'dive',
           ctx.photoMode.active,
           ctx.ping?.charge ?? 1,
+          view?.candidateId != null ? view.progress : null,
         );
       },
     },

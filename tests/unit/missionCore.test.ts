@@ -81,7 +81,7 @@ it.each(scanOrders.map((order) => ({ order, label: order.join(', ') })))(
     const bus = new EventBus();
     const mission = new Mission({ def: def(), bus });
     const store = new DiscoveryStore(storage);
-    const scanner = new Scanner(DEFAULT_CONFIG.scan, bus, store);
+    const scanner = new Scanner({ ...DEFAULT_CONFIG.scan, holdSeconds: undefined }, bus, store);
     const target = (id: string) => ({
       id,
       name: id,
@@ -109,7 +109,11 @@ it.each(scanOrders.map((order) => ({ order, label: order.join(', ') })))(
     const reloadedBus = new EventBus();
     const reloaded = new Mission({ def: def(), bus: reloadedBus });
     const journal = new DiscoveryStore(storage);
-    const beam = new Scanner(DEFAULT_CONFIG.scan, reloadedBus, journal);
+    const beam = new Scanner(
+      { ...DEFAULT_CONFIG.scan, holdSeconds: undefined },
+      reloadedBus,
+      journal,
+    );
     expect(reloaded.state).toBe('briefing');
     expect(reloaded.elapsedS).toBe(0);
     expect(reloaded.counts()).toEqual({ completed: 0, total: 3 });

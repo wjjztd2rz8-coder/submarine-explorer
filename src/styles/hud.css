@@ -199,6 +199,36 @@ body:not([data-descent]) .fall .fall-depth {
   font-size: 12px;
 }
 
+/* ---- controls still to be learned, one line above the guidance ---- */
+.control-cues {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px) + var(--dock));
+  width: fit-content;
+  /* Clear of the depth number in the corner. */
+  max-width: min(calc(100vw - 32px), max(340px, calc(100vw - 700px)));
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 26px;
+  font-size: clamp(17px, calc(19px * var(--ui-scale)), 26px);
+  font-weight: 600;
+  color: #fff;
+}
+.control-cues[hidden] {
+  display: none;
+}
+.control-cues kbd {
+  display: inline-block;
+  padding: 1px 9px;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  border-radius: 6px;
+  background: rgba(2, 12, 22, 0.72);
+  font: inherit;
+}
+
 /* ---- buttons on the water ---- */
 .guidance-skip,
 .obj-banner-btn {
@@ -256,7 +286,7 @@ body:not([data-descent]) .fall .fall-depth {
   font-weight: 600;
   text-shadow: none;
 }
-body:has(.sonar.d-sonar-expanded) :is(.guidance-slot, .objectives-panel),
+body:has(.sonar.d-sonar-expanded) :is(.guidance-slot, .control-cues, .objectives-panel),
 body:has(.obj-banner:not([hidden])) .guidance-slot,
 body:has(.debrief:not([hidden])) :is(.hud-regions, .find-marks) {
   visibility: hidden;
@@ -357,6 +387,14 @@ html.is-touch .hud-notes {
   html.is-touch :is(.guidance-slot, .objectives-panel) {
     max-width: calc(100vw - 40px);
   }
+  /* In the open water too: a mark on the seabed ahead sits where the words would be. */
+  html.is-touch .control-cues {
+    top: calc(150px + env(safe-area-inset-top, 0px));
+    bottom: auto;
+    max-width: calc(100vw - 32px);
+    gap: 6px 18px;
+    font-size: 16px;
+  }
   html.is-touch .guidance-slot {
     bottom: calc(8px + env(safe-area-inset-bottom, 0px) + var(--dock));
   }
@@ -367,7 +405,7 @@ html.is-touch .hud-notes {
   }
 }
 @media (orientation: landscape) {
-  html.is-touch :is(.guidance-slot, .objectives-panel) {
+  html.is-touch :is(.guidance-slot, .control-cues, .objectives-panel) {
     left: 150px;
     right: 280px;
     max-width: none;

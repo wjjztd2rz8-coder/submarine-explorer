@@ -31,23 +31,16 @@ function castsShadow(o: Object3D): o is Mesh {
   return !Array.isArray(m) && m.isMeshStandardMaterial === true && !m.transparent;
 }
 
-/** Farther than this the lamps rest on the heading. */
-const LAMP_SUBJECT_M = 260;
-
-/** What the lamps swing onto: the thing being recorded, else the next objective once it is near. */
-function lampSubject(ctx: GameContext, from: Vector3): Vector3 | null {
-  const discovery = ctx.discovery;
-  const view = discovery?.scanner.view;
-  const id = view?.activeId ?? view?.objectiveId ?? view?.candidateId;
-  if (!id) return null;
-  const { scanner } = discovery;
+/** What the lamps swing onto: only the thing being recorded. Otherwise they keep to the heading. */
+function lampSubject(ctx: GameContext): Vector3 | null {
+  const { scanner } = ctx.discovery ?? {};
+  if (!scanner?.isScanning) return null;
   for (const list of [
     scanner.getTargets(),
     scanner.getSupplementalTargets(),
     scanner.getExtraTargets(),
   ])
-    for (const t of list)
-      if (t.id === id) return t.position.distanceTo(from) < LAMP_SUBJECT_M ? t.position : null;
+    for (const t of list) if (t.id === scanner.view.activeId) return t.position;
   return null;
 }
 
@@ -93,11 +86,16 @@ export const atmosphereSystem: GameSystem = {
       const day = f.atmo.daylight;
       hull.uKeyColor.value.copy(keyColor.setRGB(0.3, 0.42, 0.46)).multiplyScalar(0.12 + 0.88 * day);
       hull.uRimColor.value.copy(rimColor.setRGB(0.05, 0.13, 0.19)).multiplyScalar(0.75 + 0.6 * day);
-      const shown = ctx.discovery?.reveal?.subject ?? ctx.moment?.keyLight ?? null;
-      ctx.headlights.stage(shown, rig.camera.position, ctx.terrain.sampleHeight.bind(ctx.terrain));
-      ctx.headlights.track(
-        ctx.moment?.lampTarget ?? lampSubject(ctx, f.renderPosition ?? sub.position),
-      );
+      const ground = ctx.terrain.sampleHeight.bind(ctx.terrain);
+      const picture = ctx.discovery?.reveal;
+      // A find's light is set up once, for its authored view, and then stands still.
+      if (picture?.subject && picture.eye)
+        ctx.headlights.picture(picture.subject, picture.eye, ground);
+      else {
+        ctx.headlights.picture(null);
+        ctx.headlights.stage(ctx.moment?.keyLight ?? null, rig.camera.position, ground);
+      }
+      ctx.headlights.track(ctx.moment?.lampTarget ?? lampSubject(ctx));
       ctx.headlights.update(f.renderPosition ?? sub.position, f.forward, f.dt, day);
       ctx.snow.update(rig.camera, f.atmo, f.dt, renderer.domElement.height, ctx.presets.current);
       ctx.water.update(rig.camera.position.y, sub.position, f.elapsed, f.fog, rig.camera.position);

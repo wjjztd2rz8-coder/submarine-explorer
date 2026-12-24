@@ -41,7 +41,7 @@ export interface InputState {
   toggleSonar: boolean;
   /** Headlight input edge; the atmosphere system owns the lights. */
   toggleLights: boolean;
-  /** Record the subject at once while held. Level-triggered, not an edge. */
+  /** Record the offered subject while held. Level-triggered, not an edge. */
   scan: boolean;
   /** Cycle the sim-speed multiplier 1x -> 2x -> 3x -> 1x. */
   cycleSimSpeed: boolean;
@@ -54,8 +54,10 @@ export interface InputState {
    * hand-built InputState literals (tests, Submarine's locked input) still type.
    */
   toggleGuide?: boolean;
-  /** Send a sonar pulse. Edge-triggered. */
+  /** The ping control went down. Edge-triggered. */
   ping?: boolean;
+  /** The ping control is down: held near a subject, it records. */
+  pingHeld?: boolean;
 }
 
 /** One rebindable thing the player can do. */
@@ -151,10 +153,16 @@ export function defaultActions(): ActionBinding[] {
       pad: 'B / circle',
     },
     { id: 'toggleLights', label: 'Headlights', category: 'Systems', keys: ['KeyL'], pad: 'X' },
-    { id: 'ping', label: 'Ping', category: 'Systems', keys: ['KeyE'], pad: 'Left bumper' },
+    {
+      id: 'ping',
+      label: 'Ping (tap), record (hold)',
+      category: 'Systems',
+      keys: ['KeyE'],
+      pad: 'Left bumper',
+    },
     {
       id: 'scan',
-      label: 'Record now (hold)',
+      label: 'Record (hold)',
       category: 'Systems',
       keys: ['KeyG'],
       pad: 'Right bumper',
@@ -653,7 +661,7 @@ export class Input {
       this.touchAxes[axis] = 0;
       this.state[axis] = 0;
     }
-    this.state.scan = false;
+    this.state.scan = this.state.pingHeld = false;
     this.mouseDown = false;
     this.endFrame();
   }
@@ -701,6 +709,7 @@ export class Input {
     s.pitch = this.axis('pitchDown', 'pitchUp');
     s.ballast = this.axis('ballastFlood', 'ballastBlow');
     s.scan = this.isDown('scan');
+    s.pingHeld = this.isDown('ping') || this.touchHeld.has('ping');
 
     // On-screen controls override like a deflected stick.
     const ta = this.touchAxes;
@@ -765,6 +774,7 @@ export class Input {
         if (edge(3)) s.toggleCamera = true; // Y
         if (edge(2)) s.toggleLights = true; // X
         s.scan = s.scan || (pad.buttons[5]?.pressed ?? false); // RB
+        s.pingHeld = s.pingHeld || (pad.buttons[4]?.pressed ?? false);
         if (edge(8)) s.toggleSonar = true; // Back / view
         if (edge(9)) s.togglePhotoMode = true; // Start
         if (edge(12)) s.cycleSimSpeed = true; // D-pad up

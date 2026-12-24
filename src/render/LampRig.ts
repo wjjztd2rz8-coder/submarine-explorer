@@ -8,7 +8,8 @@
  *   - a small glow around the hull, so sand under the boat is never a hole.
  *
  * The lamps ride a slow gimbal: they rest on the boat's heading and swing onto
- * the subject the pilot is closing on (`track`). Water absorption along the
+ * the subject the pilot is recording (`track`). For a find's picture they are
+ * set up once and stand still in the world while the camera moves (`picture`). Water absorption along the
  * beam lives in `waterOptics.ts`; the visible beam is ray-marched in the post
  * pass (`shaders/underwater.ts`) or, on Low, drawn as one additive cone.
  *
@@ -50,6 +51,8 @@ vec3 lampLight(vec3 world) {
 
 /** Lamp origin ahead of the hull centre, so the boat never shades its own beam. */
 const BOW_M = 9;
+/** The light goes down this fast (s) and comes up in twice that when a picture begins or ends. */
+const DIP_S = 0.2;
 const DOWN = new THREE.Vector3(0, -1, 0);
 
 export class LampRig {
@@ -74,6 +77,13 @@ export class LampRig {
   private staged = false;
   private stageMix = 0;
   private stageSide = 1;
+  /** Gimbal speed now: eased, so a swing neither starts nor ends with a jerk. */
+  private rate = 0;
+  private wasSwinging = false;
+  /** The picture light wanted, the one standing, and 0..1 how lit the change-over is. */
+  private pictured: THREE.Vector3 | null = null;
+  private standing = false;
+  private blend = 1;
   private readonly fillAt = new THREE.Vector3();
   private fillLevel = 1;
   private stageLevel = 1;
@@ -178,10 +188,30 @@ export class LampRig {
       (this.config.stageFill * this.fillAt.distanceTo(subject)) / this.config.floodIntensity;
   }
 
+  /**
+   * Light a find's picture. The light is placed once, for `eye`, and does not
+   * follow the camera; it takes over in a short dip while the camera travels,
+   * so no shadow is ever seen to sweep. Null gives the lamps back to the boat.
+   */
+  picture(
+    subject: THREE.Vector3 | null,
+    eye?: THREE.Vector3,
+    groundAt?: (x: number, z: number) => number,
+  ): void {
+    if (!subject || !eye) {
+      this.pictured = null;
+      return;
+    }
+    if (this.pictured?.equals(subject)) return;
+    this.pictured = subject.clone();
+    this.stageMix = 0;
+    this.stage(subject, eye, groundAt);
+  }
+
   /** Swing the lamps onto a world point; null lets them rest on the heading. */
   track(point: THREE.Vector3 | null): void {
     this.tracking = point !== null;
-    if (this.staged) return;
+    if (this.staged || this.standing) return;
     if (point) this.subject.copy(point);
   }
 
@@ -208,20 +238,38 @@ export class LampRig {
         .lerp(to, off <= reach ? 1 : reach / off)
         .normalize();
     }
-    this.stageMix += ((this.staged ? 1 : 0) - this.stageMix) * Math.min(1, dt * 3.2);
+    const pictured = this.pictured !== null;
+    let moved = false;
+    if (pictured !== this.standing) {
+      this.blend = Math.max(0, this.blend - dt / DIP_S);
+      if (this.blend === 0) {
+        this.standing = pictured;
+        moved = true;
+      }
+    } else this.blend = Math.min(1, this.blend + dt / (2 * DIP_S));
+    if (this.standing) this.stageMix = 1;
+    else if (pictured || moved) this.stageMix = 0;
+    else this.stageMix += ((this.staged ? 1 : 0) - this.stageMix) * Math.min(1, dt * 3.2);
     if (this.stageMix > 0.002) {
       const k = THREE.MathUtils.smoothstep(this.stageMix, 0, 1);
       this.origin.lerp(this.stageAt, k);
       this.want.lerp(this.scratch.copy(this.subject).sub(this.origin).normalize(), k).normalize();
     }
-    if (!this.started) this.direction.copy(this.want);
+    const swinging = this.tracking && !this.standing;
+    const pace = swinging ? c.gimbalRate : c.gimbalRate * 0.5;
+    // A new pull starts from rest; resting on the heading must keep up with the boat's turns.
+    if (swinging !== this.wasSwinging) this.rate = 0;
+    this.wasSwinging = swinging;
+    this.rate += (pace - this.rate) * Math.min(1, dt * 2.5);
+    if (!this.started || moved || this.standing) this.direction.copy(this.want);
     else
       this.direction
-        .lerp(this.want, 1 - Math.exp(-dt * (c.gimbalRate + 6 * this.stageMix)))
+        .lerp(this.want, 1 - Math.exp(-dt * (this.rate + 6 * this.stageMix)))
         .normalize();
     this.started = true;
 
-    const level = this.power * this.intensity * this.dim;
+    const lit = THREE.MathUtils.smoothstep(this.blend, 0, 1);
+    const level = this.power * this.intensity * this.dim * lit;
     for (const [light, base] of [
       [this.key, c.intensity],
       [this.flood, c.floodIntensity],
@@ -247,7 +295,8 @@ export class LampRig {
     this.glow.position.copy(position).addScaledVector(forward, 4);
     this.glow.position.y += 3;
     // The world the lamp sees hardly moves between two frames: redraw every other one.
-    if (this.shadows) this.key.shadow.needsUpdate = this.power > 0 && this.frame++ % 2 === 0;
+    if (this.shadows)
+      this.key.shadow.needsUpdate = this.power > 0 && (moved || this.frame++ % 2 === 0);
 
     LAMP_UNIFORMS.uLampPos.value.copy(this.origin);
     LAMP_UNIFORMS.uLampDir.value.copy(this.direction);

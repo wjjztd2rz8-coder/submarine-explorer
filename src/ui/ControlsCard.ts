@@ -41,7 +41,7 @@ export function controlGroups(device: InputDevice, key: KeyOf, input?: Input): C
         heading: 'Explore',
         rows: [
           ['PING', 'Sound out the dark'],
-          ['Lamps', 'Hold them on a find to record it'],
+          ['PING (hold)', 'Near a find: record it'],
           ['Lights', 'Headlights on and off'],
           ['Photo', 'Photo mode'],
           ['Map', 'Sonar map'],
@@ -76,8 +76,7 @@ export function controlGroups(device: InputDevice, key: KeyOf, input?: Input): C
         heading: 'Explore',
         rows: [
           [pad('ping', 'Left bumper'), 'Ping; takes the picture in photo mode'],
-          ['Lamps', 'Hold them on a find to record it'],
-          [pad('scan', 'Right bumper'), 'Record at once (hold)'],
+          [`${pad('ping', 'Left bumper')} (hold)`, 'Near a find: record it'],
           [pad('toggleLights', 'X'), 'Headlights'],
           [pad('togglePhotoMode', 'Start'), 'Photo mode'],
           [pad('toggleJournal', 'D-pad left'), 'Journal'],
@@ -105,8 +104,7 @@ export function controlGroups(device: InputDevice, key: KeyOf, input?: Input): C
       heading: 'Explore',
       rows: [
         [key('ping'), 'Ping: sound out the dark'],
-        ['Lamps', 'Hold them on a find to record it'],
-        [`${key('scan')} (hold)`, 'Record at once'],
+        [`${key('ping')} (hold)`, 'Near a find: record it'],
         [key('toggleLights'), 'Headlights'],
         [key('togglePhotoMode'), 'Photo mode'],
         [key('toggleJournal'), 'Journal'],

@@ -1,10 +1,11 @@
 /**
- * Onboarding save: whether the first-dive tutorial is finished and
+ * Onboarding save: which controls the player has used and
  * which hints were shown. Own key, so it never disturbs settings or discovery
  * migrations; a missing, old or malformed record means "new player".
  */
 
 import type { SettingsStorage } from '../core/Save.js';
+import { CUE_IDS, type CueId } from './ControlCues.js';
 import { HINT_ORDER, type HintId } from './Hints.js';
 
 export const ONBOARD_STORAGE_KEY = 'subexplorer.onboard.v1';
@@ -12,17 +13,17 @@ const ONBOARD_VERSION = 1;
 
 interface OnboardRecord {
   version: 1;
-  /** True once the tutorial was completed or skipped. */
-  tutorialDone: boolean;
+  /** Controls used at least once; the others are still named on screen. */
+  used: CueId[];
   seenHints: HintId[];
 }
 
 export function migrateOnboard(raw: unknown): OnboardRecord {
-  const out: OnboardRecord = { version: 1, tutorialDone: false, seenHints: [] };
+  const out: OnboardRecord = { version: 1, used: [], seenHints: [] };
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
   const o = raw as Record<string, unknown>;
   if (o.version !== undefined && o.version !== 1) return out;
-  out.tutorialDone = o.tutorialDone === true;
+  if (Array.isArray(o.used)) out.used = CUE_IDS.filter((id) => (o.used as unknown[]).includes(id));
   if (Array.isArray(o.seenHints))
     out.seenHints = HINT_ORDER.filter((id) => (o.seenHints as unknown[]).includes(id));
   return out;
@@ -69,7 +70,7 @@ export class TutorialSave {
   }
 
   get(): OnboardRecord {
-    return { ...this.data, seenHints: [...this.data.seenHints] };
+    return { ...this.data, used: [...this.data.used], seenHints: [...this.data.seenHints] };
   }
 
   save(patch: Partial<Omit<OnboardRecord, 'version'>>): void {

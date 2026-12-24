@@ -1,4 +1,4 @@
-// Scripted player: pings, flies to what answers, holds the lamps on it, watches reveals, reports timings.
+// Scripted player: pings, flies to what answers, holds E when it is offered, watches reveals, reports timings.
 // Usage: node tools/playtest/tour.mjs <outDir> <site|''> [maxSeconds] [width] [height] [baseUrl] [--no-finish]
 import { createRequire } from 'node:module';
 import { DIVE_BUTTON, lineReady, rideFall } from './enter-dive.mjs';
@@ -113,6 +113,7 @@ const releaseAll = async () => {
 };
 const t0 = Date.now();
 const el = () => (Date.now() - t0) / 1000;
+const offeredShot = new Set();
 let lastGuide = '';
 let lastReveal = null;
 const reveals = [];
@@ -232,6 +233,28 @@ while (el() < +MAX) {
     anchorPos = null;
     anchorT = now;
   }
+
+  if (s.offered) {
+    // Stop, and hold E as the mark on the subject says.
+    for (const k of [...held]) if (k !== 'e') await hold(k, false);
+    anchorPos = null;
+    await hold('e', true);
+    await page.waitForTimeout(500);
+    if (!offeredShot.has(s.offered)) {
+      offeredShot.add(s.offered);
+      console.log(`[${now.toFixed(0)}s] OFFERED ${s.offered}`);
+      await shot('hold');
+    }
+    // Until it is recorded or gone; every find takes its own press.
+    await page
+      .waitForFunction((f) => window.__game.scanner.scannedThisDive.size !== f, s.finds, {
+        timeout: 1500,
+      })
+      .catch(() => {});
+    await hold('e', false);
+    continue;
+  }
+  await hold('e', false);
 
   if (now < unstuckUntil) {
     await releaseAll();

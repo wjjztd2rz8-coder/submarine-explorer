@@ -1,11 +1,9 @@
 /**
  * Recording a find.
  *
- * Nothing has to be pressed: bring the boat close, keep the lamps on the
- * subject and it records. Holding the scan control does the same at once and
- * from the edge of range. The mission objective comes first whenever it is
- * eligible; other contacts and animals record only when the pilot is plainly
- * looking at them and the objective is not at hand.
+ * Nothing records by itself. When something is near, the one closest to the
+ * middle of the screen becomes the candidate (the mission objective gets a
+ * head start) and is offered to the player; holding the control records it.
  *
  * Losing the subject interrupts the recording: one `scan:aborted` is emitted
  * and the progress *decays* rather than resetting, so looking back resumes it.
@@ -48,20 +46,26 @@ interface ScanEmitter {
 
 export type ScannerConfig = Pick<
   ScanConfig,
-  'coneHalfAngleDeg' | 'closeRangeM' | 'decayPerSecond' | 'progressEventHz' | 'hintRangeFactor'
-> & {
-  radiusFloorM?: number;
-  radiusCeilM?: number;
-  /** Extra half-angle a scan in progress keeps its lock through (ScanConfig). */
-  lockConeExtraDeg?: number;
-  /**
-   * Facing compares heading only, ignoring pitch and height (Arcade): a level
-   * boat pointed at a wreck below it is facing it.
-   */
-  levelCone?: boolean;
-  /** Recording by approach and aim alone; absent = only the held control records. */
-  aim?: ScanConfig['aim'];
-};
+  | 'coneHalfAngleDeg'
+  | 'closeRangeM'
+  | 'decayPerSecond'
+  | 'progressEventHz'
+  | 'hintRangeFactor'
+  | 'holdSeconds'
+> &
+  Partial<
+    Pick<ScanConfig, 'objectiveBonusDeg' | 'keepBonusDeg' | 'animalRangeM' | 'animalViewDeg'>
+  > & {
+    radiusFloorM?: number;
+    radiusCeilM?: number;
+    /** Extra half-angle a scan in progress keeps its lock through (ScanConfig). */
+    lockConeExtraDeg?: number;
+    /**
+     * Facing compares heading only, ignoring pitch and height (Arcade): a level
+     * boat pointed at a wreck below it is facing it.
+     */
+    levelCone?: boolean;
+  };
 
 /** Apply the mode floor after sensor scaling and any mission approach cap. */
 export function resolveScanRadius(
@@ -207,23 +211,17 @@ export class Scanner {
   }
   private readonly savedProgress = new Map<string, number>();
 
-  /** Lamps on, or daylight: in the dark a subject records only while it is lit. */
-  lit = true;
-  /** A signature moment has the floor: nothing records by itself. */
+  /** A signature moment has the floor: nothing is offered and nothing records. */
   held = false;
-  /** Metres travelled this dive, so an opening view never records itself. */
-  private travelledM = 0;
-  private readonly lastPosition = { x: NaN, y: 0, z: 0 };
-  /** Seconds the pilot has kept looking at `aimId`. */
-  private aimS = 0;
-  private aimId: string | null = null;
-  /** Pause after an incidental record, so a shoal does not chatter. */
-  private incidentalRestS = 0;
+  /** Degrees between the middle of the screen and a point; unset (tests) uses the boat's heading. */
+  viewAngle: ((point: Vector3) => number) | null = null;
 
   private sinceProgressEmit = Infinity;
   private cosCone: number;
   private cosLockCone: number;
   private rejected: string | null = null;
+  /** What the current press has been recording. */
+  private holdId: string | null = null;
 
   setConfig(config: ScannerConfig): void {
     this.config = config;
@@ -316,14 +314,10 @@ export class Scanner {
 
   /** A new dive may scan a Journal entry again; persistence is unaffected. */
   resetDive(): void {
+    this.holdId = null;
     this.rejected = null;
     this.scannedThisDive.clear();
     this.savedProgress.clear();
-    this.travelledM = 0;
-    this.lastPosition.x = NaN;
-    this.aimS = 0;
-    this.aimId = null;
-    this.incidentalRestS = 0;
     this.clearActive();
     this.view.completed = 0;
     this.view.lastCompleteId = null;
@@ -341,14 +335,6 @@ export class Scanner {
   update(dt: number, position: Vector3, forward: Vector3, scanHeld: boolean): void {
     this.geometryUsed = 0;
     const v = this.view;
-    const last = this.lastPosition;
-    const moved = Math.hypot(position.x - last.x, position.y - last.y, position.z - last.z);
-    // A jump is a spawn, not travel.
-    if (moved < 20) this.travelledM += moved;
-    last.x = position.x;
-    last.y = position.y;
-    last.z = position.z;
-    this.incidentalRestS = Math.max(0, this.incidentalRestS - dt);
     const held = scanHeld && this.enabled;
     if (!held) {
       this.rejected = null;
@@ -359,13 +345,24 @@ export class Scanner {
 
     // Nearest target (for hints) and best scannable candidate.
     let candidate: ScanTarget | null;
-    const eligible: { target: ScanTarget; geometry: Geometry; rank: number }[] = [];
-    const opening = !held && v.objectiveId !== null && this.scannedThisDive.size === 0;
-    const collect = (target: ScanTarget, geometry: Geometry, rank: number): void => {
-      // The site's own first find opens the dive: passing animals wait for it, unless G is held.
-      if (opening && this.extra.includes(target)) return;
-      if (geometry.inRange && geometry.facing && target.arrivalRadiusM === undefined)
-        eligible.push({ target, geometry, rank: target.id === v.objectiveId ? 0 : rank });
+    const eligible: { target: ScanTarget; geometry: Geometry; score: number }[] = [];
+    const offered = v.candidateId;
+    const { objectiveBonusDeg = 0, keepBonusDeg = 0 } = this.config;
+    const { animalRangeM = Infinity, animalViewDeg = Infinity } = this.config;
+    // The site's own first find opens the dive: passing animals wait for it.
+    const opening =
+      animalRangeM < Infinity && v.objectiveId !== null && this.scannedThisDive.size === 0;
+    const collect = (target: ScanTarget, geometry: Geometry, animal = false): void => {
+      if (this.held || !geometry.inRange || target.arrivalRadiusM !== undefined) return;
+      const off = this.viewAngle?.(target.position) ?? geometry.angleDeg;
+      // On screen is as good as ahead: the camera may look where the boat does not point.
+      if (!geometry.facing && !(this.viewAngle && off <= this.config.coneHalfAngleDeg)) return;
+      if (animal && (opening || geometry.distance > animalRangeM || off > animalViewDeg)) return;
+      const score =
+        off -
+        (target.id === v.objectiveId ? objectiveBonusDeg : 0) -
+        (target.id === offered ? keepBonusDeg : 0);
+      eligible.push({ target, geometry, score });
     };
     let nearest: ScanTarget | null = null;
     let nearestGeo: Geometry | null = null;
@@ -382,7 +379,7 @@ export class Scanner {
         }
         continue;
       }
-      collect(t, g, 1);
+      collect(t, g);
       const hintRange = resolveScanRadius(t.radius, this.config) * this.config.hintRangeFactor;
       if (
         g.distance <= hintRange &&
@@ -403,7 +400,7 @@ export class Scanner {
         nearest = t;
         nearestGeo = g;
       }
-      collect(t, g, 2);
+      collect(t, g);
     }
     // A remote hint must not hide a logged contact where the pilot is still
     // hovering. Nearby unscanned fixed contacts retain priority over both.
@@ -414,6 +411,7 @@ export class Scanner {
     // Moving targets (animals): considered only where no POI already claims the
     // hint or the candidate, and only hinted once they are in range.
     const poiNearest = nearest;
+    const goalOffered = eligible.some(({ target }) => target.id === v.objectiveId);
     for (const t of this.extra) {
       const g = this.geometry(t, position, forward);
       if (t === this.active) activeGeo = g;
@@ -423,37 +421,23 @@ export class Scanner {
         nearest = t;
         nearestGeo = g;
       }
-      collect(t, g, 2);
+      // The goal within reach is never lost to something swimming past it.
+      if (!goalOffered) collect(t, g, animalRangeM < Infinity);
     }
     if (this.active && !activeGeo) this.clearActive();
     eligible.sort(
       (a, b) =>
-        a.rank - b.rank ||
-        a.geometry.angleDeg - b.geometry.angleDeg ||
+        a.score - b.score ||
         a.geometry.distance - b.geometry.distance ||
         a.target.id.localeCompare(b.target.id),
     );
     candidate = eligible[0]?.target ?? null;
-    // A running beam keeps its lock. An interrupted beam re-enters through the
-    // same eligibility calculation as a fresh hold; no stale lock can veto it.
-    if (this.active && v.phase === 'scanning' && activeGeo?.inRange && activeGeo.facing) {
-      candidate = this.active;
-    } else if (candidate?.id !== v.objectiveId) {
-      const objective = this.targets.find((t) => t.id === v.objectiveId);
-      if (objective) {
-        const g = this.geometry(objective, position, forward);
-        const near =
-          -position.y >= (objective.minDepthM ?? 0) &&
-          g.distance <= resolveScanRadius(objective.radius, this.config) * 1.2 &&
-          (g.facing || g.angleDeg <= this.config.coneHalfAngleDeg + 10);
-        // Alignment never times out into an incidental scan. A held control
-        // starts the objective on the first eligible frame, even after a drop.
-        if (near) candidate = null;
-      }
-      // Briefly losing an objective's cone must not hand its partial scan to fish.
-      if (this.active?.id === v.objectiveId && activeGeo?.inRange && v.progress > 0)
-        candidate = null;
-    }
+    // A running beam keeps its lock, wherever the camera or the boat turns meanwhile.
+    if (this.active && v.phase === 'scanning' && activeGeo?.inRange && !this.held)
+      if (activeGeo.facing || this.viewAngle) candidate = this.active;
+    // One press belongs to one subject: slipping off it never starts on whatever swims past.
+    if (!held) this.holdId = null;
+    else if (this.holdId && candidate?.id !== this.holdId) candidate = null;
     const beam = candidate;
     // Hint geometry follows the beam when eligible.
     if (beam) {
@@ -476,7 +460,8 @@ export class Scanner {
 
     v.activeDistance = activeGeo?.distance ?? Infinity;
 
-    if (beam && (held || this.aimed(beam, position, forward, dt))) {
+    if (beam && held) {
+      this.holdId = beam.id;
       this.rejected = null;
       if (this.active !== beam) {
         // Switching to a different target abandons the old one outright.
@@ -501,7 +486,10 @@ export class Scanner {
         this.sinceProgressEmit = Infinity; // report the (resumed) progress at once
         this.bus.emit('scan:started', { poiId: beam.id });
       }
-      v.progress = Math.min(1, v.progress + dt / Math.max(1e-3, beam.scanSeconds));
+      v.progress = Math.min(
+        1,
+        v.progress + dt / Math.max(1e-3, this.config.holdSeconds ?? beam.scanSeconds),
+      );
       this.sinceProgressEmit += dt;
       if (v.progress >= 1) {
         this.complete(beam);
@@ -547,41 +535,6 @@ export class Scanner {
     }
   }
 
-  /**
-   * Is the pilot recording this one just by looking? The subject has to be
-   * near and roughly ahead for a moment; waiting on it from farther out works
-   * too, a little later, so nobody is stuck at the edge of the light.
-   */
-  private aimed(t: ScanTarget, position: Vector3, forward: Vector3, dt: number): boolean {
-    const aim = this.config.aim;
-    if (!aim || !this.enabled || !this.lit || this.held) {
-      this.aimId = null;
-      return false;
-    }
-    // Under way already: the wider lock cone decided it is still in view.
-    if (this.active === t && this.view.phase === 'scanning') return true;
-    if (this.aimId !== t.id) {
-      this.aimId = t.id;
-      this.aimS = 0;
-    }
-    const main = t.id === this.view.objectiveId;
-    const live = this.extra.includes(t);
-    const g = this.geometry(t, position, forward);
-    const cone = main ? aim.objectiveDeg : live ? aim.lifeDeg : aim.contactDeg;
-    const over = Math.hypot(t.position.x - position.x, t.position.z - position.z);
-    if (g.angleDeg > cone && !(main && over <= this.config.closeRangeM)) {
-      this.aimS = 0;
-      return false;
-    }
-    if (this.travelledM < aim.armM || (!main && this.incidentalRestS > 0)) return false;
-    this.aimS += dt;
-    if (this.aimS < aim.dwellS) return false;
-    const reach = main
-      ? Math.min(1, aim.reach + (1 - aim.reach) * (this.aimS / aim.reachGrowS))
-      : aim.incidentalReach;
-    return g.distance <= reach * resolveScanRadius(t.radius, this.config);
-  }
-
   private updateObjective(position: Vector3, forward: Vector3): void {
     const poiId =
       typeof this.objectiveSource === 'function' ? this.objectiveSource() : this.objectiveSource;
@@ -609,6 +562,7 @@ export class Scanner {
 
   /** Drop any scan in progress without emitting (e.g. after a teleport). */
   cancel(): void {
+    this.holdId = null;
     this.rejected = null;
     this.savedProgress.clear();
     this.clearActive();
@@ -619,8 +573,7 @@ export class Scanner {
     if (this.isScanned(t.landmarkId, t.id)) return;
     this.scannedThisDive.add(`${t.landmarkId}/${t.id}`);
     this.savedProgress.delete(t.id);
-    this.aimId = null;
-    if (v.objectiveId !== t.id) this.incidentalRestS = this.config.aim?.incidentalRestS ?? 0;
+    this.holdId = null;
     const firstTime = this.recorder ? this.recorder.record(t.landmarkId, t.id).firstTime : true;
     v.completed = this.scannedThisDive.size;
     v.lastCompleteId = t.id;

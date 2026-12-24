@@ -1,11 +1,14 @@
 // What a player can see of the find flow, read inside the page: the objective's
 // answer while it glows (or the tick that points to it), whether a subject is
-// being recorded and whether the next ping is ready.
+// being recorded, whether one is offered (its name and "Hold" are on screen) and
+// whether the next ping is ready.
 export const playerEyes = () => {
   const g = window.__game;
-  const out = { mx: null, my: null, tick: null, recording: false, pingReady: false };
+  const out = { mx: null, my: null, tick: null, recording: false, offered: null, pingReady: false };
   if (!g?.ping) return out;
   out.recording = g.scanner?.view?.phase === 'scanning';
+  const mark = document.querySelector('.find-mark:not([hidden])');
+  if (mark && !mark.closest('[hidden]')) out.offered = mark.querySelector('b').textContent || null;
   out.pingReady = g.ping.ready;
   const answer = g.ping.answers.find((a) => a.objective && a.age >= 0);
   if (!answer) return out;

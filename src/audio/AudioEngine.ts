@@ -136,12 +136,12 @@ export class AudioEngine {
     set(this.musicSend.gain, v.music);
   }
 
-  /** Lower a bus while something more important speaks, then let it return. */
-  duck(name: DuckedBus, to: number, holdS: number, returnS: number): void {
+  /** Lower a bus while something more important speaks, then let it return. `sinkS`: time to get most of the way down. */
+  duck(name: DuckedBus, to: number, holdS: number, returnS: number, sinkS = 0.18): void {
     const param = this.ducks[name].gain;
     const now = this.now;
     param.cancelScheduledValues(now);
-    param.setTargetAtTime(to, now, 0.06);
+    param.setTargetAtTime(to, now, sinkS / 3);
     param.setTargetAtTime(1, now + holdS, returnS / 3);
   }
 

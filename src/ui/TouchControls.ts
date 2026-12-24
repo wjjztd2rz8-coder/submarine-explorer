@@ -1,7 +1,7 @@
 /**
  * On-screen touch controls: a left virtual stick (thrust and turn),
- * a right ballast slider (rise / sink), and tap buttons (Ping, Lights,
- * Sonar, Photo, Pause), drag-to-look, pinch zoom and double-tap to reset the camera.
+ * a right ballast slider (rise / sink), and buttons (Ping, which is held to
+ * record when a subject is near; Lights, Sonar, Photo, Pause), drag-to-look, pinch zoom and double-tap to reset the camera.
  *
  * Everything maps onto the existing {@link Input} (`touchAxes`, `touchHeld`,
  * `touchEdge`, `touchLook`, `touchZoom`), so gameplay code is unchanged.
@@ -161,7 +161,13 @@ export class TouchControls {
    * menu); `photo` while photo mode frames a shot (controls stay hidden so the
    * frame is clear, look and pinch still work).
    */
-  update(inDive: boolean, photo: boolean, pingCharge = 1): void {
+  update(
+    inDive: boolean,
+    photo: boolean,
+    pingCharge = 1,
+    /** Something can be recorded: Ping becomes the hold button, its rim the progress. */
+    record: number | null = null,
+  ): void {
     if (this.disposed) return;
     if (photo !== this.photoMode) this.releaseAll();
     this.photoMode = photo;
@@ -175,7 +181,14 @@ export class TouchControls {
       if (!show) this.releaseAll();
       else this.maybeShowRotateHint();
     }
-    if (show) this.pingButton.style.setProperty('--charge', pingCharge.toFixed(2));
+    if (show) {
+      this.pingButton.style.setProperty('--charge', (record ?? pingCharge).toFixed(2));
+      const label = record === null ? 'Ping' : 'Hold';
+      if (this.pingButton.textContent !== label) {
+        this.pingButton.textContent = label;
+        this.pingButton.classList.toggle('tc-btn-record', record !== null);
+      }
+    }
     if (show) this.root.classList.toggle('tc-sonar-open', this.opts.sonar.expanded);
   }
 
@@ -366,8 +379,12 @@ export class TouchControls {
       e.preventDefault();
       b.classList.add('is-held');
       this.input.touchEdge(id);
+      if (id === 'ping') this.input.touchHeld.add(id);
     });
-    const end = (): void => b.classList.remove('is-held');
+    const end = (): void => {
+      b.classList.remove('is-held');
+      this.input.touchHeld.delete(id);
+    };
     b.addEventListener('pointerup', end);
     b.addEventListener('pointercancel', end);
     b.addEventListener('pointerleave', end);

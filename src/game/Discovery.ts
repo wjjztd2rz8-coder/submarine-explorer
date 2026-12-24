@@ -281,7 +281,7 @@ export class Discovery {
     this.stats.update(clockDt, position);
 
     this.guide.setFooter(`${this.keys().guide} or Esc to close`);
-    this.overlay.update(this.scanner.view, this.keys(), realDt, !this.scanner.lit);
+    this.overlay.update(this.scanner.view, this.keys(), realDt);
   }
 
   /** Open the debrief with this session's stats and an optional mission title/subtitle. */

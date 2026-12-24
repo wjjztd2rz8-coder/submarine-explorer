@@ -1,9 +1,9 @@
 /**
  * What the find flow says in words: one line in the guidance slot.
  *
- * The world does the pointing (the ping's answers, the ring on the subject),
+ * The world does the pointing (the ping's answers, the mark on the subject),
  * so this only names the goal and its distance, says the one thing in the way
- * (too deep, lamps off, blocked), and gives a direction once the player has
+ * (too deep, blocked), and gives a direction once the player has
  * been getting nowhere for a while. Results of incidental finds land here too.
  */
 
@@ -125,8 +125,7 @@ export class ScanOverlay {
     );
   }
 
-  /** @param lampsOff the subject cannot be recorded because the boat is dark */
-  update(view: ScanView, keys: ScanOverlayKeys, dt: number, lampsOff = false): void {
+  update(view: ScanView, keys: ScanOverlayKeys, dt: number): void {
     this.slot.tick(dt);
     if (this.suppressed) return;
     if (this.complete) {
@@ -134,9 +133,7 @@ export class ScanOverlay {
       if (this.complete.left <= 0) this.complete = null;
     }
     this.offerComplete();
-    const { scan, objective } = this.messages(view, keys, lampsOff);
-    this.slot.offer('scan', 'scan', scan);
-    this.slot.offer('objective', 'objective', objective);
+    this.slot.offer('objective', 'objective', this.goal(view, keys));
   }
 
   /** Scanner names are the authored ones; an unidentified contact keeps its secret. */
@@ -145,26 +142,12 @@ export class ScanOverlay {
     return state ? contactLabel({ name }, state) : name;
   }
 
-  private messages(
-    view: ScanView,
-    keys: ScanOverlayKeys,
-    lampsOff: boolean,
-  ): { scan: GuidanceMessage | null; objective: GuidanceMessage | null } {
-    if (view.phase === 'scanning')
-      return {
-        scan: {
-          kicker: '',
-          text: this.label(view.activeId, view.activeName),
-          detail: 'Keep it in the light',
-          tone: 'cyan',
-        },
-        objective: null,
-      };
-    if (view.objectiveId === null || !view.objectiveName) return { scan: null, objective: null };
+  private goal(view: ScanView, keys: ScanOverlayKeys): GuidanceMessage | null {
+    // Once something can be recorded, its name and the control are on the thing itself.
+    if (view.objectiveId === null || !view.objectiveName) return null;
+    if (view.candidateId === view.objectiveId || view.activeId === view.objectiveId) return null;
     const turn = view.objectiveTurnDeg;
     const distance = metres(view.objectiveDistance);
-    const lost = view.phase === 'interrupted' && view.activeId === view.objectiveId;
-    const facing = Math.abs(turn) < 30;
     const overhead =
       view.objectiveDistance * Math.cos((view.objectiveVertDeg * Math.PI) / 180) <
       view.objectiveRadius;
@@ -176,21 +159,12 @@ export class ScanOverlay {
     const detail =
       this.approachObstacle ??
       depth ??
-      (view.objectiveInRange && lampsOff
-        ? `Too dark to record. ${isTouch() ? 'Turn the lights on' : `Lamps: ${keys.lights ?? 'L'}`}`
-        : lost && !facing
-          ? `You lost it, ${bearingWords(turn)}`
-          : this.pointing
-            ? `${distance}, ${bearingWords(turn)}`
-            : distance);
+      (this.pointing || view.objectiveInRange ? `${distance}, ${bearingWords(turn)}` : distance);
     return {
-      scan: null,
-      objective: {
-        kicker: '',
-        text: this.label(view.objectiveId, view.objectiveName),
-        detail,
-        tone: 'dim',
-      },
+      kicker: '',
+      text: this.label(view.objectiveId, view.objectiveName),
+      detail,
+      tone: 'dim',
     };
   }
 

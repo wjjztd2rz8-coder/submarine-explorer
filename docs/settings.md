@@ -89,7 +89,7 @@ regain its default, which another action may now own). Escape cancels a
 capture; Escape and Tab cannot be bound. **Reset key bindings** restores the
 shipped map (`defaultActions()` in `src/core/Input.ts` — see the README's
 controls table for the current defaults: W/S, A/D, R/F pitch, Space rise,
-Ctrl-or-C sink, hold G to scan, L lights, M sonar, Q camera,
+Ctrl-or-C sink, E ping, hold E near a find to record it, L lights, M sonar, Q camera,
 X reset camera, T sim speed, J Journal, P photo, Enter capture photo). The pane also has a note that dragging the
 dive view orbits the camera and the wheel zooms it, an **Enable pointer
 look** button (closes Settings and locks the dive view; menus release it, and
@@ -128,7 +128,7 @@ camera is added. A saved v1 map also migrates through the supported defaults.
 The earlier keys remain untouched. Known binding records are rewritten without
 retired actions. Reset removes all supported binding keys; if removal fails or
 leaves a key behind, it writes current defaults to v3 so old remaps cannot return.
-Onboarding records likewise drop retired hint IDs while keeping tutorial completion
+Onboarding records likewise drop retired hint IDs while keeping the controls already used
 and other seen hints. Each field is validated on load; a bad field
 falls back to its default alone, and an invalid `gameplay` value sanitizes
 field by field against `Config.settings.gameplayOptions`. A newer stored

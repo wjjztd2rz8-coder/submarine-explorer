@@ -12,10 +12,14 @@ import type { SubInfo } from '../../src/world/life/agent.js';
 import titanicPois from '../../data/landmarks/titanic/pois.json' with { type: 'json' };
 
 const DT = 1 / 60;
-// Held control only; recording by steady aim has its own suite (ping.test.ts).
+// Each target's own seconds and plain heading order; the offer to the player is in ping.test.ts.
 const cfg = {
   ...DEFAULT_CONFIG.scan,
-  aim: undefined,
+  holdSeconds: undefined,
+  objectiveBonusDeg: 1000,
+  keepBonusDeg: 0,
+  animalRangeM: undefined,
+  animalViewDeg: undefined,
   coneHalfAngleDeg: 30,
   closeRangeM: 10,
   decayPerSecond: 0.5,
@@ -530,42 +534,6 @@ describe('Scanner', () => {
     expect(store.isDiscovered('lm', animal.id)).toBe(false);
   });
 
-  it.each(['facing', 'range'] as const)(
-    'starts and names the new contact when a held scan loses its target through %s',
-    (reason) => {
-      const north = target({ id: 'north', name: 'North' });
-      const east = target({
-        id: 'east',
-        name: 'East',
-        position: new Vector3(200, -100, 0),
-        radius: 300,
-      });
-      const { scanner, log, store } = setup([north, east]);
-      scanner.update(0.5, AT, NORTH, true);
-      const pos = reason === 'range' ? east.position.clone() : AT;
-      const forward = EAST;
-      log.length = 0;
-      scanner.update(DT, pos, forward, true);
-      expect(scanner.view.phase).toBe('scanning');
-      expect(scanner.view.activeId).toBe('east');
-      expect(scanner.view.activeName).toBe('East');
-      expect(scanner.view.nearestId).toBe('east');
-      expect(scanner.view.candidateId).toBe('east');
-      expect(scanner.view.progress).toBeCloseTo(DT / east.scanSeconds, 8);
-      expect(log).toEqual([
-        ['scan:aborted', { poiId: 'north', reason }],
-        ['scan:started', { poiId: 'east' }],
-        ['scan:progress', { poiId: 'east', progress: DT / east.scanSeconds }],
-      ]);
-      scanner.update(east.scanSeconds, pos, forward, true);
-      expect(store.isDiscovered('lm', 'north')).toBe(false);
-      expect(store.isDiscovered('lm', 'east')).toBe(true);
-      expect(log.filter(([name]) => name === 'scan:complete')).toEqual([
-        ['scan:complete', { poiId: 'east', landmarkId: 'lm', firstTime: true }],
-      ]);
-    },
-  );
-
   it('completes after scan_seconds of holding while in range and facing', () => {
     const { scanner, log, store } = setup();
     run(scanner, 1.9, AT, NORTH, true);
@@ -958,32 +926,6 @@ describe('Scanner objective priority over passing contacts', () => {
     ]);
   });
 
-  it.each(['range', 'decay'] as const)(
-    'allows a fish scan after the objective loses its lock through %s',
-    (reason) => {
-      const objective = target({ id: 'objective', radius: 110 });
-      const fish = target({ id: 'life:grunt', position: new Vector3(50, -100, 0) });
-      const { scanner, log, store } = setup([objective]);
-      scanner.setObjective(objective.id);
-      scanner.setExtraTargets([fish]);
-      scanner.update(1, AT, NORTH, true);
-      const position = reason === 'range' ? new Vector3(50, -100, 0) : AT;
-      if (reason === 'decay') {
-        scanner.update(1, position, EAST, true);
-        expect(scanner.view.phase).toBe('idle');
-        expect(scanner.view.progress).toBe(0);
-      }
-      scanner.update(0.2, position, EAST, true);
-      expect(scanner.view.activeId).toBe(fish.id);
-      expect(scanner.view.progress).toBeCloseTo(0.1);
-      expect(log.filter(([name]) => name === 'scan:aborted')).toEqual([
-        ['scan:aborted', { poiId: objective.id, reason: reason === 'range' ? 'range' : 'facing' }],
-      ]);
-      scanner.update(1.8, position, EAST, true);
-      expect(store.keys()).toEqual(['lm/life:grunt']);
-    },
-  );
-
   it('finishes the objective when a school enters on the completion frame and starts the next objective fresh', () => {
     const objective = target({ id: 'objective' });
     const next = target({ id: 'next', position: new Vector3(0, -100, -80) });
@@ -1063,7 +1005,7 @@ describe('ordered scan choices', () => {
         -Math.cos((degrees * Math.PI) / 180) * distance,
       ),
     });
-  it('orders objective, mission contacts, then wildlife by effective heading and distance', () => {
+  it('puts the objective first, then whatever is most central, by effective heading and distance', () => {
     const objective = angled('objective', 25, 120);
     const edge = angled('edge', 20, 30);
     const centre = angled('centre', 0, 90);
@@ -1076,7 +1018,7 @@ describe('ordered scan choices', () => {
     expect(scanner.view.candidateId).toBe('objective');
     scanner.setObjective(null);
     scanner.update(0, AT, NORTH, false);
-    expect(scanner.view.candidateId).toBe('centre');
+    expect(scanner.view.candidateId).toBe('fish');
   });
   it('uses Arcade heading rather than pitch for centrality and respects radius caps', () => {
     const high = target({ id: 'high', position: new Vector3(0, -40, -60), radius: 1 });
@@ -1089,32 +1031,6 @@ describe('ordered scan choices', () => {
     scanner.update(0, AT, NORTH, false);
     expect(scanner.view.candidateId).toBe('off');
   });
-  it.each(['range', 'cone'] as const)(
-    'never falls back to wildlife while an objective stays nearly eligible (%s)',
-    (kind) => {
-      const objective = angled('objective', kind === 'cone' ? 36 : 0, kind === 'range' ? 165 : 100);
-      const fish = angled('fish', 0, 30);
-      const { scanner } = setup([objective]);
-      scanner.setObjective(objective.id);
-      scanner.setExtraTargets([fish]);
-      scanner.update(0.5, AT, NORTH, true);
-      expect(scanner.view.activeId).toBeNull();
-      scanner.update(0.5, AT, NORTH, true);
-      expect(scanner.view.activeId).toBeNull();
-      scanner.update(10, AT, NORTH, true);
-      expect(scanner.view.activeId).toBeNull();
-    },
-  );
-  it('takes the objective during the alignment wait as soon as it becomes eligible', () => {
-    const objective = angled('objective', 35);
-    const { scanner } = setup([objective]);
-    scanner.setObjective(objective.id);
-    scanner.setExtraTargets([angled('fish', 0, 30)]);
-    scanner.update(0.5, AT, NORTH, true);
-    objective.position.copy(angled('aligned', 25).position);
-    scanner.update(0.1, AT, NORTH, true);
-    expect(scanner.view.activeId).toBe('objective');
-  });
 });
 
 describe('held objective range recovery', () => {
@@ -1125,6 +1041,7 @@ describe('held objective range recovery', () => {
       const { scanner } = setup([objective]);
       scanner.setConfig({
         ...resolveEffective(defaultSettings(DEFAULT_CONFIG), 'arcade', null).scan,
+        holdSeconds: undefined,
       });
       scanner.setObjective(objective.id);
       if (withFish)

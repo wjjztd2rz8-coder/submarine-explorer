@@ -58,24 +58,17 @@ export interface ScanConfig {
   progressEventHz: number;
   /** The overlay shows a contact hint from `radius_m * hintRangeFactor` away. */
   hintRangeFactor: number;
-  /** Recording by approach and aim alone, without holding the scan control. */
-  aim: {
-    /** The boat must have moved this far (m) before anything records by itself. */
-    armM: number;
-    /** Half-angles (deg) that count as looking at the objective, a contact, an animal. */
-    objectiveDeg: number;
-    contactDeg: number;
-    lifeDeg: number;
-    /** Seconds of looking before it starts. */
-    dwellS: number;
-    /** Share of the scan radius it starts from, growing to all of it over `reachGrowS`. */
-    reach: number;
-    reachGrowS: number;
-    /** Share of the radius for anything that is not the objective. */
-    incidentalReach: number;
-    /** Seconds before another incidental may start after one completes. */
-    incidentalRestS: number;
-  };
+  /** Seconds of holding that record any find. Unset: each target's own `scanSeconds`. */
+  holdSeconds?: number;
+  /** A press shorter than this (s) is a ping, not the start of a recording. */
+  tapSeconds: number;
+  /** The subject nearest the middle of the screen is offered; the objective counts as this much (deg) nearer. */
+  objectiveBonusDeg: number;
+  /** The subject already offered stays until another is nearer the middle by this much (deg). */
+  keepBonusDeg: number;
+  /** Animals are offered only this close (m) and this near the middle of the screen (deg): others are specks. */
+  animalRangeM: number;
+  animalViewDeg: number;
   /** Diameter (CSS px) and stroke (CSS px) of the scan progress ring. */
   ringSizePx: number;
   ringStrokePx: number;
@@ -119,17 +112,12 @@ export const DEFAULT_SCAN: ScanConfig = {
   decayPerSecond: 0.35, // a full ring drains in ~3 s, so a brief wobble is forgiven
   progressEventHz: 10,
   hintRangeFactor: 3,
-  aim: {
-    armM: 12,
-    objectiveDeg: 32,
-    contactDeg: 16,
-    lifeDeg: 14,
-    dwellS: 0.5,
-    reach: 0.72,
-    reachGrowS: 5,
-    incidentalReach: 0.6,
-    incidentalRestS: 8,
-  },
+  holdSeconds: 1,
+  tapSeconds: 0.2,
+  objectiveBonusDeg: 14,
+  keepBonusDeg: 5,
+  animalRangeM: 28,
+  animalViewDeg: 18,
   ringSizePx: 76,
   ringStrokePx: 2,
   completeBannerSeconds: 6,
@@ -158,11 +146,10 @@ export const PING = {
   maxDelayS: 3.4,
   /** First ping of a dive, seconds after the player has the controls. */
   arrivalS: 0.4,
-  /** After a find, if the player does not ping, one goes out on its own (s). */
-  afterFindS: 3.5,
-  /** Without getting anywhere: a ping of its own, then words (s). */
-  helpPingS: 20,
+  /** Without getting anywhere for this long the goal's direction is given in words (s). */
   helpWordsS: 25,
+  /** With nothing in reach for this long the game says how to ping again (s). */
+  cueAgainS: 25,
   /** Closing on the objective by this much (m) counts as getting somewhere. */
   progressM: 18,
 } as const;
