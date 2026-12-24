@@ -272,7 +272,10 @@ interface PresetSystemOptions {
   currentMode: CurrentMode;
   props: PresetPropSource;
   discovery: PresetPoiSource;
-  atmosphere: { ambient: THREE.AmbientLight; caustics: THREE.SpotLight | null };
+  atmosphere: {
+    scatter(color: THREE.Color, intensity: number): void;
+    caustics: THREE.SpotLight | null;
+  };
   headlights: { on: boolean };
   toWorld(lat: number, lon: number): { x: number; z: number };
   fetchJson(url: string): Promise<unknown>;
@@ -457,8 +460,7 @@ export class PresetSystem {
       if (this.visuals) this.syncAtmosphere(atmo, f.causticsScale);
       else {
         // Low tier draws no particles, but a preset's light must still reach the scene.
-        this.o.atmosphere.ambient.intensity = atmo.ambientIntensity;
-        this.o.atmosphere.ambient.color.copy(atmo.ambientColor);
+        this.o.atmosphere.scatter(atmo.ambientColor, atmo.ambientIntensity);
       }
     }
     this.applyCurrent(simDt, elapsed);
@@ -472,8 +474,7 @@ export class PresetSystem {
       scene.fog.color.copy(atmo.fogColor);
     }
     if (scene.background instanceof THREE.Color) scene.background.copy(atmo.fogColor);
-    atmosphere.ambient.intensity = atmo.ambientIntensity;
-    atmosphere.ambient.color.copy(atmo.ambientColor);
+    atmosphere.scatter(atmo.ambientColor, atmo.ambientIntensity);
     if (atmosphere.caustics && causticsScale !== 1) atmosphere.caustics.intensity *= causticsScale;
   }
 

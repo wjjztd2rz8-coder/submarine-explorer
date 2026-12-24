@@ -148,7 +148,7 @@ export class MarineSnow {
     u.uScale!.value = viewportH / (2 * Math.tan((camera.fov * Math.PI) / 180 / 2));
     (u.uAmbient!.value as THREE.Color)
       .copy(atmosphere.ambientColor)
-      .multiplyScalar(atmosphere.ambientIntensity * 0.35);
+      .multiplyScalar(atmosphere.ambientIntensity * (0.01 + 0.44 * atmosphere.daylight));
   }
 
   /** Place the bounded field without integrating time or changing its seed pool. */

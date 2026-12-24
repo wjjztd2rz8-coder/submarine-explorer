@@ -141,7 +141,7 @@ function makeSample(): AtmosphereSample {
  */
 export class Atmosphere {
   readonly group = new THREE.Group();
-  readonly ambient: THREE.AmbientLight;
+  readonly sky: THREE.HemisphereLight;
   /** Weak directional light standing in for sunlight filtered from above. */
   readonly sunlight: THREE.DirectionalLight;
   /** Downward light carrying the caustic web; the shader moves it (`caustics.ts`). */
@@ -163,13 +163,11 @@ export class Atmosphere {
     scene.fog = this.fog;
     scene.background = new THREE.Color(first.fogColor);
 
-    this.ambient = new THREE.AmbientLight(first.ambientColor, first.ambientIntensity);
     // Warm sun highlight #FFE9B8 (art-direction §0), angled so slopes shade.
     this.sunlight = new THREE.DirectionalLight(0xffe9b8, first.sunIntensity);
     this.sunlight.position.set(0.25, 1, 0.15);
-    // A dark sky: the fall's boat has one, and every scene has the same sorts of light (`lights.ts`).
-    const sky = new THREE.HemisphereLight(0x000000, 0x000000, 0);
-    this.group.add(this.ambient, this.sunlight, this.sunlight.target, sky);
+    this.sky = new THREE.HemisphereLight(0x000000, 0x000000, 1);
+    this.group.add(this.sunlight, this.sunlight.target, this.sky);
 
     if (tier.causticsSize > 0) {
       const half = config.causticsFootprintM / 2;
@@ -205,8 +203,7 @@ export class Atmosphere {
     this.fog.density = s.fogDensity;
     (this.scene.background as THREE.Color).copy(s.fogColor);
 
-    this.ambient.color.copy(s.ambientColor);
-    this.ambient.intensity = s.ambientIntensity;
+    this.scatter(s.ambientColor, s.ambientIntensity);
     this.sunlight.color.copy(s.sunColor);
     this.sunlight.intensity = s.sunIntensity;
     // The directional light is infinitely far away, but its *target* must track
@@ -241,6 +238,12 @@ export class Atmosphere {
     return s;
   }
 
+  /** Light the water passes on: most from above, some from the side, a little back up from below. */
+  scatter(color: THREE.Color, intensity: number): void {
+    this.sky.color.copy(color).multiplyScalar(intensity * SKY_SHARE);
+    this.sky.groundColor.copy(color).multiplyScalar(intensity * DEEP_SHARE);
+  }
+
   debugString(): string {
     const s = this.sample;
     return (
@@ -256,6 +259,10 @@ export class Atmosphere {
     this.scene.fog = null;
   }
 }
+
+/** Scattered light on a face turned up and on one turned down, against the stops' `ambientIntensity`. */
+const SKY_SHARE = 3;
+const DEEP_SHARE = 0.55;
 
 /** Offset of the (infinitely distant) sun from the focus point. */
 const SUN_DIR = new THREE.Vector3(0.25, 1, 0.15).normalize().multiplyScalar(4000);
