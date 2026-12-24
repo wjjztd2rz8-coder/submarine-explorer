@@ -4,7 +4,8 @@
  * bottles, boots, a bench) is one mesh and one draw call, and all sites share one program.
  *
  *   color  albedo (linear)
- *   aSurf  roughness, metalness, relief depth (m), weathering 0..1 (silt on upward faces, stains)
+ *   aSurf  roughness, metalness, relief depth (m; negative: bedded rock), weathering 0..1 (silt on
+ *          upward faces, stains)
  *   aFx    relief frequency (1/m), self-light 0..1 (indicator lamps and living light only),
  *          sway (m) in the current, for soft corals, feathers and weed
  *
@@ -151,6 +152,20 @@ float rBroad;`,
   rH += vSurf.w * (2.6 * (m1 - 0.5) + 1.5 * (m2 - 0.5) + 0.7 * scab * f1);
   float flow = rNoise(vec3(q.x * 0.55, q.y * 0.035, q.z * 0.55) + 61.0);
   rBroad = rNoise(vRelic * 0.9 + 3.0) * 0.6 + rNoise(vRelic * 3.1 + 11.0) * 0.4;
+  if (vSurf.z < 0.0) {
+    // Sedimentary rock: fine laminae etched out by the current, short cracks across them, and the
+    // holes that animals have bored.
+    vec3 r = vRelic;
+    float px = length(fwidth(r));
+    r.y += 0.12 * rNoise(r * 0.7 + 5.0);
+    float l1 = mix(0.5, rNoise(vec3(r.x * 0.5, r.y * 9.0, r.z * 0.5)), 1.0 - smoothstep(0.03, 0.11, px));
+    float l2 = mix(0.5, rNoise(vec3(r.x * 1.3, r.y * 27.0, r.z * 1.3) + 9.0), 1.0 - smoothstep(0.01, 0.036, px));
+    float crack = 1.0 - smoothstep(0.0, 0.07, abs(rNoise(vec3(r.x * 2.6, r.y * 0.8, r.z * 2.6) + 77.0) - 0.5));
+    crack *= smoothstep(0.45, 0.6, rNoise(r * 1.7 + 13.0)) * (1.0 - smoothstep(0.02, 0.08, px));
+    float bore = smoothstep(0.76, 0.86, rNoise(r * 11.0 + 3.0)) * smoothstep(0.4, 0.6, m2) * (1.0 - smoothstep(0.02, 0.07, px));
+    rH += 1.1 * (l1 - 0.5) + 0.5 * (l2 - 0.5) - 0.9 * crack - 1.2 * bore;
+    diffuseColor.rgb *= (0.62 + 0.5 * l1 + 0.26 * l2) * (1.0 - 0.55 * crack) * (1.0 - 0.75 * bore);
+  }
   // Hollows hold stain, raised grain is rubbed paler: edge wear without a texture.
   float wear = clamp(rH * 1.6 + 0.5, 0.0, 1.0);
   diffuseColor.rgb *= mix(1.0, mix(0.55, 1.3, wear), clamp(vSurf.w * 1.2, 0.0, 1.0));
@@ -169,7 +184,7 @@ float rBroad;`,
         `#include <normal_fragment_maps>
 {
   vec3 wn0 = inverseTransformDirection(normal, viewMatrix);
-  normal = rBump(-vViewPosition, normal, rH * vSurf.z, 1.0);
+  normal = rBump(-vViewPosition, normal, rH * abs(vSurf.z), 1.0);
   // A century of fine silt settles on whatever faces up.
   float up = smoothstep(0.45, 0.95, wn0.y) * smoothstep(0.35, 0.65, rBroad + 0.25 * rH);
   float silt = up * vSurf.w * 0.75;
@@ -198,6 +213,6 @@ totalEmissiveRadiance += vColor.rgb * vFx.y;`,
 }`,
       );
   };
-  m.customProgramCacheKey = () => (swims ? 'relic-swarm-3' : 'relic-3');
+  m.customProgramCacheKey = () => (swims ? 'relic-swarm-4' : 'relic-4');
   return m;
 }

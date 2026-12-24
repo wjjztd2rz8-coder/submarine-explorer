@@ -20,7 +20,7 @@ export interface Surface {
   /** Roughness 0..1. */
   rough: number;
   metal?: number;
-  /** Relief depth (m) and frequency (1/m). */
+  /** Relief depth (m; below 0 the piece is bedded rock) and frequency (1/m). */
   relief?: number;
   freq?: number;
   /** Silt, stain and edge wear, 0..1. */
@@ -341,6 +341,8 @@ export interface FindContext {
   fine: SurfaceBin;
   /** Anything that needs its own mesh (instances, animated swarms). */
   extra: THREE.Object3D[];
+  /** Seabed heaped against the set (`userData.seabed`): drawn at every distance. */
+  beds: THREE.Mesh[];
   /** Solid boxes for the sub to bump into. */
   solids: THREE.Box3[];
   /** Raw props.json entry, for set options. */

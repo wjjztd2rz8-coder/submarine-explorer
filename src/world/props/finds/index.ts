@@ -44,6 +44,7 @@ export function buildFindSet(input: GeoBuildInput): BuiltProp {
     big: new SurfaceBin(),
     fine: new SurfaceBin(),
     extra: [],
+    beds: [],
     solids: [],
     raw: input.def.raw,
     jobs: [],
@@ -79,6 +80,10 @@ export function buildFindSet(input: GeoBuildInput): BuiltProp {
     full.add(fine);
   }
   for (const o of c.extra) full.add(o);
+  for (const bed of c.beds) {
+    full.add(bed);
+    impostor.add(bed.clone());
+  }
   // The declared size frames the subject; loose pieces around it do not widen the shot.
   const [w, d, h] = input.dims;
   const y = c.ground(0, 0);

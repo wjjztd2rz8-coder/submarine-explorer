@@ -320,12 +320,7 @@ function fallenBlocks(c: FindContext): void {
     [5, -0.8, 0.7, 0.9, 0.2],
   ] as const) {
     const y = ground(x, z);
-    o.push(box([x, y + s * 0.5, z], s, s * 0.72, s * 0.8, yaw, 0.16, 0.05, tip));
-    // Split along the bedding.
-    o.push({
-      ...box([x, y + s * 0.62, z], s * 1.2, 0.045, s * 1.2, yaw, 0.02, 0.05, tip),
-      cut: true,
-    });
+    o.push(box([x, y + s * 0.36, z], s, s * 0.7, s * 0.8, yaw, 0.09, 0.05, tip));
     if (s > 0.9) c.solids.push(boxCH(x, y + s * 0.5, z, s * 0.8, s * 0.7, s * 0.7));
   }
   const y0 = ground(0, 0);
@@ -334,15 +329,15 @@ function fallenBlocks(c: FindContext): void {
     max: [6.4, y0 + 3.8, 4],
     cell: c.detail > 0.8 ? 0.115 : 0.152,
     displace: (x, y, z) =>
-      0.3 * (noise2(x / 1.1, y / 0.7, z / 1.1, seed) - 0.5) +
-      0.16 * (noise2(x / 0.35, y / 0.16, z / 0.35, seed ^ 2) - 0.5),
-    amp: 0.25,
+      0.42 * (noise2(x / 1.1, y / 0.5, z / 1.1, seed) - 0.5) +
+      0.22 * (noise2(x / 0.35, y / 0.14, z / 0.35, seed ^ 2) - 0.5),
+    amp: 0.32,
     floor: (x, z) => ground(x, z) - 0.4,
   });
   const spots = perches(g, 60, 0.34, rnd, (p, n) => p.y > ground(p.x, p.z) + 0.3 && n.y > -0.4);
   c.big.add(
     g,
-    mod(S.basalt, { color: 0x5a5245, relief: 0.025, freq: 7, worn: 0.6 }),
+    mod(S.basalt, { color: 0x5a5245, relief: -0.05, freq: 5, worn: 0.45 }),
     undefined,
     (x, y, z, k) => k.multiplyScalar(0.6 + 0.8 * noise2(x * 0.5, y * 5, z * 0.5, seed)),
   );

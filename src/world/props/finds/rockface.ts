@@ -201,6 +201,264 @@ export function rockFace(c: FindContext, st: FaceStyle): Face {
   return { geometry, ground, to, W, H, y0 };
 }
 
+/** The seabed under a set as a coarse grid: sculpting asks for it a hundred thousand times. */
+function landGrid(
+  ground: (x: number, z: number) => number,
+  x0: number,
+  x1: number,
+  z0: number,
+  z1: number,
+): (x: number, z: number) => number {
+  const N = 16;
+  const h = new Float32Array((N + 1) * (N + 1));
+  for (let j = 0; j <= N; j++)
+    for (let i = 0; i <= N; i++)
+      h[j * (N + 1) + i] = ground(x0 + ((x1 - x0) * i) / N, z0 + ((z1 - z0) * j) / N);
+  return (x, z) => {
+    const u = Math.min(N - 1e-3, Math.max(0, ((x - x0) / (x1 - x0)) * N));
+    const v = Math.min(N - 1e-3, Math.max(0, ((z - z0) / (z1 - z0)) * N));
+    const i = Math.floor(u);
+    const j = Math.floor(v);
+    const a = j * (N + 1) + i;
+    const t = u - i;
+    return (
+      (h[a]! * (1 - t) + h[a + 1]! * t) * (1 - v + j) +
+      (h[a + N + 1]! * (1 - t) + h[a + N + 2]! * t) * (v - j)
+    );
+  };
+}
+
+/**
+ * Canyon rock where the slope has been cut back to it: beds of uneven thickness, hard ones left
+ * hanging over soft ones, broken into buttresses with chutes of mud between, its top running back
+ * under the sediment it came out of and its own rubble lying below.
+ */
+function outcrop(c: FindContext, st: FaceStyle): Face {
+  const { rnd, seed } = c;
+  const [W, D, H] = c.dims;
+  const turn = downhill(c.ground);
+  const to = new THREE.Matrix4().makeRotationY(turn);
+  const cs = Math.cos(turn);
+  const sn = Math.sin(turn);
+  const ground = (x: number, z: number): number => c.ground(x * cs + z * sn, -x * sn + z * cs);
+  const y0 = ground(0, 0);
+  const s1 = (seed % 71) * 1.3;
+  const back = D * 1.05;
+  const zMin = -D * 0.8 - back;
+  const land = landGrid(ground, -W * 0.6, W * 0.6, zMin, D * 1.4);
+
+  // Beds from the bottom up, no two alike.
+  const tops: number[] = [];
+  const hard: number[] = [];
+  let at = y0 - 0.35 * H;
+  for (let i = 0; at < y0 + H * 1.8; i++) {
+    const tough = i % 2 === 1 ? 0.6 + 0.4 * rnd() : 0.45 * rnd();
+    const t = (H / st.beds) * (tough > 0.5 ? 0.4 + 2.1 * rnd() ** 1.7 : 0.25 + 0.85 * rnd());
+    tops.push((at += t));
+    hard.push(tough);
+  }
+  const dip = (0.035 + 0.06 * rnd()) * (rnd() < 0.5 ? -1 : 1);
+  const bedAt = (x: number, y: number, z = 0): number => {
+    const h =
+      y + x * dip + z * 0.05 + 0.5 * (noise2(x * 0.09, y * 0.1, s1, 6) - 0.5) * (H / st.beds);
+    let i = 0;
+    while (i < tops.length - 1 && h > tops[i]!) i++;
+    const lo = i ? tops[i - 1]! : tops[0]! - 1;
+    return i + Math.min(0.999, Math.max(0, (h - lo) / (tops[i]! - lo)));
+  };
+
+  // In plan: buttresses standing out, chutes between them, the ends lost in the slope.
+  const chute = (x: number): number => smooth(0.56, 0.74, noise2(x * 0.19 + 2, 6, s1, 13));
+  const end = (x: number): number => Math.abs(x) / (W / 2);
+  const front = (x: number): number =>
+    D * 0.95 * (noise2(x * 0.12 + 3, 1, s1, 7) - 0.5) * 1.6 +
+    D * 0.3 * (noise2(x * 0.45 + 9, 4, s1, 8) - 0.5) * 2 -
+    D * 0.75 * chute(x) -
+    D * 0.55 * end(x) ** 3;
+  const crown = (x: number): number =>
+    H *
+    (0.5 + 0.75 * noise2(x * 0.14, 9, s1, 3) + 0.2 * (noise2(x * 0.55, 2, s1, 4) - 0.5)) *
+    (1 - 0.72 * chute(x)) *
+    (1 - smooth(0.55, 1, end(x) + 0.25 * (noise2(x * 0.4, 5, s1, 5) - 0.5)));
+  const face = (x: number, y: number): number => {
+    const b = bedAt(x, y);
+    const i = Math.floor(b);
+    const f = b - i;
+    const h0 = hard[i]!;
+    const h1 = hard[Math.min(hard.length - 1, i + 1)]!;
+    // A hard bed keeps its square lip; the soft one under it has been eaten away.
+    const own = h0 + (h1 - h0) * smooth(0.9, 1, f);
+    // How deep changes along the bed, down to nothing where the two have weathered as one.
+    const eaten =
+      own < 0.5 ? (0.5 - own) * 2 * smooth(0.36, 0.72, noise2(x * 0.17, i * 3.1, s1, 2)) : 0;
+    // Joints belong to their bed: they rarely carry on through the next one.
+    const w = (10 / st.joints) * (0.7 + 0.6 * ((i * 0.618) % 1));
+    const u = x / w + 0.4 * noise2(x * 0.35, y * 0.4, s1, 1) + i * 0.37;
+    const p = Math.floor(u);
+    const e = Math.min(u - p, 1 - (u - p)) * w;
+    const panel = noise2(p * 5.3, i * 2.1, s1, 9);
+    // Here and there a block has dropped out and left its socket.
+    const gone = own > 0.5 ? 1.5 * smooth(0.66, 0.7, panel) : 0;
+    const worn = Math.abs(2 * f - 1) ** 5 * 0.35 * own;
+    return (
+      front(x) -
+      0.12 * (y - y0) +
+      st.jut * (1.1 * (own - 0.5) - 1.9 * eaten + 1.8 * (panel - 0.5) - gone - worn) -
+      st.jut * 0.8 * own * (1 - smooth(0.02, 0.22, e)) * (0.3 + noise2(x, y * 0.3, s1, 4))
+    );
+  };
+  const o: Prim[] = [
+    {
+      d: (x, y, z) => {
+        const f = face(x, y);
+        const behind = Math.max(0, f - z);
+        const over =
+          y -
+          (land(x, z) +
+            crown(x) * (1 - smooth(0.05 * back, back, behind)) -
+            0.5 * smooth(0.6 * back, back, behind));
+        const out = z - f;
+        const m = Math.max(over, out);
+        const r = st.round * 2;
+        const q = Math.max(r - Math.abs(over - out), 0) / r;
+        return (m + q * q * r * 0.25) * 0.58;
+      },
+      c: [0, y0, zMin / 2],
+      r: W + H,
+      k: 0.25,
+    },
+  ];
+  // What has come down: slabs of the hard beds near the foot, a few rolled on down the slope.
+  for (let i = 0; i < st.blocks; i++) {
+    const x = (rnd() * 2 - 1) * W * 0.46;
+    const z = front(x) + st.jut + 0.3 + rnd() ** 2 * D * 0.95;
+    const s = (0.28 + rnd() ** 2.6 * 1.5) * Math.min(1.25, H / 7);
+    const flat = 0.28 + rnd() * 0.4;
+    o.push(
+      box(
+        [x, land(x, z) + s * flat * 0.35, z],
+        s,
+        s * flat,
+        s * (0.5 + rnd() * 0.45),
+        rnd() * PI2,
+        st.round * 0.35,
+        0.05,
+        (rnd() - 0.5) * 1.1,
+      ),
+    );
+    if (s > 0.9) {
+      const p = v3(x, land(x, z) + s * 0.3, z).applyMatrix4(to);
+      c.solids.push(boxCH(p.x, p.y, p.z, s * 0.7, s * 0.5, s * 0.7));
+    }
+  }
+  const lo = Math.min(land(-W / 2, D), land(W / 2, D), land(0, D * 1.3), y0);
+  const cell =
+    Math.max(0.12, Math.cbrt(W * D * H) / 58) * (c.detail > 0.8 ? 1 : c.detail > 0.6 ? 1.35 : 1.8);
+  const r1 = st.scale;
+  const geometry = sculpt(o, {
+    min: [-W * 0.56, lo - 1, zMin],
+    max: [W * 0.56, Math.max(y0, land(0, zMin)) + H * 1.35, D * 1.35],
+    cell,
+    displace: (x, y, z) =>
+      st.round * (noise2(x / 2.6, y / 1.4, z / 2.6, seed ^ 9) - 0.5) +
+      st.relief *
+        (1.5 * (noise2(x / r1, y / r1 / 0.4, z / r1, seed) - 0.5) +
+          1.1 * (noise2(x / r1 / 0.35, y / r1 / 0.16, z / r1 / 0.35, seed ^ 5) - 0.5)),
+    amp: st.relief * 1.2 + st.round * 0.4,
+    floor: (x, z) => land(x, z) - 0.35,
+  });
+  const n = C(0);
+  c.big.add(geometry.clone(), st.skin, undefined, (x, y, z, k) => {
+    const h = y - land(x, z);
+    st.tint(x, y, z, h / H, bedAt(x, y, z), k, n);
+    // Mud lies against its foot and over its back.
+    const drift = noise2(x * 0.7, y * 0.7, z * 0.7, 19);
+    const behind = smooth(0.12, 0.6, (face(x, y) - z) / back);
+    k.lerp(
+      DRIFT,
+      Math.max(
+        1 - smooth(0.05, 0.75, h - 0.7 * (drift - 0.4)),
+        behind * smooth(0.25, 0.5, drift + 0.4 * behind),
+      ),
+    );
+  });
+  c.big.turnLast(to);
+  // The slope itself, heaped behind the rock, down its chutes and against its foot.
+  const reach = D * 3.2;
+  const gx = 56;
+  const gz = 40;
+  const pos = new Float32Array((gx + 1) * (gz + 1) * 3);
+  const idx: number[] = [];
+  const x1 = W * 0.85;
+  const z0 = -D * 0.6 - reach;
+  const z1 = D * 2;
+  for (let j = 0; j <= gz; j++)
+    for (let i = 0; i <= gx; i++) {
+      const x = -x1 + (2 * x1 * i) / gx;
+      const z = z0 + ((z1 - z0) * j) / gz;
+      const behind = front(x) - z;
+      const lump = noise2(x * 0.3, z * 0.3, s1, 27);
+      const rise = crown(x) * 1.02 - 0.55;
+      const up =
+        behind > 0
+          ? // Just under the lip of the rock, then easing back into the slope.
+            rise * smooth(0.1, 2.2, behind) * (1 - smooth(0.12 * reach, reach, behind))
+          : 0;
+      const spill =
+        (0.25 + 0.1 * H * (0.25 + 1.3 * chute(x))) *
+        Math.exp(-Math.max(0, -behind) / (1.6 + 2.2 * lump));
+      const rim = smooth(
+        0.8,
+        1,
+        Math.max(Math.abs(x) / x1, (z - z1) / (z1 * 1.6) + 1, (z0 - z) / reach + 1),
+      );
+      const y = Math.max(up, spill * (1 - smooth(0.62, 0.95, end(x)))) * (0.75 + 0.5 * lump);
+      const w = v3(x, ground(x, z) + (0.05 + y) * (1 - rim) - 0.4 * rim, z).applyMatrix4(to);
+      const k = j * (gx + 1) + i;
+      pos.set([w.x, w.y, w.z], k * 3);
+      if (i && j) idx.push(k - gx - 2, k - 1, k, k - gx - 2, k, k - gx - 1);
+    }
+  const bed = new THREE.BufferGeometry();
+  bed.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  bed.setIndex(idx);
+  bed.computeVertexNormals();
+  // The seabed shader takes a steep face for bare rock; this is mud however it lies.
+  const lit = bed.getAttribute('normal');
+  const m = v3(0, 0, 0);
+  for (let i = 0; i < lit.count; i++) {
+    m.fromBufferAttribute(lit, i);
+    m.set(m.x * 0.25, Math.max(0.6, Math.abs(m.y)), m.z * 0.25).normalize();
+    lit.setXYZ(i, m.x, m.y, m.z);
+  }
+  const mud = new THREE.Mesh(bed);
+  mud.name = 'slope-mud';
+  mud.userData.seabed = true;
+  c.beds.push(mud);
+  // Rubble too small to sculpt, thickest right under the face.
+  for (let i = 0; i < Math.round(90 * c.detail); i++) {
+    const x = (rnd() * 2 - 1) * W * 0.5;
+    const z = front(x) + 0.2 + rnd() ** 1.7 * D * 1.1;
+    const s = 0.07 + rnd() ** 3 * 0.4;
+    c.fine.add(
+      brokenBlock(s * (0.9 + rnd()), s * (0.4 + rnd() * 0.4), s * 1.1, seed + i, 0.4),
+      mod(st.skin, { color: i % 3 ? 0x3a352d : 0x5b5243, relief: 0.02 }),
+      to
+        .clone()
+        .multiply(
+          trs(x, ground(x, z) + s * 0.08, z, (rnd() - 0.5) * 0.7, rnd() * PI2, (rnd() - 0.5) * 0.7),
+        ),
+    );
+  }
+  for (let i = -2; i <= 2; i++) {
+    const x = (i * W) / 5;
+    const h = crown(x);
+    if (h < 1) continue;
+    const p = v3(x, y0 + h * 0.45, front(x) - D * 0.4).applyMatrix4(to);
+    c.solids.push(boxCH(p.x, p.y, p.z, W * 0.1, h * 0.5, W * 0.1));
+  }
+  return { geometry, ground, to, W, H, y0 };
+}
+
 /** Settle life on a face: each perch in the face frame, carried to the prop's. */
 function settle(...of: Parameters<typeof settling>): void {
   of[0].jobs.push(settling(...of));
@@ -431,36 +689,42 @@ const MUD = C(0x565046);
 const MUD_DARK = C(0x2a2722);
 const MUD_PALE = C(0x837a69);
 
+/** The canyon mud itself, as it lies in drifts on the rock. */
+const DRIFT = C(0x6f6350);
+
 const mudstone: FaceStyle = {
   beds: 9,
   jut: 0.55,
   joints: 3.4,
-  round: 0.14,
-  relief: 0.16,
+  round: 0.1,
+  relief: 0.2,
   scale: 0.9,
-  skin: mod(S.basalt, { color: 0xffffff, relief: 0.03, freq: 5, worn: 0.55 }),
+  skin: mod(S.basalt, { color: 0xffffff, relief: -0.05, freq: 5, worn: 0.45 }),
   blocks: 13,
   tint: (x, y, z, _h, bed, c) => {
+    // Each bed its own mud: ash grey, dun, a chalky one now and then.
     const b = Math.floor(bed);
-    const hard = b % 2 === 0;
-    const m = noise2(x * 0.5, y * 3.2, z * 0.5, 9);
-    c.copy(hard ? MUD : MUD_DARK).lerp(MUD_PALE, 0.55 * smooth(0.5, 0.72, m));
-    c.lerp(MUD_DARK, 0.6 * smooth(0.55, 0.7, noise2(x * 1.3, y * 0.5, z * 1.3, 4)));
+    const own = noise2(b * 5.7 + 0.5, 3.5, 0.5, 23);
+    c.copy(MUD).lerp(MUD_DARK, 1 - smooth(0.25, 0.45, own));
+    c.lerp(MUD_PALE, 0.8 * smooth(0.55, 0.72, own));
+    // Old faces have a dark mineral skin; where it has flaked the stone is fresh.
+    c.lerp(MUD_DARK, 0.75 * smooth(0.46, 0.62, noise2(x * 0.6, y * 0.45, z * 0.6, 4)));
+    c.multiplyScalar(0.75 + 0.5 * noise2(x * 2.3, y * 6, z * 2.3, 9));
   },
 };
 
 /** Hudson Canyon: a mudstone ledge crowded with corals leaning into the current. */
 function coralLedge(c: FindContext): void {
   const { rnd } = c;
-  const f = rockFace(c, { ...mudstone, jut: 0.85, beds: 7 });
+  const f = outcrop(c, { ...mudstone, jut: 0.75, beds: 6 });
   settle(
     c,
     f,
     11,
     1.5,
-    (_p, n, h) => h > 0.25 && n.y > 0.2,
+    (_p, n, h) => h > 0.2 && n.y > 0.6 && n.z > -0.2,
     (at, i) =>
-      bubblegum(c.fine, at(1, 0.55), 1 + rnd() * 1.1, rnd, i % 4 === 3 ? 0xe9d9cf : 0xc9445e),
+      bubblegum(c.fine, at(1, 0.85, 0.08), 1 + rnd() * 1.1, rnd, i % 4 === 3 ? 0xe9d9cf : 0xc9445e),
   );
   settle(
     c,
@@ -501,7 +765,7 @@ function coralLedge(c: FindContext): void {
 /** A sheer length of the canyon's flank: bed on bed, a gully through it, a few glass sponges. */
 function mudstoneWall(c: FindContext): void {
   const { rnd } = c;
-  const f = rockFace(c, { ...mudstone, beds: 11, jut: 0.5, blocks: 18 });
+  const f = outcrop(c, { ...mudstone, beds: 7, jut: 0.7, blocks: 20 });
   settle(
     c,
     f,
@@ -531,15 +795,21 @@ function mudstoneWall(c: FindContext): void {
 /** Monterey's wall: bubblegum corals taller than a person on a ledge the currents sweep clean. */
 function bubblegumLedge(c: FindContext): void {
   const { rnd } = c;
-  const f = rockFace(c, { ...mudstone, beds: 8, jut: 0.9, blocks: 9 });
+  const f = outcrop(c, { ...mudstone, beds: 6, jut: 0.75, blocks: 13 });
   settle(
     c,
     f,
     12,
     1.7,
-    (_p, n, h) => h > 0.3 && n.y > 0.1,
+    (_p, n, h) => h > 0.2 && n.y > 0.6 && n.z > -0.2,
     (at, i) =>
-      bubblegum(c.fine, at(1, 0.65), 1.4 + rnd() * 1.3, rnd, i % 5 === 4 ? 0xefe2d8 : 0xd04b70),
+      bubblegum(
+        c.fine,
+        at(1, 0.85, 0.08),
+        1.4 + rnd() * 1.3,
+        rnd,
+        i % 5 === 4 ? 0xefe2d8 : 0xd04b70,
+      ),
   );
   settle(
     c,
