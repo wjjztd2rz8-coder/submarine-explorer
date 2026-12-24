@@ -1,26 +1,17 @@
 /**
- * The Journal (D-FLOW): a Civilopedia-style overlay that replaces the field
- * guide. It lists every dive site, and per site its earned site, POI and species
- * entries (game/JournalData.ts). Entries unlock from the persistent discovery
- * store; "Show undiscovered entries (spoilers)" is an in-memory toggle.
+ * The Journal: what the player has seen, as pictures. Three kinds of page on one dark sheet: the front
+ * (places with finds as pictures, the rest as a list), a place (its finds as pictures), and a find (its
+ * picture, its words, sources folded away). The same pages serve a desktop and a phone; the back button
+ * goes one page up.
  *
- * Reachable from home, the pause menu, the debrief and J during a dive. The
- * front page states once that the seabed is real survey data and that wrecks,
- * structures and markers are recreations; recreated entries carry a small
- * "Recreation" tag and every entry lists its sources.
+ * Entries come from `game/JournalData.ts` and unlock from the persistent discovery store. Locked ones are
+ * only counted, unless "Show what I have not found" is on. The front page says once what is survey data and
+ * what is recreated; entries carry a small tag, and every one lists its sources.
  *
- * Desktop is a two-pane reader (contents tree, article). On a phone (narrow, or
- * a short touch landscape) it is a full-screen sheet with a back arrow: sites,
- * then a site page with its entry rows, then an entry. A site's facts and
- * hazards sit once in a collapsed "About this site"; its data credit is the
- * page's last line.
+ * All content is untrusted JSON, so it is only ever assigned via textContent; URLs were already filtered
+ * to http(s)/site-relative by Guide.ts.
  *
- * All content is untrusted JSON, so it is only ever assigned via textContent;
- * URLs were already filtered to http(s)/site-relative by Guide.ts.
- *
- * It keeps the FieldGuide surface Discovery drives (`setContent`, `focus`,
- * `refresh`, `setFooter`, `open`, `toggle`, `isOpen`), so `ui/FieldGuide.ts`
- * re-exports this class under its old name.
+ * It keeps the FieldGuide surface Discovery drives, so `ui/FieldGuide.ts` re-exports this class.
  */
 
 import { el } from './dom.js';
@@ -33,20 +24,20 @@ import {
   lifeDiscoveryId,
   loadJournalSites,
   siteProgress,
-  wildlifeProgress,
   type DiscoveryReader,
   type JournalEntry,
   type JournalSite,
 } from '../game/JournalData.js';
+import { lineSite } from '../descent/sites.js';
+import { siteName as placeName, SITE_NAMES } from '../game/Tour.js';
 import { fetchContentJson } from '../game/ContentPath.js';
-import { secretDiscoveryId } from '../game/Secrets.js';
 import { formatDepthRange, OBIS_HOME_URL, obisTaxonUrl, type SpeciesDoc } from '../game/Species.js';
 import { publicUrl } from '../util/publicUrl.js';
 import { FocusTrap } from './FocusTrap.js';
 import { aboutLists, dataCreditFor } from './journalAbout.js';
 // --- D-PHOTO begin ---
 import { PhotoGallery } from './PhotoGallery.js';
-import { PHOTO_LIMIT, type PhotoStore } from '../game/PhotoStore.js';
+import { PHOTO_LIMIT, type Photo, type PhotoStore } from '../game/PhotoStore.js';
 // --- D-PHOTO end ---
 
 interface GuideEmitter {
@@ -73,16 +64,13 @@ const isGuideEntry = (e: JournalEntry): boolean =>
 
 const NO_STORE: DiscoveryReader = { isDiscovered: () => false };
 
-/** The sheet layout: a narrow screen, or a touch device in landscape (short). */
-const PHONE_QUERY = '(max-width: 760px), (max-height: 520px) and (pointer: coarse)';
-
-/** Entry groups on a site page and in the contents tree, in reading order. */
+/** Entry groups on a site page, in reading order. */
 const GROUPS: ReadonlyArray<readonly [label: string, kind: JournalEntry['kind']]> = [
-  ['Overview', 'site'],
   ['Landmarks', 'poi'],
   ['Species', 'species'],
   ['Wildlife', 'life'],
-  ['Finds', 'secret'],
+  ['Hidden finds', 'secret'],
+  ['The place', 'site'],
 ];
 
 /** `data/tiles/index.json` -> tile id to data source (for the site's data credit). */
@@ -115,21 +103,19 @@ function linkLabel(l: { title: string; url?: string }): string {
   }
 }
 
+/** As deep as home says it is. */
+const metresDown = (s: JournalSite): number | null => lineSite(s.id)?.depthM ?? s.depthM;
+const depthOf = (s: JournalSite): string =>
+  metresDown(s) === null ? '' : `${Math.round(metresDown(s)!).toLocaleString('en-US')} m`;
+
 export class Journal {
   readonly root: HTMLDivElement;
-  private readonly crumbEl: HTMLSpanElement;
-  private readonly countEl: HTMLSpanElement;
-  private readonly spoilerBox: HTMLInputElement;
-  private readonly spoilerEl: HTMLLabelElement;
   private readonly backBtn: HTMLButtonElement;
-  private readonly nav: HTMLElement;
-  private readonly navList: HTMLDivElement;
-  private readonly navFoot: HTMLDivElement;
+  private readonly spoilerBtn: HTMLButtonElement;
   private readonly body: HTMLDivElement;
-  private readonly footer: HTMLDivElement;
+  private readonly page: HTMLDivElement;
+  private readonly closeBtn: HTMLButtonElement;
   private readonly trap: FocusTrap;
-  private readonly phoneMq: MediaQueryList | null;
-  private readonly onPhoneChange = (): void => this.refresh();
 
   private store: DiscoveryReader = NO_STORE;
   private sites: JournalSite[] = [];
@@ -141,9 +127,6 @@ export class Journal {
   private currentSiteId: string | null = null;
   private homeMode = false;
   private spoilers_ = false;
-  private phone = false;
-  private readonly expandedSites = new Map<string, boolean>();
-  private readonly expandedCategories = new Map<string, boolean>();
   private view: View = { kind: 'front' };
   private pendingFocus: string | null = null;
   private opened = false;
@@ -163,62 +146,30 @@ export class Journal {
     this.root.setAttribute('aria-modal', 'true');
     this.root.setAttribute('aria-label', 'Journal');
 
-    const panel = el('div', 'jr-panel');
     const header = el('div', 'jr-header');
     this.backBtn = el('button', 'jr-back');
     this.backBtn.type = 'button';
-    this.backBtn.setAttribute('aria-label', 'Back');
-    this.backBtn.append(this.glyph('\u2190'));
     this.backBtn.addEventListener('click', () => this.back());
-    const heading = el('div', 'jr-heading');
-    heading.append(el('span', 'jr-kicker', 'Journal'));
-    this.crumbEl = el('span', 'jr-crumb');
-    heading.append(this.crumbEl);
-    const close = el('button', 'jr-close');
+    const close = el('button', 'jr-close', 'Close');
     close.type = 'button';
-    close.title = 'Close Journal (Esc)';
     close.setAttribute('aria-label', 'Close Journal');
-    close.append(this.glyph('\u00d7'));
     close.addEventListener('click', () => this.close());
-    header.append(this.backBtn, heading, close);
+    this.closeBtn = close;
+    header.append(this.backBtn, close);
 
-    this.spoilerEl = el('label', 'jr-spoilers');
-    this.spoilerBox = el('input');
-    this.spoilerBox.type = 'checkbox';
-    this.spoilerBox.setAttribute('role', 'switch');
-    this.spoilerBox.addEventListener('change', () => this.setSpoilers(this.spoilerBox.checked));
-    this.spoilerEl.append(this.spoilerBox, el('span', undefined, 'Show spoilers'));
-    this.countEl = el('span', 'jr-count');
+    this.spoilerBtn = el('button', 'jr-link jr-spoilers');
+    this.spoilerBtn.type = 'button';
+    this.spoilerBtn.addEventListener('click', () => this.setSpoilers(!this.spoilers_));
 
-    const main = el('div', 'jr-main');
-    this.nav = el('nav', 'jr-nav');
-    this.nav.id = 'journal-contents';
-    this.nav.setAttribute('aria-label', 'Journal contents');
-    this.navList = el('div', 'jr-nav-scroll');
-    // The count and the spoilers switch live under the tree, off the header.
-    this.navFoot = el('div', 'jr-nav-foot');
-    this.navFoot.append(this.countEl, this.spoilerEl);
-    this.nav.append(this.navList, this.navFoot);
     this.body = el('div', 'jr-body');
     this.body.tabIndex = -1;
     this.body.setAttribute('role', 'region');
-    this.body.setAttribute('aria-label', 'Journal article');
-    main.append(this.nav, this.body);
-    this.footer = el('div', 'jr-footer');
-    panel.append(header, main, this.footer);
-    this.root.append(panel);
+    this.body.setAttribute('aria-label', 'Journal page');
+    this.page = el('div', 'jr-page');
+    this.body.append(this.page);
+    this.root.append(header, this.body);
     parent.appendChild(this.root);
     this.trap = new FocusTrap(this.root, { onEscape: () => this.close() });
-    this.phoneMq = typeof window.matchMedia === 'function' ? window.matchMedia(PHONE_QUERY) : null;
-    // Rotating a phone swaps the layout under an open Journal.
-    this.phoneMq?.addEventListener?.('change', this.onPhoneChange);
-  }
-
-  /** An icon character the screen reader skips (the button carries the label). */
-  private glyph(char: string): HTMLSpanElement {
-    const g = el('span', 'jr-glyph', char);
-    g.setAttribute('aria-hidden', 'true');
-    return g;
   }
 
   get isOpen(): boolean {
@@ -257,8 +208,9 @@ export class Journal {
     this.refresh();
   }
 
-  /** The catalogue name of a site, or its id in title case until the catalogue loads. */
+  /** A place is called what home calls it; other tiles by the catalogue, or their id until it loads. */
   siteName(id: string): string {
+    if (id in SITE_NAMES) return placeName(id);
     return (
       this.sites.find((site) => site.id === id)?.name ??
       id
@@ -287,7 +239,6 @@ export class Journal {
 
   setSpoilers(on: boolean): void {
     this.spoilers_ = on;
-    this.spoilerBox.checked = on;
     this.refresh();
   }
 
@@ -312,7 +263,7 @@ export class Journal {
   }
 
   setFooter(text: string): void {
-    if (this.footer.textContent !== text) this.footer.textContent = text;
+    this.closeBtn.title = text;
   }
 
   /** Load once, publishing the current site before the full catalogue settles. */
@@ -354,7 +305,6 @@ export class Journal {
     this.opened = true;
     this.showLoading = false;
     clearTimeout(this.loadingHint);
-    this.revealView();
     // Reveal the scroll container before rendering/resetting its scroll position.
     if (!this.trap.active && typeof document !== 'undefined') document.exitPointerLock?.();
     this.trap.show();
@@ -389,7 +339,6 @@ export class Journal {
     else if (target === 'photos') this.view = { kind: 'photos' };
     else if (this.sites.some((s) => s.id === target)) this.view = { kind: 'site', siteId: target };
     else this.view = { kind: 'entry', key: target };
-    this.revealView();
     this.render();
     this.announce();
     this.body.scrollTop = 0;
@@ -411,7 +360,6 @@ export class Journal {
     );
     if (e) {
       this.view = { kind: 'entry', key: e.key };
-      this.revealView();
     }
   }
 
@@ -423,14 +371,6 @@ export class Journal {
     const v = this.view;
     if (v.kind === 'entry' && v.focus && this.currentSiteId)
       this.fixEntryKey(this.currentSiteId, v.focus);
-  }
-
-  /** Direct navigation (including a newly scanned entry) reveals its contents. */
-  private revealView(): void {
-    const entry = this.view.kind === 'entry' ? this.entryByKey(this.view.key) : null;
-    const siteId = this.view.kind === 'site' ? this.view.siteId : entry?.siteId;
-    if (siteId) this.expandedSites.set(siteId, true);
-    if (entry) this.expandedCategories.set(`${entry.siteId}/${entry.kind}`, true);
   }
 
   private entryByKey(key: string): JournalEntry | null {
@@ -460,60 +400,19 @@ export class Journal {
   private render(): void {
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const target = focused?.dataset.target;
-    const category = focused?.dataset.category;
-    const row = focused?.dataset.row;
     const inside = !!focused && this.root.contains(focused);
     this.renderContent();
-    // Rotation can hide the desktop nav without detaching its focused switch.
-    // Returning focus to that input would leave keyboard ownership invisible.
-    if (inside && focused?.isConnected && !focused.getClientRects().length) {
-      if (this.trap.isTop) this.body.focus({ preventScroll: true });
-      return;
-    }
-    // Moving the switch between the tree and the page drops its focus.
-    if (focused === this.spoilerBox && document.activeElement !== focused) {
-      this.spoilerBox.focus({ preventScroll: true });
-      return;
-    }
-    if (inside && !focused?.isConnected) {
-      // Phone site navigation focuses the article.
-      if (this.phone) {
-        this.body.focus({ preventScroll: true });
-        return;
-      }
-      // Use the trap's visibility rules, including collapsed native details.
-      const controls = this.trap.focusables();
-      const replacement = controls.find((control) =>
-        target
-          ? control.dataset.target === target
-          : row
-            ? control.dataset.row === row
-            : !!category && control.dataset.category === category,
-      );
-      (
-        replacement ??
-        controls.find((control) => control.classList.contains('is-selected')) ??
-        this.root.querySelector<HTMLButtonElement>('.jr-close')
-      )?.focus();
-    }
+    if (!inside || (focused?.isConnected && focused.getClientRects().length)) return;
+    // A re-render replaced what had the focus: take its successor, else the page.
+    const next = target
+      ? this.trap.focusables().find((control) => control.dataset.target === target)
+      : undefined;
+    (next ?? this.body).focus({ preventScroll: true });
   }
 
   private renderContent(): void {
     this.resolveFocus();
-    this.phone = !!this.phoneMq?.matches;
-    this.root.classList.toggle('is-phone', this.phone);
-    this.root.classList.toggle('at-front', this.view.kind === 'front');
     const sites = this.orderedSites();
-    let logged = 0;
-    let total = 0;
-    for (const s of sites) {
-      const p = siteProgress(s, this.store);
-      logged += p.logged;
-      total += p.total;
-    }
-    this.countEl.textContent = sites.length ? `${logged} / ${total} logged` : '';
-    this.root.classList.toggle('has-spoilers', this.spoilers_);
-
     const v = this.view;
     const entry = v.kind === 'entry' ? this.entryByKey(v.key) : null;
     const siteId =
@@ -521,36 +420,42 @@ export class Journal {
         ? v.siteId
         : (entry?.siteId ?? (v.kind === 'entry' ? v.key.split('/')[0] : null));
     const site = sites.find((s) => s.id === siteId) ?? null;
-    this.crumbEl.textContent = siteId
-      ? this.siteName(siteId)
-      : v.kind === 'photos'
-        ? 'Photos'
-        : 'All dive sites';
-    // The sheet has no tree: its contents are the front page, its rows the site page.
-    if (this.phone) this.navList.replaceChildren();
-    else this.renderNav(sites, site, entry);
-
-    this.body.replaceChildren();
+    this.root.dataset.page = v.kind;
+    this.backBtn.hidden = v.kind === 'front';
+    this.backBtn.textContent = v.kind === 'entry' && siteId ? this.siteName(siteId) : 'Journal';
+    this.backBtn.setAttribute('aria-label', `Back to ${this.backBtn.textContent}`);
+    this.spoilerBtn.textContent = this.spoilers_
+      ? 'Hide what I have not found'
+      : 'Show what I have not found';
+    this.spoilerBtn.setAttribute('aria-pressed', String(this.spoilers_));
+    this.page.replaceChildren();
     this.renderBody(sites, site, entry);
-    // On a phone the switch sits at the end of the pages that can be locked.
-    const locked = !!entry && !!site && !isEntryUnlocked(site, entry, this.store);
-    const home =
-      this.phone && (v.kind === 'front' || v.kind === 'site' || locked) ? this.body : this.navFoot;
-    if (this.spoilerEl.parentElement !== home || home === this.body) home.append(this.spoilerEl);
   }
 
-  private renderBody(sites: JournalSite[], site: JournalSite | null, entry: JournalEntry | null) {
+  private renderBody(
+    sites: JournalSite[],
+    site: JournalSite | null,
+    entry: JournalEntry | null,
+  ): void {
     const v = this.view;
     // --- D-PHOTO begin ---
     if (v.kind === 'photos' && this.photoGallery) {
       const list = this.photos?.photos ?? [];
-      this.photoGallery.render(this.body, list, `Photos · ${list.length} of ${PHOTO_LIMIT}`);
+      this.photoGallery.render(this.page, list, 'Photos');
+      if (list.length)
+        this.page.append(
+          el(
+            'p',
+            'jr-small',
+            `${list.length} kept. The newest ${PHOTO_LIMIT} stay in this browser.`,
+          ),
+        );
       return;
     }
     // --- D-PHOTO end ---
     if (!this.sites.length) {
       if (this.loaded || this.showLoading)
-        this.body.append(
+        this.page.append(
           el('p', 'jr-empty', this.loaded ? 'No Journal sites available.' : 'Loading the Journal…'),
         );
       return;
@@ -560,293 +465,141 @@ export class Journal {
     else this.renderFront(sites);
   }
 
-  private navButton(
-    label: string,
-    meta: string,
-    cls: string,
-    target: string,
-    on: boolean,
-    run: () => void = () => this.show(target),
-  ): HTMLLIElement {
-    const li = el('li');
-    const b = el('button', `jr-nav-item ${cls}`);
-    b.type = 'button';
-    b.dataset.target = target;
-    b.classList.toggle('is-selected', on);
-    if (on) b.setAttribute('aria-current', 'page');
-    b.append(el('span', 'jr-nav-title', label));
-    if (meta) b.append(el('span', 'jr-nav-meta', meta));
-    b.addEventListener('click', run);
-    li.append(b);
-    return li;
-  }
-
-  private renderNav(
-    sites: JournalSite[],
-    open: JournalSite | null,
-    entry: JournalEntry | null,
-  ): void {
-    const scrollTop = this.navList.scrollTop;
-    const ul = el('ul', 'jr-nav-list');
-    ul.append(this.navButton('Front page', '', 'is-front', 'front', this.view.kind === 'front'));
-    // --- D-PHOTO begin ---
-    if (this.photoGallery)
-      ul.append(
-        this.navButton(
-          'Photos',
-          String(this.photos?.photos.length ?? 0),
-          'is-photos',
-          'photos',
-          this.view.kind === 'photos',
-        ),
-      );
-    // --- D-PHOTO end ---
-    for (const s of sites) {
-      const p = siteProgress(s, this.store);
-      const expanded = this.expandedSites.get(s.id) ?? s.id === this.currentSiteId;
-      const li = this.navButton(
-        s.name,
-        `${p.logged}/${p.total} points of interest`,
-        'is-site',
-        s.id,
-        this.view.kind === 'site' && s.id === open?.id,
-        () => {
-          // A site row remains a route back from an entry/front/photos page.
-          // Only a second activation on its overview collapses the group.
-          if (expanded && (this.view.kind !== 'site' || this.view.siteId !== s.id)) {
-            this.show(s.id);
-            return;
-          }
-          this.expandedSites.set(s.id, !expanded);
-          if (!expanded) this.show(s.id);
-          else this.render();
-        },
-      );
-      li.classList.toggle('is-locked', !isSiteUnlocked(s, this.store));
-      const button = li.querySelector<HTMLButtonElement>('button')!;
-      const entriesId = `journal-entries-${s.id}`;
-      button.setAttribute('aria-expanded', String(expanded));
-      button.setAttribute('aria-controls', entriesId);
-      const entries = expanded ? this.siteEntryList(s, entry) : el('div', 'jr-site-entries');
-      entries.id = entriesId;
-      entries.hidden = !expanded;
-      ul.append(li);
-      li.append(entries);
-    }
-    this.navList.replaceChildren(ul);
-    this.navList.scrollTop = scrollTop;
-  }
-
-  /**
-   * One group's rows: only entries the player has earned. Locked names would
-   * spoil them, so they are not listed at all unless spoilers are on.
-   */
+  /** One group's rows: only entries the player has earned, unless spoilers are on. */
   private groupRows(site: JournalSite, list: JournalEntry[]): JournalEntry[] {
     return list.filter((e) => this.spoilers_ || isEntryUnlocked(site, e, this.store));
   }
 
-  /** The open site's entries, grouped, under its nav item. */
-  private siteEntryList(site: JournalSite, current: JournalEntry | null): HTMLElement {
-    const box = el('div', 'jr-site-entries');
-    for (const [label, kind] of GROUPS) {
-      const list = site.entries.filter((e) => e.kind === kind);
-      const rows = this.groupRows(site, list);
-      if (!rows.length) continue;
-      const key = `${site.id}/${kind}`;
-      const group = el('details', 'jr-category');
-      group.dataset.category = key;
-      group.open = this.expandedCategories.get(key) ?? kind === 'poi';
-      const logged = list.filter((e) => isEntryUnlocked(site, e, this.store)).length;
-      const summary = el('summary', 'jr-group');
-      summary.dataset.category = key;
-      summary.append(
-        el('span', undefined, label),
-        el('span', 'jr-nav-meta', `${logged}/${list.length}`),
-      );
-      group.append(summary);
-      group.addEventListener('toggle', () => {
-        if (group.isConnected) this.expandedCategories.set(key, group.open);
-      });
-      box.append(group);
-      const ul = el('ul');
-      for (const entry of rows) {
-        const li = this.navButton(
-          entry.title,
-          '',
-          `is-entry is-${entry.kind}`,
-          entry.key,
-          entry === current,
-        );
-        li.classList.toggle('is-locked', !isEntryUnlocked(site, entry, this.store));
-        ul.append(li);
-      }
-      group.append(ul);
+  /** A picture with a name under it, or a name alone where there is no picture yet. */
+  private tile(target: string, name: string, note: string, image?: string): HTMLButtonElement {
+    const b = el('button', image ? 'jr-tile' : 'jr-row');
+    b.type = 'button';
+    b.dataset.target = target;
+    if (image) {
+      const img = el('img');
+      img.src = image;
+      img.alt = '';
+      b.append(img);
     }
-    return box;
-  }
-
-  /** A row of small progress chips ("3/8 points of interest"). */
-  private chips(items: ReadonlyArray<string>, cls = ''): HTMLUListElement {
-    const ul = el('ul', `jr-chips ${cls}`.trim());
-    for (const text of items) ul.append(el('li', 'jr-chip', text));
-    return ul;
+    b.append(el('span', 'jr-name', name));
+    if (note) b.append(el('span', 'jr-note', note));
+    b.addEventListener('click', () => this.show(target));
+    return b;
   }
 
   private renderFront(sites: JournalSite[]): void {
-    const b = this.body;
-    b.append(el('h2', 'jr-title', 'Dive journal'));
-    let logged = 0;
-    let total = 0;
-    for (const s of sites) {
-      const p = siteProgress(s, this.store);
-      logged += p.logged;
-      total += p.total;
-    }
-    const scanned = sites.filter((s) => isSiteUnlocked(s, this.store)).length;
+    const b = this.page;
+    b.append(el('h1', 'jr-title', 'Journal'));
+    const seen = sites.filter((s) => isSiteUnlocked(s, this.store));
+    const rest = sites
+      .filter((s) => !seen.includes(s))
+      .sort((a, z) => (metresDown(a) ?? 0) - (metresDown(z) ?? 0));
+    const finds = seen.reduce((n, s) => n + siteProgress(s, this.store).logged, 0);
     b.append(
-      scanned
-        ? this.chips(
-            [
-              ...(logged ? [`${logged}/${total} points of interest`] : []),
-              `${scanned}/${sites.length} sites scanned`,
-            ],
-            'jr-lead',
+      seen.length
+        ? el(
+            'p',
+            'jr-meta',
+            `${finds} ${finds === 1 ? 'find' : 'finds'} in ${seen.length} ${seen.length === 1 ? 'place' : 'places'}`,
           )
-        : el('p', 'jr-locked', 'Scan something on a dive to add it here.'),
+        : el('p', 'jr-lead', 'What you record on a dive is kept here, with its picture.'),
     );
-    const grid = el('div', 'jr-site-grid');
-    for (const s of sites) {
-      const p = siteProgress(s, this.store);
-      const card = el('button', 'jr-site-card');
-      card.type = 'button';
-      card.dataset.target = s.id;
-      card.setAttribute(
-        'aria-label',
-        `${s.name}, ${p.logged} of ${p.total} points of interest logged`,
-      );
-      card.classList.toggle('is-locked', !isSiteUnlocked(s, this.store));
-      const top = el('span', 'jr-card-top');
-      top.append(el('span', 'jr-card-name', s.name));
-      if (s.id === this.currentSiteId && !this.homeMode)
-        top.append(el('span', 'jr-card-tag', 'Current site'));
-      top.append(el('span', 'jr-card-count jr-badge', `${p.logged}/${p.total}`));
-      card.append(top);
-      const meta = [s.region, s.depthM === null ? '' : `${s.depthM.toLocaleString('en-US')} m`]
-        .filter(Boolean)
-        .join(' · ');
-      if (meta) card.append(el('span', 'jr-card-meta', meta));
-      const bar = el('span', 'jr-card-bar');
-      const fill = el('span', 'jr-card-fill');
-      fill.style.width = `${p.total ? Math.round((100 * p.logged) / p.total) : 0}%`;
-      bar.append(fill);
-      card.append(bar);
-      card.addEventListener('click', () => this.show(s.id));
-      grid.append(card);
-    }
-    b.append(grid);
-    // The sheet has no tree, so the photos get a row here.
-    if (this.phone && this.photoGallery) {
-      const photos = el('button', 'jr-row is-photos');
+    const note = (s: JournalSite): string => {
+      // Nobody keeps count at a grave.
+      if (s.memorialNote) return '';
+      const { logged, total } = siteProgress(s, this.store);
+      return `${logged} of ${total} found`;
+    };
+    const image = (s: JournalSite): string | undefined => this.sitePhoto(s.id)?.image;
+    const tiles = el('div', 'jr-tiles');
+    for (const s of seen)
+      if (image(s)) tiles.append(this.tile(s.id, this.siteName(s.id), note(s), image(s)));
+    if (tiles.childElementCount) b.append(tiles);
+    const list = (heading: string, places: JournalSite[], line: (s: JournalSite) => string) => {
+      if (!places.length) return;
+      const rows = el('div', 'jr-rows');
+      for (const s of places) rows.append(this.tile(s.id, this.siteName(s.id), line(s)));
+      if (heading) b.append(el('h2', 'jr-heading', heading));
+      b.append(rows);
+    };
+    list(
+      '',
+      seen.filter((s) => !image(s)),
+      note,
+    );
+    list(seen.length ? 'Still to visit' : 'Places to visit', rest, depthOf);
+    const more = el('div', 'jr-links');
+    if (this.photoGallery && this.photos?.photos.length) {
+      const photos = el('button', 'jr-link', `All photos (${this.photos.photos.length})`);
       photos.type = 'button';
       photos.dataset.target = 'photos';
-      photos.append(
-        el('span', 'jr-row-title', 'Photos'),
-        el('span', 'jr-badge', String(this.photos?.photos.length ?? 0)),
-      );
       photos.addEventListener('click', () => this.show('photos'));
-      b.append(photos);
+      more.append(photos);
     }
-    b.append(el('p', 'jr-honesty', JOURNAL_HONESTY));
+    more.append(this.spoilerBtn);
+    b.append(more, el('p', 'jr-small', JOURNAL_HONESTY));
   }
 
   private renderSite(site: JournalSite): void {
-    // Three blocks, so a short landscape screen can put the entries beside the text.
-    const b = el('div', 'jr-site-top');
-    const foot = el('div', 'jr-site-foot');
-    this.body.append(b);
+    const b = this.page;
     const unlocked = isSiteUnlocked(site, this.store);
     const open = unlocked || this.spoilers_;
-    const titleRow = el('div', 'jr-title-row');
-    titleRow.append(el('h2', 'jr-title', site.name));
-    b.append(titleRow);
+    b.append(el('h1', 'jr-title', this.siteName(site.id)));
+    const { logged, total } = siteProgress(site, this.store);
     const meta = [
       site.region,
-      site.depthM === null ? '' : `about ${site.depthM.toLocaleString('en-US')} m deep`,
-      site.missionTitle ? `Mission: ${site.missionTitle}` : '',
+      depthOf(site),
+      unlocked && !site.memorialNote ? `${logged} of ${total} found` : '',
     ].filter(Boolean);
-    if (meta.length) b.append(el('p', 'jr-meta', meta.join(' · ')));
-    if (site.memorialNote) b.append(el('p', 'jr-memorial', site.memorialNote));
+    const line = el('p', 'jr-meta');
+    for (const text of meta) line.append(el('span', undefined, text));
+    b.append(line);
     // The mission overview reads before the first scan; the catalogue text after.
     const summary = open ? site.summary || site.briefing?.summary : site.briefing?.summary;
-    if (summary) b.append(el('p', 'jr-para', summary));
+    if (summary) b.append(el('p', 'jr-lead', summary));
+    if (site.memorialNote) b.append(el('p', 'jr-memorial', site.memorialNote));
 
-    if (open) {
-      const p = siteProgress(site, this.store);
-      const wl = wildlifeProgress(site, this.store);
-      // Samples share Finds, but only hidden-contact discoveries belong in the secret tally.
-      const secrets = site.entries.filter(
-        (e) => e.kind === 'secret' && e.poiIds.includes(secretDiscoveryId(e.id)),
-      );
-      const found = secrets.filter((e) => isEntryUnlocked(site, e, this.store)).length;
-      const chips = [`${p.logged}/${p.total} points of interest`];
-      if (p.speciesTotal) chips.push(`${p.species}/${p.speciesTotal} species`);
-      if (wl.total) chips.push(`${wl.scanned}/${wl.total} animals`);
-      if (secrets.length) chips.push(`${found}/${secrets.length} secrets`);
-      b.append(this.chips(chips, 'jr-progress'));
-      this.body.append(this.entryRows(site));
-    } else {
-      b.append(el('p', 'jr-locked', 'Scan something on a dive to add it here.'));
-    }
-    this.body.append(foot);
-    this.renderAbout(site, open, summary ?? '', foot);
+    if (open) this.renderFinds(site);
+    else b.append(el('p', 'jr-meta', 'Nothing recorded here yet.'));
+    const more = el('div', 'jr-links');
+    more.append(this.spoilerBtn);
+    b.append(more);
+    this.renderAbout(site, open, summary ?? '', b);
     const credit = dataCreditFor(this.tileSources.get(site.id));
     if (credit) {
-      const line = el('p', 'jr-credit', `${credit.label}: `);
-      for (const [text, href] of credit.links) line.append(link(href, text));
-      foot.append(line);
+      const p = el('p', 'jr-credit', `${credit.label}: `);
+      for (const [text, href] of credit.links) p.append(link(href, text));
+      b.append(p);
     }
   }
 
-  /** The site page's entries as large rows, grouped under quiet headings. */
-  private entryRows(site: JournalSite): HTMLElement {
-    const box = el('div', 'jr-entries');
+  /** What was seen there: everything with a picture together, then the rest by name under quiet headings. */
+  private renderFinds(site: JournalSite): void {
+    const image = (e: JournalEntry): string | undefined => this.entryPhotos(site, e)[0]?.image;
+    const shown = this.groupRows(site, site.entries);
+    const pictured = shown.filter(image);
+    if (pictured.length) {
+      const tiles = el('div', 'jr-tiles');
+      for (const e of pictured) tiles.append(this.tile(e.key, e.title, '', image(e)));
+      this.page.append(tiles);
+    }
     for (const [label, kind] of GROUPS) {
-      const list = site.entries.filter((e) => e.kind === kind);
-      const rows = this.groupRows(site, list);
-      if (!rows.length) continue;
-      const logged = list.filter((e) => isEntryUnlocked(site, e, this.store)).length;
-      const section = el('section', 'jr-entry-group');
-      const head = el('h3', 'jr-group-title');
-      head.setAttribute('aria-label', `${label}, ${logged} of ${list.length} logged`);
-      const text = el('span', undefined, label);
-      text.setAttribute('aria-hidden', 'true');
-      const badge = el('span', 'jr-badge', `${logged}/${list.length}`);
-      badge.setAttribute('aria-hidden', 'true');
-      head.append(text, badge);
-      section.append(head);
-      const ul = el('ul', 'jr-rows');
-      for (const entry of rows) {
-        const li = el('li');
-        const b = el('button', `jr-row is-${entry.kind}`);
-        b.type = 'button';
-        b.dataset.row = entry.key;
-        b.classList.toggle('is-locked', !isEntryUnlocked(site, entry, this.store));
-        b.append(el('span', 'jr-row-title', entry.title), this.glyph('›'));
-        b.addEventListener('click', () => this.show(entry.key));
-        li.append(b);
-        ul.append(li);
+      const list = shown.filter((e) => e.kind === kind && !pictured.includes(e));
+      if (!list.length) continue;
+      const rows = el('div', 'jr-rows');
+      for (const e of list) {
+        const found = isEntryUnlocked(site, e, this.store);
+        const row = this.tile(e.key, e.title, found ? '' : 'Not found yet');
+        row.classList.toggle('is-locked', !found);
+        rows.append(row);
       }
-      section.append(ul);
-      box.append(section);
+      this.page.append(el('h2', 'jr-heading', label), rows);
     }
-    return box;
   }
 
-  /** A collapsed disclosure; `openOnDesktop` leaves it open where the page has room. */
-  private disclosure(label: string, openOnDesktop: boolean): HTMLDetailsElement {
+  private disclosure(label: string): HTMLDetailsElement {
     const more = el('details', 'jr-site-more');
     const summary = el('summary', undefined, label);
-    more.open = openOnDesktop && !this.phone;
     summary.setAttribute('aria-expanded', String(more.open));
     more.addEventListener('toggle', () => summary.setAttribute('aria-expanded', String(more.open)));
     more.append(summary);
@@ -863,14 +616,14 @@ export class Journal {
     const { overview, facts, hazards } = aboutLists(site, catalogue, shown);
     const links = catalogue ? site.links : [];
     if (!overview && !facts.length && !hazards.length && !links.length) return;
-    const more = this.disclosure('About this site', false);
+    const more = this.disclosure('About this place');
     if (overview) more.append(el('p', 'jr-para', overview));
     for (const [title, items] of [
       ['Facts', facts],
       ['Hazards', hazards],
     ] as const) {
       if (!items.length) continue;
-      more.append(el('h3', 'jr-sources-title', title));
+      more.append(el('h3', 'jr-heading', title));
       const list = el('ul', 'jr-facts-list');
       for (const item of items) list.append(el('li', undefined, item));
       more.append(list);
@@ -882,74 +635,75 @@ export class Journal {
     into.append(more);
   }
 
+  /** A find: its picture beside its words, or the words alone. */
   private renderEntry(site: JournalSite, entry: JournalEntry): void {
-    const b = this.body;
     const open = isEntryUnlocked(site, entry, this.store);
     if (!open && !this.spoilers_) {
-      b.append(el('h2', 'jr-title', 'Undiscovered'));
-      b.append(
+      this.page.append(
+        el('h1', 'jr-title', 'Not found yet'),
         el(
           'p',
-          'jr-locked',
-          entry.kind === 'life'
-            ? 'Find it and record it, or show spoilers.'
-            : entry.kind === 'species'
-              ? 'Record its habitat to identify this species, or show spoilers.'
-              : 'Find it and record it, or show spoilers.',
+          'jr-lead',
+          entry.kind === 'species'
+            ? 'Record the place it lives in to name this species.'
+            : 'Find it on a dive and record it.',
         ),
       );
-      this.renderEntryHero(site, entry);
-      this.renderEntryPhotos(site, entry);
+      const more = el('div', 'jr-links');
+      more.append(this.spoilerBtn);
+      this.page.append(more);
       return;
     }
-    const titleRow = el('div', 'jr-title-row');
-    const title = el('h2', 'jr-title', entry.title);
+    const title = el('h1', 'jr-title', entry.title);
     if (entry.kind === 'species' && !entry.species?.commonName) title.classList.add('is-latin');
-    titleRow.append(title);
-    const provenance = journalEntryTag(entry);
-    if (provenance)
-      titleRow.append(
-        el('span', provenance === 'Recreation' ? 'jr-tag is-recreation' : 'jr-tag', provenance),
-      );
-    if (!open) titleRow.append(el('span', 'jr-tag is-undiscovered', 'Undiscovered'));
-    b.append(titleRow);
-    this.renderEntryHero(site, entry);
-    if (entry.kind === 'life' && entry.life) {
-      this.renderLife(entry);
-      this.renderEntryPhotos(site, entry);
-      return;
-    }
-    if (entry.kind === 'species' && entry.species) {
-      this.renderSpecies(site, entry);
-      return;
-    }
-    const g = entry.guide;
-    if (!g) {
-      this.renderEntryPhotos(site, entry);
-      return;
-    }
-    if (g.image) {
-      const fig = el('figure', 'jr-figure');
-      const img = el('img');
-      img.src = g.image.url;
-      img.alt = g.image.alt ?? g.title;
-      img.loading = 'lazy';
-      fig.append(img);
-      const credit = [g.image.credit, g.image.license].filter(Boolean).join(' · ');
-      if (credit) fig.append(el('figcaption', undefined, credit));
-      b.append(fig);
-    }
-    // The lead paragraph reads first; on a phone the rest, the facts and the sources fold away.
-    const [lead, ...rest] = g.paragraphs;
-    if (lead) b.append(el('p', 'jr-para', lead));
-    if (rest.length || g.facts.length || g.sources.length) {
-      const more = this.disclosure('Details and sources', true);
-      for (const para of rest) more.append(el('p', 'jr-para', para));
-      if (g.facts.length) more.append(this.factsTable(g.facts.map((f) => [f.label, f.value])));
-      this.renderSources(g.sources, more);
-      b.append(more);
+    const latin = entry.life?.def.scientific ?? entry.species?.scientificName;
+    const meta = el('p', 'jr-meta');
+    if (latin && latin !== entry.title) meta.append(el('i', undefined, latin));
+    for (const text of [
+      entry.life?.def.group ?? entry.species?.group,
+      entry.life?.rare ? 'Rare sighting' : '',
+      journalEntryTag(entry),
+      open ? '' : 'Not found yet',
+    ])
+      if (text) meta.append(el('span', undefined, text));
+    const spread = el('div', 'jr-spread');
+    const words = el('div', 'jr-words');
+    const picture = this.renderPicture(site, entry);
+    if (picture) spread.append(picture);
+    spread.append(words);
+    this.page.append(title);
+    if (meta.childElementCount) this.page.append(meta);
+    this.page.append(spread);
+    if (entry.life) this.renderLife(entry, words);
+    else if (entry.species) this.renderSpecies(site, entry, words);
+    else if (entry.guide) {
+      const g = entry.guide;
+      const [lead, ...rest] = g.paragraphs;
+      if (lead) words.append(el('p', 'jr-lead', lead));
+      for (const para of rest) words.append(el('p', 'jr-para', para));
+      if (g.facts.length || g.sources.length) {
+        const more = this.disclosure('Details and sources');
+        if (g.facts.length) more.append(this.factsTable(g.facts.map((f) => [f.label, f.value])));
+        this.renderSources(g.sources, more);
+        words.append(more);
+      }
     }
     this.renderEntryPhotos(site, entry);
+  }
+
+  /** The player's own picture of it first, else the guide's. */
+  private renderPicture(site: JournalSite, entry: JournalEntry): HTMLElement | null {
+    const own = this.entryPhotos(site, entry)[0];
+    const guide = entry.guide?.image;
+    if (!own && !guide) return null;
+    const fig = el('figure', 'jr-figure');
+    const img = el('img');
+    img.src = own?.image ?? guide!.url;
+    img.alt = own ? (own.poiName ?? entry.title) : (guide!.alt ?? entry.title);
+    fig.append(img);
+    const credit = own ? '' : [guide!.credit, guide!.license].filter(Boolean).join(' · ');
+    if (credit) fig.append(el('figcaption', undefined, credit));
+    return fig;
   }
 
   // --- D-PHOTO begin ---
@@ -963,16 +717,10 @@ export class Journal {
     );
   }
 
-  /** The newest photo of the entry, large under the title: the picture of what was scanned. */
-  private renderEntryHero(site: JournalSite, entry: JournalEntry): void {
-    const photo = this.entryPhotos(site, entry)[0];
-    if (!photo) return;
-    const fig = el('figure', 'jr-figure jr-hero');
-    const img = el('img');
-    img.src = photo.image;
-    img.alt = photo.poiName ?? entry.title;
-    fig.append(img);
-    this.body.append(fig);
+  /** The picture that stands for a place: the newest find framed there, else any photo. */
+  private sitePhoto(siteId: string): Photo | undefined {
+    const here = this.photos?.photos.filter((p) => p.siteId === siteId) ?? [];
+    return here.find((p) => p.framedReveal) ?? here[0];
   }
 
   /** The full set, when there is more than the hero to browse. */
@@ -980,7 +728,7 @@ export class Journal {
     const photos = this.entryPhotos(site, entry);
     if (photos.length < 2 || !this.photoGallery) return;
     const section = el('section', 'jr-entry-photos');
-    this.body.append(section);
+    this.page.append(section);
     this.photoGallery.render(
       section,
       photos,
@@ -990,15 +738,10 @@ export class Journal {
   // --- D-PHOTO end ---
 
   /** A scanned animal: its text, a few facts and one source. */
-  private renderLife(entry: JournalEntry): void {
-    const b = this.body;
-    const { def, info, rare } = entry.life!;
-    const name = el('p', 'jr-latin');
-    name.append(el('i', undefined, def.scientific), el('span', 'jr-group-tag', def.group));
-    if (rare) name.append(el('span', 'jr-group-tag', 'Rare sighting'));
-    b.append(name);
-    b.append(el('p', 'jr-para', info.text));
-    const more = this.disclosure('Details and sources', true);
+  private renderLife(entry: JournalEntry, b: HTMLElement): void {
+    const { info } = entry.life!;
+    b.append(el('p', 'jr-lead', info.text));
+    const more = this.disclosure('Details and sources');
     if (info.facts) more.append(this.factsTable(Object.entries(info.facts)));
     this.renderSources(
       [{ title: info.sourceTitle, ...(info.sourceUrl ? { url: info.sourceUrl } : {}) }],
@@ -1007,15 +750,9 @@ export class Journal {
     b.append(more);
   }
 
-  private renderSpecies(site: JournalSite, entry: JournalEntry): void {
-    const b = this.body;
+  private renderSpecies(site: JournalSite, entry: JournalEntry, b: HTMLElement): void {
     const r = entry.species!;
-    const name = el('p', 'jr-latin');
-    name.append(el('i', undefined, r.scientificName));
-    if (r.group) name.append(el('span', 'jr-group-tag', r.group));
-    b.append(name);
     const rows: Array<[string, string]> = [];
-    if (r.commonName) rows.push(['Common name', r.commonName]);
     rows.push(['Survey records here', r.records.toLocaleString('en-US')]);
     rows.push(['Recorded depth', formatDepthRange(r.depthRange_m)]);
     b.append(this.factsTable(rows));
@@ -1025,7 +762,7 @@ export class Journal {
     if (linked.length) {
       const p = el('p', 'jr-linked', 'Described in: ');
       linked.forEach((e, i) => {
-        const a = el('button', 'jr-inline-link', e.title);
+        const a = el('button', 'jr-link', e.title);
         a.type = 'button';
         a.addEventListener('click', () => this.show(e.key));
         if (i) p.append(', ');
@@ -1041,7 +778,7 @@ export class Journal {
       title: doc?.source_url ? `${doc.source} occurrence query` : 'OBIS',
       url: doc?.source_url ?? OBIS_HOME_URL,
     });
-    const more = this.disclosure('Details and sources', true);
+    const more = this.disclosure('Details and sources');
     this.renderSources(sources, more);
     b.append(more);
   }
@@ -1058,10 +795,10 @@ export class Journal {
 
   private renderSources(
     list: ReadonlyArray<{ title: string; url?: string }>,
-    into: HTMLElement = this.body,
+    into: HTMLElement,
   ): void {
     if (!list.length) return;
-    into.append(el('h3', 'jr-sources-title', 'Sources'));
+    into.append(el('h3', 'jr-heading', 'Sources'));
     const ol = el('ol', 'jr-sources');
     for (const s of list) {
       const li = el('li');
@@ -1075,7 +812,6 @@ export class Journal {
   dispose(): void {
     clearTimeout(this.loadingHint);
     this.photoGallery?.dispose();
-    this.phoneMq?.removeEventListener?.('change', this.onPhoneChange);
     this.trap.dispose();
     this.root.remove();
   }

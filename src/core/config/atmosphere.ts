@@ -39,7 +39,7 @@ export interface AtmosphereTier {
   godRays: boolean;
   /** Marine-snow particle budget. 0 disables the field. */
   snowCount: number;
-  /** Caustic projector texture size in pixels. 0 disables caustics. */
+  /** Size of the caustic web in pixels. 0 disables caustics. */
   causticsSize: number;
   /** Chromatic-aberration strength multiplier. */
   aberration: number;
@@ -96,10 +96,9 @@ export interface WaterConfig {
   /** Caustics are full strength above this depth and gone below `causticsEndM`. */
   causticsStartM: number;
   causticsEndM: number;
-  /** Caustic projector brightness, projection footprint (m) and frames/second. */
+  /** Caustic projector brightness and the width of ground it covers (m). */
   causticsIntensity: number;
   causticsFootprintM: number;
-  causticsFps: number;
   /** Edges of the two wrapping marine-snow boxes: around the camera and around the beam (m). */
   snowBoxM: number;
   snowBeamBoxM: number;
@@ -180,7 +179,6 @@ export const DEFAULT_WATER: WaterConfig = {
   causticsEndM: -60,
   causticsIntensity: 3.6,
   causticsFootprintM: 320,
-  causticsFps: 12,
   snowBoxM: 60,
   snowBeamBoxM: 95,
   snowSizeM: 0.07,
@@ -206,7 +204,7 @@ export const DEFAULT_WATER: WaterConfig = {
       post: true,
       godRays: true,
       snowCount: 2400,
-      causticsSize: 128,
+      causticsSize: 256,
       aberration: 1,
       bloomLevels: 1,
       rayOctaves: 1,

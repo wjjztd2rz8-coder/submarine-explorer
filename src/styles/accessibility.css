@@ -4,23 +4,6 @@
   outline-offset: 3px;
 }
 
-.jr-nav li.is-locked > .jr-nav-item,
-.jr-site-card.is-locked,
-.jr-card-meta,
-.jr-card-count,
-.jr-figure figcaption,
-.jr-group-tag,
-.jr-footer {
-  opacity: 1;
-}
-.jr-card-meta,
-.jr-card-count,
-.jr-figure figcaption,
-.jr-group-tag,
-.jr-footer {
-  color: #adc3cc;
-}
-
 html[data-reduce-motion='true'] *,
 html[data-reduce-motion='true'] *::before,
 html[data-reduce-motion='true'] *::after {

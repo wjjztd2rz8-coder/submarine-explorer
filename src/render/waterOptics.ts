@@ -22,14 +22,17 @@
 
 import * as THREE from 'three';
 import { BIO, BIO_GLSL, BIO_VEC4 } from './bio.js';
+import { CAUSTIC_GLSL } from './caustics.js';
 
 /**
- * vec4[3]:
+ * vec4[5]:
  *   0  lamp absorption per metre (rgb), extra red loss toward the eye (0 = plain fog)
  *   1  ping origin (world xyz), ping age in seconds (< 0 = no ping)
  *   2  ping strength, speed (m/s), persistence (s), reach (m)
+ *   3  where the two webs of the caustics stand now (tiles; xy, zw)
+ *   4  height of the caustic projector (world y), depths (m) where caustics begin to fade and are gone
  */
-export const OPTICS = new Float32Array(12);
+export const OPTICS = new Float32Array(20);
 OPTICS[7] = -1;
 
 /** Per metre. Stylised for this game's 100 m camera: real red absorption is about 0.3 / m. */
@@ -118,7 +121,7 @@ const FOG_FRAG_PARS = /* glsl */ `
   #endif
   #ifndef WATER_OPTICS
     #define WATER_OPTICS
-    uniform vec4 uOptics[3];
+    uniform vec4 uOptics[5];
   #endif
   #ifdef SURFACE_PING
     varying vec3 vPingView;
@@ -188,7 +191,7 @@ export function installWaterOptics(surfacePing: boolean): void {
   c.fog_pars_fragment = define + FOG_FRAG_PARS;
   c.fog_fragment = FOG_FRAG;
   c.lights_pars_begin =
-    '#ifndef WATER_OPTICS\n#define WATER_OPTICS\nuniform vec4 uOptics[3];\n#endif\n' +
+    '#ifndef WATER_OPTICS\n#define WATER_OPTICS\nuniform vec4 uOptics[5];\n#endif\n' +
     patch(
       c.lights_pars_begin!,
       'light.color *= getDistanceAttenuation( lightDistance, spotLight.distance, spotLight.decay );',
@@ -196,6 +199,13 @@ export function installWaterOptics(surfacePing: boolean): void {
       `$&
 			if ( spotLight.decay > 0.0 ) light.color *= exp( - lightDistance * uOptics[ 0 ].xyz );`,
     );
+  // The caustics' light carries a moving web instead of a picture. See `caustics.ts`.
+  c.lights_fragment_begin = patch(
+    c.lights_fragment_begin!,
+    'spotColor = texture2D( spotLightMap[ SPOT_LIGHT_MAP_INDEX ], spotLightCoord.xy );',
+    'spotColor = causticLight( spotLightMap[ SPOT_LIGHT_MAP_INDEX ], vSpotLightCoord[ i ] );',
+  );
+  c.lights_pars_begin += CAUSTIC_GLSL;
   // Outside the lamps' cones, past their reach or facing away, a light adds exactly nothing: say so before
   // the reflectance is worked out. Most of a deep frame is like that.
   c.lights_physical_pars_fragment = patch(

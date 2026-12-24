@@ -23,7 +23,7 @@ import type {
   WaterConfig,
 } from '../core/Config.js';
 import type { EventBus } from '../core/EventBus.js';
-import { makeCausticFrames } from './caustics.js';
+import { driftCaustics, makeCausticWeb } from './caustics.js';
 
 /** Everything the rest of the render lane needs to know about "how deep". */
 export interface AtmosphereSample {
@@ -144,14 +144,12 @@ export class Atmosphere {
   readonly ambient: THREE.AmbientLight;
   /** Weak directional light standing in for sunlight filtered from above. */
   readonly sunlight: THREE.DirectionalLight;
-  /** Downward spotlight carrying an animated caustic texture. */
+  /** Downward light carrying the caustic web; the shader moves it (`caustics.ts`). */
   readonly caustics: THREE.SpotLight | null;
   readonly sample: AtmosphereSample = makeSample();
 
   private readonly fog: THREE.FogExp2;
-  readonly causticFrames: THREE.Texture[] = [];
   private causticClock = 0;
-  private causticFrame = 0;
   private lastBand: DepthBandName | null = null;
 
   constructor(
@@ -172,7 +170,6 @@ export class Atmosphere {
     this.group.add(this.ambient, this.sunlight, this.sunlight.target);
 
     if (tier.causticsSize > 0) {
-      this.causticFrames = makeCausticFrames(tier.causticsSize);
       const half = config.causticsFootprintM / 2;
       const height = config.causticsFootprintM * 0.8;
       const light = new THREE.SpotLight(
@@ -183,7 +180,7 @@ export class Atmosphere {
         0.45,
         0, // no decay: this is a projected pattern, not a physical lamp
       );
-      light.map = this.causticFrames[0]!;
+      light.map = makeCausticWeb(tier.causticsSize);
       light.name = 'caustics';
       this.caustics = light;
       this.group.add(light, light.target);
@@ -217,27 +214,20 @@ export class Atmosphere {
     this.sunlight.target.updateMatrixWorld();
 
     if (this.caustics) {
-      const strength = s.causticsStrength;
       // Stays in the scene at intensity 0 below the photic zone: toggling `visible` changes the
       // light count, and three.js then re-links every material's shader program in one frame.
-      const lit = strength > 0.01;
-      if (!lit) this.caustics.intensity = 0;
-      if (lit) {
-        this.caustics.intensity = this.config.causticsIntensity * strength;
+      // The ground's own depth fades the pattern in the shader; this only ends it once all of it is far above.
+      const show = 1 - smoothstep((-depth - 70) / 50);
+      this.caustics.intensity = this.config.causticsIntensity * show;
+      if (show > 0) {
         const height = this.config.causticsFootprintM * 0.8;
-        // Project straight down from just under the surface onto the seabed.
+        // Straight down from just under the surface onto the seabed.
         this.caustics.position.set(focus.x, Math.min(-1, depth) + height, focus.z);
         this.caustics.target.position.set(focus.x, depth - height, focus.z);
         this.caustics.target.updateMatrixWorld();
-
         this.causticClock += frameDelta;
-        const period = 1 / Math.max(1, this.config.causticsFps);
-        if (this.causticClock >= period) {
-          this.causticClock %= period;
-          this.causticFrame = (this.causticFrame + 1) % this.causticFrames.length;
-          this.caustics.map = this.causticFrames[this.causticFrame]!;
-        }
       }
+      driftCaustics(this.caustics.position, this.causticClock, show);
     }
 
     if (s.band !== this.lastBand) {
@@ -259,7 +249,7 @@ export class Atmosphere {
   }
 
   dispose(): void {
-    for (const t of this.causticFrames) t.dispose();
+    this.caustics?.map?.dispose();
     this.scene.remove(this.group);
     this.scene.fog = null;
   }

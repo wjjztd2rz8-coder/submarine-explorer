@@ -139,7 +139,7 @@ export class AudioEngine {
   }
 
   /** Lower a bus while something more important speaks, then let it return. `sinkS`: time to get most of the way down. */
-  duck(name: DuckedBus, to: number, holdS: number, returnS: number, sinkS = 0.18): void {
+  duck(name: DuckedBus, to: number, holdS: number, returnS: number, sinkS = 0.35): void {
     const param = this.ducks[name].gain;
     const now = this.now;
     param.cancelScheduledValues(now);

@@ -10,6 +10,10 @@
   --cold: #bfeaff;
   --on-water: 0 0 4px rgba(0, 10, 20, 0.75), 0 0 22px rgba(0, 14, 26, 0.7);
 
+  /* The sheet every full page and panel lies on: the sea well below the light. */
+  --sheet: linear-gradient(#07263b, #04141f 46%, #020a12);
+  --quiet: rgba(234, 246, 244, 0.72);
+
   --hud-bg: rgba(3, 12, 20, 0.86);
   --hud-border: rgba(214, 235, 238, 0.18);
   --hud-text: var(--foam);

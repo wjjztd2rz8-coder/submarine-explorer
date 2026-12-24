@@ -296,9 +296,7 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
   if (cancelled()) return;
 
   const materials = new Set<THREE.Material | THREE.Material[]>();
-  const lightMaps: Array<THREE.Texture | null | undefined> = [
-    ...(ctx.atmosphere?.causticFrames ?? []),
-  ];
+  const lightMaps: Array<THREE.Texture | null | undefined> = [];
   // Everything there is, shown or not: far chunks, both forms of a prop, scatter, moments. Layers, not
   // `visible`: the systems keep running and own that flag.
   const pieces: Array<{ object: Renderable; mask: number }> = [];

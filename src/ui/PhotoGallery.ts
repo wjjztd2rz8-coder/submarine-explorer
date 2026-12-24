@@ -73,7 +73,9 @@ export class PhotoGallery {
   render(container: HTMLElement, photos: readonly Photo[], title = 'Photos'): void {
     container.replaceChildren();
     const heading = el('div', 'd2-photo-heading');
-    heading.append(el('h2', 'jr-photo-title', title));
+    heading.append(
+      el(title === 'Photos' ? 'h1' : 'h2', title === 'Photos' ? 'jr-title' : 'jr-heading', title),
+    );
     if (photos.length) {
       const all = el('button', 'd2-photo-download-all', 'Download all');
       all.type = 'button';
@@ -107,8 +109,7 @@ export class PhotoGallery {
         el(
           'p',
           'jr-empty',
-          'No photos yet. During a dive open photo mode, frame a wreck or feature, ' +
-            'then choose Capture to save it here.',
+          'No photos yet. Record something on a dive, or take a picture in photo mode.',
         ),
       );
       return;
@@ -124,11 +125,7 @@ export class PhotoGallery {
       card.append(image, el('span', 'jr-photo-card-caption', photoCaption(photo)));
       card.addEventListener('click', () => this.renderViewer(container, photos, photo, title));
       const item = el('div', 'd2-photo-item');
-      const single = el('button', 'd2-photo-download', 'Download');
-      single.type = 'button';
-      single.setAttribute('aria-label', `Download ${photoCaption(photo)}`);
-      single.addEventListener('click', () => download(photo.image, photoFilename(photo)));
-      item.append(card, single);
+      item.append(card);
       grid.append(item);
     }
     container.append(grid);
@@ -149,7 +146,7 @@ export class PhotoGallery {
     title: string,
   ): void {
     container.replaceChildren();
-    const back = el('button', 'jr-photo-back', '← All photos');
+    const back = el('button', 'jr-photo-back', 'All photos');
     back.type = 'button';
     back.addEventListener('click', () => {
       this.render(container, photos, title);
