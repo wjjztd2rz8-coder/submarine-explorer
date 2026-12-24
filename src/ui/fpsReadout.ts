@@ -2,10 +2,14 @@
  * `?fps=1`: a small frame-rate readout for playtests, top centre (bottom corner on the home screen,
  * clear of its menu). Stays on for the tab, so it survives moving between dives; `?fps=0` turns it
  * off. "Hitches" counts frames over 50 ms; the last one says how long it was, when and where.
- * "Copy report" puts every hitch on the clipboard, with what the game and the graphics card were given
- * to do in that frame and the one before.
+ * "Copy report" puts on the clipboard the machine, the spread of frame times in the dive, how the
+ * resolution moved, and every hitch with what the game and the graphics card were given to do in that
+ * frame and the one before. Nothing in it says who is playing.
  */
 import { doing } from '../util/doing.js';
+import { screenRate } from '../util/frameClock.js';
+import { framePace } from '../util/framePace.js';
+import { FrameSpread } from '../util/frameSpread.js';
 
 const KEY = 'bathyline.fps';
 const HITCH_MS = 50;
@@ -66,27 +70,59 @@ function countWork(): () => Work {
 
 interface Hitch {
   ms: number;
+  /** Since the click on Dive; before that, since the page opened. */
   at: number;
   where: string;
   detail: string;
 }
 
-/** The report: one header, one line per hitch, short enough to paste in a chat. */
-function report(hitches: readonly Hitch[], frameMs: number): string {
-  const { perf, renderer } = (window.__game ?? {}) as {
+const MANY = 30;
+
+/** One line per hitch; where there are many, one per run of them, and the long ones on their own. */
+export function tell(hitches: readonly Hitch[]): string[] {
+  const at = (h: Hitch): string => (h.at / 1000).toFixed(1);
+  const one = (h: Hitch): string => `${at(h)}s ${Math.round(h.ms)}ms ${h.where}${h.detail}`;
+  if (hitches.length <= MANY) return hitches.map(one);
+  const runs: Hitch[][] = [];
+  for (const h of hitches) {
+    const run = runs.at(-1);
+    const before = run?.at(-1);
+    const joins = before && before.where === h.where && h.at - before.at < 1500;
+    if (joins && h.ms < 250 && before.ms < 250) run!.push(h);
+    else runs.push([h]);
+  }
+  const lines = runs.map((run) => {
+    if (run.length === 1) return one(run[0]!);
+    const longest = Math.round(Math.max(...run.map((h) => h.ms)));
+    return `${at(run[0]!)}-${at(run.at(-1)!)}s ${run.length} up to ${longest}ms ${run[0]!.where}`;
+  });
+  return lines.length > MANY ? [...lines.slice(0, MANY), `and ${lines.length - MANY} more`] : lines;
+}
+
+/** The report: a few lines on the machine and the dive, then the hitches, short enough to paste in a chat. */
+function report(
+  hitches: readonly Hitch[],
+  spread: FrameSpread,
+  scales: readonly string[],
+  unseen: number,
+): string {
+  const { perf, quality, renderer } = (window.__game ?? {}) as {
     perf?: Record<string, unknown>;
+    quality?: { source: string; reason: string };
     renderer?: { getContext(): WebGL2RenderingContext };
   };
   const gl = renderer?.getContext();
   const info = gl?.getExtension('WEBGL_debug_renderer_info');
   const card = gl?.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) as string;
+  const beat = screenRate.intervalMs;
+  const { hardwareConcurrency: cores } = navigator;
   return [
     `Bathyline ${location.search || '/'} ${navigator.userAgent}`,
-    `${card} · ${innerWidth}x${innerHeight} @${devicePixelRatio} · tier ${perf?.tier} · ratio ${perf?.pixelRatio}/${perf?.maxPixelRatio} · screen ${Math.round(1000 / frameMs)} Hz`,
-    `${hitches.length} hitches over ${HITCH_MS} ms`,
-    ...hitches.map(
-      (h) => `${(h.at / 1000).toFixed(1)}s ${Math.round(h.ms)}ms ${h.where}${h.detail}`,
-    ),
+    `Machine: ${card || 'graphics card hidden'} · ${cores ? `${cores} cores` : 'cores hidden'} · ${innerWidth}x${innerHeight} @${devicePixelRatio} · screen ${beat ? `${Math.round(1000 / beat)} Hz` : 'rate unclear'}`,
+    `Quality: ${perf?.tier} (${quality?.source === 'auto' ? `automatic: ${quality.reason}` : 'chosen'}) · resolution ${scales.join(', ') || perf?.pixelRatio} of ${perf?.maxPixelRatio}`,
+    `Frames: ${spread.line(beat)}${perf?.heldBack ? ' · slowed from outside: is the window covered?' : ''}`,
+    `${hitches.length} hitches over ${HITCH_MS} ms, timed from the click on Dive${unseen ? ` (left out: ${unseen} behind the still picture, where nothing moves)` : ''}`,
+    ...tell(hitches),
   ].join('\n');
 }
 
@@ -117,17 +153,30 @@ export function startFpsReadout(params: URLSearchParams): void {
   let ratio: unknown;
   let away = document.hidden;
   document.addEventListener('visibilitychange', () => (away = true));
-  /** The quickest frames show the screen's own rate. */
-  let fastest = 50;
+  const spread = new FrameSpread();
+  /** The resolution over the dive: "1.5, 1.25 from 12 s". */
+  const scales: string[] = [];
+  let scale: number | undefined;
+  let controlAt = 0;
+  let diveAt = 0;
+  let lastHitchAt = 0;
+  /** Long frames before the first picture or behind the still one: loading takes them on purpose. */
+  let unseen = 0;
+  let wasStill = true;
   copy.onclick = () => {
-    const said = report(hitches, fastest);
+    const said = report(hitches, spread, scales, unseen);
     void navigator.clipboard.writeText(said).then(
       () => (copy.textContent = 'Copied'),
       () => window.prompt('Copy this', said),
     );
     window.setTimeout(() => (copy.textContent = 'Copy report'), 1500);
   };
-  const tick = (now: number): void => {
+  const tick = (refresh: number): void => {
+    requestAnimationFrame(tick);
+    screenRate.at(refresh);
+    // At half rate only the refreshes that were drawn count.
+    const now = framePace.every > 1 ? framePace.drawnAt : refresh;
+    if (now <= last) return;
     const ms = now - last;
     last = now;
     const work = takeWork();
@@ -135,10 +184,24 @@ export function startFpsReadout(params: URLSearchParams): void {
     // A hidden tab stops drawing; that gap is not a hitch.
     if (away) away = document.hidden;
     else {
+      if (document.body.dataset.descent) diveAt ||= now;
+      const still = place() === 'loading' || !!document.querySelector('.fall.is-still');
+      const seen = !still && !wasStill;
+      wasStill = still;
       frames++;
       worst = Math.max(worst, ms);
-      if (ms > 4) fastest += (Math.min(ms, fastest + 0.1) - fastest) * 0.05;
-      if (ms > HITCH_MS && hitches.length < 400) {
+      if (place() === 'dive') {
+        controlAt ||= now;
+        spread.add(ms);
+        if (drawnAt && drawnAt !== scale && scales.length < 20) {
+          const from = Math.round((now - controlAt) / 1000);
+          scales.push(`${+drawnAt.toFixed(2)}${scale ? ` from ${from} s` : ''}`);
+          scale = drawnAt;
+        }
+      }
+      if (ms > HITCH_MS && !seen) unseen++;
+      else if (ms > HITCH_MS && hitches.length < 400) {
+        lastHitchAt = now;
         const links = work.links + previous.links;
         const firsts = work.firsts + previous.firsts;
         const kb = Math.round(work.uploadKb + previous.uploadKb);
@@ -151,7 +214,7 @@ export function startFpsReadout(params: URLSearchParams): void {
         ].filter(Boolean);
         hitches.push({
           ms,
-          at: now,
+          at: now - diveAt,
           where: place(),
           detail: detail.map((d) => ` · ${d}`).join(''),
         });
@@ -162,14 +225,13 @@ export function startFpsReadout(params: URLSearchParams): void {
     if (now - since >= 1000) {
       const latest = hitches.at(-1);
       const ago = latest
-        ? ` · last ${Math.round(latest.ms)} ms, ${Math.round((now - latest.at) / 1000)} s ago (${latest.where})`
+        ? ` · last ${Math.round(latest.ms)} ms, ${Math.round((now - lastHitchAt) / 1000)} s ago (${latest.where})`
         : '';
       const { length } = hitches;
       text.textContent = `${Math.round((frames * 1000) / (now - since))} fps · slowest ${Math.round(worst)} ms · ${length} ${length === 1 ? 'hitch' : 'hitches'}${ago}`;
       since = now;
       frames = worst = 0;
     }
-    requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
 }

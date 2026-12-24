@@ -62,6 +62,17 @@ describe('detectTier', () => {
   });
 
   it('gives discrete desktop GPUs high and old Intel low', () => {
+    for (const [renderer, tier] of [
+      ['ANGLE (Intel, Intel(R) UHD Graphics 620 Direct3D11)', 'low'],
+      ['ANGLE (Intel, Intel(R) Iris(R) Xe Graphics Direct3D11)', 'medium'],
+      ['AMD Radeon(TM) RX Vega 10 Graphics', 'medium'],
+      ['Radeon RX Vega 56', 'high'],
+      ['NVIDIA GeForce MX150', 'medium'],
+      ['NVIDIA GeForce 940M', 'medium'],
+      ['NVIDIA GeForce GTX 980', 'high'],
+      ['NVIDIA GeForce RTX 3070 Laptop GPU', 'high'],
+    ])
+      expect(detectTier(caps({ renderer, devicePixelRatio: 1 })).tier, renderer).toBe(tier);
     expect(
       detectTier(caps({ renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3070)', devicePixelRatio: 1 }))
         .tier,
@@ -212,6 +223,17 @@ describe('resolveQuality', () => {
     });
   });
 
+  it('starts one tier lower where the last one was too slow, unless the player chose', () => {
+    const xe = caps({ renderer: 'Intel(R) Iris(R) Xe Graphics', devicePixelRatio: 1 });
+    expect(resolveQuality(null, 'auto', xe, 'medium')).toMatchObject({
+      tier: 'low',
+      reason: 'medium was too slow here',
+    });
+    expect(resolveQuality(null, 'auto', xe, 'high').tier).toBe('medium');
+    expect(resolveQuality(null, 'medium', xe, 'medium').tier).toBe('medium');
+    expect(resolveQuality(null, 'auto', sw, 'low').tier).toBe('low');
+  });
+
   it('keeps resolveGraphicsTier for the three fixed tiers', () => {
     for (const tier of GRAPHICS_TIERS) expect(resolveGraphicsTier(tier)).toBe(tier);
     expect(resolveGraphicsTier('auto')).toBe('medium');
@@ -331,7 +353,8 @@ describe('DynamicResolution', () => {
   it('steps down under load, not below the floor, and back up with headroom', () => {
     const dr = new DynamicResolution(cfg, 2);
     const down = run(dr, 40, 30);
-    expect(down[0]).toBe(2 - cfg.step);
+    // Far over budget: two steps at once.
+    expect(down[0]).toBe(2 - 2 * cfg.step);
     expect(dr.pixelRatio).toBe(cfg.minPixelRatio);
     const up = run(dr, 8, 120);
     expect(up.length).toBeGreaterThan(0);
@@ -358,7 +381,22 @@ describe('DynamicResolution', () => {
     expect(dr.pixelRatio).toBeLessThan(2);
   });
 
-  it('never drops below one pixel per CSS pixel', () => {
+  it('is not fooled by a stall now and then', () => {
+    const dr = new DynamicResolution(cfg, 1.5);
+    for (let i = 0; i < 60 * 60; i++)
+      expect(dr.update(i % 180 === 90 ? 240 : 1000 / 60)).toBeNull();
+  });
+
+  it('draws three quarters where one pixel per CSS pixel is all there is, never less', () => {
+    const dr = new DynamicResolution(cfg, 1);
+    expect(run(dr, 1000 / 30, 5)).toEqual([0.75]);
+    expect(run(dr, 1000 / 30, 60)).toEqual([]);
+    const fast = new DynamicResolution(cfg, 1);
+    run(fast, 1000 / 120, 5);
+    expect(run(fast, 1000 / 90, 30)).toEqual([]);
+  });
+
+  it('never drops below one pixel per CSS pixel on a dense screen', () => {
     const dr = new DynamicResolution(cfg, 3);
     run(dr, 60, 60);
     expect(dr.pixelRatio).toBe(1);

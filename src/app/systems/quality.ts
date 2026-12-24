@@ -13,9 +13,11 @@
  *   `?dynres=1` forces it on and `?dynres=0` off.
  */
 
-import { DynamicResolution } from '../../core/Quality.js';
+import { DynamicResolution, noteTooHeavy } from '../../core/Quality.js';
 import type { GameContext, ShellContext } from '../context.js';
 import type { GameSystem } from '../System.js';
+import { framePace } from '../../util/framePace.js';
+import { SpareTime } from '../../util/spareTime.js';
 import { drawnPixelRatio, sceneScale } from '../../render/sceneScale.js';
 
 /** The live `window.__game.perf` shape. */
@@ -32,12 +34,17 @@ export interface PerfStats {
   /** `pixelRatio / maxPixelRatio`: 1 at full resolution. */
   readonly resolutionScale: number;
   readonly dynamicResolution: boolean;
+  /** Frames come slowly although their work is done early: a covered window, most likely. */
+  readonly heldBack: boolean;
   /** Objects attached to the main scene, including hidden meshes and groups. */
   readonly sceneObjects: number;
   /** Live renderer allocations; useful for restart/reload soak comparisons. */
   readonly geometries: number;
   readonly textures: number;
 }
+
+/** This long without keeping up is no passing load. */
+const TOO_HEAVY_S = 8;
 
 /** Is dynamic resolution on for this dive? */
 export function dynamicResolutionEnabled(
@@ -56,6 +63,9 @@ export function createQualitySystem(): GameSystem<
   let dynres: DynamicResolution | null = null;
   let lastNowMs: number | null = null;
   let frameMs = 0;
+  let strugglingS = 0;
+  const spare = new SpareTime();
+  let began = 0;
   /** Decided after one frame, applied before the next is drawn. */
   let pending: number | null = null;
   return {
@@ -92,6 +102,9 @@ export function createQualitySystem(): GameSystem<
           return drawnPixelRatio(renderer) / maxPixelRatio;
         },
         dynamicResolution: dynres !== null,
+        get heldBack() {
+          return spare.heldBack;
+        },
         get sceneObjects() {
           let count = 0;
           ctx.scene.traverse(() => count++);
@@ -108,6 +121,7 @@ export function createQualitySystem(): GameSystem<
     },
     frame: {
       'gate.shell': (_f, ctx) => {
+        began = performance.now();
         if (pending === null || !dynres) return;
         // Low draws the dive straight to the canvas; resizing that is safe only here, before a draw.
         if (ctx.atmoTier?.post === false) ctx.renderer.setPixelRatio(pending);
@@ -125,7 +139,17 @@ export function createQualitySystem(): GameSystem<
         frameMs = frameMs ? frameMs + (ms - frameMs) * 0.1 : ms;
         // Building a site behind the fall says nothing about what the dive will cost.
         if (ctx.descent?.active) return dynres?.observe(ms);
+        spare.ask(ctx.renderer.getContext?.() as WebGL2RenderingContext | null, ms, began);
+        // A covered window: neither a smaller picture nor fewer of them would help.
+        if (spare.heldBack && framePace.every === 1) {
+          strugglingS = 0;
+          return dynres?.observe(ms);
+        }
         pending = dynres?.update(ms) ?? pending;
+        framePace.learn(ms, !dynres || dynres.pixelRatio <= dynres.minRatio);
+        if (ctx.quality.source !== 'auto') return;
+        strugglingS = dynres?.struggling ? strugglingS + ms / 1000 : 0;
+        if (strugglingS > TOO_HEAVY_S) noteTooHeavy(ctx.tier);
       },
     },
   };

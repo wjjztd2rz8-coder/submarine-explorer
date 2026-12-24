@@ -1,3 +1,5 @@
+import { screenRate } from './frameClock.js';
+
 /** Awaited between two pieces of long work; resolves at once until this frame's share is used up, or `now`. */
 export type Pause = (now?: boolean) => Promise<void> | undefined;
 
@@ -9,8 +11,9 @@ const frame = { at: 0, length: 1000 / 60, until: 0 };
 
 function newFrame(at: number, share: number): void {
   if (at !== frame.at) {
-    // The shortest gap seen lately: a late frame says nothing about the screen.
-    frame.length = Math.min(1000 / 60, frame.length * 1.02, Math.max(6, at - frame.at));
+    // Until the screen's rate is known, the shortest gap seen lately: a late frame says nothing about it.
+    const shortest = Math.min(frame.length * 1.02, Math.max(6, at - frame.at));
+    frame.length = Math.min(1000 / 60, screenRate.intervalMs || shortest);
     frame.at = at;
     frame.until = 0;
   }

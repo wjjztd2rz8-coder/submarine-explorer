@@ -412,8 +412,8 @@ own files.
   2. Tiny GPU limits, or 2 cores or 2 GB or less, give `low`.
   3. A phone gives `low`, or `medium` with a flagship GPU.
   4. A tablet gives `medium`, or `low` when small.
-  5. A discrete GPU gives `high`.
-  6. Old Intel gives `low`.
+  5. A discrete GPU gives `high`, a small laptop one `medium`.
+  6. Intel HD and UHD give `low`.
   7. Anything else gives `medium`.
 
   A saved `ultra` (a removed tier) migrates to `high`; `?tier=ultra` is ignored. Precedence is `?tier=` (including `?tier=auto`),
@@ -421,7 +421,9 @@ own files.
   Dynamic resolution (`DynamicResolution`, run by `app/systems/quality.ts`)
   runs only for auto-detected tiers or with `?dynres=1`. It scales the scene's
   render target, never the canvas (resizing a canvas clears it), and gives a
-  ratio up after two failures. `window.__game.perf`
+  ratio up after two failures. Slower than 44 fps at the lowest ratio, the dive
+  draws an even half rate (`util/framePace.ts`) and `auto` starts a tier lower for
+  three days. `window.__game.perf`
   exposes `drawCalls`, `triangles`, `frameMs`, `tier`, `tierSource`,
   `pixelRatio`, `maxPixelRatio`, `resolutionScale` and `dynamicResolution`.
 
