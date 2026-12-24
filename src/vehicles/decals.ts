@@ -1,7 +1,7 @@
 /**
  * Hull markings: hull numbers, names, depth ratings, a fictional
  * expedition flag and warning placards, painted into one canvas atlas per
- * vehicle and applied as thin planes merged into a single decal mesh.
+ * vehicle and projected onto the fairing by its own shader (`VehicleMaterials.setMarkings`).
  *
  * The flag is deliberately not a national flag: a navy field with a white
  * swell line and an orange disc, the fleet's own ensign.
@@ -11,7 +11,7 @@
  */
 
 import * as THREE from 'three';
-import { PartBuilder, T } from './kit.js';
+import type { Marking } from './materials.js';
 
 export type DecalKind = 'name' | 'number' | 'rating' | 'flag' | 'warning' | 'placard';
 
@@ -146,39 +146,33 @@ export function decalAtlas(text: DecalText): THREE.CanvasTexture | null {
   return tex;
 }
 
-/** One decal placement: a plane on a hull side. */
+/** One marking placed on the hull. */
 export interface DecalSpec {
   kind: DecalKind;
   /** Centre (vehicle metres). */
   pos: THREE.Vector3;
-  /** Plane width and height (m). */
+  /** Width and height (m). */
   w: number;
   h: number;
   /** Outward normal: +X or -X for side markings, +Y for the deck. */
   normal: THREE.Vector3;
-  /** Rotation about the normal (radians). */
-  roll?: number;
 }
 
-/**
- * Add decal planes (slot `decal`), remapping each plane's UVs into its atlas
- * region. Side planes read left-to-right from outside the hull.
- */
-export function addDecals(pb: PartBuilder, decals: DecalSpec[]): void {
-  for (const d of decals) {
-    const g = new THREE.PlaneGeometry(d.w, d.h);
-    const [u0, v0, u1, v1] = REGIONS[d.kind];
-    const uv = g.getAttribute('uv') as THREE.BufferAttribute;
-    for (let i = 0; i < uv.count; i++) {
-      uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));
-    }
-    // Plane faces +Z; turn it to face the normal, keeping "up" as up.
-    const n = d.normal.clone().normalize();
-    const up = Math.abs(n.y) > 0.9 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
-    const xAxis = new THREE.Vector3().crossVectors(up, n).normalize();
-    const yAxis = new THREE.Vector3().crossVectors(n, xAxis);
-    const m = new THREE.Matrix4().makeBasis(xAxis, yAxis, n).setPosition(d.pos);
-    if (d.roll) m.multiply(T(0, 0, 0, 0, 0, d.roll));
-    pb.add('decal', g, m);
-  }
+/** Each marking's own axes: it reads left to right from outside the hull, or from astern on deck. */
+export function decalMarkings(decals: readonly DecalSpec[]): Marking[] {
+  return decals.map((d) => {
+    const out = d.normal.clone().normalize();
+    const above = Math.abs(out.y) > 0.9 ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+    const right = new THREE.Vector3().crossVectors(above, out).normalize();
+    const up = new THREE.Vector3().crossVectors(out, right);
+    return {
+      pos: d.pos,
+      right,
+      up,
+      out,
+      w: d.w,
+      h: d.h,
+      region: new THREE.Vector4(...REGIONS[d.kind]),
+    };
+  });
 }

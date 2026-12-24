@@ -30,7 +30,7 @@ import {
   type ArmSpec,
   type PropSpec,
 } from './parts.js';
-import { addDecals, decalAtlas, type DecalSpec, type DecalText } from './decals.js';
+import { decalAtlas, decalMarkings, type DecalSpec, type DecalText } from './decals.js';
 import { Wash, type WashEmitter } from './Wash.js';
 
 export type VehicleLod = 'low' | 'high';
@@ -185,24 +185,16 @@ export class Vehicle {
     // Decals (browser only, not on the low LOD).
     if (!low && bp.decalText && bp.decals.length) {
       const atlas = decalAtlas(bp.decalText);
-      if (atlas) {
-        mats.makeDecal(atlas);
-        addDecals(bp.parts, bp.decals);
-      }
+      if (atlas) mats.setMarkings(atlas, decalMarkings(bp.decals));
     }
 
     // Static meshes, one per slot.
     const merged = bp.parts.build();
-    const order: Slot[] = ['frame', 'metal', 'foam', 'glow', 'lens', 'decal', 'acrylic'];
+    const order: Slot[] = ['frame', 'metal', 'foam', 'glow', 'lens', 'acrylic'];
     for (const slot of order) {
       const g = merged.get(slot);
       if (!g) continue;
-      const mat = slot === 'decal' ? mats.decal : mats.bySlot[slot as Exclude<Slot, 'decal'>];
-      if (!mat) {
-        g.dispose();
-        continue;
-      }
-      const mesh = new THREE.Mesh(g, mat);
+      const mesh = new THREE.Mesh(g, mats.bySlot[slot]);
       mesh.name = `vehicle-${slot}`;
       // The acrylic sphere is see-through: draw it after everything inside it.
       if (slot === 'acrylic') mesh.renderOrder = 2;

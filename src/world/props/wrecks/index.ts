@@ -29,7 +29,7 @@ export type { WreckId } from './variants.js';
  * @param dims    props.json `dimensions_m` ([length, beam, height]; scatter: [radius, width, height])
  * @param seed    hash of the prop id
  * @param tier    graphics tier name (`low` / `medium` / `high`)
- * @param heightAt terrain height in the prop's local frame (scatter kits)
+ * @param heightAt terrain height in the prop's local frame (scatter kits, and hulls dug into it)
  */
 export function buildWreck(
   id: WreckId,
@@ -42,7 +42,7 @@ export function buildWreck(
   if (isWreckHull(id)) {
     switch (id) {
       case 'titanic-bow':
-        return buildTitanicBow(dims, seed, detail);
+        return buildTitanicBow(dims, seed, detail, heightAt);
       case 'titanic-stern':
         return buildTitanicStern(dims, seed, detail);
       case 'bismarck':

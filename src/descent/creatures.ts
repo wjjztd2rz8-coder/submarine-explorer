@@ -32,6 +32,9 @@ export interface Drifter {
   spread?: number;
 }
 
+/** Only the boat's spill reaches a deep jelly in the Fall: its skin is lifted so it still reads. */
+const DEEP_LIFT = 9;
+
 export const DRIFTERS: readonly Drifter[] = [
   { species: 'sea-lion', depthM: 62, x: -0.52, size: 0.07, heading: 1, away: 30, length: 5 },
   { species: 'humpback-whale', depthM: 118, x: 0.5, size: 0.3, heading: -1, away: 62, length: 34 },
@@ -52,10 +55,10 @@ export const DRIFTERS: readonly Drifter[] = [
   { species: 'nanomia', depthM: 610, x: 0.8, size: 0.26, heading: 1, away: 24, length: 15 },
   { species: 'vampire-squid', depthM: 860, x: 0.66, size: 0.1, heading: -1, away: 20, length: 4.5 },
   { species: 'sperm-whale', depthM: 1215, x: -0.72, size: 0.44, heading: 1, away: 56, length: 42 },
-  { species: 'atolla', depthM: 1430, x: 0.46, size: 0.1, heading: 1, away: 20, length: 4.2 },
-  { species: 'atolla', depthM: 1780, x: -0.6, size: 0.06, heading: 1, away: 28, length: 3.2 },
+  { species: 'atolla', depthM: 1430, x: 0.46, size: 0.1, heading: 1, away: 16, length: 10.3 },
+  { species: 'atolla', depthM: 1780, x: -0.6, size: 0.06, heading: 1, away: 22, length: 7.8 },
   { species: 'comb-jelly', depthM: 1240, x: 0.72, size: 0.05, heading: -1, away: 24, length: 3 },
-  { species: 'atolla', depthM: 2400, x: 0.5, size: 0.13, heading: -1, away: 18, length: 4.6 },
+  { species: 'atolla', depthM: 2400, x: 0.5, size: 0.13, heading: -1, away: 14, length: 11.3 },
   {
     species: 'dumbo-octopus',
     depthM: 3450,
@@ -65,7 +68,7 @@ export const DRIFTERS: readonly Drifter[] = [
     away: 18,
     length: 4.6,
   },
-  { species: 'atolla', depthM: 3240, x: -0.36, size: 0.08, heading: 1, away: 24, length: 3.8 },
+  { species: 'atolla', depthM: 3240, x: -0.36, size: 0.08, heading: 1, away: 19, length: 9.4 },
   { species: 'rattail', depthM: 4600, x: -0.42, size: 0.1, heading: 1, away: 18, length: 5 },
   { species: 'dumbo-octopus', depthM: 5700, x: -0.3, size: 0.1, heading: 1, away: 20, length: 4.4 },
   {
@@ -143,6 +146,9 @@ export class Creatures {
           i * 4,
         );
       }
+      // Below the last daylight only the boat's own spill reaches them: lift the skin so it still reads.
+      if (def.species === 'atolla')
+        (mesh.mesh.material as THREE.MeshStandardMaterial).color.setScalar(DEEP_LIFT);
       mesh.mesh.visible = false;
       mesh.mesh.count = count;
       mesh.mesh.renderOrder = 1;

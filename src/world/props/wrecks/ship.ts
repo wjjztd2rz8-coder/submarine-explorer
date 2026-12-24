@@ -51,12 +51,14 @@ export function openingRow(
   h: number,
   rnd: () => number,
   skip = 0.15,
+  /** How far the plating stands off the fair hull there (m). */
+  seat?: (s: number, y: number) => number,
 ): THREE.Vector3[] {
   const out: THREE.Vector3[] = [];
   for (let s = s0; s <= s1; s += spacing) {
     if (rnd() < skip) continue;
     const { p, n } = hullFrame(spec, s, y(s), side);
-    p.addScaledVector(n, 0.04);
+    p.addScaledVector(n, 0.04 + (seat?.(s, y(s)) ?? 0));
     list.push(facingMatrix(p, n, w, h));
     out.push(p);
   }

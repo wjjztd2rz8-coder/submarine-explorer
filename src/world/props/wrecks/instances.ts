@@ -25,6 +25,16 @@ export class InstanceList {
     return this.matrices.length;
   }
 
+  /** Remove the entries whose position matches. */
+  drop(where: (p: THREE.Vector3) => boolean): void {
+    const p = new THREE.Vector3();
+    for (let i = this.length - 1; i >= 0; i--)
+      if (where(p.setFromMatrixPosition(this.matrices[i]!))) {
+        this.matrices.splice(i, 1);
+        this.colors.splice(i, 1);
+      }
+  }
+
   /** Keep roughly `fraction` of the entries, deterministically (every k-th, spread evenly). */
   thin(fraction: number): void {
     if (fraction >= 1) return;
@@ -99,7 +109,7 @@ function cachedGeo(key: string, make: () => THREE.BufferGeometry): THREE.BufferG
  */
 export function rusticleGeometry(): THREE.BufferGeometry {
   return cachedGeo('rusticle', () => {
-    const g = new THREE.CylinderGeometry(0.5, 0.05, 1, 5, 5, true);
+    const g = new THREE.CylinderGeometry(0.5, 0.05, 1, 5, 4, true);
     g.translate(0, -0.5, 0);
     const pos = g.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
@@ -108,17 +118,17 @@ export function rusticleGeometry(): THREE.BufferGeometry {
       const z = pos.getZ(i);
       const a = Math.atan2(z, x);
       const t = -y;
-      const bulge = 0.7 + 0.6 * valueNoise3(Math.cos(a) * 1.3, y * 5.3, Math.sin(a) * 1.3, 0x7a3);
-      // Flared root, then a thin, slightly beaded stalk.
-      const flare = 1 + 0.5 * Math.pow(1 - Math.min(1, t * 5), 2);
-      const k = bulge * flare;
-      // Droop: the tip swings sideways and the stalk wanders.
-      const sway = 0.5 * t * t + 0.06 * Math.sin(t * 9);
-      pos.setXYZ(i, x * k + sway, y, z * k);
+      const bulge = 0.5 + valueNoise3(Math.cos(a) * 1.6, y * 6.1, Math.sin(a) * 1.6, 0x7a3);
+      // Flared root, then beads where new growth has swelled over old.
+      const flare = 1 + 0.35 * Math.pow(1 - Math.min(1, t * 6), 2);
+      const bead = 1 + 0.28 * Math.sin(t * 21) * (1 - t);
+      const k = bulge * flare * bead * (t > 0.99 ? 0.2 : 1);
+      const sway = 0.35 * t * t + 0.12 * Math.sin(t * 8);
+      pos.setXYZ(i, x * k + sway, y, z * k + 0.1 * Math.sin(t * 13));
     }
     g.computeVertexNormals();
-    const root = new THREE.Color(0x38231a);
-    const tip = new THREE.Color(0x1a120d);
+    const root = new THREE.Color(0x443023);
+    const tip = new THREE.Color(0x211710);
     const c = new THREE.Color();
     return colourise(normalise(g), (_x, y) => c.copy(root).lerp(tip, Math.pow(-y, 0.7)));
   });
@@ -147,46 +157,77 @@ export function hangRusticle(
     _up.set(r * 2, L, r * 2),
   );
   // Deep ochre to brown, subtle; never neon.
-  const shade = 0.6 + rnd() * 0.26;
+  const shade = 0.42 + 0.5 * rnd() ** 1.5;
   const warm = rnd();
-  list.push(m, new THREE.Color(shade, shade * (0.68 + warm * 0.14), shade * (0.5 + warm * 0.14)));
+  list.push(m, new THREE.Color(shade, shade * (0.74 + warm * 0.2), shade * (0.55 + warm * 0.4)));
 }
 
 // ------------------------------------------------------------- openings
 
-/** Porthole: a rim ring and a dark glass disc, 1 m across, facing +Z. */
+/** Tag a panel piece for `openingMaterial`: 0 solid, 1 a round hole, 2 a square one. */
+function hole(g: THREE.BufferGeometry, kind: 0 | 1 | 2): THREE.BufferGeometry {
+  const n = g.getAttribute('position').count;
+  g.setAttribute('aHole', new THREE.BufferAttribute(new Float32Array(n).fill(kind), 1));
+  return g;
+}
+
+/** Porthole: a riveted ring standing off the plate, an eyebrow above it, and the hole, 1 m across. */
 export function portholeGeometry(): THREE.BufferGeometry {
   return cachedGeo('porthole', () => {
-    const rim = new THREE.TorusGeometry(0.42, 0.08, 5, 14);
-    const glass = new THREE.CircleGeometry(0.4, 14);
-    glass.translate(0, 0, -0.03);
-    const dark = new THREE.Color(0x060403);
-    const brass = new THREE.Color(0x33281c);
-    const a = colourise(normalise(rim), () => brass);
-    const b = colourise(normalise(glass), () => dark);
-    return mergeGeometries([a, b], false)!;
+    const ring = new THREE.LatheGeometry(
+      [
+        [0.58, -0.12],
+        [0.56, 0.03],
+        [0.49, 0.06],
+        [0.43, 0.03],
+        [0.42, -0.02],
+      ].map(([r, z]) => new THREE.Vector2(r, z)),
+      10,
+    ).rotateX(Math.PI / 2);
+    const brow = new THREE.TorusGeometry(0.67, 0.03, 3, 5, Math.PI * 0.6)
+      .rotateZ(Math.PI * 0.2)
+      .translate(0, 0, 0.08);
+    const pane = new THREE.CircleGeometry(0.44, 10);
+    const steel = new THREE.Color(0x3a2417);
+    const a = hole(
+      colourise(normalise(ring), () => steel),
+      0,
+    );
+    const b = hole(
+      colourise(normalise(brow), () => steel),
+      0,
+    );
+    const c = hole(
+      colourise(normalise(pane), () => steel),
+      1,
+    );
+    return mergeGeometries([a, b, c], false)!;
   });
 }
 
-/** Window or door opening: a dark inset panel with a frame, 1 x 1 m, facing +Z. */
+/** Window or door opening: a frame round a dark recess, 1 x 1 m, facing +Z. */
 export function windowGeometry(): THREE.BufferGeometry {
   return cachedGeo('window', () => {
-    const pane = new THREE.PlaneGeometry(0.86, 0.86);
     const frame: THREE.BufferGeometry[] = [];
     for (const [w, h, x, y] of [
-      [1, 0.07, 0, 0.465],
-      [1, 0.07, 0, -0.465],
-      [0.07, 1, 0.465, 0],
-      [0.07, 1, -0.465, 0],
+      [1.04, 0.08, 0, 0.465],
+      [1.08, 0.1, 0, -0.47],
+      [0.08, 1, 0.465, 0],
+      [0.08, 1, -0.465, 0],
     ] as const) {
-      const b = new THREE.BoxGeometry(w, h, 0.08);
+      const b = new THREE.BoxGeometry(w, h, 0.16);
       b.translate(x, y, 0.02);
       frame.push(normalise(b));
     }
-    const dark = new THREE.Color(0x050303);
-    const rust = new THREE.Color(0x33211a);
-    const p = colourise(normalise(pane), () => dark);
-    const f = colourise(mergeGeometries(frame, false)!, () => rust);
+    const rust = new THREE.Color(0x3a2417);
+    const p = hole(
+      colourise(normalise(new THREE.PlaneGeometry(0.88, 0.88)), () => rust),
+      2,
+    );
+    const f = hole(
+      colourise(mergeGeometries(frame, false)!, () => rust),
+      0,
+    );
     return mergeGeometries([p, f], false)!;
   });
 }
@@ -218,7 +259,12 @@ export function barGeometry(): THREE.BufferGeometry {
   return cachedGeo('bar', () => {
     const g = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true);
     const c = new THREE.Color(0x4d3222);
-    return colourise(normalise(g), () => c);
+    const bar = colourise(normalise(g), () => c);
+    // Mid-plate on the steel shader's grid: no lap or rivet runs along a rail.
+    const uv = new Float32Array(bar.getAttribute('position').count * 2);
+    for (let i = 0; i < uv.length; i += 2) uv.set([0.31, 0.125], i);
+    bar.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    return bar;
   });
 }
 

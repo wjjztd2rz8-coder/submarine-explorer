@@ -462,11 +462,16 @@ export function blueHoleSonarReef(
   return { blend, shallowT: 0.97 - 0.45 * far };
 }
 
+/** What the grid lost of Beebe's 50 m mound (m). */
+const MOUND_LIFT_M = 32;
+
 export interface TerrainCarve {
   /** Height after the carve, given the measured height at (x, z). Never raises the seabed. */
   apply(x: number, z: number, height: number): number;
   /** Centre of the carve in world metres. */
   readonly centre: { x: number; z: number };
+  /** Vertex tint of the bed there, on top of the site's own (1 = as it is). */
+  tint?(x: number, z: number): [number, number, number];
 }
 
 /** The carve for a tile, or null when it has none. */
@@ -509,6 +514,37 @@ export function terrainCarveFor(meta: TileMeta): TerrainCarve | null {
         const side = 1 - smoothstep(Math.min(1, Math.max(0, (across - 60) / 90)));
         const wobble = 1 + 0.12 * Math.sin(z * 0.045 + 0.7) + 0.08 * Math.sin(z * 0.11 + x * 0.03);
         return height + 60 * ramp * tail * side * wobble;
+      },
+    };
+  }
+  if (carve === 'sulfide-mound') {
+    // Beebe's active mound: published at about 80 m across and 50 m high, topped by the chimneys
+    // (Connelly et al. 2012). The 58 m survey grid has smeared most of it away; put back what it
+    // lost, up to the shallow end of the depths the vents were sampled at (4,944 m).
+    const centre = latLonToWorld(meta, 18.54635, -81.71795);
+    return {
+      centre,
+      apply(x, z, height) {
+        const dx = x - centre.x;
+        const dz = z - centre.z;
+        const a = Math.atan2(dz, dx);
+        const r =
+          Math.hypot(dx, dz) / (1 + 0.2 * Math.sin(2 * a + 0.9) + 0.13 * Math.sin(5 * a + 0.6));
+        if (r >= 69) return height;
+        // A shoulder for the chimneys to stand on, then talus at its angle of rest.
+        const t = Math.max(0, (r - 9) / 60);
+        // Gullies and spurs: slides run straight down it between stubs of older chimneys.
+        const spur = 2.4 * Math.sin(11 * a + 1.7 * Math.sin(r * 0.11)) * Math.sin(Math.PI * t);
+        return height + MOUND_LIFT_M * (1 - t) ** 1.6 + spur;
+      },
+      // Fallen sulfide, oxidised: near-black and rust, thinning into the pale mud round the foot.
+      tint(x, z) {
+        const r = Math.hypot(x - centre.x, z - centre.z);
+        const patch =
+          0.5 + 0.5 * Math.sin(x * 0.31 + 2.1 * Math.sin(z * 0.23)) * Math.sin(z * 0.37 + x * 0.09);
+        const k = 1 - smoothstep(clamp01((r - 34 - 14 * patch) / 26));
+        const rust = 0.35 + 0.65 * patch;
+        return [1 - k * (0.9 - 0.16 * rust), 1 - k * (0.94 - 0.07 * rust), 1 - k * 0.965];
       },
     };
   }

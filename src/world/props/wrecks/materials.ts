@@ -57,22 +57,31 @@ function withMean(mat: THREE.MeshStandardMaterial, map: THREE.Texture | null): v
 /**
  * Rusted riveted steel, all in the shader: no canvas textures to draw, load or stretch.
  *
- * Tone comes from 3D noise in the hull's own metres (umber scale, rust, orange bloom, pale flaking),
- * so it never tiles and never smears along a UV. The plate grid (four strakes and two butt joints
- * per UV repeat) only places what plating really has: lapped seams that catch the light, rivet
- * rows, a stain under each lap and short broken runs of rust. The same heights drive the bump, so
- * close up the lamps rake over blisters, pits, laps and rivet heads. Paint colour in the vertices
- * decides how far gone a piece is: warm hues rust, greys stay painted with rust breaking through.
+ * Tone comes from 3D noise in the hull's own metres, in octaves from ten metres down to a
+ * centimetre, so it never tiles and never smears along a UV. What the eye reads as rust is
+ * layered: scabs of crust with a broken edge stand off the plate, runs of ochre come down the
+ * sides from laps and openings, silt lies on every ledge. The plate grid (UV: four strakes and one
+ * 8 m plate per repeat) places what plating really has: in-and-out laps, butt straps, rivet rows
+ * and the hollows between the frames. The same heights drive the bump, so close up the lamps rake
+ * over all of it. Paint colour in the vertices decides how far gone a piece is: warm hues rust,
+ * greys stay painted with rust breaking through. `stains` is the hull's own drip map (plating.ts).
  */
-function rustedPlates(mat: THREE.MeshStandardMaterial, fine: boolean): void {
+function rustedPlates(
+  mat: THREE.MeshStandardMaterial,
+  fine: boolean,
+  stains: THREE.Texture | null,
+  welded: boolean,
+): void {
   mat.onBeforeCompile = (shader) => {
+    if (stains) shader.uniforms.uStains = { value: stains };
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
         `#include <common>
 varying vec2 vPlate;
 varying vec3 vHull;
-varying vec3 vHullN;`,
+varying vec3 vHullN;
+${stains ? 'attribute vec2 uv1;\nvarying vec2 vStain;' : ''}`,
       )
       .replace(
         '#include <begin_vertex>',
@@ -80,6 +89,7 @@ varying vec3 vHullN;`,
 vPlate = uv;
 vHull = position;
 vHullN = normal;
+${stains ? 'vStain = uv1;' : ''}
 #ifdef USE_INSTANCING
   vHull = mat3(instanceMatrix) * position + fract(instanceMatrix[3].xyz * 0.137) * 40.0;
   vHullN = normalize(mat3(instanceMatrix) * normal);
@@ -93,10 +103,19 @@ ${fine ? '#define STEEL_FINE' : ''}
 varying vec2 vPlate;
 varying vec3 vHull;
 varying vec3 vHullN;
+${stains ? 'uniform sampler2D uStains;\nvarying vec2 vStain;' : ''}
 ${RELIC_GLSL}
 float sHeight;
 float sRough;
-float sOpen;`,
+float sOpen;
+float sPx;
+// An octave that fades to its mean before it can shimmer.
+float sOct(vec3 p, float f, float seed) {
+  float k = 1.0 - smoothstep(0.3, 0.8, sPx * f);
+  return k <= 0.0 ? 0.5 : mix(0.5, rNoise(p * f + seed), k);
+}
+// Each octave is turned, so no lattice line survives into the shape of a patch.
+const mat3 S_TURN = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6);`,
       )
       .replace(
         '#include <color_fragment>',
@@ -107,83 +126,123 @@ float sOpen;`,
   sOpen = smoothstep(0.0004, 0.007, lum); // near-black paint marks the inside of things
   float warm = smoothstep(0.12, 0.5, (paint.r - paint.b) / (paint.r + paint.b + 1e-4));
   vec3 P = vHull;
-  float px = length(fwidth(P));
-  // Domain warp keeps every patch edge ragged.
-  float w1 = rNoise(P * 0.55 + 3.0), w2 = rNoise(P * 2.3 + 17.0);
-  vec3 Q = P + 0.9 * (vec3(w1, w2, w1 * w2) - 0.5);
-  float n0 = rNoise(Q * 0.23 + 5.0);
-  float n1 = rNoise(Q * 1.1 + 11.0);
-  float n2 = rNoise(Q * 4.7);
-  float f3 = 1.0 - smoothstep(0.03, 0.1, px);
-  float n3 = mix(0.5, rNoise(Q * 15.0), f3);
-#ifdef STEEL_FINE
-  float f4 = 1.0 - smoothstep(0.008, 0.03, px);
-  float n4 = mix(0.5, rNoise(P * 52.0), f4);
-#else
-  float n4 = 0.5;
-#endif
-  float patchy = 0.42 * n0 + 0.33 * n1 + 0.16 * n2 + 0.09 * n3;
+  sPx = length(fwidth(P));
+  float side = 1.0 - smoothstep(0.45, 0.8, abs(vHullN.y));
+  float along = dot(P.xz, vec2(abs(vHullN.z), abs(vHullN.x)));
 
-  // The plating. Seams wander a little: strakes bow, butt joints drift.
-  vec2 g = vec2(vPlate.x * 2.0, vPlate.y * 4.0) + vec2(0.05, 0.07) * (vec2(w1, w2) - 0.5);
+  float n0 = rNoise(P * vec3(0.13, 0.2, 0.13) + 5.0);
+  vec3 P1 = S_TURN * P, P2 = S_TURN * P1, P3 = S_TURN * P2;
+  float n1 = sOct(P1, 0.55, 11.0);
+  float n2 = sOct(P2, 2.1, 23.0);
+  float n3 = sOct(P3, 6.7, 37.0);
+  float n4 = sOct(P1 + 0.05 * n3, 19.0, 41.0);
+#ifdef STEEL_FINE
+  float n5 = sOct(P2, 58.0, 53.0);
+#else
+  float n5 = 0.5;
+#endif
+
+  // ---- the plating
+  vec2 g = vec2(vPlate.x, vPlate.y * 4.0);
   float row = floor(g.y);
-  g.x += 0.5 * mod(row, 2.0) + 0.13 * rHash(vec3(row, 1.0, 2.0));
+  g.x += 0.5 * mod(row, 2.0);
   vec2 cell = vec2(floor(g.x), row);
   vec2 uvp = fract(g);
   float h1 = rHash(vec3(cell, 3.7)), h2 = rHash(vec3(cell, 9.1));
-  vec2 gw = fwidth(g) + 1e-5;
-  float seamFade = 1.0 - smoothstep(0.05, 0.25, max(gw.x, gw.y));
+  vec2 gw = fwidth(vec2(vPlate.x, vPlate.y * 4.0)) + 1e-5;
+  float seamFade = side * (1.0 - smoothstep(0.08, 0.4, gw.y));
   float dv = 1.0 - uvp.y;
-  // A lap: this plate's top edge tucks under the strake above, which stands proud.
-  float lap = 1.0 - smoothstep(0.0, 0.02 + gw.y, dv);
-  float butt = 1.0 - smoothstep(0.0, 0.008 + gw.x, min(uvp.x, 1.0 - uvp.x));
-  // Rivets: two staggered rows under the lap, one row each side of the butt.
+  float edge = min(dv, uvp.y); // to the nearest lap, in strakes (about 2 m)
+#ifdef STEEL_WELDED
+  float proud = 0.5; // flush plating: butt welds, no laps and hardly a rivet
+  seamFade *= 0.45;
+#else
+  float proud = mod(row, 2.0);
+#endif
+  // Outer strakes stand off the inner ones: a step at both edges, and dirt in its corner.
+  float step_ = (proud == 0.5 ? 0.0 : proud) * smoothstep(0.0, 0.006 + gw.y, edge);
+  float corner = (1.0 - proud) * (1.0 - smoothstep(0.0, 0.05 + gw.y, edge));
+  float butt = 1.0 - smoothstep(0.0, 0.0016 + gw.x, min(uvp.x, 1.0 - uvp.x));
+  // Frames stand every 0.9 m or so; the plate has sunk a little between them.
+  float ribs = 0.5 + 0.5 * cos(6.2831 * uvp.x * 9.0);
+  float hollow = (1.0 - ribs * ribs) * smoothstep(0.35, 0.75, 0.6 * n1 + 0.4 * h2) * (1.0 - smoothstep(0.02, 0.08, gw.x));
+
   float rv = 0.0;
-#ifdef STEEL_FINE
-  float rf = (1.0 - smoothstep(0.004, 0.016, gw.x)) * (1.0 - smoothstep(0.01, 0.04, gw.y));
+#if defined( STEEL_FINE ) && ! defined( STEEL_WELDED )
+  float rf = side * (1.0 - smoothstep(0.0016, 0.006, gw.x)) * (1.0 - smoothstep(0.008, 0.03, gw.y));
   if (rf > 0.0) {
-    vec2 rp = vec2(g.x * 26.0, dv * 13.0);
+    // Two staggered rows along each lap, and one either side of the butt.
+    vec2 rp = vec2(uvp.x * 48.0, edge * 15.0 - 0.25);
     float rr = floor(rp.y);
-    if (rr < 2.0) {
+    if (proud > 0.5 && rr >= 0.0 && rr < 2.0) {
       vec2 rc = fract(vec2(rp.x + 0.5 * rr, rp.y)) - 0.5;
-      rv = 1.0 - smoothstep(0.16, 0.34, length(rc));
-      if (rHash(vec3(floor(rp.x + 0.5 * rr), row, rr)) < 0.12) rv *= -0.7; // lost: a hole
+      float dome = length(rc * vec2(1.0, 0.82));
+      rv = sqrt(max(0.0, 1.0 - pow(dome / 0.29, 2.0)));
+      if (rHash(vec3(floor(rp.x + 0.5 * rr), cell.x + 3.0, row * 2.0 + rr)) < 0.1) rv *= -0.8;
     }
-    rv *= rf;
+    vec2 bp = vec2((min(uvp.x, 1.0 - uvp.x)) * 48.0 - 0.15, uvp.y * 12.0);
+    if (bp.x > 0.0 && bp.x < 1.0) rv = max(rv, sqrt(max(0.0, 1.0 - pow(length((fract(bp) - 0.5) * vec2(1.0, 0.95)) / 0.29, 2.0))));
+    rv *= rf * smoothstep(0.75, 0.5, n2 * 0.6 + n3 * 0.4); // crusted over in places
   }
 #endif
 
-  // Colour: scale over rust over whatever paint is left.
-  vec3 umber = vec3(0.0135, 0.0088, 0.0072);
-  vec3 rust = vec3(0.041, 0.0205, 0.0125);
-  vec3 bloom = vec3(0.105, 0.044, 0.017);
-  vec3 flake = vec3(0.075, 0.057, 0.04);
-  float t = patchy + 0.09 * (h1 - 0.5);
-  vec3 c = mix(umber, rust, smoothstep(0.34, 0.56, t));
-  c = mix(c, bloom, smoothstep(0.55, 0.72, t + 0.12 * (n3 - 0.5)) * 0.75);
-  c = mix(c, flake, smoothstep(0.66, 0.8, 0.55 * n2 + 0.45 * n3) * smoothstep(0.35, 0.6, n1) * 0.55);
+  // ---- rust in layers: scabs over plate, with a broken edge that casts
+  float scabN = 0.37 * n2 + 0.34 * n3 + 0.23 * n4 + 0.06 * n5;
+  // Never sharper than the screen can draw.
+  float soft = 0.045 + 2.2 * fwidth(scabN);
+  float scabA = smoothstep(-soft, soft, scabN - 0.49 + 0.32 * (n1 - 0.5) + 0.25 * (n0 - 0.5));
+  float scabB = smoothstep(-soft, soft, scabN - 0.57 + 0.3 * (n0 - 0.5) - 0.2 * (n1 - 0.5));
+
+  // ---- runs: ochre and black weeps down the sides
+  vec3 rq = vec3(along, P.y, 0.0);
+  float r1 = rNoise(rq * vec3(1.7, 0.13, 1.0) + 4.0);
+  float r2 = sOct(rq * vec3(1.0, 0.055, 1.0), 6.1, 8.0);
+  float r3 = sOct(rq * vec3(1.0, 0.05, 1.0), 21.0, 15.0);
+  float fall = 0.42 * r1 + 0.35 * r2 + 0.23 * r3;
+  float wet = side * smoothstep(0.5, 0.68, fall + 0.1 * (1.0 - smoothstep(0.0, 0.6, dv)) * seamFade - 0.05);
+  float weep = side * smoothstep(0.47, 0.33, fall);
+  float stain = 0.0, dirt = 0.0;
+#ifdef STEEL_STAINS
+  if (vStain.x >= 0.0) {
+    // The map holds where each run goes; the noise gives it its ragged edge.
+    vec2 sm = texture2D(uStains, vStain + vec2((r3 - 0.5) * 0.0006, 0.0)).rg;
+    stain = smoothstep(0.08, 0.75, sm.r * (0.55 + 0.9 * r3) * (0.75 + 0.5 * n3));
+    dirt = sm.g;
+  }
+#endif
+
+  vec3 iron = vec3(0.0105, 0.0078, 0.0066);
+  vec3 umber = vec3(0.021, 0.0117, 0.0074);
+  vec3 rust = vec3(0.037, 0.0178, 0.0095);
+  vec3 ochre = vec3(0.088, 0.037, 0.0125);
+  vec3 pale = vec3(0.066, 0.052, 0.036);
+  float tone = 0.45 * n0 + 0.35 * n1 + 0.2 * n2 + 0.12 * (h1 - 0.5);
+  vec3 c = mix(iron, umber, smoothstep(0.3, 0.55, tone));
+  c = mix(c, rust, scabA * (0.55 + 0.45 * smoothstep(0.35, 0.65, tone)));
+  c = mix(c, mix(rust, ochre, 0.15 + 0.7 * n1), scabB * 0.6);
+  c = mix(c, ochre * (0.55 + 0.7 * n3), 0.62 * wet);
+  c = mix(c, iron * 0.8, 0.5 * weep);
+  // A film of pale silt in the lee of the crust.
+  c = mix(c, pale, 0.34 * smoothstep(0.52, 0.72, 0.5 * n4 + 0.3 * n1 + 0.2 * n5) * (1.0 - scabB) * smoothstep(0.35, 0.6, n0));
   c *= (0.62 + 2.6 * min(lum, 0.32)) * sOpen;
-  float eaten = smoothstep(0.5, 0.64, 0.5 * n1 + 0.3 * n2 + 0.2 * n3 + 0.12 * (h2 - 0.5));
-  vec3 painted = mix(paint * (0.75 + 0.5 * n2), c, 0.25 + 0.75 * eaten);
-  c = mix(painted, c, 0.12 + 0.8 * warm);
+  float eaten = smoothstep(0.44, 0.56, 0.45 * n1 + 0.35 * n2 + 0.2 * n3 + 0.12 * (h2 - 0.5));
+  vec3 painted = mix(paint * (0.7 + 0.6 * n2), c, 0.22 + 0.78 * max(eaten, 0.7 * wet));
+  c = mix(painted, c, 0.12 + 0.88 * warm);
+  c = mix(c, mix(ochre, rust, 0.35 * n2) * (0.6 + 0.8 * n4), 0.85 * stain);
+  c *= 1.0 - 0.75 * dirt;
 
-  // Runs: short, broken, only down the sides, starting at laps and rivets.
-  float side = 1.0 - smoothstep(0.45, 0.8, abs(vHullN.y));
-  float along = dot(P.xz, vec2(abs(vHullN.z), abs(vHullN.x)) );
-  float run = rNoise(vec3(along * 5.5, P.y * 0.42 + h1 * 9.0, 4.0)) * 0.65 + 0.35 * rNoise(vec3(along * 17.0, P.y * 0.9, 8.0));
-  float drip = smoothstep(0.56, 0.74, run) * side * (1.0 - smoothstep(0.1, 0.35 + 0.65 * h2, dv)) * seamFade;
-  c = mix(c, mix(bloom, umber, step(0.45, h1)) * 0.75, 0.42 * drip);
-  c *= 1.0 - 0.5 * lap * seamFade - 0.4 * butt * seamFade;
-  c *= 1.0 - 0.35 * smoothstep(0.02, 0.0, abs(dv - 0.03)) * seamFade;
-  c *= 0.72 + 0.56 * n4;
-  c *= 1.0 + 0.35 * max(rv, 0.0) + 0.6 * min(rv, 0.0);
-  diffuseColor.rgb = c * (0.5 + 0.22 * h1);
+  c *= 1.0 - seamFade * (0.6 * corner + 0.55 * butt);
+  c *= 0.62 + 0.76 * mix(n4, n5, 0.45);
+  c *= 1.0 + 0.4 * max(rv, 0.0) + 0.6 * min(rv, 0.0);
+  c *= 1.0 - 0.18 * hollow * side;
+  diffuseColor.rgb = c * (0.52 + 0.2 * h1);
 
-  // Heights in metres: blisters and flaking, pits, laps, rivet heads.
-  sHeight = 0.16 * (n1 - 0.5) * (1.0 - smoothstep(0.3, 1.0, px)) + 0.075 * (n2 - 0.5) * (1.0 - smoothstep(0.08, 0.3, px))
-    + 0.028 * (n3 - 0.5) + 0.007 * (n4 - 0.5)
-    + seamFade * (0.03 * lap - 0.02 * butt) + 0.016 * rv;
-  sRough = 0.98 - 0.3 * (1.0 - warm) * (1.0 - eaten) - 0.16 * smoothstep(0.5, 0.2, t);
+  // ---- heights, in metres
+  sHeight = 0.05 * (n1 - 0.5) + 0.03 * (n2 - 0.5)
+    + 0.016 * scabA + 0.016 * scabB + 0.011 * (n3 - 0.5) + 0.006 * (n4 - 0.5) + 0.0024 * (n5 - 0.5)
+    + side * 0.006 * (r3 - 0.5) + 0.014 * stain
+    + seamFade * (0.018 * step_ - 0.012 * butt) - 0.022 * hollow * side + 0.02 * rv;
+  sRough = 0.97 - 0.32 * (1.0 - warm) * (1.0 - eaten) - 0.24 * weep * (1.0 - scabA) - 0.12 * wet;
 }`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = sRough;')
@@ -193,9 +252,19 @@ float sOpen;`,
 {
   float up = inverseTransformDirection(normal, viewMatrix).y;
   normal = rBump(-vViewPosition, normal, sHeight, 1.0);
-  // Silt lies on whatever faces up, thickest in the hollows.
-  float silt = smoothstep(0.5, 0.95, up) * smoothstep(0.25, 0.6, rNoise(vHull * 0.8 + 2.0) - 3.0 * sHeight);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.062, 0.055, 0.045), 0.8 * silt * sOpen);
+  // Silt lies on whatever faces up, thickest in the hollows, and on the little ledges the crust makes.
+  float drift = rNoise(vHull * vec3(0.5, 0.5, 0.5) + 2.0) * 0.6 + rNoise(vHull * 1.9 + 9.0) * 0.4;
+  float silt = smoothstep(0.45, 0.9, up) * smoothstep(0.3, 0.55, drift - 2.0 * sHeight);
+  // On the thin edge of a lap it only holds here and there.
+  float lapAt = fract(vPlate.y * 4.0);
+  if (min(lapAt, 1.0 - lapAt) < 0.003) {
+    float held = smoothstep(0.45, 0.65, rNoise(vHull * 1.3 + 31.0) * 0.6 + rNoise(vHull * 6.0) * 0.4);
+    silt *= 0.5 * held;
+    diffuseColor.rgb *= 0.25 + 0.4 * held;
+  }
+  float ledge = 0.3 * smoothstep(0.3, 0.75, inverseTransformDirection(normal, viewMatrix).y);
+  vec3 mud = vec3(0.066, 0.058, 0.047) * (0.8 + 0.4 * drift);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mud, max(0.88 * silt, ledge) * sOpen);
 }`,
       )
       .replace(
@@ -208,23 +277,40 @@ float sOpen;`,
 #include <opaque_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => `wreck-steel-dark2-${fine}`;
+  if (stains) mat.defines = { ...mat.defines, STEEL_STAINS: '' };
+  if (welded) mat.defines = { ...mat.defines, STEEL_WELDED: '' };
+  mat.customProgramCacheKey = () => `wreck-steel-3-${fine}-${stains !== null}-${welded}`;
 }
 
 /** Rusted steel: vertex colours carry the paint, the shader the rust, plating and relief. */
 export function steelMaterial(detail: WreckDetail): THREE.MeshStandardMaterial {
   const fine = detail.textureSize > 256;
-  return cachedMat(`steel:${fine}`, () => {
-    const mat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      vertexColors: true,
-      roughness: 0.9,
-      metalness: 0.08,
-    });
-    rustedPlates(mat, fine);
-    mat.name = 'wreck-steel';
-    return mat;
+  return cachedMat(`steel:${fine}`, () => newSteel(fine, null, false));
+}
+
+/** The same steel for one hull that carries its own stain map. Not cached: the map is its own. */
+export function stainedSteel(
+  detail: WreckDetail,
+  stains: THREE.Texture,
+  welded = false,
+): THREE.MeshStandardMaterial {
+  return newSteel(detail.textureSize > 256, stains, welded);
+}
+
+function newSteel(
+  fine: boolean,
+  stains: THREE.Texture | null,
+  welded: boolean,
+): THREE.MeshStandardMaterial {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.9,
+    metalness: 0.08,
   });
+  rustedPlates(mat, fine, stains, welded);
+  mat.name = 'wreck-steel';
+  return mat;
 }
 
 /** A century under water on timber: grain raised, seams opened, dark stain below pale worn edges. */
@@ -252,21 +338,35 @@ float tHeight;`,
         '#include <map_fragment>',
         `#include <map_fragment>
 {
-  vec3 P = vTimber + 0.8 * (vec3(rNoise(vTimber * 0.9), rNoise(vTimber * 1.1 + 31.0), rNoise(vTimber * 1.3 + 57.0)) - 0.5);
+  vec3 P = vTimber;
   float px = length(fwidth(P));
   float f1 = 1.0 - smoothstep(0.03, 0.15, px);
-  // Ships' timber runs fore and aft; noise is drawn out along it.
-  float grain = mix(0.5, rNoise(vec3(vTimber.xy * 26.0, vTimber.z * 1.3)), f1);
-  float broad = rNoise(P * vec3(0.7, 0.9, 0.24) + 7.0);
-  float mid = rNoise(P * vec3(3.1, 3.4, 0.9) + 3.0);
-  float stain = smoothstep(0.42, 0.7, 0.6 * broad + 0.4 * mid);
-  diffuseColor.rgb *= mix(0.42, 0.1, stain) * (0.6 + 0.8 * grain);
-  // Bare, bleached fibres where the surface has worn.
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02, 0.0175, 0.014), 0.4 * smoothstep(0.62, 0.8, mid) * (1.0 - stain));
+  float f2 = 1.0 - smoothstep(0.01, 0.04, px);
   float side = 1.0 - smoothstep(0.4, 0.8, abs(vTimberN.y));
+  // Planks run fore and aft: a hand's breadth on the hull's sides, narrower on deck.
+  float across = (side > 0.5 ? P.y / 0.26 : P.x / 0.16) + 0.06 * (rNoise(vec3(P.z * 0.8, 3.0, 1.0)) - 0.5);
+  float plank = floor(across), at = fract(across);
+  float own = rHash(vec3(plank, 4.0, 2.0));
+  float butts = P.z / 5.2 + own * 7.0;
+  float own2 = rHash(vec3(plank, floor(butts), 8.0));
+  float gap = 1.0 - smoothstep(0.03, 0.09 + fwidth(across), min(at, 1.0 - at));
+  gap = max(gap, 1.0 - smoothstep(0.002, 0.004 + fwidth(butts), min(fract(butts), 1.0 - fract(butts))));
+  gap *= f1 * (0.45 + 0.55 * smoothstep(0.3, 0.6, rNoise(vec3(P.z * 1.7, plank, 5.0))));
+  // Noise is drawn out along the grain, each plank cut from its own tree.
+  vec3 G = vec3(P.xy * 26.0 + own * 40.0, P.z * 1.3);
+  float grain = mix(0.5, 0.6 * rNoise(G) + 0.4 * rNoise(G * vec3(3.1, 3.1, 2.3)), f1);
+  float broad = rNoise(P * vec3(0.5, 0.7, 0.2) + 7.0);
+  float mid = rNoise(P * vec3(3.1, 3.4, 0.9) + 3.0);
+  float stain = smoothstep(0.35, 0.8, 0.45 * broad + 0.25 * mid + 0.3 * own2);
+  diffuseColor.rgb *= mix(0.4, 0.13, stain) * (0.45 + 1.1 * grain) * (0.7 + 0.6 * own2);
+  // Bare, bleached fibres where the surface has worn.
+  float worn = smoothstep(0.55, 0.75, 0.6 * mid + 0.4 * grain) * (1.0 - stain);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.026, 0.0205), 0.5 * worn);
   float run = rNoise(vec3((P.x + P.z) * 3.2, P.y * 0.35, 9.0));
-  diffuseColor.rgb *= 1.0 - 0.55 * side * smoothstep(0.55, 0.75, run);
-  tHeight = 0.02 * (grain - 0.5) + 0.05 * (mid - 0.5);
+  diffuseColor.rgb *= 1.0 - 0.4 * side * smoothstep(0.5, 0.75, run);
+  diffuseColor.rgb *= 1.0 - 0.7 * gap;
+  float pit = mix(0.5, rNoise(P * vec3(40.0, 40.0, 15.0)), f2);
+  tHeight = 0.012 * (grain - 0.5) + 0.016 * (own2 - 0.5) + 0.02 * (mid - 0.5) - 0.02 * gap + 0.004 * (pit - 0.5);
 }`,
       )
       .replace(
@@ -278,7 +378,7 @@ float tHeight;`,
         '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.2;',
       );
   };
-  mat.customProgramCacheKey = () => 'wreck-timber-6';
+  mat.customProgramCacheKey = () => 'wreck-timber-7';
 }
 
 /** Wooden planking (Endurance hull and decks, Bismarck's teak). */
@@ -330,7 +430,7 @@ export function sedimentMaterial(): THREE.MeshStandardMaterial {
   });
 }
 
-/** Rusticles and sessile animals: soft, matte, vertex + instance coloured. */
+/** Sessile animals: soft, matte, vertex + instance coloured. */
 export function growthMaterial(): THREE.MeshStandardMaterial {
   return cachedMat('growth', () => {
     const m = new THREE.MeshStandardMaterial({
@@ -340,6 +440,167 @@ export function growthMaterial(): THREE.MeshStandardMaterial {
       metalness: 0,
     });
     m.name = 'wreck-growth';
+    return m;
+  });
+}
+
+/** Rusticles: the hull's own iron, eaten and hung out to dry by bacteria. */
+export function rusticleMaterial(): THREE.MeshStandardMaterial {
+  return cachedMat('rusticle', () => {
+    const m = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.92,
+      metalness: 0,
+    });
+    // Rusticles are porous and layered: bands of ochre and near-black, a crumbling skin.
+    m.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vGrow;')
+        .replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+#ifdef USE_INSTANCING
+  vGrow = mat3(instanceMatrix) * position + fract(instanceMatrix[3].xyz * 0.317) * 30.0;
+#else
+  vGrow = position;
+#endif`,
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>\nvarying vec3 vGrow;\n${RELIC_GLSL}\nfloat gH;`,
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+{
+  float px = length(fwidth(vGrow));
+  float a = mix(0.5, rNoise(vGrow * vec3(16.0, 5.0, 16.0)), 1.0 - smoothstep(0.02, 0.06, px));
+  float b = mix(0.5, rNoise(vGrow * vec3(46.0, 30.0, 46.0)), 1.0 - smoothstep(0.008, 0.024, px));
+  diffuseColor.rgb *= (0.35 + 1.3 * a) * (0.6 + 0.8 * b);
+  gH = 0.03 * (a - 0.5) + 0.012 * (b - 0.5);
+}`,
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          '#include <normal_fragment_maps>\nnormal = rBump(-vViewPosition, normal, gH, 1.0);',
+        );
+    };
+    m.customProgramCacheKey = () => 'wreck-rusticle-1';
+    m.name = 'wreck-rusticle';
+    return m;
+  });
+}
+
+/**
+ * Portholes and windows with depth: the panel is one flat piece on the plating, and the shader
+ * follows the line of sight in through it to the wall of the recess or the glass at its back.
+ */
+export function openingMaterial(): THREE.MeshStandardMaterial {
+  return cachedMat('opening', () => {
+    const m = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.9,
+      metalness: 0.1,
+    });
+    m.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+attribute float aHole;
+varying float vHole;
+varying float vOwn;
+varying vec3 vIn;
+varying vec3 vInDir;
+varying vec3 vAx;
+varying vec3 vAy;`,
+        )
+        .replace(
+          '#include <project_vertex>',
+          `#include <project_vertex>
+{
+  mat4 im = modelMatrix;
+  #ifdef USE_INSTANCING
+    im = modelMatrix * instanceMatrix;
+  #endif
+  vHole = aHole;
+  vOwn = fract(sin(dot(im[3].xyz, vec3(12.9, 78.2, 37.7))) * 437.5);
+  vIn = position;
+  vec3 eye = cameraPosition - (im * vec4(position, 1.0)).xyz;
+  // Into the panel's own (scaled) frame.
+  vInDir = -vec3(dot(im[0].xyz, eye) / dot(im[0].xyz, im[0].xyz), dot(im[1].xyz, eye) / dot(im[1].xyz, im[1].xyz), dot(im[2].xyz, eye) / dot(im[2].xyz, im[2].xyz));
+  vAx = normalize(mat3(viewMatrix) * im[0].xyz);
+  vAy = normalize(mat3(viewMatrix) * im[1].xyz);
+}`,
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+varying float vHole;
+varying float vOwn;
+varying vec3 vIn;
+varying vec3 vInDir;
+varying vec3 vAx;
+varying vec3 vAy;
+${RELIC_GLSL}
+vec2 oWall;
+float oRough;`,
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+{
+  oWall = vec2(0.0);
+  oRough = 0.9;
+  vec3 q = vIn * 9.0 + vOwn * 50.0;
+  if (vHole > 0.5) {
+    vec3 d = normalize(vInDir);
+    d.z = min(d.z, -0.02);
+    float deep = vHole > 1.5 ? 0.42 : 0.55;
+    float t;
+    vec2 wall;
+    if (vHole > 1.5) {
+      vec2 k = (sign(d.xy) * 0.43 - vIn.xy) / (d.xy + sign(d.xy) * 1e-4);
+      t = min(k.x, k.y);
+      wall = k.x < k.y ? vec2(-sign(d.x), 0.0) : vec2(0.0, -sign(d.y));
+    } else {
+      float a = dot(d.xy, d.xy) + 1e-5, b = dot(vIn.xy, d.xy), c = dot(vIn.xy, vIn.xy) - 0.1764;
+      t = (-b + sqrt(max(0.0, b * b - a * c))) / a;
+      wall = -normalize(vIn.xy + d.xy * t + 1e-5);
+    }
+    float z = -t * d.z;
+    if (z < deep) {
+      vec3 at = vIn + d * t;
+      float crust = rNoise(at * 11.0 + vOwn * 50.0);
+      // The sill of the recess has caught a century of silt.
+      vec3 skin = mix(vec3(0.024, 0.0125, 0.0075), vec3(0.034, 0.028, 0.021), smoothstep(0.4, 0.9, wall.y));
+      diffuseColor.rgb = skin * (0.5 + crust) * (1.0 - 0.75 * z / deep);
+      oWall = wall;
+    } else {
+      vec2 at = vIn.xy + d.xy * (deep / -d.z);
+      if (vOwn < 0.45) {
+        // Glass still in it, filmed over from below.
+        float film = smoothstep(0.1, -0.35, at.y + 0.3 * (rNoise(vec3(at * 7.0, vOwn * 40.0)) - 0.5));
+        diffuseColor.rgb = mix(vec3(0.0035, 0.0045, 0.005), vec3(0.03, 0.026, 0.02), 0.75 * film);
+        oRough = mix(0.14, 0.9, film);
+      } else diffuseColor.rgb = vec3(0.0012, 0.0011, 0.001);
+    }
+  } else diffuseColor.rgb *= 0.2 + 1.5 * rNoise(q) * rNoise(q * 3.7 + 4.0);
+}`,
+        )
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = oRough;')
+        .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+if (dot(oWall, oWall) > 0.1) normal = normalize(vAx * oWall.x + vAy * oWall.y + 0.35 * normal);`,
+        );
+    };
+    m.customProgramCacheKey = () => 'wreck-opening-1';
+    m.name = 'wreck-opening';
     return m;
   });
 }

@@ -295,11 +295,12 @@ function classB(low: boolean): Blueprint {
   );
 
   const decals: DecalSpec[] = [
-    ...sidePair(fair, 'name', 0.6, 0.42, 2.2, 0.38),
-    ...sidePair(fair, 'number', -1.3, 0.5, 0.85, 0.32),
+    // Clear of the vertical thrusters amidships, which hid the middle of the name.
+    ...sidePair(fair, 'name', 1.72, 0.45, 2.0, 0.36),
+    ...sidePair(fair, 'number', -1.7, 0.62, 0.85, 0.32),
     ...sidePair(sail, 'rating', 0.15, 1.38, 0.78, 0.3),
-    ...sidePair(fair, 'flag', 1.95, 0.45, 0.5, 0.33),
-    ...sidePair(fair, 'warning', 2.75, 0.22, 0.75, 0.2),
+    ...sidePair(fair, 'flag', -0.72, 0.47, 0.5, 0.33),
+    ...sidePair(fair, 'warning', 2.3, 0.12, 0.75, 0.2),
     {
       kind: 'placard',
       pos: V(0, topY(fair(2.1), 0) + 0.012, 2.1),

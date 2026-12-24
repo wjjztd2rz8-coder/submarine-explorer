@@ -30,7 +30,6 @@ export type Slot =
   | 'metal' // titanium sphere, machined housings, hubs
   | 'lens' // lamp lenses: follow the headlights on/off
   | 'glow' // viewport interior, screens, status LEDs: always on
-  | 'decal' // hull numbers and badges (canvas atlas)
   | 'acrylic'; // Class A transparent pressure sphere
 
 export interface VehicleLook {
@@ -133,13 +132,60 @@ function addKeyAndRim(mat: THREE.MeshStandardMaterial, u: LitUniforms, rimScale 
   mat.customProgramCacheKey = () => `vehicle-key-rim-stable-shoulder-light-${rimScale}`;
 }
 
+/** One marking on the hull: centre, axes, size (vehicle metres) and its atlas region (u0, v0, u1, v1). */
+export interface Marking {
+  pos: THREE.Vector3;
+  right: THREE.Vector3;
+  up: THREE.Vector3;
+  out: THREE.Vector3;
+  w: number;
+  h: number;
+  region: THREE.Vector4;
+}
+
+/** Colour under the paint shop's stencils; `vHullAt` and `vHullOut` are in vehicle metres. */
+const MARKS_GLSL = /* glsl */ `
+#ifdef HULL_MARKS
+{
+  vec2 markUv = vec2( 0.0 );
+  vec4 markGrad = vec4( 0.0 );
+  float marked = 0.0;
+  vec3 facing = normalize( vHullOut );
+  vec3 px = dFdx( vHullAt ), py = dFdy( vHullAt );
+  for ( int i = 0; i < HULL_MARKS; i ++ ) {
+    vec3 d = vHullAt - uMarkPos[ i ];
+    vec2 q = vec2( dot( d, uMarkRight[ i ] ), dot( d, uMarkUp[ i ] ) );
+    if ( max( abs( q.x ), abs( q.y ) ) < 0.5 && abs( dot( d, uMarkOut[ i ] ) ) < 0.4 && dot( facing, uMarkOut[ i ] ) > 0.25 ) {
+      vec4 r = uMarkRegion[ i ];
+      vec2 size = r.zw - r.xy;
+      markUv = r.xy + ( q + 0.5 ) * size;
+      markGrad = vec4( vec2( dot( px, uMarkRight[ i ] ), dot( px, uMarkUp[ i ] ) ) * size,
+        vec2( dot( py, uMarkRight[ i ] ), dot( py, uMarkUp[ i ] ) ) * size );
+      marked = 1.0;
+    }
+  }
+  vec4 ink = textureGrad( uMarkAtlas, markUv, markGrad.xy, markGrad.zw );
+  diffuseColor.rgb = mix( diffuseColor.rgb, ink.rgb / max( ink.a, 0.01 ), marked * ink.a * 0.96 );
+}
+#endif
+`;
+
 /** Owns one vehicle's materials. */
 export class VehicleMaterials {
   readonly uniforms: LitUniforms;
-  readonly bySlot: Record<Exclude<Slot, 'decal'>, THREE.Material>;
+  readonly bySlot: Record<Slot, THREE.Material>;
   readonly strobe: THREE.MeshBasicMaterial;
   readonly halo: THREE.SpriteMaterial | null;
-  decal: THREE.MeshStandardMaterial | null = null;
+  /** Hull numbers, names and badges: painted into the fairing by projection, in vehicle metres. */
+  private readonly markings = {
+    uMarkAtlas: { value: null as THREE.Texture | null },
+    uMarkPos: { value: [] as THREE.Vector3[] },
+    /** Right and up across each marking, divided by its size. */
+    uMarkRight: { value: [] as THREE.Vector3[] },
+    uMarkUp: { value: [] as THREE.Vector3[] },
+    uMarkOut: { value: [] as THREE.Vector3[] },
+    uMarkRegion: { value: [] as THREE.Vector4[] },
+  };
   private readonly lensBase = new THREE.Color(1, 1, 1);
   private lensesOn = true;
   readonly paintUniforms = {
@@ -245,11 +291,32 @@ export class VehicleMaterials {
     const compileFoam = foam.onBeforeCompile;
     foam.onBeforeCompile = (shader, renderer) => {
       compileFoam.call(foam, shader, renderer);
-      Object.assign(shader.uniforms, this.paintUniforms);
+      Object.assign(shader.uniforms, this.paintUniforms, this.markings);
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nvarying vec3 vHullAt;\nvarying vec3 vHullOut;',
+        )
+        .replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\nvHullAt = position;\nvHullOut = normal;',
+        );
       shader.fragmentShader = shader.fragmentShader
         .replace(
           '#include <common>',
-          '#include <common>\nuniform float uHullPaint;\nuniform vec3 uHullBase;\nuniform vec3 uHullAccent;',
+          `#include <common>
+varying vec3 vHullAt;
+varying vec3 vHullOut;
+#ifdef HULL_MARKS
+uniform sampler2D uMarkAtlas;
+uniform vec3 uMarkPos[ HULL_MARKS ];
+uniform vec3 uMarkRight[ HULL_MARKS ];
+uniform vec3 uMarkUp[ HULL_MARKS ];
+uniform vec3 uMarkOut[ HULL_MARKS ];
+uniform vec4 uMarkRegion[ HULL_MARKS ];
+#endif
+uniform float uHullPaint;\nuniform vec3 uHullBase;
+uniform vec3 uHullAccent;`,
         )
         .replace(
           '#include <color_fragment>',
@@ -262,10 +329,11 @@ export class VehicleMaterials {
             '    (bright - shade > 0.18 ? uHullAccent : uHullBase * clamp(bright / 0.9, 0.65, 1.1));',
             '  diffuseColor *= vec4(mix(sourcePaint, rewardPaint, uHullPaint), vColor.a);',
             '#endif',
+            MARKS_GLSL,
           ].join('\n'),
         );
     };
-    foam.customProgramCacheKey = () => 'vehicle-key-rim-stable-shoulder-light-hull-paint-v1';
+    foam.customProgramCacheKey = () => 'vehicle-key-rim-stable-shoulder-light-hull-paint-v2';
   }
 
   /** Lens tint is visual only: scene lights and their range/intensity stay intact. */
@@ -285,24 +353,24 @@ export class VehicleMaterials {
       .multiplyScalar(on ? 1 : 0.08);
   }
 
-  /** Decal material over a canvas atlas (browser only). */
-  makeDecal(texture: THREE.Texture): THREE.MeshStandardMaterial {
-    const m = new THREE.MeshStandardMaterial({
-      map: texture,
-      transparent: true,
-      alphaTest: 0.35,
-      roughness: 0.55,
-      metalness: 0,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-      envMap: vehicleEnvironment(),
-      envMapIntensity: 0.5,
-    });
-    addKeyAndRim(m, this.uniforms, 0);
-    this.decal = m;
-    return m;
+  /**
+   * Paint markings into the fairing itself. The fragment shader projects each one onto whatever hull
+   * lies under it, so lettering follows the curve and cannot float, clip or drop out at an angle.
+   * Call before the first draw.
+   */
+  setMarkings(atlas: THREE.Texture, marks: readonly Marking[]): void {
+    const u = this.markings;
+    u.uMarkAtlas.value = atlas;
+    for (const m of marks) {
+      u.uMarkPos.value.push(m.pos);
+      u.uMarkRight.value.push(m.right.clone().divideScalar(m.w));
+      u.uMarkUp.value.push(m.up.clone().divideScalar(m.h));
+      u.uMarkOut.value.push(m.out);
+      u.uMarkRegion.value.push(m.region);
+    }
+    const foam = this.bySlot.foam;
+    foam.defines = { ...foam.defines, HULL_MARKS: marks.length };
+    foam.needsUpdate = true;
   }
 
   /** Track a material created elsewhere so dispose() frees it too. */
@@ -324,10 +392,7 @@ export class VehicleMaterials {
     }
     this.strobe.dispose();
     this.halo?.dispose();
-    if (this.decal) {
-      this.decal.map?.dispose();
-      this.decal.dispose();
-    }
+    this.markings.uMarkAtlas.value?.dispose();
     for (const m of this.extra) m.dispose();
   }
 }

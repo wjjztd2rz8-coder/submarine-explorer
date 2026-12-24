@@ -23,7 +23,7 @@ are historical and are superseded where that audit corrects or removes a claim.
 
 The catalogue now says **Beebe (Piccard)**. Von Damm is a separate, shallower field, not an alternate name for Beebe; the existing Connelly/PNAS references below distinguish them.
 
-Retain the hero’s documented **flank fragment** scope ([26,20,12] m build envelope). The source mound is roughly 80 m across and 50 m high. A full foundation needs independent geometry/terrain support; increasing chimney height to 50 m is not a factual correction. Prop layout and stack heights remain authored.
+Retain the hero’s documented **flank fragment** scope ([26,20,12] m build envelope). The source mound is roughly 80 m across and 50 m high. The terrain now carries it (`terrain.carve: sulfide-mound`, a 32 m rise restoring what the ~58 m survey grid smooths away, so the crest sits near the shallowest published vent samples at 4,944 m); its outline is authored. No published height for an individual Beebe chimney was found, so the stacks keep their authored heights and raising them to 50 m would not be a factual correction. Prop layout and stack heights remain authored.
 
 Researched 2026-09-23. Files: `pois.json`, `guide.json`, `props.json`, `mission.json`,
 `species.json` in this folder. Tile: `data/tiles/beebe-vent-field` (GMRT Synthesis, Ryan et al.
