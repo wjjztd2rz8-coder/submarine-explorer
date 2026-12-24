@@ -31,9 +31,6 @@ export class Agent {
   phase = 0;
   /** Individual size variation around 1. */
   scale = 1;
-  /** 0..1 spawn and despawn fade (scale multiplier). */
-  fade = 0;
-  leaving = false;
   age = 0;
   /** 0..1 fright; decays. */
   alarm = 0;
@@ -97,6 +94,8 @@ export interface Group {
   preview?: boolean;
   /** Cruisers: swing by the sub for a look before moving on. */
   curious: boolean;
+  /** How much faster than usual it comes while it is still out of sight; 1 once it can be seen. */
+  hurry: number;
   passed: boolean;
   age: number;
 }

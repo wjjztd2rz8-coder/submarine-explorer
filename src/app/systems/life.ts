@@ -42,6 +42,9 @@ export function createLifeSystem(): GameSystem {
 
   return {
     name: 'life',
+    async prepare() {
+      await loadLifeDoc();
+    },
     init(ctx) {
       if (disposed) return;
       owner = ctx;
@@ -53,6 +56,7 @@ export function createLifeSystem(): GameSystem {
         get life() {
           return life;
         },
+        descent: ctx.descent,
       });
       if (params.get('life') === '0') return;
       const seed = Number(params.get('lifeSeed') ?? '') || undefined;
@@ -101,12 +105,16 @@ export function createLifeSystem(): GameSystem {
         // prop footprints are complete so late clear_ground props cannot leave
         // already-rooted colonies inside the gallery.
         if (!life || (ctx.props && !ctx.props.loaded)) return;
+        // The site is populated behind the ocean, round the place where the fall ends, and is already
+        // swimming when the water clears: nothing turns up in front of the player.
+        const fall = ctx.fall?.active ? ctx.fall : null;
+        if (fall && !fall.ready && !ctx.descent.rehearse) return;
         life.render.reduceMotion = ctx.rig.reduceMotion;
         const p = f.pilotPosition;
         const v = f.pilotVelocity;
         const fw = f.pilotForward;
         sub.x = p.x;
-        sub.y = p.y;
+        sub.y = fall?.ready ? p.y - fall.height : p.y;
         sub.z = p.z;
         sub.vx = v.x;
         sub.vy = v.y;
@@ -118,7 +126,7 @@ export function createLifeSystem(): GameSystem {
         sub.lightsOn = ctx.headlights.on;
         sub.hullR = ctx.config.submarine.hullRadius * 0.9;
         life.update(
-          f.frozen ? 0 : f.dt,
+          f.frozen && !(fall && !fall.covers) ? 0 : f.dt,
           sub,
           ctx.rig.camera,
           drawnHeight(ctx.renderer),

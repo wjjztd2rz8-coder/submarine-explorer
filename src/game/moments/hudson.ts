@@ -16,8 +16,10 @@ const RANGES = [260, 180, 125] as const;
 const PATIENCE_S = 7.5;
 const ANSWER_S = 1.1;
 const SPEED = 8.5;
-/** She steps out of the dark this far off (m), already large. */
-const APPEARS_M = 66;
+/** She sets out this far off (m), where the lamps do not reach, and comes into their light by swimming. */
+const SETS_OUT_M = 120;
+/** Between these distances (m) the light finds her. */
+const LIT_M = [112, 52] as const;
 /** The lens waits this far beyond the boat (m): she passes it at arm's length, the boat small behind. */
 const LENS_M = 58;
 /** From the lens to her midline as she goes by (m): her flank is wider than the frame. */
@@ -39,7 +41,6 @@ export function whale(): Moment {
   let swims = false;
   let clock = 0;
   let sideWord = '';
-  let shown = 0;
   let passS = 0;
   let skin: THREE.MeshStandardMaterial;
   /** Unit, level: from the boat toward where she comes from. */
@@ -62,7 +63,7 @@ export function whale(): Moment {
   const needs = (s: Stage, d: THREE.Vector3): number => {
     const p = s.ctx.sub.position;
     let up = OVER_M;
-    for (let m = -160; m <= RANGES[2]; m += 24)
+    for (let m = -160; m <= SETS_OUT_M; m += 24)
       up = Math.max(up, s.ctx.terrain.sampleHeight(p.x + d.x * m, p.z + d.z * m) + 9 - p.y);
     return up;
   };
@@ -144,8 +145,8 @@ export function whale(): Moment {
       pinged = passing = swims = false;
       answers = 0;
       due = 0.6;
-      wait = clock = shown = passS = 0;
-      along = APPEARS_M;
+      wait = clock = passS = 0;
+      along = SETS_OUT_M;
       s.quiet = s.holdFinds = true;
       s.ink = 0.5;
     },
@@ -218,13 +219,14 @@ export function whale(): Moment {
       if (swims) {
         // She lingers where the lens is.
         const linger = Math.exp(-(((along + LENS_M) / 26) ** 2));
-        along -= SPEED * (1 - 0.68 * linger) * f.clockDt;
-        if (along < -260) swims = false;
-        shown = smooth(along, -260, -190);
+        // The long way in through the dark goes quicker; so does the way out.
+        const dark = smooth(along, 52, 95) * 1.6;
+        along -= SPEED * (1 - 0.68 * linger + dark) * f.clockDt;
+        if (along < -280) swims = false;
       }
       body.mesh.visible = swims && !hidden;
       if (!body.mesh.visible) return;
-      skin.color.setScalar(0.62 * (passing ? smooth(passS, 0.2, 3.4) : 1));
+      skin.color.setScalar(0.62 * (1 - smooth(Math.abs(along), LIT_M[1], LIT_M[0])));
       clock += passing ? 0 : f.clockDt;
       path(along, v);
       path(along - 2, w).sub(v);
@@ -232,7 +234,7 @@ export function whale(): Moment {
       const roll = 0.42 * Math.exp(-((along - 6) ** 2) / 1500);
       euler.set(-Math.atan2(w.y, Math.hypot(w.x, w.z)), Math.atan2(w.x, w.z), roll);
       turn.setFromEuler(euler);
-      matrix.compose(v, turn, scale.setScalar((LENGTH_M / unit) * Math.max(shown, 1e-3)));
+      matrix.compose(v, turn, scale.setScalar(LENGTH_M / unit));
       body.mesh.setMatrixAt(0, matrix);
       body.mesh.count = 1;
       body.mesh.instanceMatrix.needsUpdate = true;

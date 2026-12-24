@@ -175,7 +175,7 @@
 .line-leader {
   position: absolute;
   top: 0;
-  left: 50%;
+  left: calc(50% + var(--aside, 0px));
   pointer-events: none;
 }
 .line-mark {

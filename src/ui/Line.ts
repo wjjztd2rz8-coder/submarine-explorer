@@ -114,6 +114,7 @@ export class Line {
   private headed: string | null = null;
   private near: SiteView | null = null;
   private lastText = '';
+  private aside = '';
 
   constructor(
     private readonly water: OceanView,
@@ -853,6 +854,14 @@ export class Line {
     f.line = 0.62;
     this.water.camera.position.set(0, -depth, f.reach);
     this.water.camera.rotation.set(0, 0, 0);
+  }
+
+  /** The camera stands `metres` to the side of the line: its marks go with it. */
+  follow(metres: number): void {
+    const aside = `${(-metres * this.m.pxPerM).toFixed(1)}px`;
+    if (aside === this.aside) return;
+    this.aside = aside;
+    this.root.style.setProperty('--aside', aside);
   }
 
   dispose(): void {

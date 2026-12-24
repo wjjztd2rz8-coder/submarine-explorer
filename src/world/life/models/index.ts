@@ -21,7 +21,9 @@ import { buildFish } from './fish.js';
 import {
   buildAngler,
   buildDumbo,
+  buildHumpback,
   buildRattail,
+  buildSeaLion,
   buildSixgill,
   buildSpermWhale,
 } from './sculpted.js';
@@ -50,6 +52,8 @@ const MODEL_BUILDERS: Record<string, ModelBuilder> = {
   squid: buildSquid,
   dumbo: buildDumbo,
   'sperm-whale': buildSpermWhale,
+  humpback: buildHumpback,
+  'sea-lion': buildSeaLion,
   sixgill: buildSixgill,
   rattail: buildRattail,
   angler: buildAngler,

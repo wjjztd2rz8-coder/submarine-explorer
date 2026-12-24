@@ -265,7 +265,9 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
   doing.now = 'animals';
   const { life } = ctx;
   const animals = new Set<THREE.Object3D>();
-  for (const { def } of life?.sim.rows ?? []) {
+  const kinds = (life?.sim.rows ?? []).map((row) => row.def);
+  if (life?.sim.rareDef) kinds.push(life.sim.rareDef);
+  for (const def of kinds) {
     const made = await inSlices(() => life!.render.ensure(def, life!.sim), pause);
     animals.add(made.mesh);
     if (made.far) animals.add(made.far.mesh);

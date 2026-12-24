@@ -115,6 +115,7 @@ export function createLineSystem(): GameSystem<ShellContext, { dt: number }> {
           ocean.sub.yaw = STAGE_YAW;
         }
         ocean.update(f.dt, { places: line.places });
+        line.follow(ocean.view.camera.position.x);
       },
       'render.draw': (_f, ctx) => {
         ocean.render();

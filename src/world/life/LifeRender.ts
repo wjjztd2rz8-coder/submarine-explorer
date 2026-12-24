@@ -144,7 +144,7 @@ export class LifeRender {
 
   /**
    * Write this frame's instance buffers and advance the sparks.
-   * @param eye camera position; animals near it shrink away
+   * @param eye camera position
    * @param viewScale pixels per metre at distance 1 (viewport height / (2 tan(fov/2)))
    */
   sync(
@@ -160,21 +160,20 @@ export class LifeRender {
     for (const k of this.farCounts.keys()) this.farCounts.set(k, 0);
     const m4 = this.m4;
     for (const a of sim.pool) {
-      if (!a.alive || a.fade <= 0.002) continue;
+      if (!a.alive) continue;
       const sm = this.ensure(a.def, sim);
       const id = a.def.id;
-      const f = smoothstep(0, 1, a.fade);
-      // Animals close to the eye shrink away instead of filling the view or clipping the lens.
+      // They steer clear of the lens; what it runs into all the same must not be seen from inside.
       const len = a.def.size * a.def.visScale * a.scale;
       const away = Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z);
-      const near = smoothstep(Math.min(1.5 * len, 5), Math.min(3.5 * len, 10), away);
+      const near = smoothstep(Math.min(0.5 * len, 1), Math.min(len, 2), away);
       const far = sm.far && away > FAR_LENGTHS * Math.max(len, 1) ? sm.far : null;
       const counts = far ? this.farCounts : this.counts;
       const i = counts.get(id) ?? 0;
       if (i >= sm.capacity) continue;
       counts.set(id, i + 1);
       const drawn = far ?? sm;
-      const s = a.def.visScale * a.scale * Math.max(0.02, f * near);
+      const s = a.def.visScale * a.scale * Math.max(0.02, near);
       const cy = Math.cos(a.yaw);
       const sy = Math.sin(a.yaw);
       const th = -a.pitch;

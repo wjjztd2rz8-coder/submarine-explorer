@@ -111,8 +111,8 @@ it.each([
     const refresh = () => life.update(0, sub, camera, 800, 0);
     try {
       const [agent, incoming] = life.sim.spawnNear('comb-jelly', sub, 14, 2)!.members;
-      Object.assign(agent, { x: 0, y: -100, z: -12, fade: 1 });
-      Object.assign(incoming, { x: 0, y: -100, z: -10, fade: 0.5 });
+      Object.assign(agent, { x: 0, y: -100, z: -12 });
+      Object.assign(incoming, { x: 0, y: -100, z: -100 });
       // The app hands this array over once, before Life starts refreshing it.
       scanner.setExtraTargets(life.targets);
       refresh();
@@ -127,7 +127,7 @@ it.each([
         expect(scanner.view.progress).toBeCloseTo(0.45);
         expect(log.at(-1)).toEqual(['scan:aborted', { poiId: animal.id, reason: 'released' }]);
       }
-      if (removal === 'departure') agent.leaving = true;
+      if (removal === 'departure') agent.alive = false;
       else agent.z = -100;
       refresh();
       expect(life.targets).toHaveLength(0);
@@ -143,7 +143,7 @@ it.each([
       expect(log).toEqual([]); // membership loss uses the existing silent clear contract
       expect(store.keys()).toEqual([]);
 
-      if (removal === 'departure') incoming.fade = 1;
+      if (removal === 'departure') incoming.z = -10;
       else agent.z = -12;
       refresh();
       expect(life.targets[0]).toBe(animal); // cached species object returns
@@ -162,7 +162,7 @@ it.each([
       scanner.resetDive();
       life.clear();
       const replacement = life.sim.spawnNear('comb-jelly', sub, 14, 1)!.members[0];
-      Object.assign(replacement, { x: 0, y: -100, z: -12, fade: 1 });
+      Object.assign(replacement, { x: 0, y: -100, z: -12 });
       refresh();
       expect(life.targets[0]).not.toBe(animal); // clear discards the species cache
       expect(life.targets[0].id).toBe(animal.id);

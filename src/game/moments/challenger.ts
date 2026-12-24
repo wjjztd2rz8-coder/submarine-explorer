@@ -72,7 +72,7 @@ export function touchdown(): Moment {
     const hop = Math.abs(Math.sin(t * (0.5 + seeds[k + 1]!) + a * 3));
     const r = 0.6 + POOL_R * Math.sqrt(seeds[k + 2]!) + 1.2 * Math.sin(t * 0.37 + a * 5);
     const w = a + t * (0.05 + 0.16 * seeds[k + 3]!) * (i % 2 ? 1 : -1);
-    const far = (1 - come) * (18 + 20 * seeds[k + 1]!);
+    const far = (1 - come) * (44 + 24 * seeds[k + 1]!);
     const bend = (1 - come) * 1.1 * (seeds[k + 3]! - 0.5);
     out.set(
       pool.x + Math.cos(w + bend) * (r + far),
@@ -240,7 +240,8 @@ export function touchdown(): Moment {
       number.classList.toggle('on', counting);
       if (counting) number.firstElementChild!.textContent = String(Math.max(0, Math.round(h)));
 
-      swarm.mesh.visible = landed >= 0 && !hidden && gone < 14;
+      // They are out there before she lands, far off in the dark.
+      swarm.mesh.visible = (landed >= 0 || (running && h < 45)) && !hidden && gone < 14;
       if (!swarm.mesh.visible) return;
       const life = swarm.life.array as Float32Array;
       const n = swarm.capacity;
@@ -248,7 +249,8 @@ export function touchdown(): Moment {
         const k = i * 5;
         const due = 1 + seeds[k + 3]! * GATHER_S * (0.4 + 0.6 * seeds[k]!);
         const come =
-          smooth(still, due, due + 5) * (1 - smooth(gone, seeds[k]! * 6, 8 + seeds[k]! * 6));
+          smooth(still, Math.max(0, due - 3), due + 6) *
+          (1 - smooth(gone, seeds[k]! * 6, 8 + seeds[k]! * 6));
         const pace = clock * 1.1;
         at(s, i, pace, come, p);
         at(s, i, pace + 0.12, Math.min(1, come + 0.004), q);
@@ -256,9 +258,13 @@ export function touchdown(): Moment {
         euler.set(-Math.atan2(q.y, Math.hypot(q.x, q.z)) * 0.35, Math.atan2(q.x, q.z), 0);
         turn.setFromEuler(euler);
         // None swims right across the lens.
-        const room = smooth(p.distanceTo(rig.camera.position), 3, 6);
-        const big = (4.2 + 3.8 * seeds[k + 1]!) * smooth(come, 0.01, 0.25) * room;
-        matrix.compose(p, turn, size.setScalar(Math.max(big, 1e-4)));
+        const { x, z } = rig.camera.position;
+        const room = Math.hypot(p.x - x, p.z - z);
+        if (room < 7) {
+          const aside = lerp(4.5, 7, room / 7) / Math.max(room, 0.01);
+          p.set(x + (p.x - x) * aside, p.y, z + (p.z - z) * aside);
+        }
+        matrix.compose(p, turn, size.setScalar(4.2 + 3.8 * seeds[k + 1]!));
         swarm.mesh.setMatrixAt(i, matrix);
         life[i * 3] = clock * (7 + 6 * seeds[k + 1]!) + i;
       }

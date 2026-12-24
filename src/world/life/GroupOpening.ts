@@ -39,7 +39,7 @@ export function populateGroupOpening(
     if (y < floor + (def.archetype === 'school' ? radius : 0)) continue;
     position.set(x, y + (def.archetype === 'sessile' ? radius : 0), z);
     if (props.collide(position, radius, normal)) continue;
-    const group = sim.placeGroup(def, row, x, y, z, count, true);
+    const group = sim.placeGroup(def, row, x, y, z, count);
     if (!group) continue;
     // Keep the shoals travelling north along the local canyon axis.
     if (def.archetype === 'school') {

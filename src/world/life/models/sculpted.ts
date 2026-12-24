@@ -372,6 +372,258 @@ export function buildSpermWhale(look: Look, size: number, detail: Detail): THREE
   return finish([body], b, size);
 }
 
+// ------------------------------------------------------------ humpback whale
+
+/**
+ * A solid blade along `path` (root to tip): `chord` wide along `along`, `thick` through. `lead` pushes
+ * the front edge out, for knobs.
+ */
+function blade(
+  b: Builder,
+  path: V3[],
+  along: V3,
+  chord: (u: number) => number,
+  thick: (u: number) => number,
+  lead: (u: number) => number,
+  steps: number,
+  paint: (u: number, front: number, face: number) => RGB,
+  move: (p: V3, u: number) => V3,
+): void {
+  const T = new THREE.Vector3();
+  const A = new THREE.Vector3();
+  const N = new THREE.Vector3();
+  const sides = 8;
+  const rings: number[][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const c = curvePoint(path, u);
+    const a = curvePoint(path, Math.max(0, u - 0.03));
+    const e = curvePoint(path, Math.min(1, u + 0.03));
+    T.set(e[0] - a[0], e[1] - a[1], e[2] - a[2]).normalize();
+    A.set(...along);
+    A.addScaledVector(T, -A.dot(T)).normalize();
+    N.crossVectors(T, A);
+    const ring: number[] = [];
+    for (let j = 0; j < sides; j++) {
+      const w = (j / sides) * Math.PI * 2;
+      const front = Math.cos(w);
+      const face = Math.sin(w);
+      const k = (front * chord(u)) / 2 + (front > 0.9 ? lead(u) : 0);
+      const h = face * thick(u);
+      const p: V3 = [c[0] + A.x * k + N.x * h, c[1] + A.y * k + N.y * h, c[2] + A.z * k + N.z * h];
+      ring.push(b.vertex(p, paint(u, front, N.y * face), move(p, u)));
+    }
+    rings.push(ring);
+  }
+  for (let i = 0; i < steps; i++)
+    for (let j = 0; j < sides; j++) {
+      const [p, q] = [rings[i]!, rings[i + 1]!];
+      const n = (j + 1) % sides;
+      b.tri(p[j]!, q[j]!, p[n]!);
+      b.tri(q[j]!, q[n]!, p[n]!);
+    }
+}
+
+/**
+ * Megaptera: a long flat head on a deep pleated throat, flippers a third of the animal long that hang
+ * and trail, a low fin on a hump far back, broad flukes.
+ */
+export function buildHumpback(look: Look, size: number, detail: Detail): THREE.BufferGeometry {
+  const cD = col(look, 'cD', 0x1d252c);
+  const cB = col(look, 'cB', 0xc9cdd0);
+  const cFin = col(look, 'cFin', 0xdfe3e4);
+  const b = new Builder();
+  const move: Move = (p) => [beat(p[2], 0.16), 0, 0];
+  const knobs: Prim[] = [];
+  // The knobs every humpback wears on its head, a hair in each.
+  for (const [x, y, z] of [
+    [0, 0.026, 0.45],
+    [0, 0.042, 0.39],
+    [0.028, 0.03, 0.42],
+    [0.036, 0.036, 0.36],
+    [0.042, 0.04, 0.3],
+    [0.044, -0.024, 0.45],
+    [0.062, -0.03, 0.4],
+  ] as const)
+    for (const s of x ? [-1, 1] : [1]) knobs.push(blob([s * x, y, z], 0.01, 0.01, 0.012, 0.008));
+  const saw: Prim[] = [];
+  for (let i = 0; i < 6; i++)
+    saw.push(blob([0, 0.062 - i * 0.0075, -0.2 - i * 0.034], 0.01, 0.011, 0.014, 0.012));
+  const lipY = (z: number): number => 0.004 - 0.055 * smooth(0.36, 0.17, z) ** 2;
+  const body = skin(
+    [
+      // The upper jaw: long, flat and narrow, laid on the lower like a lid.
+      cone([0, 0.03, 0.2], [0, 0.004, 0.46], 0.052, 0.022, 0.05),
+      blob([0, 0.028, 0.32], 0.056, 0.024, 0.15, 0.04),
+      // The lower: wider, bowed, and deep with the folded throat.
+      blob([0, -0.022, 0.36], 0.07, 0.036, 0.135, 0.03),
+      blob([0, -0.05, 0.22], 0.092, 0.078, 0.18, 0.07),
+      blob([0, -0.006, 0.1], 0.104, 0.108, 0.21, 0.08),
+      blob([0, 0.002, -0.06], 0.088, 0.092, 0.2, 0.08),
+      cone([0, 0.006, -0.06], [0, 0.014, -0.3], 0.074, 0.03, 0.07),
+      cone([0, 0.014, -0.28], [0, 0.016, -0.45], 0.034, 0.017, 0.03),
+      // Low fin, long hump.
+      blob([0, 0.076, -0.13], 0.018, 0.026, 0.075, 0.03),
+      blob([0, 0.103, -0.165], 0.007, 0.02, 0.026, 0.012),
+      blob([0, 0.114, -0.183], 0.005, 0.012, 0.013, 0.01),
+      ...saw,
+      ...knobs,
+      // Paired blowholes on their rise.
+      blob([0, 0.078, 0.215], 0.018, 0.012, 0.028, 0.02),
+    ],
+    [-0.13, -0.15, -0.49],
+    [0.13, 0.14, 0.52],
+    [0.021, 0.0125, 0.0088][detail]!,
+    (p, n) => {
+      const mott = noise2(p[0] * 13, p[1] * 13, p[2] * 8, 5);
+      // White from the chin to the navel, black everywhere else, the edge torn.
+      const under = smooth(-0.1, -0.62, n[1] + 0.5 * (mott - 0.5)) * smooth(-0.32, 0.02, p[2]);
+      const around = Math.atan2(p[0], -(p[1] - 0.02));
+      const pleat = Math.abs((((around * 8.5) / Math.PI + 40.5) % 1) - 0.5) * 2;
+      const throat =
+        smooth(-0.06, 0.05, p[2]) * smooth(0.49, 0.42, p[2]) * smooth(1.5, 1.2, Math.abs(around));
+      let c = mixRgb(cD, cB, 0.95 * under);
+      c = scaleRgb(c, 1 - 0.78 * throat * smooth(0.42, 0.12, pleat));
+      // The long mouth: along the jaw, then down to the corner under the eye.
+      const lip = smooth(0.011, 0.004, Math.abs(p[1] - lipY(p[2]))) * smooth(0.16, 0.19, p[2]);
+      c = mixRgb(c, scaleRgb(cD, 0.25), 0.9 * lip * smooth(0.02, 0.04, Math.abs(p[0])));
+      const scar = noise2(p[0] * 60, p[1] * 60, p[2] * 24, 8);
+      return mixRgb(c, cB, 0.22 * smooth(0.8, 0.86, scar));
+    },
+    move,
+    (_x, y, z) => {
+      const around = Math.atan2(_x, -(y - 0.02));
+      const on = smooth(-0.06, 0.05, z) * smooth(0.47, 0.4, z) * smooth(1.5, 1.2, Math.abs(around));
+      return -0.0035 * on * (0.5 + 0.5 * Math.cos(around * 17));
+    },
+    0.0035,
+  );
+  const steps = [9, 18, 26][detail]!;
+  for (const s of [-1, 1]) {
+    eyeball(b, [s * 0.087, -0.028, 0.185], s, 0.0062, [0.05, 0.035, 0.025]);
+    blade(
+      b,
+      mirror(
+        [
+          [0.07, -0.05, 0.185],
+          [0.118, -0.1, 0.16],
+          [0.15, -0.175, 0.105],
+          [0.162, -0.25, 0.03],
+          [0.158, -0.285, -0.025],
+        ],
+        s,
+      ),
+      [0, 0.2, 1],
+      (u) => 0.078 * Math.pow(1 - u * 0.99, 0.5) * (0.76 + 0.28 * smooth(0, 0.22, u)),
+      (u) => 0.013 * (1 - 0.75 * u),
+      // Knobs the length of the front edge, largest at the wrist.
+      (u) => 0.012 * Math.max(0, Math.sin(u * 29)) * (1 - 0.45 * u) * smooth(0.04, 0.14, u),
+      steps,
+      (u, front) =>
+        mixRgb(
+          cFin,
+          cD,
+          clamp(0.85 * smooth(0.2, 0.0, u) + 0.35 * smooth(0.55, 0.95, -front) * (1 - u)),
+        ),
+      (_p, u) => [0, 0.55 * u * u, 0],
+    );
+    blade(
+      b,
+      mirror(
+        [
+          [0.0, 0.016, -0.435],
+          [0.055, 0.017, -0.45],
+          [0.115, 0.018, -0.482],
+          [0.172, 0.022, -0.535],
+        ],
+        s,
+      ),
+      [0, 0, 1],
+      (u) => 0.1 * Math.pow(1 - u * 0.985, 0.62) * (0.86 + 0.14 * smooth(0, 0.2, u)),
+      (u) => 0.011 * (1 - 0.8 * u),
+      () => 0,
+      Math.max(7, steps >> 1),
+      (_u, front, face) => mixRgb(cD, cB, 0.8 * smooth(0, 0.5, -face) * smooth(-0.95, -0.4, front)),
+      move,
+    );
+  }
+  return finish([body], b, size);
+}
+
+// ------------------------------------------------------------ sea lion
+
+/** Zalophus: a small dog's head on a long thick neck, big front flippers it flies with, hind ones trailing. */
+export function buildSeaLion(look: Look, size: number, detail: Detail): THREE.BufferGeometry {
+  const cD = col(look, 'cD', 0x4a3625);
+  const cB = col(look, 'cB', 0x83694a);
+  const cFin = col(look, 'cFin', 0x3b2b1e);
+  const b = new Builder();
+  const move: Move = (p) => [beat(p[2], 0.1), 0, 0];
+  const body = skin(
+    [
+      blob([0, 0.052, 0.415], 0.034, 0.036, 0.05, 0.02),
+      blob([0, 0.042, 0.465], 0.02, 0.019, 0.034, 0.02),
+      cone([0, 0.045, 0.39], [0, 0.0, 0.17], 0.036, 0.078, 0.05),
+      blob([0, -0.006, 0.12], 0.088, 0.094, 0.17, 0.07),
+      blob([0, 0.0, -0.06], 0.07, 0.074, 0.2, 0.07),
+      cone([0, 0.0, -0.1], [0, 0.0, -0.37], 0.056, 0.016, 0.05),
+      blob([0.033, 0.056, 0.388], 0.004, 0.005, 0.011, 0.004),
+      blob([-0.033, 0.056, 0.388], 0.004, 0.005, 0.011, 0.004),
+    ],
+    [-0.12, -0.13, -0.41],
+    [0.12, 0.12, 0.52],
+    [0.02, 0.013, 0.0095][detail]!,
+    (p, n) => {
+      const mott = noise2(p[0] * 12, p[1] * 12, p[2] * 8, 7);
+      const c = mixRgb(cD, cB, 0.75 * smooth(0.25, -0.7, n[1] + 0.4 * (mott - 0.5)));
+      return scaleRgb(c, p[2] > 0.488 ? 0.25 : 1);
+    },
+    move,
+  );
+  const steps = [6, 10, 14][detail]!;
+  for (const s of [-1, 1]) {
+    eyeball(b, [s * 0.029, 0.064, 0.437], s, 0.0075, [0.03, 0.02, 0.012]);
+    blade(
+      b,
+      mirror(
+        [
+          [0.06, -0.045, 0.13],
+          [0.13, -0.095, 0.09],
+          [0.185, -0.15, 0.015],
+          [0.2, -0.185, -0.07],
+        ],
+        s,
+      ),
+      [0, 0.15, 1],
+      (u) => 0.115 * Math.pow(1 - u * 0.985, 0.55),
+      (u) => 0.011 * (1 - 0.7 * u),
+      () => 0,
+      steps,
+      () => cFin,
+      (_p, u) => [0, 1.1 * u, 0],
+    );
+    blade(
+      b,
+      mirror(
+        [
+          [0.012, 0.0, -0.35],
+          [0.03, -0.004, -0.42],
+          [0.052, -0.004, -0.5],
+        ],
+        s,
+      ),
+      [1, 0, 0],
+      (u) => 0.03 + 0.035 * smooth(0.1, 0.8, u) - 0.03 * smooth(0.85, 1, u),
+      (u) => 0.009 * (1 - 0.7 * u),
+      () => 0,
+      Math.max(5, steps >> 1),
+      () => cFin,
+      move,
+    );
+  }
+  return finish([body], b, size);
+}
+
 // ------------------------------------------------------------ bluntnose sixgill shark
 
 export function buildSixgill(look: Look, size: number, detail: Detail): THREE.BufferGeometry {

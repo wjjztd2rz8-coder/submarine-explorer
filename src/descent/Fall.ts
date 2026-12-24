@@ -234,6 +234,7 @@ export class Fall {
     const settle = this.t > curve.approachAt ? 0 : 1;
     this.stage.update(dt, {
       flowAt: calm || this.shallow ? undefined : (d) => curve.flowAt(curve.timeAt(d)),
+      flowEnd: curve.flowAt(curve.approachAt),
       tilt: calm ? 0 : -0.17 * smoothstep(0, 3, this.t) * this.tiltLeft() * settle,
     });
 
