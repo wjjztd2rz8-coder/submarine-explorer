@@ -46,6 +46,7 @@ export function createMomentsSystem(): GameSystem {
       for (const o of objects) ctx.scene.add(o);
       const s: Stage = {
         ctx,
+        lift: current.lift ?? 0,
         t: 0,
         calm: false,
         finds: 0,

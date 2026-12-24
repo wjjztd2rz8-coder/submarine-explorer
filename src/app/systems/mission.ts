@@ -88,6 +88,8 @@ export const missionSystem: GameSystem = {
         pose.y = spawnHeight(terrain.sampleHeight(pose.x, pose.z), -pose.y, spawnSettings(config));
         pose.yaw = (ctx.daily.start.headingDeg * Math.PI) / 180;
       }
+      // A moment may want the dive to open higher up.
+      if (choice === 'near-site') pose.y += ctx.moment?.lift ?? 0;
       sub.reset(pose.x, pose.y, pose.z, pose.yaw);
       ctx.reanchorFirstMove?.();
       rig.setChaseRadiusDefault(

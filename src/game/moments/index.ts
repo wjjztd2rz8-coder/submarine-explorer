@@ -1,3 +1,4 @@
+import { touchdown } from './challenger.js';
 import { readHerName } from './endurance.js';
 import { lightsOut } from './blake.js';
 import { avalanche } from './monterey.js';
@@ -8,4 +9,5 @@ export const MOMENTS: Record<string, () => Moment> = {
   'blake-plateau-corals': lightsOut,
   'monterey-canyon': avalanche,
   endurance: readHerName,
+  'challenger-deep': touchdown,
 };

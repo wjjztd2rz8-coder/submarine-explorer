@@ -16,3 +16,39 @@ body[data-moment] .hud-bar {
 body[data-moment] .guidance-slot {
   min-width: min(62vw, 260px);
 }
+
+/* Challenger Deep: the last of the ocean, counted down. */
+.moment-distance {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 14% 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  color: #d8f3f5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.4s ease;
+}
+
+.moment-distance.on {
+  opacity: 0.94;
+}
+
+.moment-distance b {
+  font: 200 clamp(5.5rem, 19vmin, 11rem) / 0.9 var(--font-ui, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+.moment-distance span {
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+}
+
+@media (pointer: coarse) and (orientation: portrait) {
+  .moment-distance {
+    inset: 24% 0 auto 0;
+  }
+}

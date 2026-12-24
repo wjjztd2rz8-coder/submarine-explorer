@@ -109,6 +109,7 @@ export const hudSystem: GameSystem = {
         // A contact already scanned has no prompt left to protect, and a hull resting on
         // a slope it cannot climb needs the rise cue whatever is in range.
         // A deeper mission objective still needs sink/approach cues on ledges (Blue Hole).
+        landing: !!ctx.moment?.quiet,
         nearScanTarget:
           scanView.phase !== 'idle' ||
           vertObjective ||

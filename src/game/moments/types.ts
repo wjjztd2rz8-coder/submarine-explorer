@@ -14,6 +14,8 @@ import type { FrameState } from '../../app/System.js';
 /** What a running moment may ask of the game. */
 export interface Stage {
   readonly ctx: GameContext;
+  /** Metres the dive opens above its usual start. */
+  readonly lift: number;
   /** Seconds since the moment began (stands still in menus and reveals). */
   t: number;
   /** Reduced motion: no shake, gentler light. */
@@ -40,6 +42,8 @@ export interface Stage {
 
 export interface Moment {
   readonly id: string;
+  /** Metres to open the dive above its usual start. */
+  readonly lift?: number;
   /** Scene pieces, hidden until the moment shows them. */
   build(ctx: GameContext): Object3D[];
   /** The dive has reached the moment. Asked every playing frame until it starts. */

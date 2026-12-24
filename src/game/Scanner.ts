@@ -209,6 +209,8 @@ export class Scanner {
 
   /** Lamps on, or daylight: in the dark a subject records only while it is lit. */
   lit = true;
+  /** A signature moment has the floor: nothing records by itself. */
+  held = false;
   /** Metres travelled this dive, so an opening view never records itself. */
   private travelledM = 0;
   private readonly lastPosition = { x: NaN, y: 0, z: 0 };
@@ -552,7 +554,7 @@ export class Scanner {
    */
   private aimed(t: ScanTarget, position: Vector3, forward: Vector3, dt: number): boolean {
     const aim = this.config.aim;
-    if (!aim || !this.enabled || !this.lit) {
+    if (!aim || !this.enabled || !this.lit || this.held) {
       this.aimId = null;
       return false;
     }
