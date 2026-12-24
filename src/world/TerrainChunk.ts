@@ -41,7 +41,6 @@
  */
 
 import * as THREE from 'three';
-import { runThrough } from '../util/slices.js';
 
 /** The height field a chunk samples. Implemented by `Terrain`. */
 interface ChunkField {
@@ -49,9 +48,8 @@ interface ChunkField {
   surfaceY(x: number, z: number): number;
 }
 
-interface ChunkOptions {
+export interface ChunkOptions {
   field: ChunkField;
-  material: THREE.Material;
   /** World position of vertex (0, 0). */
   x0: number;
   z0: number;
@@ -70,17 +68,24 @@ interface ChunkOptions {
   lodStrides?: readonly [number, number, number];
   /** How far the perimeter skirt hangs below the surface, in metres. */
   skirtDepthM: number;
-  name: string;
 }
 
 /** Index strides for LOD 0, 1, 2. */
 const LOD_STRIDES = [1, 2, 4] as const;
 export const LOD_LEVELS = LOD_STRIDES.length;
 
-interface ChunkSurface {
-  ys: Float64Array;
+/** Everything a chunk is made of, as plain arrays: a worker can work them out and hand them over. */
+export interface ChunkArrays {
+  positions: Float32Array;
   normals: Float32Array;
   cavity: Uint8Array;
+  /** Vertex tint, at the sites that have one. */
+  colors?: Float32Array;
+  /** One index per LOD level. */
+  indices: Array<Uint16Array | Uint32Array>;
+  /** Bounding sphere (centre, radius) and box (low, high). */
+  sphere: [number, number, number, number];
+  box: [number, number, number, number, number, number];
 }
 
 export class TerrainChunk {
@@ -99,9 +104,9 @@ export class TerrainChunk {
   private readonly lodIndex: THREE.BufferAttribute[] = [];
   private lod = 0;
 
-  /** Heights, normals and hollows, a few rows per step, for a mesh built in slices. */
-  static *sample(opts: ChunkOptions): Generator<void, ChunkSurface, void> {
-    const { field, nx, nz, x0, z0, stepX, stepZ } = opts;
+  /** Work a chunk out, a few rows per step. */
+  static *arrays(opts: ChunkOptions): Generator<void, ChunkArrays, void> {
+    const { field, nx, nz, x0, z0, stepX, stepZ, skirtDepthM } = opts;
     const ys = new Float64Array(nx * nz);
     for (let j = 0; j < nz; j++) {
       for (let i = 0; i < nx; i++) ys[j * nx + i] = field.surfaceY(x0 + i * stepX, z0 + j * stepZ);
@@ -147,21 +152,13 @@ export class TerrainChunk {
         normals[k * 3 + 2] = -gz * inv;
       }
     }
-    return { ys, normals, cavity };
-  }
-
-  constructor(opts: ChunkOptions, surface = runThrough(TerrainChunk.sample(opts))) {
-    const { nx, nz, x0, z0, stepX, stepZ, skirtDepthM } = opts;
 
     const surfaceCount = nx * nz;
     // Skirt layout: north row, south row, west column, east column. Corners are
     // duplicated between runs, which costs 4 vertices and keeps indexing trivial.
     const skirtBase = surfaceCount;
-    const skirtCount = 2 * nx + 2 * nz;
-    const total = surfaceCount + skirtCount;
 
     const positions = new Float32Array(total * 3);
-    const { ys, normals, cavity } = surface;
 
     for (let j = 0; j < nz; j++) {
       const z = z0 + j * stepZ;
@@ -200,6 +197,7 @@ export class TerrainChunk {
 
     // --- index buffers, one per LOD ----------------------------------------
     const IndexArray = total > 65535 ? Uint32Array : Uint16Array;
+    const indices: ChunkArrays['indices'] = [];
     for (const stride of opts.lodStrides ?? LOD_STRIDES) {
       const cols = strideList(nx, stride);
       const rows = strideList(nz, stride);
@@ -259,28 +257,48 @@ export class TerrainChunk {
         w += 6;
       }
 
+      indices.push(idx);
+    }
+
+    // Includes the skirt, so the sphere is conservative for frustum culling.
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geom.computeBoundingSphere();
+    geom.computeBoundingBox();
+    const { center, radius } = geom.boundingSphere!;
+    const { min, max } = geom.boundingBox!;
+    return {
+      positions,
+      normals,
+      cavity,
+      indices,
+      sphere: [center.x, center.y, center.z, radius],
+      box: [min.x, min.y, min.z, max.x, max.y, max.z],
+    };
+  }
+
+  constructor(made: ChunkArrays, material: THREE.Material, name: string) {
+    for (const idx of made.indices) {
       this.lodIndex.push(new THREE.BufferAttribute(idx, 1));
       this.lodTriangles.push(idx.length / 3);
     }
-
     const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geom.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
-    geom.setAttribute('aCavity', new THREE.BufferAttribute(cavity, 1, true));
+    geom.setAttribute('position', new THREE.BufferAttribute(made.positions, 3));
+    geom.setAttribute('normal', new THREE.BufferAttribute(made.normals, 3));
+    geom.setAttribute('aCavity', new THREE.BufferAttribute(made.cavity, 1, true));
+    if (made.colors) geom.setAttribute('color', new THREE.BufferAttribute(made.colors, 3));
     geom.setIndex(this.lodIndex[0] as THREE.BufferAttribute);
-    // Includes the skirt, so the sphere is conservative for frustum culling.
-    geom.computeBoundingSphere();
-    geom.computeBoundingBox();
-
+    const [x, y, z, radius] = made.sphere;
+    this.center.set(x, y, z);
+    this.radius = radius;
+    this.bounds = new THREE.Box3().setFromArray(made.box);
+    geom.boundingSphere = new THREE.Sphere(this.center.clone(), radius);
+    geom.boundingBox = this.bounds;
     this.geometry = geom;
-    this.vertexCount = total;
-    const sphere = geom.boundingSphere as THREE.Sphere;
-    this.center.copy(sphere.center);
-    this.radius = sphere.radius;
-    this.bounds = geom.boundingBox as THREE.Box3;
+    this.vertexCount = made.positions.length / 3;
 
-    this.mesh = new THREE.Mesh(geom, opts.material);
-    this.mesh.name = opts.name;
+    this.mesh = new THREE.Mesh(geom, material);
+    this.mesh.name = name;
     this.mesh.frustumCulled = true;
     this.mesh.matrixAutoUpdate = false;
     this.mesh.updateMatrix();
@@ -298,11 +316,6 @@ export class TerrainChunk {
     this.lod = l;
     this.geometry.setIndex(this.lodIndex[l] as THREE.BufferAttribute);
     return true;
-  }
-
-  /** The coarsest level's triangles, as indices into the shared vertices. */
-  get coarseIndex(): Iterable<number> {
-    return this.lodIndex[this.lodIndex.length - 1]!.array;
   }
 
   /** Triangles actually submitted at the current LOD. */

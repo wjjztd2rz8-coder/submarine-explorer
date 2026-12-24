@@ -398,21 +398,28 @@ float tHeight;`,
 export function woodMaterial(detail: WreckDetail): THREE.MeshStandardMaterial {
   return cachedMat(`wood:${detail.textureSize}:${detail.normalMap}`, () => {
     const maps = woodMaps(detail.textureSize, detail.normalMap);
-    const mat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      vertexColors: true,
-      map: maps?.map ?? null,
-      normalMap: maps?.normal ?? null,
-      roughness: 0.95,
-      metalness: 0,
-    });
-    if (mat.normalMap) mat.normalScale.set(0.6, 0.6);
-    withMean(mat, mat.map);
-    weatheredWood(mat);
-    // Not 'wreck-wood': the wreck preset clones that name to tint it, and a clone loses the shader.
-    mat.name = 'wreck-timber';
-    return mat;
+    return timberMaterial(maps?.map ?? null, maps?.normal ?? null);
   });
+}
+
+export function timberMaterial(
+  map: THREE.Texture | null,
+  normalMap: THREE.Texture | null,
+): THREE.MeshStandardMaterial {
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    map,
+    normalMap,
+    roughness: 0.95,
+    metalness: 0,
+  });
+  if (mat.normalMap) mat.normalScale.set(0.6, 0.6);
+  withMean(mat, mat.map);
+  weatheredWood(mat);
+  // Not 'wreck-wood': the wreck preset clones that name to tint it, and a clone loses the shader.
+  mat.name = 'wreck-timber';
+  return mat;
 }
 
 /** Untextured vertex-coloured material for small instanced fittings, debris and railings. */

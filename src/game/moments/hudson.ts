@@ -256,7 +256,7 @@ export function whale(): Moment {
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** Her own skin: dark slate that the lamps model rather than bleach, prune-wrinkled behind the head. */
-function slate(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+export function slate(m: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
   const life = m.userData.life as { uHide: { value: number } };
   life.uHide.value = LENGTH_M;
   m.roughness = 0.62;

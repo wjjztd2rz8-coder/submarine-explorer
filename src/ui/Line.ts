@@ -324,10 +324,6 @@ export class Line {
     this.root.inert = true;
   }
 
-  /** The picture as it stands, for the Fall to continue from. */
-  view(): { depthM: number; spanM: number } {
-    return { depthM: this.scroll.depth, spanM: this.m.span };
-  }
   /** The dive on offer. */
   get suggested(): string | null {
     return this.next;

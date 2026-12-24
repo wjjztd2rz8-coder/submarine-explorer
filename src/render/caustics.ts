@@ -12,7 +12,7 @@
  */
 
 import * as THREE from 'three';
-import { OPTICS } from './waterOptics.js';
+import { OPTICS } from './optics.js';
 
 /** Metres one repeat of the web covers, for each of its two readings; no common multiple worth seeing. */
 const TILE_M = [34, 23.3] as const;

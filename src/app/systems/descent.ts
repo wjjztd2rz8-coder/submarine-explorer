@@ -19,7 +19,7 @@ import { pacer } from '../../util/pace.js';
 import { inSlices } from '../../util/slices.js';
 import type { GameContext } from '../context.js';
 import type { GameSystem } from '../System.js';
-import { releasePrewarmedSeabed } from '../../world/TerrainMaterial.js';
+import { noteDrawn } from '../../render/pipelines.js';
 import { skipWarmRounds } from './render.js';
 
 export interface DescentState {
@@ -79,7 +79,8 @@ export function createDescentSystem(): GameSystem {
   };
 
   const prepare = async (ctx: GameContext, fall: Fall): Promise<void> => {
-    await Promise.all([ctx.discovery.ready, ctx.propsReady]);
+    await Promise.all([ctx.discovery.ready, ctx.propsReady, ctx.terrain.meshed]);
+    while (fall.still && !disposed) await nextFrame();
     if (disposed) return;
     if (ctx.route) ctx.applyMissionStart('near-site');
     spawn.copy(ctx.sub.position);
@@ -158,7 +159,7 @@ export function createDescentSystem(): GameSystem {
       },
       'render.draw': (_f, ctx) => {
         const { fall, ocean } = ctx;
-        if (!fall || !ocean || handed) return;
+        if (!fall || !ocean || handed || fall.still) return;
         const alpha = fall.oceanAlpha;
         if (alpha <= 0.002) return;
         ocean.render(alpha);
@@ -176,7 +177,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** Length of the boat in the fall (`SubActor`). */
 const STAGED_LENGTH_M = 26;
 /** Buffer bytes sent to the GPU per frame, and the size from which a buffer goes by itself. */
-const BYTES_PER_FRAME = 400_000;
+const BYTES_PER_FRAME = 1_000_000;
+const TEXELS_PER_FRAME = 512 * 512;
 
 type Renderable = THREE.Object3D & {
   material?: THREE.Material | THREE.Material[];
@@ -314,10 +316,15 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
     if (map) lightMaps.push(map);
   });
   doing.now = 'upload textures';
+  let texels = 0;
   for (const texture of texturesOf(materials, lightMaps)) {
     renderer.initTexture(texture);
-    // IPC uploads are async on the main thread: yield a frame per texture so they never bunch up.
-    await (skipping() ? pause() : nextFrame());
+    // Uploads happen later, on another thread: never let more than a frame can take bunch up.
+    const { width = 0, height = 0 } = texture.image as { width?: number; height?: number };
+    texels += width * height;
+    const enough = !skipping() && texels >= TEXELS_PER_FRAME;
+    if (enough) texels = 0;
+    await pause(enough);
     if (cancelled()) return;
   }
 
@@ -413,26 +420,9 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
       carrier.geometry = new THREE.BufferGeometry().setAttribute('position', attribute);
       carrier.geometry.boundingSphere = new THREE.Sphere();
       aimed(() => renderer.render(hold, rig.camera));
-      await (skipping() ? pause() : nextFrame());
+      await pause(!skipping());
       if (cancelled()) return;
     }
-  };
-
-  /** What a driver builds a pipeline for: program, blending, and how the vertices are laid out. */
-  const drawn = new Set<string>();
-  const isNew = (object: Renderable): boolean => {
-    let fresh = false;
-    for (const m of [object.material!].flat()) {
-      const { currentProgram } = renderer.properties.get(m) as { currentProgram?: { id: number } };
-      const layout = Object.entries(object.geometry?.attributes ?? {})
-        .map(([name, a]) => `${name}${a.itemSize}${a.array.constructor.name}${a.normalized}`)
-        .sort()
-        .join();
-      const key = `${currentProgram?.id}/${m.blending}/${m.transparent}/${m.colorWrite}/${layout}`;
-      if (!drawn.has(key)) fresh = true;
-      drawn.add(key);
-    }
-    return fresh;
   };
 
   const { autoUpdate } = renderer.shadowMap;
@@ -455,7 +445,7 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
         eachSide(object.material!, async () => {
           if (cancelled()) return;
           drawAlone(object, mask);
-          if (isNew(object)) {
+          if (noteDrawn(renderer, object)) {
             bytes = 0;
             await caughtUp(gl, !skipping());
           }
@@ -463,10 +453,9 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
       );
       bytes += geometryBytes(object);
       if (cancelled()) return;
-      if (bytes >= BYTES_PER_FRAME) {
-        bytes = 0;
-        await (skipping() ? pause() : nextFrame());
-      } else await pause();
+      const enough = !skipping() && bytes >= BYTES_PER_FRAME;
+      if (enough) bytes = 0;
+      await pause(enough);
     }
     doing.now = 'first draw: post';
     if (ctx.atmoTier.post) await ctx.post.warm(renderer, ctx.headlights, cancelled);
@@ -476,7 +465,7 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
     for (const twin of twins) twin.dispose();
     small.dispose();
     carrier.material.dispose();
-    releasePrewarmedSeabed();
+    ctx.kit?.dispose();
   }
   if (!cancelled()) skipWarmRounds();
 }

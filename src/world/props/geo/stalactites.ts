@@ -8,6 +8,7 @@
  */
 
 import * as THREE from 'three';
+import type { PropsConfig } from '../../../core/Config.js';
 import { propManifest } from '../../../core/SiteManifest.js';
 import { sliced, type Steps } from '../../../util/slices.js';
 import { geoDetail } from './detail.js';
@@ -75,6 +76,74 @@ const geoMaterial: typeof baseGeoMaterial = (kind, d, o) => {
   vertexGlow(m, 0.1, 0xc4d2c6, 0.35);
   return m;
 };
+
+/** Light from the mouth of an undercut fades with depth into it: whole from z = `edge.y` out, gone at `edge.x`. */
+export function openingLight(m: THREE.MeshStandardMaterial, edge: THREE.Vector2): void {
+  const opening = { value: edge };
+  const inherited = m.onBeforeCompile;
+  const key = m.customProgramCacheKey();
+  m.onBeforeCompile = (shader, renderer) => {
+    inherited.call(m, shader, renderer);
+    shader.uniforms.uOpening = opening;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vGrottoDepth;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrottoDepth = position.z;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying float vGrottoDepth;\nuniform vec2 uOpening;',
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>\nfloat openingLight = 1.0 - smoothstep(uOpening.x, uOpening.y, vGrottoDepth);\ntotalEmissiveRadiance *= 0.2 + 0.8 * openingLight;`,
+      );
+  };
+  m.customProgramCacheKey = () => `${key}-opening`;
+}
+
+/** Terraced silt: beds shaded by height, ripples, grain and a roughness of their own. */
+export function sedimentBeds(
+  m: THREE.MeshStandardMaterial,
+  sediment: PropsConfig['blueHoleApron'],
+): void {
+  const inherited = m.onBeforeCompile;
+  const cacheKey = m.customProgramCacheKey();
+  m.onBeforeCompile = (shader, renderer) => {
+    inherited.call(m, shader, renderer);
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nattribute float sedimentRoughness;\nattribute float bedLevel;\nvarying float vSedimentRoughness;\nvarying float vBedLevel;\nvarying vec2 vSilt;',
+      )
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvSedimentRoughness = sedimentRoughness;\nvBedLevel = bedLevel;\nvSilt = position.xy;',
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying float vSedimentRoughness;\nvarying float vBedLevel;\nvarying vec2 vSilt;',
+      )
+      // Terraces are contours of height: shade each bed per pixel (lit lip, silted foot) so the
+      // steps read at any triangle density, including Low's coarse grid.
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+float bedF = fract(vBedLevel);
+float bedRise = smoothstep(0.04, 0.3, bedF) * (1.0 - smoothstep(0.7, 0.96, bedF));
+diffuseColor.rgb *= 1.0 - ${sediment.riserShade.toFixed(3)} * bedRise + ${sediment.lipLight.toFixed(3)} * smoothstep(0.86, 0.99, bedF);
+// Silt: faint current ripples along the slope and a fine per-pixel grain.
+float siltRipple = sin(vSilt.x * 2.1 + 2.6 * sin(vSilt.y * 0.55 + vSilt.x * 0.17));
+float siltGrain = fract(sin(dot(floor(vSilt * 7.0), vec2(12.9898, 78.233))) * 43758.5453);
+diffuseColor.rgb *= 1.0 + 0.05 * siltRipple + 0.1 * (siltGrain - 0.5);`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + vSedimentRoughness, 0.0, 1.0);',
+      );
+  };
+  m.customProgramCacheKey = () => `${cacheKey}-sediment-beds`;
+}
 
 /**
  * A solution notch beneath a low limestone roof. The rear returns into the
@@ -281,26 +350,7 @@ export function buildStalactiteCluster(input: GeoBuildInput): BuiltProp {
     if (opts?.side !== THREE.DoubleSide) m.shadowSide = THREE.BackSide;
     if (hood) m.emissive.set(0xa4ced8).multiplyScalar(0.1);
     // Without a hood nothing is far enough in to lose the light.
-    const opening = { value: hood ? new THREE.Vector2(-D * 0.95, -D * 0.12) : FULL_LIGHT };
-    const inherited = m.onBeforeCompile;
-    const key = m.customProgramCacheKey();
-    m.onBeforeCompile = (shader, renderer) => {
-      inherited.call(m, shader, renderer);
-      shader.uniforms.uOpening = opening;
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying float vGrottoDepth;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGrottoDepth = position.z;');
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          '#include <common>',
-          '#include <common>\nvarying float vGrottoDepth;\nuniform vec2 uOpening;',
-        )
-        .replace(
-          '#include <emissivemap_fragment>',
-          `#include <emissivemap_fragment>\nfloat openingLight = 1.0 - smoothstep(uOpening.x, uOpening.y, vGrottoDepth);\ntotalEmissiveRadiance *= 0.2 + 0.8 * openingLight;`,
-        );
-    };
-    m.customProgramCacheKey = () => `${key}-opening`;
+    openingLight(m, hood ? new THREE.Vector2(-D * 0.95, -D * 0.12) : FULL_LIGHT);
     return m;
   };
 
@@ -602,43 +652,7 @@ export function buildStalactiteCluster(input: GeoBuildInput): BuiltProp {
   }
   apron.setAttribute('sedimentRoughness', new THREE.BufferAttribute(roughness, 1));
   apron.setAttribute('bedLevel', new THREE.BufferAttribute(bedLevel, 1));
-  const inherited = apronMaterial.onBeforeCompile;
-  const cacheKey = apronMaterial.customProgramCacheKey();
-  apronMaterial.onBeforeCompile = (shader, renderer) => {
-    inherited.call(apronMaterial, shader, renderer);
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nattribute float sedimentRoughness;\nattribute float bedLevel;\nvarying float vSedimentRoughness;\nvarying float vBedLevel;\nvarying vec2 vSilt;',
-      )
-      .replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nvSedimentRoughness = sedimentRoughness;\nvBedLevel = bedLevel;\nvSilt = position.xy;',
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        '#include <common>\nvarying float vSedimentRoughness;\nvarying float vBedLevel;\nvarying vec2 vSilt;',
-      )
-      // Terraces are contours of height: shade each bed per pixel (lit lip, silted foot) so the
-      // steps read at any triangle density, including Low's coarse grid.
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-float bedF = fract(vBedLevel);
-float bedRise = smoothstep(0.04, 0.3, bedF) * (1.0 - smoothstep(0.7, 0.96, bedF));
-diffuseColor.rgb *= 1.0 - ${sediment.riserShade.toFixed(3)} * bedRise + ${sediment.lipLight.toFixed(3)} * smoothstep(0.86, 0.99, bedF);
-// Silt: faint current ripples along the slope and a fine per-pixel grain.
-float siltRipple = sin(vSilt.x * 2.1 + 2.6 * sin(vSilt.y * 0.55 + vSilt.x * 0.17));
-float siltGrain = fract(sin(dot(floor(vSilt * 7.0), vec2(12.9898, 78.233))) * 43758.5453);
-diffuseColor.rgb *= 1.0 + 0.05 * siltRipple + 0.1 * (siltGrain - 0.5);`,
-      )
-      .replace(
-        '#include <roughnessmap_fragment>',
-        '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + vSedimentRoughness, 0.0, 1.0);',
-      );
-  };
-  apronMaterial.customProgramCacheKey = () => `${cacheKey}-sediment-beds`;
+  sedimentBeds(apronMaterial, sediment);
   const apronMesh = new THREE.Mesh(apron, apronMaterial);
   apronMesh.name = 'grotto-sediment-apron';
   full.add(apronMesh);

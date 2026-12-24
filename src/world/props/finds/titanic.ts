@@ -688,6 +688,16 @@ function hullFragment(c: FindContext): void {
   );
 }
 
+export const plaqueMaterial = (tex: THREE.Texture | null): THREE.MeshStandardMaterial =>
+  new THREE.MeshStandardMaterial({
+    color: tex ? 0x605b52 : 0x57472c,
+    map: tex,
+    bumpMap: tex,
+    bumpScale: 3,
+    roughness: 0.62,
+    metalness: 0.4,
+  });
+
 /** The plaque's face: the dedication, cast proud in bronze. */
 function plaqueTexture(): THREE.CanvasTexture | null {
   if (typeof document === 'undefined') return null;
@@ -770,14 +780,7 @@ function plaque(c: FindContext): void {
   const tex = plaqueTexture();
   const face = new THREE.Mesh(
     new THREE.PlaneGeometry(0.98, 0.674).applyMatrix4(m.clone().multiply(trs(0, 0, 0.034))),
-    new THREE.MeshStandardMaterial({
-      color: tex ? 0x605b52 : 0x57472c,
-      map: tex,
-      bumpMap: tex,
-      bumpScale: 3,
-      roughness: 0.62,
-      metalness: 0.4,
-    }),
+    plaqueMaterial(tex),
   );
   face.name = 'plaque-face';
   c.extra.push(face);

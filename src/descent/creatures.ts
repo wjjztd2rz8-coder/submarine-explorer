@@ -147,11 +147,13 @@ export class Creatures {
     tier: GraphicsTier,
     pause: Pause,
     cancelled: () => boolean,
+    deepestM = Infinity,
   ): Promise<Creatures> {
     const creatures = new Creatures(view, tier, true);
     const detail = tier === 'low' ? 0 : 2;
     for (const def of DRIFTERS) {
       if (cancelled()) break;
+      if (def.depthM > deepestM) continue;
       const species = SPECIES_BY_ID.get(def.species);
       if (!species) continue;
       const count = def.count ?? 1;

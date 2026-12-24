@@ -48,6 +48,10 @@ export async function caughtUp(gl: WebGL2RenderingContext, rest = true): Promise
     for (let i = 0; i < REST_FRAMES; i++) await nextFrame();
 }
 
+/** The number of the program made last. */
+export const newestProgram = (renderer: THREE.WebGLRenderer): number =>
+  programsOf(renderer).reduce((most, p) => Math.max(most, p.id), 0);
+
 type Program = { id: number; isReady(): boolean };
 const programsOf = (renderer: THREE.WebGLRenderer): Program[] =>
   renderer.info.programs as unknown as Program[];
@@ -87,10 +91,9 @@ export const nextFrame = (): Promise<void> =>
  */
 export function programWatch(renderer: THREE.WebGLRenderer): () => Promise<void> | undefined {
   const gl = renderer.getContext() as WebGL2RenderingContext;
-  const last = (): number => programsOf(renderer).reduce((most, p) => Math.max(most, p.id), 0);
-  let newest = last();
+  let newest = newestProgram(renderer);
   return () => {
-    const now = last();
+    const now = newestProgram(renderer);
     if (now <= newest) return undefined;
     newest = now;
     return linksDone(renderer).then(() => caughtUp(gl));
@@ -124,6 +127,21 @@ export async function eachSide(
   }
 }
 
+/** Draw with every part of `root` shown, wherever the camera looks. */
+export function drawWhole(root: THREE.Object3D, draw: () => void): void {
+  const hidden: THREE.Object3D[] = [];
+  const culled: THREE.Object3D[] = [];
+  root.traverse((o) => {
+    if (!o.visible) hidden.push(o);
+    if (o.frustumCulled) culled.push(o);
+  });
+  for (const o of hidden) o.visible = true;
+  for (const o of culled) o.frustumCulled = false;
+  draw();
+  for (const o of hidden) o.visible = false;
+  for (const o of culled) o.frustumCulled = true;
+}
+
 /** Compile everything under `root`; `aimed` sets the target it will be drawn to, which shapes the shaders. */
 export async function compileGently(
   renderer: THREE.WebGLRenderer,
@@ -143,7 +161,7 @@ export async function compileGently(
   // Start on a clean frame so the first heavy shader (such as seabed) does not stack on prior work.
   await nextFrame();
   if (cancelled()) return;
-  const newest = (): number => programsOf(renderer).reduce((most, p) => Math.max(most, p.id), 0);
+  const newest = (): number => newestProgram(renderer);
   const compileOne = async (alone: THREE.Object3D): Promise<void> => {
     await runShaderStep(async () => {
       if (cancelled()) return;

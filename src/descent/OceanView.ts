@@ -372,10 +372,14 @@ export class OceanView {
   }
 
   /** Compile and first-draw each ocean shader one per frame into a 1x1 pixel before the stage moves. */
-  async warm(renderer: THREE.WebGLRenderer, cancelled: () => boolean): Promise<void> {
+  async warm(
+    renderer: THREE.WebGLRenderer,
+    cancelled: () => boolean,
+    hidden: () => boolean,
+  ): Promise<void> {
     if (this.disposed) return;
     const gl = renderer.getContext() as WebGL2RenderingContext;
-    const wait = (): Promise<void> => caughtUp(gl);
+    const wait = (): Promise<void> | undefined => (hidden() ? undefined : caughtUp(gl));
     const restoreTone = renderer.toneMapping;
     const restoreTarget = renderer.getRenderTarget();
     const drawPass = (

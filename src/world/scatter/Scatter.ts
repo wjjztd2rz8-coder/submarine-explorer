@@ -53,7 +53,7 @@ const CELLS_PER_FRAME = 2;
 /** Hard cap on instances per kind (memory and vertex cost). */
 const CAP_PER_KIND = 4096;
 
-const scatterMaterial = (kind: ScatterMaterialKind): THREE.MeshStandardMaterial =>
+export const scatterMaterial = (kind: ScatterMaterialKind): THREE.MeshStandardMaterial =>
   kind === 'rock'
     ? new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0, vertexColors: true })
     : plainSurface({ roughness: 0.85, metalness: 0 });

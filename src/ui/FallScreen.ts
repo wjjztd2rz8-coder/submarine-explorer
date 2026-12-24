@@ -78,6 +78,12 @@ export class FallScreen {
     this.passing.push({ root, age: 0 });
   }
 
+  /** The picture before the fall: the name on the dark, and nothing that moves. */
+  set still(on: boolean) {
+    this.root.classList.toggle('is-still', on);
+    if (on) this.place.classList.add('is-shown');
+  }
+
   /** Skipped: no more words. */
   quiet(): void {
     this.quieted = true;
@@ -90,7 +96,7 @@ export class FallScreen {
     root.classList.toggle('is-leaving', f.leaving);
     root.classList.toggle('is-waiting', f.waiting);
     root.classList.toggle('is-dark', f.light < 0.2);
-    this.place.classList.toggle('is-shown', f.seconds > 0.3 && f.seconds < 4.2);
+    this.place.classList.toggle('is-shown', f.seconds < 3);
     this.memorial.classList.toggle(
       'is-shown',
       f.memorial && !!this.options.memorial && !this.quieted,

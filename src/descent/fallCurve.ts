@@ -26,8 +26,8 @@ const DEEPEST = 10935;
 
 export function fallShape(depthM: number, { repeat, calm }: FallKind): FallShape {
   const shallow = depthM < 200;
-  const full = shallow ? 12.5 : 24 + 21 * Math.sqrt(Math.min(1, depthM / DEEPEST));
-  const seconds = calm ? 11 : repeat ? Math.max(shallow ? 7 : 10, full * 0.4) : full;
+  const full = shallow ? 10.2 : 12.5 + 18 * Math.sqrt(Math.min(1, depthM / DEEPEST));
+  const seconds = calm ? 11 : repeat ? Math.max(shallow ? 6 : 8.5, full * 0.4) : full;
   // Once the site shows, the fall is nearly done: a boat that hangs there reads as one to be steered.
   const approachS = shallow ? 3.2 : repeat || calm ? 3.5 : 4.4;
   return {
@@ -62,7 +62,12 @@ export class FallCurve {
     this.seconds = shape.seconds;
     this.approachAt = shape.seconds - shape.approachS;
     const keys = this.keys();
-    const slopes = monotoneSlopes(keys, 0, (BRAKE * shape.approachM) / shape.approachS);
+    const slopes = monotoneSlopes(keys, 0, this.arrivalSpeed);
+    if (keys.length > 4) {
+      // The hard braking before that key is its own business.
+      slopes[keys.length - 2] = 1.5 * this.arrivalSpeed;
+      slopes[keys.length - 1] = this.arrivalSpeed;
+    }
     const n = Math.ceil(this.seconds / STEP) + 1;
     this.depths = new Float64Array(n);
     this.flows = new Float64Array(n);
@@ -78,14 +83,21 @@ export class FallCurve {
     this.topSpeed = top;
   }
 
+  /** Sinking speed as the real site takes over (m/s). */
+  private get arrivalSpeed(): number {
+    return (BRAKE * this.shape.approachM) / this.shape.approachS;
+  }
+
   private keys(): Array<[number, number]> {
     const end = this.depthM - this.shape.approachM;
     const at = this.approachAt;
     const keys: Array<[number, number]> = [[0, 0]];
     // Where the light goes is worth the time: sunlight, twilight, then the long dark.
-    if (at > 18 && end > 300) {
+    if (at > 12 && end > 300) {
       keys.push([2.4, 9]);
-      if (end > 1500) keys.push([at * 0.29, 200], [at * 0.47, 1000]);
+      // From hundreds of metres a second the brakes are nearly done before the site shows.
+      if (end > 1500)
+        keys.push([at * 0.29, 200], [at * 0.47, 1000], [at - 1.4, end - 1.75 * this.arrivalSpeed]);
       else keys.push([at * 0.42, Math.min(200, end * 0.36)]);
     } else if (at > 2) keys.push([at * 0.3, end * 0.12]);
     keys.push([at, end]);

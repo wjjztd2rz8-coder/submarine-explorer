@@ -1,6 +1,6 @@
 /**
- * Home and dives share one page on the way in: the Line's water becomes the Fall's, and the site loads
- * behind it. A direct address (`?mission=`) opens on the fall; `?skipBriefing=1` and the probe
+ * Home and dives share one page on the way in. A dive opens on a still picture, its name on the dark, for
+ * as long as its shaders take to build; then the boat sinks, and the site loads behind the water. A direct address (`?mission=`) opens on the fall; `?skipBriefing=1` and the probe
  * parameters go straight to the site.
  */
 import { Fall } from '../descent/Fall.js';
@@ -8,7 +8,6 @@ import { OceanStage } from '../descent/OceanStage.js';
 import { lineSite, type LineSite } from '../descent/sites.js';
 import { DiscoveryStore } from '../game/DiscoveryStore.js';
 import { siteName } from '../game/Tour.js';
-import { nextFrame } from '../render/gently.js';
 import { pacer } from '../util/pace.js';
 import type { Tile } from '../util/types.js';
 import { resolveDive, showFatal } from './boot.js';
@@ -81,23 +80,18 @@ function fallAlone(ctx: BootContext, idle: () => void): () => void {
     last = now;
     ctx.fall!.update(dt);
     idle();
+    if (ctx.fall!.still) return;
     ctx.fall!.screen.dark = ctx.fall!.blackout;
     ctx.ocean!.render();
   });
   return () => cancelAnimationFrame(id);
 }
 
-function openFall(
-  ctx: BootContext,
-  site: LineSite,
-  free: boolean,
-  from?: { depthM: number; spanM: number },
-): void {
+function openFall(ctx: BootContext, site: LineSite, free: boolean): void {
   const store = new DiscoveryStore();
   ctx.fall = new Fall(ctx.ocean!, ctx.bus, {
     site,
     endM: site.opensM[free ? 1 : 0],
-    from,
     memorial: site.memorial,
     repeat: ctx.progress.rating(site.id) > 0 || visited(store, site.id),
     calm: reducedMotion(ctx),
@@ -180,7 +174,6 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
   let current = ctx;
   let disposed = false;
   let cancelAhead = (): void => {};
-  let releaseSeabed: (() => void) | null = null;
   const dispose = () => {
     if (disposed) return;
     disposed = true;
@@ -190,8 +183,7 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
     stopAlone?.();
     closeSound();
     startup.dispose();
-    releaseSeabed?.();
-    releaseSeabed = null;
+    current.kit?.dispose();
     current.fall?.dispose();
     current.ocean?.dispose();
     window.removeEventListener('pagehide', onPageHide);
@@ -208,7 +200,25 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
     showFatal(`Could not start dive "${current.tileId}": ${message}`);
   };
 
-  /** From the Line into a dive, without leaving the page or the water. */
+  /** Build the dive's shaders and boat behind the still picture, then let it sink. */
+  const behindStill = async (dive: BootContext): Promise<void> => {
+    const { fall, ocean, renderer, tileId, tier, config } = dive;
+    try {
+      const { ShaderKit } = await loadSystems();
+      if (disposed) return;
+      dive.kit = new ShaderKit(renderer, tileId, tier, config);
+      await Promise.all([dive.kit.built, ocean!.subReady()]);
+      const { sub, view } = ocean!;
+      if (!disposed && sub) dive.kit.boat(sub.group, view.scene, view.camera);
+    } catch (error) {
+      console.warn('[startup] shaders are built on the way down instead:', error);
+    }
+    if (disposed) return;
+    ocean!.hidden = false;
+    fall!.open();
+  };
+
+  /** From the Line into a dive, without leaving the page. */
   const launch = async (href: string): Promise<void> => {
     const params = new URL(href).searchParams;
     const site = lineSite(params.get('mission') ?? params.get('tile'));
@@ -228,18 +238,24 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
     document.body.dataset.descent = 'true';
     history.pushState({}, '', href);
     const free = params.has('tile');
-    void ctx.ocean!.load(hullOf(ctx, site, free), ctx.progress.cosmetics, false);
-    openFall(dive, site, free, line.view());
+    void ctx.ocean!.load(
+      hullOf(ctx, site, free),
+      ctx.progress.cosmetics,
+      site.opensM[free ? 1 : 0],
+    );
+    openFall(dive, site, free);
     stopAlone = fallAlone(dive, idle);
     try {
       shelf.fetchAhead(site.id);
       void loadSystems();
-      // The Line's words fade over the first moments of the fall; its pieces go after that.
-      const faded = new Promise((done) => window.setTimeout(done, 650));
-      const [resolved] = await Promise.all([resolveDive(params, ctx), faded]);
+      // The dark closes over the Line; its pieces go after that.
+      const closed = new Promise((done) => window.setTimeout(done, 300));
+      const [resolved] = await Promise.all([resolveDive(params, ctx), closed]);
       if (disposed) return;
+      ctx.ocean!.hidden = true;
       home.dispose();
       Object.assign(dive, resolved);
+      void behindStill(dive);
       await startup.start({ state: 'dive', dive: { key: params.toString(), request: dive } });
     } catch (error) {
       failed(error);
@@ -276,27 +292,22 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
     } else {
       if (!NO_FALL.some((key) => ctx.params.has(key))) {
         const site = siteFor(ctx);
-        // Start fetching the site tile and game systems while the ocean and boat warm behind black.
+        // Start fetching the site tile while the ocean, the boat and the shaders warm.
         shelf.fetchAhead(ctx.tileId);
-        const systemsReady = loadSystems();
         ctx.ocean = new OceanStage(ctx.renderer, ctx.tier, lightSorts(ctx.config.water, ctx.tier));
+        ctx.ocean.hidden = true;
         sound = openSound(ctx);
-        void ctx.ocean.load(hullOf(ctx, site, !ctx.route), ctx.progress.cosmetics, false);
-        void systemsReady.then(() => loaded(0.75));
-        const [, systems] = await Promise.all([ctx.ocean.subReady, systemsReady]);
-        if (disposed) return dispose;
-        loaded(0.9);
-        await nextFrame();
-        // Link the site's seabed PBR shader while the screen is still black (~50 ms, zero mid-fall hitch).
-        systems.prewarmSeabedShader(ctx.renderer, ctx.tileId, ctx.tier, ctx.config);
-        releaseSeabed = systems.releasePrewarmedSeabed;
+        void ctx.ocean.load(
+          hullOf(ctx, site, !ctx.route),
+          ctx.progress.cosmetics,
+          site.opensM[ctx.route ? 0 : 1],
+        );
         openFall(ctx, site, !ctx.route);
         void sound.tryNow();
-        await nextFrame();
-        if (disposed) return dispose;
         document.body.dataset.descent = 'true';
         loaded(1);
         stopAlone = fallAlone(ctx, idle);
+        void behindStill(ctx);
       }
       await startup.start({ state: 'dive', dive: { key: ctx.params.toString(), request: ctx } });
       loaded(1);

@@ -29,11 +29,12 @@ export class StageLights {
   /** A second sun: a spot with no fall-off that never leaves its cone. */
   readonly rim = new THREE.SpotLight(0xffffff, 0, 0, Math.PI / 2, 1, 0);
   readonly spill = new THREE.PointLight(0xffffff, 0);
+  readonly key = new THREE.SpotLight(0xffffff, 0);
   private readonly web: THREE.DataTexture | null = null;
   private readonly all: THREE.Light[] = [this.sun, this.sky, this.rim, this.spill];
 
   constructor(scene: THREE.Scene, { shadows, caustics }: LightSorts) {
-    const key = new THREE.SpotLight(0xffffff, 0);
+    const { key } = this;
     if (shadows) {
       key.castShadow = true;
       key.shadow.mapSize.set(1, 1);

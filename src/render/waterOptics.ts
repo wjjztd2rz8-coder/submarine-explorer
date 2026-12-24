@@ -24,17 +24,9 @@ import * as THREE from 'three';
 import { BIO, BIO_GLSL, BIO_VEC4 } from './bio.js';
 import { GROW, GROW_PARS, NO_GROW } from './growIn.js';
 import { installCompactLight } from './compactLight.js';
+import { OPTICS } from './optics.js';
 
-/**
- * vec4[5]:
- *   0  lamp absorption per metre (rgb), extra red loss toward the eye (0 = plain fog)
- *   1  ping origin (world xyz), ping age in seconds (< 0 = no ping)
- *   2  ping strength, speed (m/s), persistence (s), reach (m)
- *   3  where the two webs of the caustics stand now (tiles; xy, zw)
- *   4  height of the caustic projector (world y), depths (m) where caustics begin to fade and are gone
- */
-export const OPTICS = new Float32Array(20);
-OPTICS[7] = -1;
+export { OPTICS };
 
 /** Per metre. Stylised for this game's 100 m camera: real red absorption is about 0.3 / m. */
 export const LAMP_ABSORB = [0.0125, 0.0056, 0.0008] as const;
