@@ -75,6 +75,10 @@ export const screenRate = new ScreenRate();
 
 /** Share of the difference from real time that each frame takes back. */
 const CATCH_UP = 0.03;
+/** A late timestamp borrows from the next: count another number of beats only when this much of one is off. */
+const SURE = 0.9;
+/** This many beats off the screen's rate must have changed. */
+const LOST = 1.5;
 /** From here a frame is a stall, not a beat: pass it on as it is. */
 const STALL_MS = 100;
 
@@ -98,12 +102,11 @@ export class FrameClock {
     const beat = this.screen.intervalMs;
     const due = gap + this.owed;
     if (!beat || gap >= STALL_MS || this.doubted === this.screen.looks) return this.give(due, due);
-    // The gap holds the error of two timestamps, what is due that of one and any slip: go by both, and
-    // by the frame before where they leave it open.
-    const seen = (gap + due) / 2 / beat;
-    if (Math.abs(seen - this.beats) > 0.6) this.beats = Math.max(1, Math.round(seen));
+    // What is due holds the error of one timestamp, the gap that of two.
+    const seen = due / beat;
+    if (Math.abs(seen - this.beats) > SURE) this.beats = Math.max(1, Math.round(seen));
     const even = this.beats * beat;
-    if (Math.abs(due - even) > beat * 0.75) {
+    if (Math.abs(due - even) > beat * LOST) {
       this.doubted = this.screen.looks;
       return this.give(due, due);
     }

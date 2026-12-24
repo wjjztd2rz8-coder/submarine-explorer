@@ -5,6 +5,7 @@
  * tries the full rate again now and then.
  */
 import { screenRate } from './frameClock.js';
+import { HeldBack } from './heldBack.js';
 
 /** Slower than this on average (ms), about 44 a second, the full rate is out of reach. */
 const SLOW_MS = 22.5;
@@ -18,6 +19,8 @@ export class FramePace {
   every = 1;
   /** Timestamp of the frame drawn last. */
   drawnAt = 0;
+  /** Whether something outside slows the page. */
+  readonly held = new HeldBack();
   private time = 0;
   private frames = 0;
   private slowLooks = 0;
@@ -26,9 +29,20 @@ export class FramePace {
 
   /** Whether to draw the refresh at `nowMs`. */
   draws(nowMs: number, beatMs = screenRate.intervalMs || 1000 / 60): boolean {
-    if (this.every > 1 && nowMs - this.drawnAt < (this.every - 0.5) * beatMs) return false;
+    const look = this.held.refresh(nowMs, beatMs);
+    if (look || (this.every > 1 && nowMs - this.drawnAt < (this.every - 0.5) * beatMs)) {
+      this.held.left();
+      return false;
+    }
     this.drawnAt = nowMs;
     return true;
+  }
+
+  /** The slow rhythm was not the machine's: back to every refresh, as if nothing had been. */
+  release(): void {
+    this.every = 1;
+    this.time = this.frames = this.slowLooks = this.holdMs = 0;
+    this.nextHoldMs = FIRST_HOLD_MS;
   }
 
   /** A drawn frame of play took `ms`; `spent` once no cheaper picture is left to try. */
