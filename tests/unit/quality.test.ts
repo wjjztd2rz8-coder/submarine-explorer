@@ -411,6 +411,20 @@ describe('DynamicResolution', () => {
     expect(changes.length).toBeLessThanOrEqual(4);
   });
 
+  it('does not take a jittery 60 Hz clock for a fast screen', () => {
+    const dr = new DynamicResolution(cfg, 1.5);
+    const changes: number[] = [];
+    // Safari: steady 60 fps, each timestamp up to 5 ms early or late.
+    let last = 0;
+    for (let i = 1; i < 60 * 120; i++) {
+      const at = i * (1000 / 60) + 5 * Math.sin(i * 2.4) * Math.cos(i * 0.7);
+      const next = dr.update(at - last);
+      last = at;
+      if (next !== null) changes.push(next);
+    }
+    expect(changes).toEqual([]);
+  });
+
   it('keeps full resolution at 60 fps when 120 is out of reach', () => {
     const dr = new DynamicResolution(cfg, 1.5);
     at120(dr, 5, 5);
