@@ -238,3 +238,30 @@ Blue Hole hitches badly in its dive. The readout vanished during the dive.
 - Unproven: 120 fps on an M1 Mac; any sound by ear; a real browser sound block.
 - Known weak: Titanic's torn decks, Hunga's rim slope, Endurance small on arrival, a dark share picture when nothing was found.
 - From here: only fixes from the owner's play. No new work.
+
+### Owner playtest, Dec 24 (Mac: Firefox, Chromium, Safari). "Final release" above is superseded
+
+Screenshots: `.cache/winter/owner-1224/` in the main checkout. Finish by Dec 26. Extreme 80/20 still holds.
+
+**W19 Speed on a Mac** (Opus 5.6; a full pass for every worthwhile win):
+
+- 60 fps, but 17 hitches on the way down in Chromium (one of 950 ms), 36 to 39 in Firefox and Safari, 18 in a Blue Hole dive. This box shows almost none, so its numbers prove nothing about a Mac.
+- The screen often flashes black. Suspect: `systems/quality.ts` resizes the canvas in `late.perf`, after the frame was drawn, which clears it; at a capped 60 fps the ratio steps down and back up for ever.
+- The frame rate drops when scanning or looking round a model. Parts of the Titanic visibly pop in on approach.
+- Loading took so long it looked broken.
+
+**W20 The fall, arrival and camera** (Opus 5.6):
+
+- The player can move the boat and camera on the way down: unnatural, spoils the reveal, makes the camera glitch. Lock both until the dive starts.
+- At the Blue Hole the site is visible and the boat barely sinks while it is still "the fall": confusing.
+- The camera bobs about by itself and fails to stay on the boat.
+- Animals and boats pop into the home page with a jump. They should arrive gracefully.
+- Find pictures: the Eastern stalactite gallery's camera is far too close (inside the rock). The Hold E mark floats off its subject.
+
+**W21 Words** (Gemini Neon): the whole player text again: true, interesting, understandable. "This writing is terrible": a first sentence that sounds like a setup and has no link to the rest.
+
+**W22 Interface, sound, caustics** (Opus 5.6): the Journal does not match the new design and cuts the music when opened; cues say WAD though S works; the Hold E ring breaks in two in Safari; the caustics in the Blue Hole flip between two patterns: make them organic.
+
+**W23 Surfaces** (Opus 5.6, after W19): from afar, above all under a ping, ground and wrecks look flat and repeated; Titanic's china and bottles lie too neatly and too clean.
+
+Liked: E controls, the closing picture, surfaces up close, the Start button is acceptable.
