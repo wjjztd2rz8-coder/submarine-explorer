@@ -40,7 +40,10 @@ body[data-moment] .guidance-slot {
 }
 
 .moment-distance b {
-  font: 600 clamp(5.5rem, 19vmin, 11rem) / 0.9 'Source Serif 4', Georgia, serif;
+  font:
+    600 clamp(5.5rem, 19vmin, 11rem) / 0.9 'Source Serif 4',
+    Georgia,
+    serif;
   text-shadow: 0 0 24px rgb(0 0 0 / 75%);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
