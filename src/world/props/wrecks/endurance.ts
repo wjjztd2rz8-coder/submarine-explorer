@@ -411,7 +411,7 @@ export function buildEndurance(
   if (name) core.push(name);
 
   // ---- near detail: sessile life on the rails, bulwarks and upper hull
-  const near: THREE.Object3D[] = [];
+  const near: THREE.InstancedMesh[] = [];
   const anem = new InstanceList();
   const squirt = new InstanceList();
   const place = (list: InstanceList, p: THREE.Vector3, up: THREE.Vector3, size: number): void => {

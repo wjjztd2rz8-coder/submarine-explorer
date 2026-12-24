@@ -435,7 +435,7 @@ export function buildTitanicStern(
   const voidMesh = meshOf(dark.merge(), voidMaterial(), 'titanic-stern-void')!;
 
   // ---- near detail
-  const near: THREE.Object3D[] = [];
+  const near: THREE.InstancedMesh[] = [];
   const seat =
     (side: -1 | 1) =>
     (s: number, y: number): number => {

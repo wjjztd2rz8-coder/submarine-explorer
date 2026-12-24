@@ -1400,7 +1400,7 @@ export function buildWreckScatter(
     list.push(m, tint);
   }
   const core: THREE.Mesh[] = [];
-  const near: THREE.Object3D[] = [];
+  const near: THREE.InstancedMesh[] = [];
   for (const kind of spec.kinds) {
     const list = byKind.get(kind.name);
     if (!list) continue;

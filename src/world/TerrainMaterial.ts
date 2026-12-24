@@ -24,6 +24,7 @@ import type { GraphicsTier, TerrainConfig, WaterConfig } from '../core/Config.js
 import { siteManifest } from '../core/SiteManifest.js';
 import { atmosphereTier } from '../render/Atmosphere.js';
 import { setWaterOptics } from '../render/waterOptics.js';
+import { makeSceneTarget } from '../shaders/underwater.js';
 import { publicUrl } from '../util/publicUrl.js';
 import vertGlsl from '../shaders/terrain.vert.glsl?raw';
 import fragGlsl from '../shaders/terrain.frag.glsl?raw';
@@ -238,7 +239,7 @@ export function prewarmSeabedShader(
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x000000, 0.001);
-  reserveGlowLights(scene);
+  reserveGlowLights(scene, siteId);
   const ambient = new THREE.AmbientLight(0xffffff, 0.1);
   const sun = new THREE.DirectionalLight(0xffe9b8, 0.1);
   scene.add(ambient, sun, sun.target);
@@ -279,16 +280,15 @@ export function prewarmSeabedShader(
   scene.add(mesh);
 
   const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-  const target = atmoTier.post
-    ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType })
-    : null;
+  const target = atmoTier.post ? makeSceneTarget(config.water.tiers[tier].msaa) : null;
   const prevTarget = renderer.getRenderTarget();
   const prevShadows = renderer.shadowMap.enabled;
   const prevAutoShadow = renderer.shadowMap.autoUpdate;
   try {
     setWaterOptics(true);
     renderer.shadowMap.enabled = shadows;
-    renderer.shadowMap.autoUpdate = false;
+    // The shader reads a shadow map, so there must be one, or the driver refuses the draw.
+    renderer.shadowMap.autoUpdate = true;
     renderer.setRenderTarget(target);
     if (!target) {
       renderer.setScissor(0, 0, 1, 1);
@@ -301,6 +301,7 @@ export function prewarmSeabedShader(
     renderer.setRenderTarget(prevTarget);
     renderer.shadowMap.enabled = prevShadows;
     renderer.shadowMap.autoUpdate = prevAutoShadow;
+    target?.depthTexture?.dispose();
     target?.dispose();
     geom.dispose();
     causticMap?.dispose();

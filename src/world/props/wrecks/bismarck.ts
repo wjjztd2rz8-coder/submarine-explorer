@@ -570,7 +570,7 @@ export function buildBismarck(
   ];
 
   // ---- near detail
-  const near: THREE.Object3D[] = [];
+  const near: THREE.InstancedMesh[] = [];
   const portholes = new InstanceList();
   const under: THREE.Vector3[] = [];
   for (const side of [-1, 1] as const) {

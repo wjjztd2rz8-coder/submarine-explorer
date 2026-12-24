@@ -8,6 +8,7 @@
  */
 
 import * as THREE from 'three';
+import { growingTwin } from '../../../render/growIn.js';
 import type { WreckDetail } from './detail.js';
 import type { BuiltProp } from './shared.js';
 
@@ -15,8 +16,8 @@ import type { BuiltProp } from './shared.js';
 export interface WreckParts {
   /** Drawn at every near-or-mid distance (the hull body). Cloned into both levels. */
   core: THREE.Mesh[];
-  /** Near-only detail: rusticles, railings, openings, small fittings, life. */
-  near: THREE.Object3D[];
+  /** Near-only detail, all instanced: rusticles, railings, openings, small fittings, life. */
+  near: THREE.InstancedMesh[];
   /** Drawn at every range, in one piece (the mud a hull stands in). */
   always?: THREE.Object3D[];
   /** Far silhouette (the prop impostor). */
@@ -33,6 +34,10 @@ export interface WreckBuilt extends BuiltProp {
   /** Named empty nodes (also children of `full`), e.g. `interior-entry`. */
   anchors: THREE.Object3D[];
 }
+
+/** Near pieces start to grow in at `nearLodM` times the second and have their size at the first. */
+const FULL_AT = 1.2;
+const GONE_AT = 1.8;
 
 const _cam = new THREE.Vector3();
 
@@ -55,9 +60,7 @@ class BoxLod extends THREE.LOD {
     const d = this.box.distanceToPoint(_cam);
     let i = 1;
     for (; i < levels.length; i++) {
-      // 10% hysteresis so hovering on the boundary does not flicker.
-      const lim = levels[i]!.distance * (this.level >= i ? 0.9 : 1);
-      if (d < lim) break;
+      if (d < levels[i]!.distance) break;
     }
     this.level = i - 1;
     levels.forEach((l, k) => (l.object.visible = k === this.level));
@@ -85,7 +88,9 @@ export function assembleWreck(name: string, parts: WreckParts, detail: WreckDeta
     twin.name = `${m.name}-mid`;
     mid.add(twin);
   }
+  const goneM = detail.nearLodM * GONE_AT;
   for (const o of parts.near) {
+    o.material = growingTwin(o.material as THREE.Material, detail.nearLodM * FULL_AT, goneM);
     near.add(o);
     const box = new THREE.Box3().setFromObject(o);
     if (!box.isEmpty()) bounds.union(box);
@@ -94,7 +99,7 @@ export function assembleWreck(name: string, parts: WreckParts, detail: WreckDeta
   const lod = new BoxLod(bounds.clone());
   lod.name = `${name}-lod`;
   lod.addLevel(near, 0);
-  lod.addLevel(mid, detail.nearLodM);
+  lod.addLevel(mid, goneM);
   mid.visible = false;
 
   const full = new THREE.Group();

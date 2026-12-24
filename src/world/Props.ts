@@ -228,7 +228,7 @@ export class Props {
     private readonly meta: TileMeta,
     private readonly hf: PropsHeightField,
     private readonly cfg: PropsConfig,
-    private readonly tier = 'medium',
+    private readonly tier: string = 'medium',
   ) {
     this.group.name = 'props';
     this.stats = emptyStats('');
@@ -486,6 +486,7 @@ export class Props {
     for (const p of this.placed) {
       const d = Math.max(0, cam.distanceTo(p.sphere.center) - p.sphere.radius);
       const cull = Math.max(this.cfg.cullDistanceM, p.def.lodDistanceM * this.cfg.cullLodFactor);
+      const fullM = Math.max(p.def.lodDistanceM, this.cfg.fullWithinM[this.tier] ?? 0);
       let lod: PropLod;
       if (d > cull) {
         lod = 'hidden';
@@ -493,7 +494,7 @@ export class Props {
       } else if (!this.frustum.intersectsSphere(p.sphere)) {
         lod = 'hidden';
         s.hiddenFrustum++;
-      } else if (d <= p.def.lodDistanceM) {
+      } else if (d <= fullM * (p.lod === 'full' ? 1.08 : 1)) {
         lod = 'full';
         s.full++;
       } else {
