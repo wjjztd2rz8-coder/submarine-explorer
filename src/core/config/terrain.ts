@@ -121,6 +121,12 @@ export interface TerrainFidelity {
     rimM: number;
     tint: number;
     shade?: number;
+    /**
+     * Mud ploughed up against the footprint instead of a moat: metres high at the forward end
+     * (local -Z) and aft, how far aft it takes to fall (-1..1 of the half length), and over what
+     * length the ship's plan widens from the stem.
+     */
+    bank?: { foreM: number; aftM: number; reach: number; entryM: number };
   };
   /**
    * Carbonate-pale talus: vertex colour lightens toward the focus point (chimney field), by up to
@@ -164,8 +170,8 @@ export const DEFAULT_TERRAIN: TerrainConfig = {
   fidelity: {
     'monterey-canyon': MONTEREY_FIDELITY,
     'lost-city': LOST_CITY_FIDELITY,
-    // The bow section lies in a shallow current scour: a moat dipping toward the hull and a
-    // lighter silty rim, resolved on the bed itself so Low shows it too.
+    // The prow dug some 18 m into the bed and pushed up a mound that reaches its anchors; the
+    // section's after end sits almost on top of the mud. The bank is the bed itself, so Low shows it.
     titanic: {
       resolveLow: true,
       focus: { lat: 41.7325, lon: -49.94694, radiusM: 130, fadeM: 40 },
@@ -179,10 +185,11 @@ export const DEFAULT_TERRAIN: TerrainConfig = {
         headingDeg: 0,
         halfLengthM: 71.5,
         halfWidthM: 14,
-        depthM: 7.5,
-        widthM: 18,
-        rimM: 1.5,
-        tint: 0.45,
+        depthM: 0,
+        widthM: 26,
+        rimM: 0,
+        tint: 0,
+        bank: { foreM: 6.4, aftM: 0.5, reach: 0.5, entryM: 58 },
       },
       // No rock normal detail: the bed is soft sediment.
       normalStrength: 0,

@@ -52,10 +52,11 @@ import {
 } from './kit.js';
 import {
   WRECK_COLORS as C,
-  fittingMaterial,
-  growthMaterial,
+  openingMaterial,
+  rusticleMaterial,
   paintWreck,
   silhouetteMaterial,
+  stainedSteel,
   steelMaterial,
   voidMaterial,
 } from './materials.js';
@@ -72,7 +73,9 @@ import {
   stocklessAnchor,
   welinDavit,
 } from './ship.js';
-import { mulberry32, valueNoise3 } from './shared.js';
+import { mudDrift } from './mudDrift.js';
+import { HullStains, plateRelief, platedSides, type PlatingSpec } from './plating.js';
+import { mulberry32, valueNoise3, type LocalHeightFn } from './shared.js';
 
 /** Stations along the bow section (m from the stem). */
 const TITANIC_BOW = {
@@ -97,25 +100,21 @@ const TITANIC_BOW = {
 /** The anchor recess, as stations and heights on the hull: centre s, y and half sizes. */
 const WELL = { s: 9.6, y: 7, hs: 2, hy: 2.3, deep: 1.7 } as const;
 
-/** Drop the side plating where the anchor recesses go; `anchorWell` frames the opening. */
-function cutWells(g: THREE.BufferGeometry, L: number, T: typeof TITANIC_BOW): THREE.BufferGeometry {
-  const p = g.getAttribute('position');
-  const idx = g.index ? Array.from(g.index.array) : Array.from({ length: p.count }, (_, i) => i);
-  const keep: number[] = [];
-  for (let i = 0; i < idx.length; i += 3) {
-    const t = [idx[i]!, idx[i + 1]!, idx[i + 2]!];
-    const y = t.reduce((a, k) => a + p.getY(k) / 3, 0);
-    const z = t.reduce((a, k) => a + p.getZ(k) / 3, 0);
-    // Undo the rake of the stem to get back to the station.
-    let s = z + L / 2;
-    for (let k = 0; k < 4; k++)
-      s = z + L / 2 + T.rake * Math.max(0, y) * Math.pow(Math.max(0, 1 - s / T.rakeEnd), 2);
-    if (Math.abs(s - WELL.s) < WELL.hs + 0.95 && Math.abs(y - WELL.y) < WELL.hy + 0.7) continue;
-    keep.push(...t);
-  }
-  g.setIndex(keep);
-  return g;
+/** Station of a point of the side plating: undoes the rake of the stem. */
+function stationOf(z: number, y: number, L: number): number {
+  const T = TITANIC_BOW;
+  let s = z + L / 2;
+  for (let k = 0; k < 4; k++)
+    s = z + L / 2 + T.rake * Math.max(0, y) * Math.pow(Math.max(0, 1 - s / T.rakeEnd), 2);
+  return s;
 }
+
+/** How near (0..1) a point of the side is to an anchor recess, where the plating is stiff. */
+const byWell = (s: number, y: number): number =>
+  Math.max(
+    0,
+    1 - Math.max(0, Math.abs(s - WELL.s) - WELL.hs - 2.2, Math.abs(y - WELL.y) - WELL.hy - 1.6) / 2,
+  );
 
 /**
  * One side's anchor in its recess: a doubling plate round the opening, walls going in, the hawse
@@ -136,11 +135,11 @@ function anchorWell(hull: PartBin, dark: PartBin, spec: LoftSpec, side: -1 | 1):
   };
   // Rings from the hull in to the back of the recess.
   const rings = [
-    rim.map(([u, v]) => at(u, v, 2.1, 1.55, 0.02)),
-    rim.map(([u, v]) => at(u, v, 2, 1.45, 0.09)),
-    rim.map(([u, v]) => at(u, v, 0.32, 0.32, 0.1)),
-    rim.map(([u, v]) => at(u, v, 0.26, 0.26, 0.3)),
-    rim.map(([u, v]) => at(u, v, 0, 0, 0.3)),
+    rim.map(([u, v]) => at(u, v, 1.3, 1.0, 0.02)),
+    rim.map(([u, v]) => at(u, v, 1.24, 0.94, 0.12)),
+    rim.map(([u, v]) => at(u, v, 0.32, 0.32, 0.13)),
+    rim.map(([u, v]) => at(u, v, 0.26, 0.26, 0.32)),
+    rim.map(([u, v]) => at(u, v, 0, 0, 0.32)),
     rim.map(([u, v]) => at(u * 0.96, v * 0.97, 0, 0, 0).addScaledVector(n0, -deep * 0.5)),
     rim.map(([u, v]) => at(u * 0.88, v * 0.94, 0, 0, 0).addScaledVector(n0, -deep)),
   ];
@@ -177,6 +176,7 @@ export function buildTitanicBow(
   dims: readonly [number, number, number],
   seed: number,
   detail: WreckDetail,
+  ground?: LocalHeightFn,
 ): WreckBuilt {
   const T = TITANIC_BOW;
   const L = dims[0];
@@ -243,7 +243,36 @@ export function buildTitanicBow(
   const white = C.whitePaint;
 
   // ---- hull body: sides, torn-end cap, decks
-  hull.add(cutWells(loftSides(spec), L, T), C.blackPaint);
+  // Seven strakes from the mud to the forecastle's line, then the superstructure's two.
+  const shell = (s: number): number => T.forecastleY + sheer(s) + pitch(s);
+  const grid = 1 / d;
+  const plating: PlatingSpec = {
+    seams: (s) => Array.from({ length: 8 }, (_, k) => -2.5 + ((shell(s) + 2.5) * k) / 7),
+    step: (s) => (s < T.wellEnd + 6 ? 0.5 : 0.95) * grid,
+    rows: d > 0.8 ? 3 : d > 0.5 ? 2 : 1,
+    // The section broke its back as the bow dug in: the sides are crumpled below the bridge.
+    buckle: (s, y) =>
+      0.04 +
+      0.34 * Math.exp(-(((s - 60) / 9) ** 2)) * THREE.MathUtils.clamp(1.2 - y / 11, 0, 1) +
+      0.25 * tornT(s),
+    loose: (s, y) =>
+      THREE.MathUtils.smoothstep(s, 0.5, 4) *
+      THREE.MathUtils.smoothstep(top(s) - y, 0.1, 1.2) *
+      (1 - byWell(s, y)),
+    open: (s, y) => Math.abs(s - WELL.s) < WELL.hs + 0.45 && Math.abs(y - WELL.y) < WELL.hy + 0.45,
+  };
+  const upper: PlatingSpec = {
+    ...plating,
+    from: T.wellEnd + 0.02,
+    to: L,
+    seams: (s) => {
+      const y = shell(s);
+      return [y, (y + top(s)) / 2, top(s)];
+    },
+    rows: 1,
+  };
+  const sides = [platedSides(spec, plating, seed), platedSides(spec, upper, seed ^ 0x9)];
+  for (const part of sides) hull.add(part.geometry, C.blackPaint);
   hull.add(loftCap(spec, L, 1), C.interior);
   const deckY = (s: number): number => top(s) - 0.02;
   hull.add(deckStrip(spec, 0, T.forecastleEnd, deckY, 0, 3), C.blackPaint);
@@ -512,18 +541,33 @@ export function buildTitanicBow(
   for (const side of [-1, 1] as const) anchorWell(hull, dark, spec, side);
 
   // ---- bow rail: solid top rail, mid rail and posts in the hull mesh, so it reads at every distance
+  // It has leaned and sagged between its stanchions; a length on the port bow has fallen away.
+  const bars: [THREE.Vector3, THREE.Vector3][] = [];
   const bowRail = (side: -1 | 1): void => {
-    const pts = edgePath(spec, 0.4, T.forecastleEnd, 1.5, fcY, side, 0.3);
+    const pts = edgePath(spec, 0.4, T.forecastleEnd, 0.75, fcY, side, 0.3);
+    const gone = (p: THREE.Vector3): boolean => {
+      const s = stationOf(p.z, p.y, L);
+      return side < 0 && s > 5.2 && s < 9.8;
+    };
+    const at = (i: number, h: number): THREE.Vector3 => {
+      const p = pts[i]!;
+      const lean = 0.5 * (valueNoise3(i * 0.09, side * 4.4, 0.5, seed ^ 0x66) - 0.42);
+      const sag = i % 2 ? 0.05 + 0.13 * valueNoise3(i * 0.7, side, 3.5, seed ^ 0x67) : 0;
+      return p.clone().add(v3(side * lean * h, h * (1 - 0.25 * Math.abs(lean)) - sag * h, 0));
+    };
     for (let i = 0; i < pts.length; i++) {
-      const a = pts[i]!;
-      hull.add(beam(a, a.clone().add(v3(0, 1.1, 0)), 0.09, 0.09, 4), C.whitePaint);
-      const b = pts[i + 1];
-      if (!b) continue;
-      for (const h of [1.1, 0.55])
-        hull.add(
-          beam(a.clone().add(v3(0, h, 0)), b.clone().add(v3(0, h, 0)), 0.08, 0.08, 4),
-          C.whitePaint,
-        );
+      if (gone(pts[i]!)) continue;
+      if (i % 2 === 0) hull.add(beam(pts[i]!, at(i, 1.12), 0.07, 0.055, 5), C.whitePaint);
+      if (i + 1 >= pts.length || gone(pts[i + 1]!)) continue;
+      for (const [h, r] of [
+        [1.1, 0.06],
+        [0.74, 0.035],
+        [0.38, 0.035],
+      ] as const) {
+        const bar: [THREE.Vector3, THREE.Vector3] = [at(i, h), at(i + 1, h)];
+        bars.push(bar);
+        hull.add(beam(...bar, r, r, 5), C.whitePaint);
+      }
     }
   };
   bowRail(-1);
@@ -607,8 +651,26 @@ export function buildTitanicBow(
     shadeAt: endShade,
   });
   projectUVs(hullGeom, 8);
-  const hullMesh = meshOf(hullGeom, steelMaterial(detail), 'titanic-bow-hull')!;
+  const plateUv = hullGeom.getAttribute('uv').array as Float32Array;
+  let platedCount = 0;
+  for (const part of sides) {
+    plateUv.set(part.uv, platedCount * 2);
+    platedCount += part.uv.length / 2;
+  }
+  const stains = new HullStains(L, -2.5, 16);
+  stains.attach(hullGeom, platedCount, (z, y) => stationOf(z, y, L));
   const voidMesh = meshOf(dark.merge(), voidMaterial(), 'titanic-bow-void')!;
+
+  /** Seat fittings on the plating as it really lies, not on the fair hull under it. */
+  const seat =
+    (side: -1 | 1) =>
+    (s: number, y: number): number => {
+      const [o, sd] = y < shell(s) ? [plating, seed] : [upper, seed ^ 0x9];
+      const q = o.seams(s);
+      let row = 0;
+      while (row < q.length - 2 && y > q[row + 1]!) row++;
+      return plateRelief(o, s, y, side, row, sd) + 0.02;
+    };
 
   // ---- near detail: openings, railings, rusticles
   const near: THREE.Object3D[] = [];
@@ -630,6 +692,7 @@ export function buildTitanicBow(
         0.46,
         rnd,
         0.3,
+        seat(side),
       ),
       ...openingRow(
         portholes,
@@ -643,6 +706,7 @@ export function buildTitanicBow(
         0.46,
         rnd,
         0.2,
+        seat(side),
       ),
       ...openingRow(
         portholes,
@@ -656,6 +720,7 @@ export function buildTitanicBow(
         0.46,
         rnd,
         0.25,
+        seat(side),
       ),
       ...openingRow(
         windows,
@@ -669,6 +734,7 @@ export function buildTitanicBow(
         0.95,
         rnd,
         0.15,
+        seat(side),
       ),
     );
     // A-deck promenade: the long run of big openings under the boat deck.
@@ -684,7 +750,15 @@ export function buildTitanicBow(
       1.5,
       rnd,
       0.08,
+      seat(side),
     );
+  }
+  // No scuttles in the anchor recesses or under their doubling plates.
+  for (const list of [portholes, windows])
+    list.drop((p) => byWell(stationOf(p.z, p.y, L), p.y) >= 1);
+  for (let i = under.length - 1; i >= 0; i--) {
+    const p = under[i]!;
+    if (byWell(stationOf(p.z, p.y, L), p.y) >= 1) under.splice(i, 1);
   }
   // Superstructure front, facing the well deck.
   for (const y of [9.9, 12.3]) {
@@ -698,14 +772,62 @@ export function buildTitanicBow(
   for (let s = y0g + 1.2; s < y1g - 0.8; s += 2.1) {
     windows.push(facingMatrix(v3(12.5, bY(s) + 1.7, zOf(s)), v3(1, 0, 0), 1.5, 2.0));
   }
+  // ---- where the rust has run: from every opening, the laps, the deck edge, the hawse
+  {
+    const drip = mulberry32(seed ^ 0x5d1);
+    for (const p of under) {
+      const side = p.x > 0 ? 1 : -1;
+      const s = stationOf(p.z, p.y, L);
+      stains.ring(s, p.y, side, 0.5, 0.75);
+      if (drip() < 0.8)
+        stains.run(s, p.y - 0.25, side, 0.8 + 3.2 * drip() ** 1.6, 0.3, 0.5 + 0.5 * drip(), drip);
+    }
+    for (const side of [-1, 1] as const) {
+      for (let i = 0; i < 420; i++) {
+        const s = drip() * L;
+        const seams = plating.seams(s);
+        // Off the lower edge of an outer strake.
+        const y = seams[1 + 2 * Math.floor(drip() * 3)]!;
+        if (valueNoise3(s * 0.12, y, side, seed ^ 0x44) < 0.42) continue;
+        stains.run(
+          s,
+          y,
+          side,
+          0.4 + 2.4 * drip() ** 2,
+          0.12 + 0.3 * drip(),
+          0.4 + 0.5 * drip(),
+          drip,
+        );
+      }
+      for (let i = 0; i < 90; i++) {
+        const s = drip() * T.tornStart;
+        stains.run(
+          s,
+          top(s),
+          side,
+          1 + 7 * drip() ** 2,
+          0.15 + 0.6 * drip(),
+          0.35 + 0.5 * drip(),
+          drip,
+        );
+      }
+      for (let i = 0; i < 14; i++) {
+        const s = WELL.s + (drip() - 0.5) * 2 * WELL.hs;
+        stains.run(s, WELL.y - WELL.hy, side, 2 + 5 * drip(), 0.4 + 0.5 * drip(), 0.9, drip);
+      }
+    }
+  }
+  const stainMap = stains.texture();
+  const hullMesh = meshOf(hullGeom, stainedSteel(detail, stainMap), 'titanic-bow-hull')!;
+
   if (detail.openings) {
     const ph = makeInstanced(
       portholeGeometry(),
-      fittingMaterial(),
+      openingMaterial(),
       portholes,
       'titanic-bow-portholes',
     );
-    const wi = makeInstanced(windowGeometry(), fittingMaterial(), windows, 'titanic-bow-windows');
+    const wi = makeInstanced(windowGeometry(), openingMaterial(), windows, 'titanic-bow-windows');
     if (ph) near.push(ph);
     if (wi) near.push(wi);
   }
@@ -737,10 +859,19 @@ export function buildTitanicBow(
         missing: 0.18,
       });
     }
-    const rm = makeInstanced(barGeometry(), fittingMaterial(), rails, 'titanic-bow-railings');
+    const rm = makeInstanced(barGeometry(), steelMaterial(detail), rails, 'titanic-bow-railings');
     if (rm) near.push(rm);
   }
 
+  // Rows of them under the laps, where water once stood between the plates.
+  for (const side of [-1, 1] as const)
+    for (let i = 0; i < 620; i++) {
+      const s = 1.5 + (T.tornStart - 3) * rnd() ** 1.35;
+      const y = plating.seams(s)[1 + 2 * Math.floor(rnd() * 3)]!;
+      if (valueNoise3(s * 0.3, y * 0.7, side, seed ^ 0x83) < 0.46 || byWell(s, y) > 0.6) continue;
+      const f = hullFrame(spec, s, y, side);
+      hangRusticle(rust, f.p.addScaledVector(f.n, 0.09), 0.15 + 1.1 * rnd() ** 2.4, rnd, 1.5);
+    }
   // Rusticles: deck edges, the stem, under portholes, the torn end.
   for (const side of [-1, 1] as const) {
     const o = v3(side, 0, 0);
@@ -786,19 +917,18 @@ export function buildTitanicBow(
     );
   }
   // The rail itself: the icicles of rust everyone knows, from both bars, thickest at the stem.
-  for (const side of [-1, 1] as const)
-    for (const p of edgePath(spec, 0.4, T.forecastleEnd - 1, 0.24, fcY, side, 0.3)) {
-      const near = 1 - THREE.MathUtils.smoothstep(p.z + L / 2, 4, 34);
-      for (const h of [1.08, 0.53])
-        if (rnd() < 0.35 + 0.5 * near)
-          hangRusticle(
-            rust,
-            v3(p.x, p.y + h, p.z),
-            0.12 + rnd() ** 2 * (0.5 + 0.7 * near),
-            rnd,
-            HEAVY_RUSTICLES,
-          );
-    }
+  for (const [a, b] of bars) {
+    const near = 1 - THREE.MathUtils.smoothstep(a.z + L / 2, 4, 34);
+    for (let k = 0; k < 3; k++)
+      if (rnd() < 0.3 + 0.45 * near)
+        hangRusticle(
+          rust,
+          v3(0, 0, 0).lerpVectors(a, b, rnd()),
+          0.1 + rnd() ** 2 * (0.4 + 0.7 * near),
+          rnd,
+          HEAVY_RUSTICLES,
+        );
+  }
   // Long curtains from the deck edge down the flare, and a fringe under each anchor recess.
   for (const side of [-1, 1] as const) {
     // Each is a bundle of thin strands of uneven length, not one thick cone.
@@ -846,8 +976,8 @@ export function buildTitanicBow(
       .add(v3(0, -0.4, 0));
     hangRusticle(rust, p, 0.3 + rnd() * 1.1, rnd, HEAVY_RUSTICLES);
   }
-  rust.thin(detail.growth);
-  const rm = makeInstanced(rusticleGeometry(), growthMaterial(), rust, 'titanic-bow-rusticles');
+  rust.thin(detail.growth * 0.65);
+  const rm = makeInstanced(rusticleGeometry(), rusticleMaterial(), rust, 'titanic-bow-rusticles');
   if (rm) near.push(rm);
 
   // ---- far silhouette: coarse loft + the superstructure block
@@ -882,14 +1012,17 @@ export function buildTitanicBow(
     new THREE.Box3(v3(-9, T.boatDeckY, zOf(62)), v3(12.6, T.boatDeckY + 2.6, zOf(122))),
   ];
 
+  const drift =
+    ground && mudDrift(spec, ground, seed, L - 6, 1 / d, (s) => 0.35 + 0.75 * Math.exp(-s / 30));
   const parts: WreckParts = {
     core: [hullMesh, voidMesh],
     near,
+    always: drift ? [drift] : [],
     far,
     colliders,
     anchors: [entry],
   };
-  return assembleWreck('titanic-bow', parts, detail);
+  return { ...assembleWreck('titanic-bow', parts, detail), ownedTextures: [stainMap] };
 }
 
 /** Anchor cable: real links, alternately on edge, along a curve. */

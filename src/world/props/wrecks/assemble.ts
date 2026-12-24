@@ -17,6 +17,8 @@ export interface WreckParts {
   core: THREE.Mesh[];
   /** Near-only detail: rusticles, railings, openings, small fittings, life. */
   near: THREE.Object3D[];
+  /** Drawn at every range, in one piece (the mud a hull stands in). */
+  always?: THREE.Object3D[];
   /** Far silhouette (the prop impostor). */
   far: THREE.Object3D;
   /** Collision boxes in the local, unscaled frame. Empty = none (scatter kits). */
@@ -98,7 +100,7 @@ export function assembleWreck(name: string, parts: WreckParts, detail: WreckDeta
   const full = new THREE.Group();
   full.name = name;
   full.add(lod);
-  for (const a of parts.anchors) full.add(a);
+  for (const a of [...parts.anchors, ...(parts.always ?? [])]) full.add(a);
 
   parts.far.name = `${name}-far`;
   return { full, impostor: parts.far, bounds, colliders: parts.colliders, anchors: parts.anchors };

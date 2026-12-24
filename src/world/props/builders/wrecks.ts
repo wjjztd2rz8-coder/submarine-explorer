@@ -614,8 +614,8 @@ export function buildHullBlock(
 /** Registry entries for this family (`builders/index.ts`). */
 export const WRECK_BUILDERS = {
   // A `wreck` id picks a hand-built hull (props/wrecks/); otherwise the generic block.
-  'hull-block': ({ dims, seed, cfg, def, tier }) =>
+  'hull-block': ({ dims, seed, cfg, def, tier, groundHeight }) =>
     def.wreck
-      ? buildWreck(def.wreck, dims, seed, tier)
+      ? buildWreck(def.wreck, dims, seed, tier, groundHeight())
       : buildHullBlock(dims, seed, cfg, def.hullEnds ?? cfg.hullDefaultEnds),
 } satisfies Record<'hull-block', ProceduralBuilder>;

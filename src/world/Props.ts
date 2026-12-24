@@ -39,6 +39,8 @@ import {
 export interface PropsHeightField {
   sampleHeight(x: number, z: number): number;
   getNormal(x: number, z: number, out?: THREE.Vector3): THREE.Vector3;
+  /** Give a placed mesh the seabed's own material and tint. */
+  dress?(mesh: THREE.Mesh): void;
 }
 
 type PropLod = 'full' | 'impostor' | 'hidden';
@@ -101,7 +103,9 @@ export function followsTerrain(def: PropDef): boolean {
     def.procedural === 'debris' ||
     def.feature !== null ||
     // Chimneys grow out of the slope they stand on.
-    def.procedural === 'chimney'
+    def.procedural === 'chimney' ||
+    // The bed is banked up to this hull (terrain `scour`), so its middle is the honest level.
+    def.wreck === 'titanic-bow'
   );
 }
 
@@ -407,6 +411,9 @@ export class Props {
       object.matrixAutoUpdate = false;
     });
     root.updateMatrixWorld(true);
+    root.traverse((o) => {
+      if (o.userData.seabed) this.hf.dress?.(o as THREE.Mesh);
+    });
 
     const scale = new THREE.Vector3(...def.scale);
     const half = localBounds.getSize(new THREE.Vector3()).multiply(scale).multiplyScalar(0.5);

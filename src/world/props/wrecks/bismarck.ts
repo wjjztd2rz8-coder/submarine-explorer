@@ -52,8 +52,8 @@ import {
 } from './kit.js';
 import {
   WRECK_COLORS as C,
-  fittingMaterial,
-  growthMaterial,
+  openingMaterial,
+  rusticleMaterial,
   paintWreck,
   silhouetteMaterial,
   steelMaterial,
@@ -588,7 +588,7 @@ export function buildBismarck(
   if (detail.openings) {
     const ph = makeInstanced(
       portholeGeometry(),
-      fittingMaterial(),
+      openingMaterial(),
       portholes,
       'bismarck-portholes',
     );
@@ -612,7 +612,7 @@ export function buildBismarck(
         height: 1,
       });
     }
-    const rm = makeInstanced(barGeometry(), fittingMaterial(), rails, 'bismarck-railings');
+    const rm = makeInstanced(barGeometry(), steelMaterial(detail), rails, 'bismarck-railings');
     if (rm) near.push(rm);
   }
   // Rusticles: fewer and shorter than on the Titanic (a younger wreck, deeper, and
@@ -652,7 +652,7 @@ export function buildBismarck(
     hangRusticle(rust, p, 0.3 + rnd() * 1.1, rnd);
   }
   rust.thin(detail.growth);
-  const rm = makeInstanced(rusticleGeometry(), growthMaterial(), rust, 'bismarck-rusticles');
+  const rm = makeInstanced(rusticleGeometry(), rusticleMaterial(), rust, 'bismarck-rusticles');
   if (rm) near.push(rm);
 
   // ---- far silhouette

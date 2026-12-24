@@ -245,43 +245,7 @@ export class Terrain {
       if (this.biome.vertexTint)
         (built.material.userData.uniforms.uStrata.value as THREE.Vector2).y = 0;
       for (const chunk of this.chunks) {
-        const position = chunk.geometry.getAttribute('position');
-        const normal = chunk.geometry.getAttribute('normal');
-        const colors = new Float32Array(position.count * 3);
-        for (let i = 0; i < position.count; i++) {
-          const tint = this.biome.vertexTint?.(
-            position.getX(i),
-            position.getY(i) / this.exaggeration,
-            position.getZ(i),
-            normal.getY(i),
-          ) ?? [1, 1, 1];
-          const sc = this.scourAt(position.getX(i), position.getZ(i));
-          let cool = [1, 1, 1];
-          let rim = (1 + rimTint * sc.rim) * (1 - moatShade * sc.moat);
-          if (pale && this.focus) {
-            const near =
-              1 -
-              THREE.MathUtils.smoothstep(
-                Math.hypot(position.getX(i) - this.focus.x, position.getZ(i) - this.focus.z),
-                pale.radiusM * 0.25,
-                pale.radiusM,
-              );
-            const drift = valueNoise2(
-              position.getX(i) / 22,
-              position.getZ(i) / 22,
-              this.detail.seed ^ 0x7a,
-            );
-            const lift = pale.amount * near * (0.55 + 0.45 * drift);
-            rim *= 1 + lift;
-            // Carbonate flour is cooler than the olive silt it drapes.
-            cool = [1 - 0.12 * near, 1, 1 + 0.1 * near];
-          }
-          colors.set(
-            [tint[0] * rim * cool[0], tint[1] * rim * cool[1], tint[2] * rim * cool[2]],
-            i * 3,
-          );
-        }
-        chunk.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        this.tintSeabed(chunk.geometry);
         yield;
       }
     }
@@ -307,6 +271,58 @@ export class Terrain {
       rockTexture: built.rockTexture,
     });
     this.group.add(this.scatter.group);
+  }
+
+  /** Vertex tint for bed geometry whose positions are world metres (offset by `at`). */
+  private tintSeabed(geometry: THREE.BufferGeometry, at?: THREE.Matrix4): void {
+    const rimTint = this.fidelity?.scour?.tint ?? 0;
+    const moatShade = this.fidelity?.scour?.shade ?? 0;
+    const pale = this.fidelity?.paleTalus;
+    const position = geometry.getAttribute('position');
+    const normal = geometry.getAttribute('normal');
+    const colors = new Float32Array(position.count * 3);
+    const p = new THREE.Vector3();
+    for (let i = 0; i < position.count; i++) {
+      p.fromBufferAttribute(position, i);
+      if (at) p.applyMatrix4(at);
+      const tint = this.biome.vertexTint?.(p.x, p.y / this.exaggeration, p.z, normal.getY(i)) ?? [
+        1, 1, 1,
+      ];
+      const sc = this.scourAt(p.x, p.z);
+      let cool = [1, 1, 1];
+      let rim = (1 + rimTint * sc.rim) * (1 - moatShade * sc.moat);
+      if (pale && this.focus) {
+        const near =
+          1 -
+          THREE.MathUtils.smoothstep(
+            Math.hypot(p.x - this.focus.x, p.z - this.focus.z),
+            pale.radiusM * 0.25,
+            pale.radiusM,
+          );
+        const drift = valueNoise2(p.x / 22, p.z / 22, this.detail.seed ^ 0x7a);
+        const lift = pale.amount * near * (0.55 + 0.45 * drift);
+        rim *= 1 + lift;
+        // Carbonate flour is cooler than the olive silt it drapes.
+        cool = [1 - 0.12 * near, 1, 1 + 0.1 * near];
+      }
+      colors.set(
+        [tint[0] * rim * cool[0], tint[1] * rim * cool[1], tint[2] * rim * cool[2]],
+        i * 3,
+      );
+    }
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  }
+
+  /** Draw a prop's own mud (a drift against a hull) as part of this seabed. */
+  dress(mesh: THREE.Mesh): void {
+    const n = mesh.geometry.getAttribute('position').count;
+    mesh.geometry.setAttribute(
+      'aCavity',
+      new THREE.BufferAttribute(new Uint8Array(n).fill(128), 1, true),
+    );
+    if ((this.material as THREE.MeshStandardMaterial).vertexColors)
+      this.tintSeabed(mesh.geometry, mesh.matrixWorld);
+    mesh.material = this.material;
   }
 
   // ---------------------------------------------------------------- sampling
@@ -400,6 +416,7 @@ export class Terrain {
   /**
    * Scour moat at a position: height offset (m) and rim weight 0..1. The moat is deepest against
    * the footprint and irregular along its length; the rim is a low silty berm just outside it.
+   * A profile with a `bank` is the other case: mud ploughed up against the hull.
    */
   scourAt(x: number, z: number): { height: number; rim: number; moat: number } {
     const s = this.scour;
@@ -410,11 +427,22 @@ export class Terrain {
     const oz = z - s.z;
     const lx = ox * s.cos + oz * s.sin;
     const lz = -ox * s.sin + oz * s.cos;
-    const qx = Math.abs(lx) - p.halfWidthM;
+    const ease = THREE.MathUtils.smoothstep;
+    // A ship's plan is fine at the forward end; the bed closes in with it.
+    const fine = p.bank
+      ? 1 - (1 - THREE.MathUtils.clamp((lz + p.halfLengthM) / p.bank.entryM, 0, 1)) ** 2.3
+      : 1;
+    const qx = Math.abs(lx) - p.halfWidthM * fine;
     const qz = Math.abs(lz) - p.halfLengthM;
     const d = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0);
-    const ease = THREE.MathUtils.smoothstep;
     const irregular = 0.65 + 0.7 * valueNoise2(x / 17, z / 17, this.detail.seed ^ 0x3b);
+    if (p.bank) {
+      const along = ease(lz, -p.halfLengthM, p.halfLengthM * p.bank.reach);
+      const crest = THREE.MathUtils.lerp(p.bank.foreM, p.bank.aftM, along);
+      const out = THREE.MathUtils.clamp(d / (p.widthM * (0.7 + 0.5 * irregular)), 0, 1);
+      const height = crest * (1 - out) ** 2 * (d > 0 ? 0.8 + 0.2 * irregular : 1);
+      return { height: height * this.detail.strength, rim: 0, moat: 0 };
+    }
     const hug = 1 - ease(d, 0, p.widthM);
     const moat = p.depthM * irregular * hug;
     const rim =

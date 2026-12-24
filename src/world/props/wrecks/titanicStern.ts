@@ -48,8 +48,8 @@ import {
 } from './kit.js';
 import {
   WRECK_COLORS as C,
-  fittingMaterial,
-  growthMaterial,
+  openingMaterial,
+  rusticleMaterial,
   paintWreck,
   silhouetteMaterial,
   steelMaterial,
@@ -430,7 +430,7 @@ export function buildTitanicStern(
   if (detail.openings) {
     const ph = makeInstanced(
       portholeGeometry(),
-      fittingMaterial(),
+      openingMaterial(),
       portholes,
       'titanic-stern-portholes',
     );
@@ -454,7 +454,7 @@ export function buildTitanicStern(
         missing: 0.3,
       });
     }
-    const rm = makeInstanced(barGeometry(), fittingMaterial(), rails, 'titanic-stern-railings');
+    const rm = makeInstanced(barGeometry(), steelMaterial(detail), rails, 'titanic-stern-railings');
     if (rm) near.push(rm);
   }
   const rust = new InstanceList();
@@ -493,7 +493,7 @@ export function buildTitanicStern(
     hangRusticle(rust, p, 0.3 + rnd() * 1.5, rnd, HEAVY_RUSTICLES);
   }
   rust.thin(detail.growth);
-  const rm = makeInstanced(rusticleGeometry(), growthMaterial(), rust, 'titanic-stern-rusticles');
+  const rm = makeInstanced(rusticleGeometry(), rusticleMaterial(), rust, 'titanic-stern-rusticles');
   if (rm) near.push(rm);
 
   // ---- far silhouette
