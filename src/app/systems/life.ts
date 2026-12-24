@@ -18,6 +18,7 @@ import type { GameSystem } from '../System.js';
 import { populateGroupOpening } from '../../world/life/GroupOpening.js';
 import { siteManifest } from '../../core/SiteManifest.js';
 import { populateDeepOpening } from '../../world/life/DeepOpening.js';
+import { drawnHeight } from '../../render/sceneScale.js';
 
 export function createLifeSystem(): GameSystem {
   const sub: SubInfo = {
@@ -120,7 +121,7 @@ export function createLifeSystem(): GameSystem {
           f.frozen ? 0 : f.dt,
           sub,
           ctx.rig.camera,
-          ctx.renderer.domElement.height,
+          drawnHeight(ctx.renderer),
           f.fog.density,
           ctx.effective.scan.radiusFloorM,
         );

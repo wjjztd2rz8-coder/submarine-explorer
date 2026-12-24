@@ -9,6 +9,7 @@ import { BIO, BIO_VEC4, BIO_WAVE_GLSL } from '../../render/bio.js';
 import { OPTICS } from '../../render/waterOptics.js';
 import { lcg32 } from '../../util/rng.js';
 import { placeBoat, poiAt, type Moment } from './types.js';
+import { drawnHeight } from '../../render/sceneScale.js';
 
 const THICKET = 'blake-coral-thicket';
 /** How long the invitation stays up. Switching the lamps off later still works. */
@@ -103,8 +104,7 @@ export function lightsOut(): Moment {
       const u = material.uniforms;
       const cam = s.ctx.rig.camera;
       (u.uCentre!.value as THREE.Vector3).copy(cam.position).lerp(s.ctx.sub.position, 0.75);
-      u.uScale!.value =
-        s.ctx.renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360));
+      u.uScale!.value = drawnHeight(s.ctx.renderer) / (2 * Math.tan((cam.fov * Math.PI) / 360));
     },
     end() {},
     dispose() {

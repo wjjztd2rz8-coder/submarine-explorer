@@ -141,6 +141,7 @@ it('resumes dive clocks and quality sampling without counting paused or hidden t
   const runner = {
     frame(f: FrameState) {
       shellSystem.frame!['gate.shell']!(f, ctx);
+      quality.frame!['gate.shell']!(f, ctx);
       inputGateSystem.frame!['gate.input']!(f, ctx);
       mission.update(f.clockDt);
       stats.update(f.clockDt, ctx.sub.position);

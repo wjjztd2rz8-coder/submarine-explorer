@@ -15,6 +15,7 @@ import { Water } from '../../world/Water.js';
 import type { GameContext } from '../context.js';
 import { Disposables } from '../Disposables.js';
 import type { GameSystem } from '../System.js';
+import { drawnHeight } from '../../render/sceneScale.js';
 
 const cleanup = new Disposables();
 
@@ -97,7 +98,7 @@ export const atmosphereSystem: GameSystem = {
       }
       ctx.headlights.track(ctx.moment?.lampTarget ?? lampSubject(ctx));
       ctx.headlights.update(f.renderPosition ?? sub.position, f.forward, f.dt, day);
-      ctx.snow.update(rig.camera, f.atmo, f.dt, renderer.domElement.height, ctx.presets.current);
+      ctx.snow.update(rig.camera, f.atmo, f.dt, drawnHeight(renderer), ctx.presets.current);
       ctx.water.update(rig.camera.position.y, sub.position, f.elapsed, f.fog, rig.camera.position);
       if (ctx.headlights.shadows && (sweepIn -= f.dt) <= 0) {
         sweepIn = SHADOW_SWEEP_S;

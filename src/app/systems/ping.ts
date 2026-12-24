@@ -17,6 +17,7 @@ import type { GameContext } from '../context.js';
 import { Disposables } from '../Disposables.js';
 import { press } from './discovery.js';
 import type { GameSystem } from '../System.js';
+import { drawnHeight } from '../../render/sceneScale.js';
 
 const cleanup = new Disposables();
 const helper = new Helper();
@@ -208,7 +209,7 @@ export const pingSystem: GameSystem = {
       OPTICS[11] = PING.reachM;
       const quiet = !!ctx.moment?.quiet;
       glints.points.visible = !revealing && !quiet && !ctx.photoMode.active;
-      glints.update(ping.answers, f.elapsed, ctx.renderer.domElement.height);
+      glints.update(ping.answers, f.elapsed, drawnHeight(ctx.renderer));
       rig.camera.updateMatrixWorld();
       const active = subject(ctx);
       const view = discovery.scanner.view;

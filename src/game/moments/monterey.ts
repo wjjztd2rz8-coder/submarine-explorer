@@ -13,6 +13,7 @@ import { VIEW_GLSL } from '../../shaders/underwater.js';
 import { NOISE_GLSL } from '../../world/props/finds/material.js';
 import { lcg32 } from '../../util/rng.js';
 import { placeBoat, poiAt, type Moment, type Stage } from './types.js';
+import { drawnHeight } from '../../render/sceneScale.js';
 
 /** Down-canyon here: from the head at Moss Landing toward the west, a little south. */
 const FLOW = new THREE.Vector3(-0.97, 0, 0.24).normalize();
@@ -245,7 +246,7 @@ export function avalanche(): Moment {
         uniforms.uInside.value = inside;
         uniforms.uBoat.value.copy(f.renderPosition ?? s.ctx.sub.position);
         uniforms.uScale.value =
-          renderer.domElement.height / (2 * Math.tan((rig.camera.fov * Math.PI) / 360));
+          drawnHeight(renderer) / (2 * Math.tan((rig.camera.fov * Math.PI) / 360));
       }
       if (silt > 0.002 && !hidden && f.atmo) {
         // Brown-out: the water itself is the sediment.

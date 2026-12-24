@@ -9,6 +9,7 @@ import { latLonToWorld } from '../../util/geo.js';
 import { PresetSystem } from '../../world/presets/Presets.js';
 import { Disposables } from '../Disposables.js';
 import type { GameSystem } from '../System.js';
+import { drawnHeight } from '../../render/sceneScale.js';
 
 const cleanup = new Disposables();
 
@@ -49,7 +50,7 @@ export const presetsSystem: GameSystem = {
         f.steps * f.fixedDt * sub.simSpeed,
         f.atmo,
         rig.camera,
-        renderer.domElement.height,
+        drawnHeight(renderer),
         f.elapsed,
       );
     },

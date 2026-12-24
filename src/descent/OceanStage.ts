@@ -21,6 +21,7 @@ import { waterColour } from './daylight.js';
 import { OceanView } from './OceanView.js';
 import type { ReliefPlace, Reliefs } from './Reliefs.js';
 import type { SubActor } from './SubActor.js';
+import { drawnPixelRatio } from '../render/sceneScale.js';
 
 /** The boat at the surface hangs this far under it (m). */
 export const SUB_DRAFT_M = 3.2;
@@ -248,7 +249,7 @@ export class OceanStage {
   }
 
   resize(): void {
-    this.view.resize(window.innerWidth, window.innerHeight, this.renderer.getPixelRatio());
+    this.view.resize(window.innerWidth, window.innerHeight, drawnPixelRatio(this.renderer));
   }
 
   /** Advance everything from `view.frame` and the camera, which the caller has set. */

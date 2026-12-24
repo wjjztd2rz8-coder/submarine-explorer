@@ -15,6 +15,7 @@ import { initializeProgressMenus } from './systems/progress.js';
 import { settingsSystem } from './systems/settings.js';
 import { createLineSystem } from './systems/line.js';
 import { createQualitySystem } from './systems/quality.js';
+import { sizeCanvas } from '../render/sceneScale.js';
 
 /** Home needs the Line, its water and the dialogs: no tile, vehicle or dive simulation. */
 export function createHomeSystems(): GameSystem<
@@ -83,7 +84,7 @@ export function createHomeSystems(): GameSystem<
       init(ctx) {
         ctx.renderStats = { calls: 0, triangles: 0 };
         const resize = () => {
-          ctx.renderer.setSize(window.innerWidth, window.innerHeight, false);
+          sizeCanvas(ctx.renderer);
           const scale = uiScaleFactors(window.innerWidth, ctx.save.get().uiScale);
           document.documentElement.style.setProperty('--ui-auto-scale', String(scale.auto));
           document.documentElement.style.setProperty('--ui-user-scale', String(scale.user));

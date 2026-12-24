@@ -242,8 +242,8 @@ export function resolveQuality(
   };
 }
 
-/** A rejected upper ratio is retried only when the lower ratio now runs this much faster than before. */
-const REJECTED_RETRY_FACTOR = 0.8;
+/** A ratio that has proved too heavy this often is not tried again: one retry, for a passing load. */
+const TRIES = 2;
 
 /** Displays quicker than this (ms a frame) get their own budget; 120 fps is the most asked for. */
 const FAST_DISPLAY_MS = 14;
@@ -264,12 +264,9 @@ const DISPLAY_SAMPLES = 64;
  * Hysteresis: stepping down needs the smoothed frame time over
  * `budget x overBudgetFactor` for `downHoldS`; stepping up needs it under
  * `budget x headroomFactor` for `upHoldS`, and after each change the
- * controller waits `cooldownS`. If a step up is followed by a step down
- * within `4 x upHoldS`, the next step up waits twice as long (up to 60 s),
- * so an unstable ratio is not retried every few seconds. The rejected upper
- * ratio is also remembered with the lower-ratio frame time at the time; it is
- * only retried once that frame time has dropped materially, so a stable
- * ratio-dependent workload settles instead of cycling between two ratios.
+ * controller waits `cooldownS`. At a capped rate a frame time cannot show how
+ * much room is left, so a step up is a guess: a ratio that has been stepped
+ * down from twice is given up for the rest of the dive.
  *
  * The display's own rate shows in the shortest frames that keep coming. On a
  * 120 Hz screen the budget is that screen's frame, but only a fifth of the
@@ -282,12 +279,9 @@ export class DynamicResolution {
   private overS = 0;
   private underS = 0;
   private cooldownS = 0;
-  private upHoldS: number;
-  private sinceUpS = Infinity;
-  /** Smoothed frame time at the ratio below the last up-step. */
-  private emaBeforeUp = 0;
-  /** An upper ratio a recent up-step showed to be too heavy, and the lower-ratio frame time then. */
-  private rejected: { ratio: number; lowerMs: number } | null = null;
+  /** How often each ratio has been too heavy, and the lowest one given up. */
+  private readonly failures = new Map<number, number>();
+  private givenUp = Infinity;
 
   private readonly recent: number[] = [];
   private recentAt = 0;
@@ -296,6 +290,7 @@ export class DynamicResolution {
   private quickMs = Infinity;
   /** Seconds until the fast display's rate may be tried again. */
   private fastHoldS = 0;
+  private fastFailures = 0;
 
   constructor(
     private readonly cfg: DynamicResolutionConfig,
@@ -303,7 +298,6 @@ export class DynamicResolution {
     readonly maxRatio: number,
   ) {
     this.ratio = maxRatio;
-    this.upHoldS = cfg.upHoldS;
   }
 
   /** The pixel ratio currently in force. */
@@ -342,7 +336,6 @@ export class DynamicResolution {
     if (this.fastHoldS > 0 && this.quickMs < this.displayMs * 1.2) this.fastHoldS -= dtS;
     const k = 1 - Math.exp(-dtS / Math.max(1e-3, this.cfg.smoothingS));
     this.ema = this.ema === 0 ? frameMs : this.ema + (frameMs - this.ema) * k;
-    this.sinceUpS += dtS;
     if (this.cooldownS > 0) {
       this.cooldownS -= dtS;
       return null;
@@ -362,33 +355,23 @@ export class DynamicResolution {
     }
     if (fast && this.overS >= this.cfg.downHoldS && this.ratio <= floor + 1e-6) {
       if (this.ema > this.displayMs * OUT_OF_REACH) {
-        this.fastHoldS = FAST_RETRY_S;
+        this.fastHoldS = ++this.fastFailures < TRIES ? FAST_RETRY_S : Infinity;
         this.overS = 0;
-        this.rejected = null;
-        this.upHoldS = this.cfg.upHoldS;
-        this.sinceUpS = Infinity;
+        this.failures.clear();
+        this.givenUp = Infinity;
       }
       return null;
     }
     if (this.overS >= this.cfg.downHoldS && this.ratio > floor + 1e-6) {
-      if (this.sinceUpS < this.cfg.upHoldS * 4) {
-        this.upHoldS = Math.min(60, this.upHoldS * 2);
-        this.rejected = { ratio: this.ratio, lowerMs: this.emaBeforeUp };
-      }
+      const failures = (this.failures.get(this.ratio) ?? 0) + 1;
+      this.failures.set(this.ratio, failures);
+      if (failures >= TRIES) this.givenUp = Math.min(this.givenUp, this.ratio);
       return this.apply(Math.max(floor, this.ratio - this.cfg.step));
     }
-    if (this.underS >= this.upHoldS && this.ratio < this.maxRatio - 1e-6) {
+    if (this.underS >= this.cfg.upHoldS && this.ratio < this.maxRatio - 1e-6) {
       const next = Math.min(this.maxRatio, this.ratio + this.cfg.step);
-      if (this.rejected && next >= this.rejected.ratio - 1e-6) {
-        if (this.ema > this.rejected.lowerMs * REJECTED_RETRY_FACTOR) {
-          this.underS = 0;
-          return null;
-        }
-        this.rejected = null;
-      }
-      this.sinceUpS = 0;
-      this.emaBeforeUp = this.ema;
-      return this.apply(next);
+      if (next < this.givenUp - 1e-6) return this.apply(next);
+      this.underS = 0;
     }
     return null;
   }
