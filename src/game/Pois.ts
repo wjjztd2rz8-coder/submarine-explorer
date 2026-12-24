@@ -72,6 +72,8 @@ export interface PlacedPoi {
   primary: boolean;
   guideEntry: string | null;
   position: Vector3;
+  /** A visible point of the thing itself, once its model stands; `position` may lie under it. */
+  mark?: Vector3;
   /** Scan radius, metres. */
   radius: number;
   minDepthM?: number;

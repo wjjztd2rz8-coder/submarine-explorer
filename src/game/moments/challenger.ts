@@ -45,7 +45,9 @@ export function touchdown(): Moment {
   const q = new THREE.Vector3();
   const look = new THREE.Vector3();
   const mud = new THREE.Vector3();
-  const from = new THREE.Quaternion();
+  const swing = new THREE.Quaternion();
+  const arm = new THREE.Vector3();
+  const aim = new THREE.Vector3();
   const size = new THREE.Vector3();
   const turn = new THREE.Quaternion();
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -203,10 +205,18 @@ export function touchdown(): Moment {
       mud.y = lerp(ground(pool) + 1, boat.y, 0.3);
       look.lerp(mud, k);
       const own = (s.calm ? 1 : smooth(s.t, 0, 2.6)) * (1 - smooth(still, 16.4, 18.8));
-      from.copy(camera.quaternion);
-      camera.position.lerp(q, own);
-      camera.lookAt(look);
-      camera.quaternion.copy(from.slerp(camera.quaternion, own));
+      // Round the boat, never past her: the direction swings, the distance eases, the aim follows.
+      const near = arm.copy(camera.position).sub(boat).length();
+      const far = q.sub(boat).length();
+      aim.set(0, 0, -near).applyQuaternion(camera.quaternion).add(camera.position).lerp(look, own);
+      turn.setFromUnitVectors(arm.normalize(), q.normalize());
+      swing.identity().slerp(turn, own);
+      camera.position
+        .copy(arm.applyQuaternion(swing))
+        .multiplyScalar(lerp(near, far, own))
+        .add(boat);
+      camera.position.y = Math.max(camera.position.y, ground(camera.position) + 1.6);
+      camera.lookAt(aim);
     },
     draw(s, f, hidden) {
       const running = clock > 0 && !over;

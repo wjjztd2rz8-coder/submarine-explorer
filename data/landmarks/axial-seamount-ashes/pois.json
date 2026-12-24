@@ -70,7 +70,7 @@
       "sources": ["https://interactiveoceans.washington.edu/research-sites/axial-caldera/ashes"],
       "note": "Hell, Phoenix and Virgin are documented ASHES chimneys, generally under 4 m tall. Virgin Mound is a separate sub-metre anhydrite spire. This smaller-chimney marker's grouping and offset are authored choices; UW describes most field activity within an area about 60-80 m across.",
       "reveal": {
-        "distance_m": 4.2,
+        "distance_m": 6.6,
         "elevation_deg": 9,
         "azimuth_deg": 10,
         "sweep_deg": 18,
@@ -96,8 +96,8 @@
       ],
       "note": "Real GMRT terrain, about 1,508 m deep and about 130 m west of Mushroom, on the lower part of the rise from ~1,540 m at the vents to ~1,416 m some 300 m west, a slope consistent with the caldera's western boundary fault -- OOI states ASHES sits 'near the base of the western caldera wall' and 'about 130 m east of the caldera boundary fault'. Moved 2026-11 from the top of the rise (the +300 m point, 1,416 m) so the dive does not have to climb 125 m. The exact fault trace itself is not resolved at this tile's ~43-61 m cell size, so this POI marks the rising wall terrain rather than a specific scarp line.",
       "reveal": {
-        "distance_m": 34,
-        "elevation_deg": 5,
+        "distance_m": 48,
+        "elevation_deg": 8,
         "azimuth_deg": 130,
         "sweep_deg": 16
       }

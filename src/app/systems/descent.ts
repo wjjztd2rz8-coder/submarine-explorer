@@ -131,6 +131,10 @@ export function createDescentSystem(): GameSystem {
       void prepare(ctx, fall);
     },
     frame: {
+      'gate.shell': (f, ctx) => {
+        // Nobody steers, looks round or zooms until the dive is handed over.
+        if (ctx.fall && !handed) f.frozen = true;
+      },
       'gate.input': (f, ctx) => {
         const { fall } = ctx;
         if (!fall || handed) return;

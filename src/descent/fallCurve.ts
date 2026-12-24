@@ -26,13 +26,14 @@ const DEEPEST = 10935;
 
 export function fallShape(depthM: number, { repeat, calm }: FallKind): FallShape {
   const shallow = depthM < 200;
-  const full = shallow ? 14 : 24 + 21 * Math.sqrt(Math.min(1, depthM / DEEPEST));
+  const full = shallow ? 12.5 : 24 + 21 * Math.sqrt(Math.min(1, depthM / DEEPEST));
   const seconds = calm ? 11 : repeat ? Math.max(shallow ? 7 : 10, full * 0.4) : full;
-  const approachS = calm ? 3.5 : repeat ? 4.6 : shallow ? 9.5 : 7.4;
+  // Once the site shows, the fall is nearly done: a boat that hangs there reads as one to be steered.
+  const approachS = shallow ? 3.2 : repeat || calm ? 3.5 : 4.4;
   return {
     seconds,
-    approachS: Math.min(approachS, seconds * 0.7),
-    approachM: clamp(depthM * 0.4, 20, repeat || calm ? 70 : 110),
+    approachS,
+    approachM: clamp(depthM * 0.32, 14, repeat || calm ? 60 : 90),
   };
 }
 
@@ -43,6 +44,8 @@ export function shownSpeed(metresPerSecond: number): number {
 }
 
 const STEP = 1 / 30;
+/** 2 would glide to a halt over seconds; nearer 1 the boat keeps its speed and then arrives. */
+const BRAKE = 1.4;
 
 export class FallCurve {
   readonly seconds: number;
@@ -59,7 +62,7 @@ export class FallCurve {
     this.seconds = shape.seconds;
     this.approachAt = shape.seconds - shape.approachS;
     const keys = this.keys();
-    const slopes = monotoneSlopes(keys, 0, (2 * shape.approachM) / shape.approachS);
+    const slopes = monotoneSlopes(keys, 0, (BRAKE * shape.approachM) / shape.approachS);
     const n = Math.ceil(this.seconds / STEP) + 1;
     this.depths = new Float64Array(n);
     this.flows = new Float64Array(n);
@@ -111,9 +114,10 @@ export class FallCurve {
     );
   }
 
-  /** Metres above the arrival pose: steady braking to a stop. */
+  /** Metres above the arrival pose: still sinking to the eye until the last moment, then stopped. */
   heightAt(t: number): number {
-    return this.shape.approachM * (1 - clamp01((t - this.approachAt) / this.shape.approachS)) ** 2;
+    const left = 1 - clamp01((t - this.approachAt) / this.shape.approachS);
+    return this.shape.approachM * left ** BRAKE;
   }
 
   depthAt(t: number): number {

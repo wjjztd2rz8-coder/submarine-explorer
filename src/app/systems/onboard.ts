@@ -176,8 +176,9 @@ export function createOnboardSystem(): GameSystem {
           })
         )
           learned();
-        // A signature moment says for itself what to press.
-        const visible = running && !document.body.dataset.moment ? cues.visible : [];
+        // A signature moment says for itself what to press; the end-of-dive question has the same spot.
+        const quiet = !!document.body.dataset.moment || !!ctx.missionRouter?.asking;
+        const visible = running && !quiet ? cues.visible : [];
         view?.show(visible, words(device));
 
         const guidance = ctx.guidance;

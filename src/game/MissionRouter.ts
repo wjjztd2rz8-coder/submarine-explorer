@@ -391,6 +391,11 @@ export class MissionRouter {
     });
   }
 
+  /** "N more to find here" is asking its question. */
+  get asking(): boolean {
+    return this.panel.bannerOpen;
+  }
+
   /** "Keep exploring": close the banner, or the debrief, and carry on diving. */
   keepExploring(): void {
     this.clearBanner();

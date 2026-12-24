@@ -271,3 +271,8 @@ Liked: E controls, the closing picture, surfaces up close, the Start button is a
 - The owner linked their MacBook Air. W24 (Opus) measures freezes there; W19 fixes from its findings, and each step is measured on the Mac. At the end, remove what we left on the Mac.
 - W21 (Neon, all words checked and rewritten) published after gate18 (Axial, Beebe, Challenger; Titanic touch; 0 errors).
 - Known, live: ragged ping lines on the far seabed when the resolution is scaled down (from the black flash fix). Fixed on W19's branch (`ffa9168d`), being measured on the Mac.
+- W20 (locked fall, hand-over, calm camera, find framing, home entrances) published after gate19 (Titanic, Monterey, Hudson, Bismarck, Kamaʻehuakanaloa, Blue Hole; Titanic touch; five moments; 0 errors). Small windows: key cues still overlap the boat.
+- W19 finished on its branch (`8d42ef32`); waits for W24's Mac numbers. W23 (surfaces) running.
+- W19 part 2 (warm-up spread, no pop-in, clean scaled picture, Safari sharpness, Copy report) published after gate20 (Titanic, Blue Hole, Endurance, Lost City, Hunga, Hudson; Blue Hole touch; 0 errors).
+- W24 on the Mac (M4 Air): one heavy lit shader costs about 130 ms to link and 70 ms on its first draw; 18 per dive. Time lost in the fall, before to after: Chromium 0.65 to 0.25 s, WebKit 1.28 to 1.05, Firefox 2.88 to 2.60 (Titanic). Next, W19 part 3: a third as many heavy shaders, half the size, built behind a still dark screen at the click; Titanic 39 to 25 s from click to control, Blue Hole 12 s.
+- Owner's Mac: remove `.prof/` and the worktree there at the end.

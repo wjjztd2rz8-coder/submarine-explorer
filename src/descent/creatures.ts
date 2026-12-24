@@ -15,6 +15,7 @@ import { clamp01, smoothstep } from '../util/math.js';
 import type { Pause } from '../util/pace.js';
 import { inSlices } from '../util/slices.js';
 import { daylight } from './daylight.js';
+import { hazeIn } from './hazeIn.js';
 import type { OceanView } from './OceanView.js';
 
 export interface Drifter {
@@ -125,6 +126,8 @@ export class Creatures {
   private readonly euler = new THREE.Euler(0, 0, 0, 'YXZ');
   private readonly scale = new THREE.Vector3();
   private time = 0;
+  /** Seconds each has been on stage; they come in from the haze one after another. */
+  private age = 0;
 
   constructor(
     private readonly view: OceanView,
@@ -202,6 +205,7 @@ export class Creatures {
     flowAt: ((depthM: number) => number) | null,
   ): void {
     this.time += dt;
+    this.age += dt;
     const { frame, camera, fog } = this.view;
     fog.color.setRGB(water.r, water.g, water.b);
     const day = daylight(frame.origin - camera.position.y);
@@ -209,7 +213,7 @@ export class Creatures {
     const camDepth = frame.origin - camera.position.y;
     const span = frame.reach * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const halfW = (span / 2) * camera.aspect;
-    for (const p of this.placed) {
+    for (const [n, p] of this.placed.entries()) {
       const { def, mesh } = p;
       let near: number;
       const inFall = frame.fall > 0.5;
@@ -264,7 +268,8 @@ export class Creatures {
           0.18 * Math.sin(this.time * 0.31),
         );
       const wanted = inFall ? def.length : def.size * span;
-      const scale = wanted / p.unit;
+      const here = clamp01((this.age - (n % 5) * 0.5) / 3);
+      const scale = (wanted / p.unit) * hazeIn(this.position, camera.position, here);
       const night = 1 - smoothstep(0.02, 0.35, daylight(def.depthM));
       mesh.glowUniform.value = mesh.baseGlow * night;
       const life = mesh.life.array as Float32Array;

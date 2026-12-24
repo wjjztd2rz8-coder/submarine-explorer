@@ -1,13 +1,13 @@
 /**
  * The Fall: from the surface down the line to a site, while the site loads behind the water.
  *
- * The controller owns time, input and the camera. It starts on the picture the Line left, runs on the
+ * The controller owns time and the camera; the player can only skip it. It starts on the picture the Line left, runs on the
  * ocean stage, and for the last hundred metres hands over to the real scene: the game's descent system
  * (`app/systems/descent.ts`) reads `height`, `settle` and `oceanAlpha` and draws the site underneath.
  */
 import * as THREE from 'three';
 import type { EventBus } from '../core/EventBus.js';
-import { clamp, clamp01, smoothstep } from '../util/math.js';
+import { clamp01, smoothstep } from '../util/math.js';
 import { FallScreen } from '../ui/FallScreen.js';
 import { waterColour } from './daylight.js';
 import { FallCurve, fallShape, shownSpeed } from './fallCurve.js';
@@ -27,8 +27,6 @@ export interface FallOptions {
   memorial?: string | undefined;
   /** From the Line: the depth and height of water it was showing. Absent on a direct entry. */
   from?: { depthM: number; spanM: number } | undefined;
-  /** First fall ever: say what the controls are. */
-  first: boolean;
 }
 
 /** The game's camera seen from the sub, with the sub's heading taken out. */
@@ -41,33 +39,26 @@ export interface ArrivalView {
 }
 
 const SEEN_KEY = 'bathyline.milestones.v1';
-const HELD_KEYS = new Set(['Space', 'ArrowDown', 'KeyS', 'ControlLeft', 'ControlRight', 'KeyC']);
-const LOOK_KEYS: Record<string, readonly [number, number]> = {
-  ArrowLeft: [-1, 0],
-  KeyA: [-1, 0],
-  ArrowRight: [1, 0],
-  KeyD: [1, 0],
-  ArrowUp: [0, 1],
-  KeyW: [0, 1],
-};
 /** Seconds the ocean and the real site overlap. */
-const CROSSFADE_S = 1.5;
+const CROSSFADE_S = 1.2;
 const SKIP_S = 0.35;
 /** A passing line starts early, so its depth and the readout agree while it is being read. */
 const PASS_LEAD_S = 1.5;
-const FASTER = 3.2;
 const DEG = Math.PI / 180;
 
-/** Camera keys round the boat: seconds share of the ocean phase, azimuth off the stern, elevation, distance. */
-const SHOTS: ReadonlyArray<readonly [number, number, number, number]> = [
-  [0, 128, -17, 62],
-  [0.2, 104, -13, 50],
-  [0.34, 70, -4, 50],
-  [0.5, 40, 10, 58],
-  // The middle of the dark: one small lit thing in a great deal of nothing.
-  [0.68, 20, 28, 124],
-  [0.86, 62, 8, 50],
+/**
+ * The one shot of the fall: share of the ocean phase, azimuth off the stern, elevation, distance. It
+ * turns one way only, from under the bow at the surface to the stern, where the dive's own view is.
+ */
+const SHOT: ReadonlyArray<readonly [number, number, number, number]> = [
+  [0, 122, -15, 60],
+  [0.3, 94, -6, 54],
+  [0.65, 58, 8, 68],
+  [1, 34, 15, 58],
 ];
+/** Seconds before the site shows in which the shot closes on the dive's own view. */
+const CLOSING_S = 3;
+const CLOSING_SHALLOW_S = 1.8;
 
 export class Fall {
   active = true;
@@ -79,7 +70,6 @@ export class Fall {
   private clock = 0;
   private readonly preroll: number;
   private rate = 1;
-  private hold = 0;
   private skipAt: number | null = null;
   private skipBlack = 0;
   private arrival: ArrivalView | null = null;
@@ -88,12 +78,7 @@ export class Fall {
   private milestones: TimedMilestone[] = [];
   private nextMilestone = 0;
   private lastDepth = 0;
-  private readonly held = new Set<string>();
-  private pointer: { id: number; x: number; y: number; at: number; moved: boolean } | null = null;
   private padDown = true;
-  /** Player's look, on top of the authored camera. */
-  private readonly look = { az: 0, el: 0, goalAz: 0, goalEl: 0 };
-  private readonly disposers: Array<() => void> = [];
   private readonly relative = new THREE.Vector3();
   private readonly shotPosition = new THREE.Vector3();
   private readonly shotRotation = new THREE.Quaternion();
@@ -116,12 +101,10 @@ export class Fall {
       depthM: site.depthM,
       memorial: repeat ? undefined : options.memorial,
       shallow: this.shallow,
-      hint: options.first,
       onSkip: () => this.skip(),
       onKeyDown: (e) => this.onKeyDown(e),
     });
     if (stage.sub) stage.sub.yaw = STAGE_YAW;
-    this.listen();
     void loadMilestones().then((all) => {
       const seen = readSeen();
       const slow = repeat ? 3 : 3.7;
@@ -162,8 +145,7 @@ export class Fall {
   /** How much of the ocean still lies over the real scene. */
   get oceanAlpha(): number {
     if (!this.arrival) return 1;
-    const over = this.curve.shape.approachS < 4 ? 2.2 : CROSSFADE_S;
-    return 1 - smoothstep(0, 1, (this.t - this.curve.approachAt) / over);
+    return 1 - smoothstep(0, 1, (this.t - this.curve.approachAt) / CROSSFADE_S);
   }
   /** Black over everything, for a skip. */
   get blackout(): number {
@@ -178,10 +160,9 @@ export class Fall {
     const left =
       1 - smoothstep(0, 1, (this.t - this.curve.approachAt) / this.curve.shape.approachS);
     const authored = this.options.calm ? 0 : left;
-    const closing = 1 - smoothstep(0.55, 1, 1 - left);
-    out.az = 24 * DEG * authored + this.look.az * closing;
+    out.az = 14 * DEG * authored;
     // In shallow water there is no room above the boat to look down from.
-    out.el = (this.shallow ? 0 : 21 * DEG) * authored + this.look.el * closing;
+    out.el = (this.shallow ? 0 : 5 * DEG) * authored;
     return out;
   }
 
@@ -205,7 +186,7 @@ export class Fall {
     // Building the site can hold a frame up; the fall waits rather than jumps.
     const dt = Math.min(rawDt, 1 / 24);
     this.clock += dt;
-    this.readPad(dt);
+    this.readPad();
     this.advance(dt);
     const { curve, options } = this;
     const t = Math.max(0, this.t);
@@ -235,7 +216,7 @@ export class Fall {
     f.veil = options.from ? 0 : 1 - smoothstep(0, 0.9, this.clock);
     this.stage.view.veilColor.setHex(0x01050a);
     this.stage.view.lineTop = -7;
-    this.aim(dt, dive);
+    this.aim(dive);
     const sub = this.stage.sub;
     if (sub) {
       sub.yaw = STAGE_YAW;
@@ -247,7 +228,6 @@ export class Fall {
     this.stage.update(dt, {
       flowAt: calm || this.shallow ? undefined : (d) => curve.flowAt(curve.timeAt(d)),
       tilt: calm ? 0 : -0.17 * smoothstep(0, 3, this.t) * this.tiltLeft() * settle,
-      sway: calm ? 0 : Math.sin(this.clock * 0.7) * 0.025 * this.tiltLeft(),
     });
 
     this.report(depth, speed);
@@ -255,7 +235,6 @@ export class Fall {
       depthM: depth,
       progress: this.t / curve.seconds,
       seconds: this.clock - this.preroll,
-      fast: this.hold,
       leaving: this.t > curve.approachAt + curve.shape.approachS * 0.62 || this.skipAt !== null,
       light: waterColour(depth).b / 0.64,
       memorial: this.t > curve.approachAt - 5 && this.t < curve.approachAt + 0.4,
@@ -269,6 +248,10 @@ export class Fall {
     return 1 - smoothstep(this.curve.approachAt - 2.6, this.curve.approachAt - 0.2, this.t);
   }
 
+  private get closingS(): number {
+    return this.shallow ? CLOSING_SHALLOW_S : CLOSING_S;
+  }
+
   private advance(dt: number): void {
     const { curve } = this;
     if (this.skipAt !== null) {
@@ -279,37 +262,22 @@ export class Fall {
       }
       return;
     }
-    const pressed =
-      [...this.held].some((k) => HELD_KEYS.has(k)) ||
-      (!!this.pointer && !this.pointer.moved && this.clock - this.pointer.at > 0.16) ||
-      this.padFast;
-    this.hold += ((pressed ? 1 : 0) - this.hold) * (1 - Math.exp(-dt * 5));
-    const inApproach = this.t > curve.approachAt;
-    let rate = 1 + this.hold * ((inApproach ? 1.9 : FASTER) - 1);
-    if (this.t < 0) rate = 1;
-    // Still loading: ease towards the last of the dark and hang there, never stop dead.
-    if (!this.arrival) rate = Math.min(rate, Math.max(0, (curve.approachAt - 0.25 - this.t) / 2.4));
-    this.rate = rate < this.rate ? Math.max(rate, this.rate - dt * 6) : rate;
-    if (!this.arrival) this.t = Math.min(this.t + dt * this.rate, curve.approachAt - 0.05);
-    else this.t += dt * this.rate;
+    // Still loading: ease towards the last of the open water and hang there, never stop dead. The shot
+    // only closes on the site's own view once that is known, so it never has to jump to it.
+    const last = curve.approachAt - this.closingS;
+    const rate = this.arrival ? 1 : clamp01((last - this.t) / 2.4);
+    this.rate = rate < this.rate ? rate : Math.min(rate, this.rate + dt * 0.8);
+    this.t += dt * this.rate;
   }
 
-  private aim(dt: number, dive: number): void {
-    const { look, curve, options, stage } = this;
+  private aim(dive: number): void {
+    const { curve, options, stage } = this;
     const { camera, frame } = stage.view;
-    for (const code of this.held) {
-      const k = LOOK_KEYS[code];
-      if (k) this.turnBy(k[0] * dt * 1.5, k[1] * dt * 1.1);
-    }
-    const ease = 1 - Math.exp(-dt * 7);
-    look.az += (look.goalAz - look.az) * ease;
-    look.el += (look.goalEl - look.el) * ease;
-
     const portrait = camera.aspect < 1;
     const share = options.calm ? 0.45 : clamp01(this.t / Math.max(1, curve.approachAt));
     const shot = shotAt(share);
-    const az = shot[0] * DEG + look.az;
-    const el = clamp(shot[1] * DEG + look.el, -70 * DEG, 78 * DEG);
+    const az = shot[0] * DEG;
+    const el = shot[1] * DEG;
     const distance = shot[2] * (portrait ? 1.42 : 1);
     this.shotPosition.set(
       Math.sin(az) * Math.cos(el) * distance,
@@ -325,7 +293,7 @@ export class Fall {
 
     // The last seconds of the ocean settle on exactly what the game's camera will show.
     if (this.arrival) {
-      const blend = smoothstep(curve.approachAt - 3.6, curve.approachAt - 0.05, this.t);
+      const blend = smoothstep(curve.approachAt - this.closingS, curve.approachAt, this.t);
       if (blend > 0) {
         const turned = this.settle({ az: 0, el: 0 });
         const goal = applySettle(this.arrival, turned, this.goal, this.turn);
@@ -391,97 +359,33 @@ export class Fall {
   private finish(): void {
     if (!this.active) return;
     this.active = false;
-    this.releaseHeldKeys();
     this.screen.leave(this.skipBlack);
-    for (const d of this.disposers.splice(0)) d();
     this.bus.emit('descent:arrive', { site: this.siteId });
   }
 
   // ------------------------------------------------------------ input
 
-  private turnBy(az: number, el: number): void {
-    this.look.goalAz = clamp(this.look.goalAz + az, -Math.PI, Math.PI);
-    this.look.goalEl = clamp(this.look.goalEl + el, -1.3, 1.3);
-  }
-
   private onKeyDown(e: KeyboardEvent): void {
     if (e.code === 'Enter' || e.code === 'NumpadEnter') {
       if (!e.repeat) this.skip();
-    } else if (HELD_KEYS.has(e.code) || LOOK_KEYS[e.code]) this.held.add(e.code);
-    else return;
-    e.preventDefault();
+      e.preventDefault();
+    } else if (e.ctrlKey || e.metaKey || e.altKey) return;
+    // Nothing steers on the way down.
+    else if (/^(Arrow|Space|Page)/.test(e.code)) e.preventDefault();
     e.stopPropagation();
   }
 
-  private padFast = false;
-  private readPad(dt: number): void {
+  private readPad(): void {
     const pad = navigator.getGamepads?.().find((p) => p?.connected);
-    this.padFast = !!pad && !!(pad.buttons[0]?.pressed || pad.buttons[7]?.pressed);
     if (!pad) return;
-    const dead = (v: number | undefined): number => (Math.abs(v ?? 0) > 0.18 ? v! : 0);
-    this.turnBy(dead(pad.axes[2]) * dt * 1.8, -dead(pad.axes[3]) * dt * 1.3);
     const skip = !!(pad.buttons[1]?.pressed || pad.buttons[9]?.pressed);
     // A button already down when the fall began belongs to the menu.
     if (skip && !this.padDown) this.skip();
     this.padDown = skip;
   }
 
-  private listen(): void {
-    const { root } = this.screen;
-    const on = <K extends keyof WindowEventMap>(
-      target: Window | HTMLElement,
-      type: K,
-      handler: (e: WindowEventMap[K]) => void,
-    ): void => {
-      target.addEventListener(type, handler as EventListener);
-      this.disposers.push(() => target.removeEventListener(type, handler as EventListener));
-    };
-    on(root, 'pointerdown', (e) => {
-      if (this.pointer || (e.target as HTMLElement).closest('button')) return;
-      this.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, at: this.clock, moved: false };
-    });
-    on(window, 'pointermove', (e) => {
-      const p = this.pointer;
-      if (!p || p.id !== e.pointerId) return;
-      const dx = e.clientX - p.x;
-      const dy = e.clientY - p.y;
-      if (!p.moved && Math.hypot(dx, dy) < 9) return;
-      p.moved = true;
-      p.x = e.clientX;
-      p.y = e.clientY;
-      this.turnBy(-dx * 0.0052, dy * 0.0042);
-    });
-    const up = (e: PointerEvent): void => {
-      if (this.pointer?.id === e.pointerId) this.pointer = null;
-    };
-    on(window, 'pointerup', up);
-    on(window, 'pointercancel', up);
-    on(window, 'keyup', (e) => void this.held.delete(e.code));
-    on(window, 'blur', () => {
-      this.held.clear();
-      this.pointer = null;
-    });
-  }
-
-  /** A key still held at the handover must be pressed again before it steers the boat. */
-  private releaseHeldKeys(): void {
-    const waiting = new Set(this.held);
-    if (!waiting.size) return;
-    const swallow = (e: KeyboardEvent): void => {
-      if (!waiting.has(e.code)) return;
-      if (e.type === 'keyup') waiting.delete(e.code);
-      else e.stopImmediatePropagation();
-      if (waiting.size) return;
-      window.removeEventListener('keydown', swallow, true);
-      window.removeEventListener('keyup', swallow, true);
-    };
-    window.addEventListener('keydown', swallow, true);
-    window.addEventListener('keyup', swallow, true);
-  }
-
   dispose(): void {
     this.active = false;
-    for (const d of this.disposers.splice(0)) d();
     this.screen.dispose();
   }
 }
@@ -503,14 +407,25 @@ export function applySettle<T extends { position: THREE.Vector3; rotation: THREE
   return out;
 }
 
+/** The shot at a share of the ocean phase: a smooth curve through the keys that never stops between them. */
 function shotAt(share: number): [number, number, number] {
+  const slope = (k: number, c: 1 | 2 | 3): number => {
+    const a = SHOT[k - 1];
+    const b = SHOT[k + 1];
+    return a && b ? (b[c] - a[c]) / (b[0] - a[0]) : 0;
+  };
   let i = 0;
-  while (i < SHOTS.length - 2 && share > SHOTS[i + 1]![0]) i++;
-  const a = SHOTS[i]!;
-  const b = SHOTS[i + 1]!;
-  const k = clamp01((share - a[0]) / (b[0] - a[0]));
-  const s = k * k * (3 - 2 * k);
-  return [a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s, a[3] + (b[3] - a[3]) * s];
+  while (i < SHOT.length - 2 && share > SHOT[i + 1]![0]) i++;
+  const a = SHOT[i]!;
+  const b = SHOT[i + 1]!;
+  const h = b[0] - a[0];
+  const s = clamp01((share - a[0]) / h);
+  const at = (c: 1 | 2 | 3): number =>
+    a[c] * (1 + 2 * s) * (1 - s) ** 2 +
+    slope(i, c) * h * s * (1 - s) ** 2 +
+    b[c] * s * s * (3 - 2 * s) +
+    slope(i + 1, c) * h * s * s * (s - 1);
+  return [at(1), at(2), at(3)];
 }
 
 function readSeen(): Set<string> {
