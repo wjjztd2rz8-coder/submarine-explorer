@@ -19,12 +19,16 @@ import { createSpeciesMesh, disposeSpeciesMesh, type SpeciesMesh } from './speci
 import { bodyLen } from './steer.js';
 import type { LifeTier, SpeciesDef } from './types.js';
 
+/** Beyond this many body lengths an animal draws in its far form. */
+const FAR_LENGTHS = 14;
+
 export class LifeRender {
   reduceMotion = false;
   readonly group = new THREE.Group();
   readonly sparks: Sparks;
   readonly meshes = new Map<string, SpeciesMesh>();
   private readonly counts = new Map<string, number>();
+  private readonly farCounts = new Map<string, number>();
   private readonly m4 = new Float32Array(16);
   private wakeAcc = 0;
   private dark = 0;
@@ -41,18 +45,22 @@ export class LifeRender {
   /** Draw calls this frame: visible species meshes, plus the sparks when any are live. */
   get drawCalls(): { species: number; sparks: number } {
     let species = 0;
-    for (const m of this.meshes.values()) if (m.mesh.visible) species++;
+    for (const m of this.meshes.values()) {
+      if (m.mesh.visible) species++;
+      if (m.far?.mesh.visible) species++;
+    }
     return { species, sparks: this.sparks.points.visible ? 1 : 0 };
   }
 
   /** Triangles drawn by the species meshes this frame. */
   get triangles(): number {
     let t = 0;
-    for (const m of this.meshes.values()) {
-      if (!m.mesh.visible) continue;
-      const idx = m.mesh.geometry.index;
-      t += ((idx ? idx.count : m.mesh.geometry.getAttribute('position').count) / 3) * m.mesh.count;
-    }
+    for (const m of this.meshes.values())
+      for (const mesh of [m.mesh, m.far?.mesh]) {
+        if (!mesh?.visible) continue;
+        const idx = mesh.geometry.index;
+        t += ((idx ? idx.count : mesh.geometry.getAttribute('position').count) / 3) * mesh.count;
+      }
     return t;
   }
 
@@ -64,9 +72,10 @@ export class LifeRender {
   ensure(def: SpeciesDef, sim: LifeSim): SpeciesMesh {
     let m = this.meshes.get(def.id);
     if (!m) {
-      m = createSpeciesMesh(def, this.tier.detail, sim.capacityOf(def));
+      m = createSpeciesMesh(def, this.tier.detail, sim.capacityOf(def), true);
       this.meshes.set(def.id, m);
       this.group.add(m.mesh);
+      if (m.far) this.group.add(m.far.mesh);
     }
     return m;
   }
@@ -148,22 +157,23 @@ export class LifeRender {
   ): void {
     this.dark = darkness(-sub.y);
     for (const k of this.counts.keys()) this.counts.set(k, 0);
+    for (const k of this.farCounts.keys()) this.farCounts.set(k, 0);
     const m4 = this.m4;
     for (const a of sim.pool) {
       if (!a.alive || a.fade <= 0.002) continue;
       const sm = this.ensure(a.def, sim);
       const id = a.def.id;
-      const i = this.counts.get(id) ?? 0;
-      if (i >= sm.capacity) continue;
-      this.counts.set(id, i + 1);
       const f = smoothstep(0, 1, a.fade);
       // Animals close to the eye shrink away instead of filling the view or clipping the lens.
       const len = a.def.size * a.def.visScale * a.scale;
-      const near = smoothstep(
-        Math.min(1.5 * len, 5),
-        Math.min(3.5 * len, 10),
-        Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z),
-      );
+      const away = Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z);
+      const near = smoothstep(Math.min(1.5 * len, 5), Math.min(3.5 * len, 10), away);
+      const far = sm.far && away > FAR_LENGTHS * Math.max(len, 1) ? sm.far : null;
+      const counts = far ? this.farCounts : this.counts;
+      const i = counts.get(id) ?? 0;
+      if (i >= sm.capacity) continue;
+      counts.set(id, i + 1);
+      const drawn = far ?? sm;
       const s = a.def.visScale * a.scale * Math.max(0.02, f * near);
       const cy = Math.cos(a.yaw);
       const sy = Math.sin(a.yaw);
@@ -190,8 +200,8 @@ export class LifeRender {
       m4[13] = a.def.archetype === 'sessile' ? a.y - 0.1 * s * Math.max(0.5, a.def.size) : a.y;
       m4[14] = a.z;
       m4[15] = 1;
-      sm.mesh.instanceMatrix.array.set(m4, i * 16);
-      sm.life.setXYZ(
+      drawn.mesh.instanceMatrix.array.set(m4, i * 16);
+      drawn.life.setXYZ(
         i,
         a.phase,
         0,
@@ -199,13 +209,16 @@ export class LifeRender {
       );
     }
     for (const [id, sm] of this.meshes) {
-      const n = this.counts.get(id) ?? 0;
-      sm.mesh.count = n;
-      sm.mesh.visible = n > 0;
-      if (n === 0) continue;
-      sm.mesh.instanceMatrix.needsUpdate = true;
-      sm.life.needsUpdate = true;
-      sm.glowUniform.value = sm.baseGlow * this.dark;
+      const show = (part: Pick<SpeciesMesh, 'mesh' | 'life'>, n: number): void => {
+        part.mesh.count = n;
+        part.mesh.visible = n > 0;
+        if (n === 0) return;
+        part.mesh.instanceMatrix.needsUpdate = true;
+        part.life.needsUpdate = true;
+        sm.glowUniform.value = sm.baseGlow * this.dark;
+      };
+      show(sm, this.counts.get(id) ?? 0);
+      if (sm.far) show(sm.far, this.farCounts.get(id) ?? 0);
     }
     if (this.reduceMotion) this.sparks.clear();
     else {
@@ -216,11 +229,14 @@ export class LifeRender {
 
   /** Hide and forget every animal (a teleport or restart). */
   clear(): void {
-    for (const m of this.meshes.values()) {
-      m.mesh.count = 0;
-      m.mesh.visible = false;
-    }
+    for (const m of this.meshes.values())
+      for (const mesh of [m.mesh, m.far?.mesh]) {
+        if (!mesh) continue;
+        mesh.count = 0;
+        mesh.visible = false;
+      }
     this.counts.clear();
+    this.farCounts.clear();
     this.sparks.clear();
   }
 

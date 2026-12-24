@@ -85,8 +85,10 @@ interface RampStop {
   b: number;
 }
 
-/** Chunks along each side of a block drawn as one mesh in the distance. */
+/** Chunks along each side of a block drawn as one mesh in the distance; fewer where chunks are heavy. */
 const FAR_BLOCK_CHUNKS = 4;
+const FAR_BLOCK_HEAVY_CHUNKS = 2;
+const HEAVY_CHUNK_TRIANGLES = 1500;
 
 export class Terrain {
   /** Add this to the scene. */
@@ -761,7 +763,8 @@ export class Terrain {
         : new TerrainChunk(options);
       this.group.add(chunk.mesh);
       this.chunks.push(chunk);
-      const blockCells = chunkCells * FAR_BLOCK_CHUNKS;
+      const heavy = chunk.lodTriangles[LOD_LEVELS - 1]! > HEAVY_CHUNK_TRIANGLES;
+      const blockCells = chunkCells * (heavy ? FAR_BLOCK_HEAVY_CHUNKS : FAR_BLOCK_CHUNKS);
       const block = `${Math.floor(c0 / blockCells)}|${Math.floor(r0 / blockCells)}`;
       const joined = this.blocks.get(block);
       if (joined) joined.push(chunk);
