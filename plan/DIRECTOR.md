@@ -230,3 +230,11 @@ Blue Hole hitches badly in its dive. The readout vanished during the dive.
 - W17 (Opus): volcanic outcrops at Hunga, Axial and Kamaʻehuakanaloa, Blake's coral hill. W18 (Neon): the seabed shader costs one 82 ms hitch in the Blue Hole fall, and one of 50 to 70 ms remains at the start of Titanic's.
 - After those: gate, release, then only fixes from the owner's play. No more new work.
 - W17 and W18 merged and published after gate14 (all 13 sites, Titanic touch, 0 errors). Neon slices the last set-piece builds (Hudson, Monterey, Titanic, the volcanoes). Then the final gate and State.
+
+### Dec 24: final release
+
+- Neon's last step merged and published after gate15: all 13 sites, Titanic touch, all five moments, 1,246 units, 0 errors.
+- Firefox on this box: worst frame 33 ms at Hudson and 38 ms at Kamaʻehuakanaloa (15-second dives); Neon measured 45 ms or less in the falls at six sites. One gap of up to 100 ms remains while loading, behind black.
+- Unproven: 120 fps on an M1 Mac; any sound by ear; a real browser sound block.
+- Known weak: Titanic's torn decks, Hunga's rim slope, Endurance small on arrival, a dark share picture when nothing was found.
+- From here: only fixes from the owner's play. No new work.
