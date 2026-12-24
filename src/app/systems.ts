@@ -11,6 +11,7 @@
 import { createRevealSystem } from './systems/reveal.js';
 export { ShaderKit } from '../world/shaderKit.js';
 import { createControlsSystem } from './systems/controls.js';
+import { createCloseViewSystem } from './systems/closeView.js';
 import { createDailySystem } from './systems/daily.js';
 import { createAscentSystem } from './systems/ascent.js';
 import { createDescentSystem } from './systems/descent.js';
@@ -95,6 +96,8 @@ export function createSystems(): GameSystem[] {
     createExploreSystem(),
     createRevealSystem(),
     createMomentsSystem(),
+    // Draws over the frame too, and freezes the dive under it.
+    createCloseViewSystem() as GameSystem,
     // Frame-only: `gate.input`.
     inputGateSystem,
   ];

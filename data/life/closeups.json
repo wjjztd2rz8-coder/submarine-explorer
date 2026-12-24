@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "note": "Words for the scan card and the close view (src/game/Animals.ts). Empty fields fall back to life.json. lengthM draws the size picture and must agree with life.json's length.",
+  "species": {
+    "blackfin-chromis": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.06
+    },
+    "rainbow-wrasse": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.16
+    },
+    "blue-tang": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.3
+    },
+    "french-grunt": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.3
+    },
+    "stoplight-parrotfish": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.64
+    },
+    "pacific-hake": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.6
+    },
+    "silver-hake": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.76
+    },
+    "nassau-grouper": {
+      "line": "",
+      "facts": [],
+      "lengthM": 1.2
+    },
+    "wreckfish": {
+      "line": "",
+      "facts": [],
+      "lengthM": 2
+    },
+    "rattail": {
+      "line": "",
+      "facts": [],
+      "lengthM": 1
+    },
+    "blob-sculpin": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.6
+    },
+    "cutthroat-eel": {
+      "line": "",
+      "facts": [],
+      "lengthM": 1.11
+    },
+    "mariana-snailfish": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.226
+    },
+    "reef-shark": {
+      "line": "",
+      "facts": [],
+      "lengthM": 2.5
+    },
+    "blue-shark": {
+      "line": "",
+      "facts": [],
+      "lengthM": 3
+    },
+    "sixgill-shark": {
+      "line": "",
+      "facts": [],
+      "lengthM": 5
+    },
+    "sperm-whale": {
+      "line": "",
+      "facts": [],
+      "lengthM": 16
+    },
+    "humpback-whale": {
+      "line": "",
+      "facts": [],
+      "lengthM": 18
+    },
+    "sea-lion": {
+      "line": "",
+      "facts": [],
+      "lengthM": 2.4
+    },
+    "whale-shark": {
+      "line": "",
+      "facts": [],
+      "lengthM": 12
+    },
+    "weddell-seal": {
+      "line": "",
+      "facts": [],
+      "lengthM": 3
+    },
+    "nanomia": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.3
+    },
+    "atolla": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.15
+    },
+    "comb-jelly": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.15
+    },
+    "beebe-shrimp": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.06
+    },
+    "hawaii-shrimp": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.04
+    },
+    "hadal-amphipod": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.05
+    },
+    "sun-star": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.45
+    },
+    "brittle-star": {
+      "line": "",
+      "facts": []
+    },
+    "long-tailed-cucumber": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.3
+    },
+    "amperima": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.035
+    },
+    "squat-lobster": {
+      "line": "",
+      "facts": []
+    },
+    "tubeworm": {
+      "line": "",
+      "facts": [],
+      "lengthM": 1
+    },
+    "cold-water-coral": {
+      "line": "",
+      "facts": []
+    },
+    "brain-coral": {
+      "line": "",
+      "facts": [],
+      "lengthM": 2
+    },
+    "golden-coral": {
+      "line": "",
+      "facts": []
+    },
+    "deep-coral": {
+      "line": "",
+      "facts": []
+    },
+    "sea-pen": {
+      "line": "",
+      "facts": []
+    },
+    "anemone": {
+      "line": "",
+      "facts": []
+    },
+    "sea-lily": {
+      "line": "",
+      "facts": []
+    },
+    "glass-sponge": {
+      "line": "",
+      "facts": []
+    },
+    "deepwater-octopus": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.5
+    },
+    "dumbo-octopus": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.4
+    },
+    "vampire-squid": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.3
+    },
+    "giant-squid": {
+      "line": "",
+      "facts": [],
+      "lengthM": 13
+    },
+    "sablefish": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.9
+    },
+    "black-seadevil": {
+      "line": "",
+      "facts": [],
+      "lengthM": 0.09
+    }
+  }
+}

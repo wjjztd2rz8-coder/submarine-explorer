@@ -10,6 +10,7 @@ import type { ShellContext } from './context.js';
 import { Disposables } from './Disposables.js';
 import type { GameSystem } from './System.js';
 import { createControlsSystem } from './systems/controls.js';
+import { createCloseViewSystem } from './systems/closeView.js';
 import { createDailySystem } from './systems/daily.js';
 import { initializeProgressMenus } from './systems/progress.js';
 import { settingsSystem } from './systems/settings.js';
@@ -72,6 +73,7 @@ export function createHomeSystems(): GameSystem<
     createControlsSystem(),
     // After the dialogs it opens, so they stack above it.
     createLineSystem(),
+    createCloseViewSystem(),
     createDailySystem(),
     {
       name: 'menuProgress',
