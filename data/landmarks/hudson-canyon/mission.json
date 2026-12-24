@@ -20,18 +20,18 @@
     "heading_deg": 135
   },
   "briefing": {
-    "summary": "Descend to Hudson Canyon’s coral-habitat ledge and scan a nearby stretch of the canyon flank. Continue northwest to the shallower north wall for an optional longer survey.",
+    "summary": "Descend to Hudson Canyon's coral ledge and inspect the layered mudstone wall nearby. Explore further for the sea pen meadow, fallen wall blocks and the steeper north wall.",
     "depth_m": 1682.6,
     "facts": [
-      "Hudson Canyon begins about 100 miles southeast of New York City and runs roughly 350 miles seaward; its lower reaches (beyond this survey tile) reach 2-2.5 miles (3,200-4,000 m) deep.",
-      "The Hudson Shelf Valley connects the ancestral river valley to the canyon. USGS found evidence that a catastrophic glacial meltwater flood shaped the shelf valley's modern form.",
-      "A NOAA-led sanctuary designation for Hudson Canyon is proposed, not yet finalized -- the process opened in 2022 and remains under review as of this survey.",
-      "The separate Frank R. Lautenberg Deep Sea Coral Protection Area restricts most bottom-tending commercial gear in protected canyon and slope habitat, with exceptions for lobster and deep-sea red crab traps."
+      "Hudson Canyon begins about 160 km southeast of New York City and runs roughly 560 km seaward, reaching 3,200 to 4,000 m deep beyond this dive area.",
+      "An ice-age flood of glacial meltwater around 13,350 years ago carved the 150 km shelf valley that leads from New York Harbor to the canyon head.",
+      "NOAA opened the process to consider Hudson Canyon as a National Marine Sanctuary in 2022; designation is still under review.",
+      "The Frank R. Lautenberg Deep Sea Coral Protection Area already restricts most bottom-tending commercial fishing gear across Mid-Atlantic canyon coral habitat."
     ],
     "hazards": [
       "Strong local currents along the canyon walls, especially near the shelf break.",
-      "Steep, rocky flanks (measured here at roughly 18-19 deg): watch altitude near the wall and coral-ledge scan points.",
-      "Active commercial fishing grounds -- expect gear and vessel traffic near the shelf in a real-world dive."
+      "Steep, rocky flanks (measured here at roughly 18–19 degrees): watch altitude near the walls.",
+      "Active commercial fishing grounds near the upper shelf."
     ]
   },
   "objectives": [
@@ -48,8 +48,8 @@
       "type": "scan",
       "poi": "hc-wall-transect",
       "primary": true,
-      "title": "Canyon slope",
-      "hint": "Follow the canyon slope north from the coral ledge, near 947 m."
+      "title": "Mudstone wall",
+      "hint": "Follow the canyon flank north from the coral ledge, near 947 m."
     }
   ],
   "completion": "all_primary",

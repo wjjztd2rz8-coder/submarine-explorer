@@ -22,19 +22,18 @@
     "heading_deg": 258
   },
   "briefing": {
-    "summary": "Survey Monterey Canyon's north wall, inner bend and nearby canyon floor. The upper channel, shallow canyon head and MARS observatory are optional scans far away.",
+    "summary": "Explore Monterey Canyon's bubblegum coral ledge, find a smart boulder in the bend, and inspect a felled instrument tripod on the canyon floor. The canyon head and MARS hub lie further afield.",
     "depth_m": 2000,
     "facts": [
-      "Monterey Canyon begins right off the beach at Moss Landing -- so close to shore that MBARI, headquartered there, calls it their 'backyard'.",
-      "MBARI traces the main channel more than 470 km offshore, through the Monterey Deep Sea Fan to depths beyond 4,000 m; the walls reach about 1,700 m high. This tile covers only the upper part, to about 2,333 m.",
-      "Between the head marker and the next scan point, this terrain grid drops from about 44 m to 265 m over about 2.85 km in a straight line.",
-      "Turbidity currents -- fast underwater avalanches of sediment -- have been measured moving down this canyon at up to about 7 m/s, some travelling more than 50 km. They happen several times a year in the upper canyon.",
-      "The MBARI-operated MARS observatory node, on the continental slope at 891 m, is a real cabled power-and-data outlet for deep-sea science instruments, connected to shore by a 52 km cable."
+      "Monterey Canyon begins right off the beach at Moss Landing, where MBARI ships can reach mile-deep water in under three hours.",
+      "Its main channel winds more than 470 km offshore to depths below 4,000 m, with walls up to 1,700 m tall.",
+      "Underwater avalanches of sand and mud race down this canyon several times a year at up to 7.2 m/s, strong enough to drag an 800 kg tripod 4.2 km.",
+      "The MARS seafloor hub at 891 m connects to shore via a 52 km power and data cable so deep-sea experiments can run for years."
     ],
     "hazards": [
-      "Turbidity currents: sudden, fast-moving sediment flows can occur without warning, especially in the upper canyon.",
+      "Turbidity currents: sudden underwater avalanches of sand and mud can sweep down the canyon without warning.",
       "Strong currents, including internal tidal flows along the canyon.",
-      "Fishing gear may be present, especially in shallower water near the head.",
+      "Fishing gear may be present in shallower water near the canyon head.",
       "Sunlight fades with depth; use your lights to read the deeper terrain."
     ]
   },
@@ -44,24 +43,24 @@
       "type": "scan",
       "poi": "monterey-canyon-wall",
       "primary": true,
-      "title": "North wall",
-      "hint": "Face the nearby north wall, around 750 m."
+      "title": "Bubblegum coral ledge",
+      "hint": "Face the north wall ledge, around 750 m."
     },
     {
       "id": "inner-bend",
       "type": "scan",
       "poi": "monterey-canyon-inner-bend",
       "primary": true,
-      "title": "Canyon bend",
-      "hint": "Follow the descending channel south from the wall."
+      "title": "Smart boulder",
+      "hint": "Follow the descending channel south from the ledge, around 840 m."
     },
     {
       "id": "canyon-axis",
       "type": "scan",
       "poi": "monterey-canyon-axis",
       "primary": true,
-      "title": "Canyon floor",
-      "hint": "Continue south along the nearby canyon floor."
+      "title": "Felled instrument tripod",
+      "hint": "Continue south along the canyon floor, near 865 m."
     }
   ],
   "completion": "all_primary"

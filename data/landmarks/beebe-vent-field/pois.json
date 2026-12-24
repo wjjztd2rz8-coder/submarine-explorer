@@ -56,7 +56,7 @@
     },
     {
       "id": "bvf-sulfide-mound-west",
-      "name": "West mineral mound",
+      "name": "Toppled chimneys",
       "lat": 18.5445,
       "lon": -81.7206,
       "snap_to_seabed": true,
@@ -82,7 +82,7 @@
     },
     {
       "id": "bvf-spreading-floor",
-      "name": "Rift floor",
+      "name": "Split lava ridge",
       "lat": 18.54541,
       "lon": -81.71927,
       "snap_to_seabed": true,

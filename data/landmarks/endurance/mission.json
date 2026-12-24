@@ -15,19 +15,19 @@
     "heading_deg": 180
   },
   "briefing": {
-    "summary": "Dive 3,008 m into the Weddell Sea to Sir Ernest Shackleton's ship Endurance, crushed by pack ice and lost on 21 November 1915, and found again on 5 March 2022. Scan the hull and the stern, where her name is still legible, then look for the wheel, the marine life that has colonised her, and the fallen masts and funnel.",
+    "summary": "Dive 3,008 m into the Weddell Sea to Sir Ernest Shackleton's ship Endurance, lost to pack ice in 1915 and found in 2022. Inspect her upright hull, her name on the stern, the ship's wheel and her fallen masts.",
     "depth_m": 3008,
     "facts": [
-      "Every one of the 28 men aboard survived the sinking; Shackleton got them off onto the ice before she went down. This is a protected monument, not a grave.",
-      "Endurance was found upright, intact and \"in a brilliant state of preservation\" by the Endurance22 expedition, 100 years to the day after Shackleton's burial at South Georgia.",
-      "By default you start beside the first find. With a surface start you begin at the surface about 1.5 km north of the wreck. Head south (about 180°) and descend.",
-      "Open bathymetry here has no dedicated survey of the wreck site and falls back to a coarse global fill, far too coarse to show a 44 m wooden ship."
+      "All 28 men aboard survived the sinking; Shackleton led them off onto the ice before she went down.",
+      "Endurance was found upright and intact on 5 March 2022, 100 years to the day after Shackleton's burial at South Georgia.",
+      "Freezing Antarctic water has no wood-boring shipworms, leaving her oak and greenheart hull remarkably preserved.",
+      "The Antarctic Treaty protected Endurance as Historic Site and Monument No. 93 in 2019, three years before she was found."
     ],
     "hazards": [
       "Sunlight fades with depth; use your lights to read the deeper terrain.",
       "Crushing pressure: about 300 atmospheres at the seabed. Your Class B hull is rated to 6,500 m, well within margin here.",
-      "Cold Antarctic bottom water; no sunlight reaches the wreck.",
-      "This is a protected Antarctic Treaty Historic Site and Monument (HSM No. 93). Keep a respectful distance and do not touch."
+      "Near-freezing Antarctic bottom water; total darkness.",
+      "Protected Antarctic Treaty Historic Site and Monument (HSM No. 93). Keep a respectful distance and do not touch."
     ],
     "memorial_note": "Endurance is a protected Antarctic historic site. All 28 crew survived. Observe, photograph and leave the ship undisturbed."
   },

@@ -4,7 +4,7 @@
   "pois": [
     {
       "id": "cd-leggo-amphipod-site",
-      "name": "Where Leggo landed",
+      "name": "Baited lander Leggo",
       "lat": 11.36854,
       "lon": 142.587517,
       "snap_to_seabed": true,
@@ -30,7 +30,7 @@
     },
     {
       "id": "cd-eastern-floor",
-      "name": "Eastern Pool floor",
+      "name": "Challenger iron sinkers",
       "lat": 11.3703677489663,
       "lon": 142.59017944335938,
       "snap_to_seabed": true,
@@ -77,7 +77,7 @@
     },
     {
       "id": "cd-central-basin",
-      "name": "Central Pool",
+      "name": "Trench sea cucumbers",
       "lat": 11.3676,
       "lon": 142.427,
       "snap_to_seabed": true,
@@ -102,7 +102,7 @@
     },
     {
       "id": "cd-axis-sill",
-      "name": "Ridge between the pools",
+      "name": "Giant single cells",
       "lat": 11.362,
       "lon": 142.515,
       "snap_to_seabed": true,
@@ -127,7 +127,7 @@
     },
     {
       "id": "cd-published-coordinate",
-      "name": "The old chart mark",
+      "name": "Plastic bag on the floor",
       "lat": 11.3733,
       "lon": 142.5917,
       "snap_to_seabed": true,
@@ -152,7 +152,7 @@
     },
     {
       "id": "cd-kairei-position",
-      "name": "The 1998 Kairei sounding",
+      "name": "Sunken woodfall",
       "lat": 11.371,
       "lon": 142.593,
       "snap_to_seabed": true,

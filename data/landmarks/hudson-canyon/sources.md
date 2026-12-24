@@ -148,3 +148,7 @@ on the same flank: `hc-sanctuary-waters` (39.41129, -72.18069, about 928 m, betw
 proposed-sanctuary entry, and `hc-down-axis` (39.41317, -72.17814, about 977 m) where the seabed
 falls east toward the canyon axis. Both are authored route stops on real grid terrain, not
 surveyed features or boundary points.
+
+## W21 copy and fact-check update (2026-12-24)
+
+- Added NOAA's June 2022 Federal Register Notice of Intent (`https://www.federalregister.gov/documents/2022/06/08/2022-12234/notice-of-intent-to-conduct-scoping-and-to-prepare-a-draft-environmental-impact-statement-for-the`) and USGS Open-File Report 03-372 (`https://pubs.usgs.gov/of/2003/of03-372/html/textonly.html`) supporting the canyon's Grand Canyon scale, sea-pen/coral habitats and ~13,350-year-old glacial meltwater flood.

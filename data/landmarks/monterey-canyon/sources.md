@@ -133,3 +133,9 @@ before random first-fill groups, and runs again after `clear()` or a teleport
 refill. Monterey uses it to reserve opening habitat within the existing tier
 pool. Elsewhere it is omitted. Normal steering, scanning, fades and despawning
 continue after placement; `?life=0` bypasses the life system as before.
+
+## W21 copy and fact-check update (2026-12-24)
+
+- Corrected the `canyon-axis` depth note from ~1,015 m to match the POI's actual terrain depth (~865 m).
+- Added MBARI sources for bubblegum coral growth rate (`https://www.mbari.org/animal/bubblegum-coral/`), Benthic Event Detector "smart boulders" (`https://www.mbari.org/news/mbari-engineers-create-smart-boulders-to-understand-how-sand-moves-in-submarine-canyons/`), and kelp drift enrichment (Harrold et al. 1998, `https://doi.org/10.4319/lo.1998.43.4.0669`).
+- Verified 800 kg tripod moving 4.2 km on 15 January 2016 and 7.2 m/s flow front speeds in Paull et al. 2018 (`https://www.nature.com/articles/s41467-018-06254-6`).

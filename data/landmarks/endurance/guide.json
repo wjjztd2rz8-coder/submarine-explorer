@@ -8,10 +8,9 @@
       "title": "Endurance: Shackleton's polar ship",
       "fact": "Crushed by Weddell Sea ice in 1915, Endurance was found 3,008 m down on 5 March 2022, a century to the day after Shackleton was buried. All 28 men survived.",
       "paragraphs": [
-        "Endurance carried Sir Ernest Shackleton's Imperial Trans-Antarctic Expedition into the Weddell Sea in 1914-15. Construction began in 1911 at the Framnæs yard in Sandefjord, Norway. Launched as Polaris on 17 December 1912, she was a three-masted barquentine reinforced for polar ice. The Conservation Management Plan dates Shackleton’s purchase and renaming to 25 March 1914. Pack ice closed around her in January 1915, and after ten months drifting, beset, the ice finally crushed her hull. Captain Frank Worsley recorded her sinking position on 21 November 1915. All 28 men aboard survived; they camped on the drifting ice and eventually reached Elephant Island, from where Shackleton and five others made the 1,300 km open-boat journey to South Georgia for rescue.",
-        "The wreck was found on 5 March 2022 by the Endurance22 expedition, organised by the Falklands Maritime Heritage Trust (FMHT) aboard the South African polar vessel S.A. Agulhas II -- exactly 100 years to the day after Shackleton was buried at Grytviken, South Georgia. She lies 3,008 m deep in the Weddell Sea, within the search area the team had defined before departure. The expedition found her upright, with much of her hull and fittings preserved.",
-        "The wreck had already been designated a protected Historic Site and Monument (HSM No. 93) under the Antarctic Treaty System in 2019, three years before anyone knew exactly where she lay. The UK Antarctic Heritage Trust (UKAHT), working with Historic England, now leads the Conservation Management Plan for the site.",
-        "This area uses the coarser global seafloor map, smoothing small features. Endurance22's published imagery shows the 44 m ship in much finer detail; the Conservation Management Plan describes soft mud with pockmarks, small mounds and occasional dropstones around the site."
+        "Endurance carried Sir Ernest Shackleton's Imperial Trans-Antarctic Expedition into the Weddell Sea in 1914. Built at the Framnæs shipyard in Sandefjord, Norway, and launched as Polaris in December 1912, she was a 44 m three-masted wooden barquentine heavily braced for polar ice. Shackleton bought and renamed her in March 1914.",
+        "Pack ice trapped her in January 1915. After ten months drifting beset in the floes, the ice crushed her hull and she sank bow-first on 21 November 1915. All 28 men aboard survived: they camped on the ice, sailed lifeboats to Elephant Island, and Shackleton and five others crossed 1,300 km of open Southern Ocean to South Georgia to bring rescue.",
+        "On 5 March 2022, exactly 100 years to the day after Shackleton was buried at Grytviken on South Georgia, the Endurance22 expedition aboard S.A. Agulhas II found her sitting upright 3,008 m down in the Weddell Sea. The Antarctic Treaty had already protected the site as Historic Site and Monument No. 93 in 2019, three years before anyone located her."
       ],
       "facts": [
         {
@@ -35,11 +34,7 @@
           "value": "44 m (144 ft) / 7.6 m (25 ft)"
         },
         {
-          "label": "Gross register tonnage",
-          "value": "350 gross register tons"
-        },
-        {
-          "label": "Crew, all survived",
+          "label": "Crew (all survived)",
           "value": "28"
         },
         {
@@ -50,40 +45,31 @@
       "reconstruction": true,
       "sources": [
         {
-          "title": "Endurance Shipwreck — UK Antarctic Heritage Trust",
+          "title": "UK Antarctic Heritage Trust, Endurance Shipwreck",
           "url": "https://ukaht.org/places/endurance-shipwreck/"
         },
         {
-          "title": "\"Endurance is Found\" — Falklands Maritime Heritage Trust press release (PR Newswire, 9 Mar 2022)",
-          "url": "https://www.prnewswire.com/news-releases/endurance-is-found-301498505.html"
+          "title": "Endurance22, Endurance is Found (9 March 2022)",
+          "url": "https://endurance22.org/endurance-is-found"
         },
         {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332",
-          "url": "https://www.gmrt.org/"
-        },
-        {
-          "title": "UK Antarctic Heritage Trust — Endurance shipwreck and registered tonnage",
-          "url": "https://ukaht.org/places/endurance-shipwreck/"
-        },
-        {
-          "title": "Endurance Conservation Management Plan — UKAHT / Historic England, April 2024",
-          "url": "https://ukaht.org/wp-content/uploads/2026/07/CMP_Endurance_April24_final.pdf"
-        },
-        {
-          "title": "Antarctic Treaty Secretariat — Endurance timeline",
+          "title": "Endurance Conservation Management Plan, UKAHT and Historic England (April 2024)",
           "url": "https://documents.ats.aq/ATCM46/att/ATCM46_att010_e.pdf"
+        },
+        {
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
+          "url": "https://www.gmrt.org/"
         }
       ],
       "confidence": "high"
     },
     {
       "id": "wreck-hull",
-      "title": "The hull, upright and intact",
-      "fact": "Freezing water and a lack of wood-boring shipworms left Endurance's oak and greenheart hull, up to 76 cm thick, upright after more than a century.",
+      "title": "The hull",
+      "fact": "Endurance's oak and greenheart hull still stands upright more than a century after sinking. Freezing Antarctic water has no wood-boring worms to eat the timber.",
       "paragraphs": [
-        "Endurance rests upright, with much of her wooden structure preserved. The Conservation Management Plan describes oak framing and external planking, pine internal planking and greenheart sheathing. Maximum hull thickness was about 0.76 m (30 in). Cold water and the absence of destructive wood-boring animals help explain her preservation.",
-        "The Falklands Maritime Heritage Trust's team, led by Director of Exploration Mensun Bound, surveyed her with Saab Sabertooth hybrid underwater vehicles fitted with Voyis optical laser scanners, capturing about 25,000 high-resolution images that were digitally stitched into a precise 44 m bow-to-stern 3D composite.",
-        "The preserved hull stands above the sediment, with deck rails, broken spars and the stern fittings still recognizable."
+        "Endurance rests upright on the Weddell Sea floor with her wooden hull remarkably intact. Built for polar ice, her sides combined oak framing and external planking, pine lining and tough greenheart sheathing, reaching up to 76 cm (30 inches) thick. Freezing bottom water and the absence of wood-boring shipworms in the Weddell Sea kept the timber from rotting away.",
+        "In 2022, the Endurance22 team led by Mensun Bound surveyed the 44 m wreck with Saab Sabertooth autonomous vehicles carrying Voyis laser scanners, stitching about 25,000 high-resolution photographs into a complete 3D model without ever touching the ship."
       ],
       "facts": [
         {
@@ -92,49 +78,37 @@
         },
         {
           "label": "Depth",
-          "value": "3,008 m (seabed in this tile: 3,000.3 m)"
+          "value": "3,008 m"
         },
         {
           "label": "Length / beam",
-          "value": "44 m (144 ft) / 7.6 m (25 ft)"
+          "value": "44 m / 7.6 m"
         },
         {
-          "label": "Hull",
-          "value": "oak framing and external planking, pine internal planking, greenheart sheathing"
-        },
-        {
-          "label": "Orientation",
-          "value": "upright, largely intact"
+          "label": "Hull construction",
+          "value": "oak, pine and greenheart, up to 76 cm thick"
         },
         {
           "label": "Survey",
-          "value": "Saab Sabertooth AUVs with Voyis laser scanners, ~25,000 images"
+          "value": "Saab Sabertooth AUVs with Voyis laser scanners (~25,000 images)"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Endurance Shipwreck — UK Antarctic Heritage Trust",
+          "title": "UK Antarctic Heritage Trust, Endurance Shipwreck",
           "url": "https://ukaht.org/places/endurance-shipwreck/"
         },
         {
-          "title": "\"Endurance is Found\" — Falklands Maritime Heritage Trust press release (PR Newswire, 9 Mar 2022)",
-          "url": "https://www.prnewswire.com/news-releases/endurance-is-found-301498505.html"
+          "title": "Endurance Conservation Management Plan, UKAHT and Historic England (April 2024)",
+          "url": "https://documents.ats.aq/ATCM46/att/ATCM46_att010_e.pdf"
         },
         {
-          "title": "Endurance at the bottom of the sea — Falklands Maritime Heritage Trust",
+          "title": "Falklands Maritime Heritage Trust, Endurance at the bottom of the sea",
           "url": "https://fmht.co.uk/shackletons-endurance-revealed/endurance-at-the-bottom-of-the-sea/"
         },
         {
-          "title": "Endurance survey imaging — Voyis (2024)",
-          "url": "https://voyis.com/endurance-expedition-with-voyis-technology-on-bbc-news/"
-        },
-        {
-          "title": "Endurance Conservation Management Plan — UKAHT / Historic England, April 2024",
-          "url": "https://ukaht.org/wp-content/uploads/2026/07/CMP_Endurance_April24_final.pdf"
-        },
-        {
-          "title": "Voyis — Endurance survey and 25,000-image model",
+          "title": "Voyis, Endurance survey and 25,000-image 3D model",
           "url": "https://voyis.com/projects-endurance/"
         }
       ],
@@ -142,127 +116,109 @@
     },
     {
       "id": "stern-nameplate",
-      "title": "\"ENDURANCE\", and the star of her old name",
-      "fact": "Across the stern, the letters ENDURANCE still stand clear above a five-pointed star left over from her original Norwegian launch name, Polaris.",
+      "title": "Her name on the stern",
+      "fact": "The letters ENDURANCE still arch clearly across her wooden stern. Below them sits a five-pointed star left over from her first name, Polaris, the pole star.",
       "paragraphs": [
-        "The ship's name is still clearly legible on the stern, painted directly below the taffrail. Below the name is a five-pointed star -- a survival of her original name, Polaris, the pole star, under which she was launched at the Framnæs yard in 1912 before Shackleton bought and renamed her.",
-        "Finding the name intact after 106 years on the seabed was one of the expedition's most striking moments, and it is the clearest piece of evidence that this is, beyond doubt, Shackleton's ship.",
-        "The stern scan sits about 20 m from the hull's centre."
+        "When Endurance22's cameras swept past the counter stern in March 2022, the brass-bright letters E N D U R A N C E still stood clear directly beneath the taffrail after 106 years on the ocean floor.",
+        "Directly below the name sits a five-pointed star, a survivor from when the ship was launched in Norway in 1912 as Polaris, the pole star, before Ernest Shackleton bought her and renamed her after his family motto: 'By endurance we conquer.'"
       ],
       "facts": [
         {
           "label": "Location",
-          "value": "stern, below the taffrail"
+          "value": "counter stern, below the taffrail"
         },
         {
           "label": "Emblem",
-          "value": "five-pointed star, from the ship's original name Polaris"
+          "value": "five-pointed star from her original name, Polaris"
         },
         {
           "label": "Significance",
-          "value": "confirmed the wreck's identity"
+          "value": "confirmed the wreck's identity beyond doubt"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Endurance22 expedition blog — 9 March 2022, stern name and Polaris star",
+          "title": "Endurance22 expedition blog, 9 March 2022 (stern name and Polaris star)",
           "url": "https://endurance22.org/expedition-blog/9-march-2022"
         },
         {
-          "title": "Endurance at the bottom of the sea — Falklands Maritime Heritage Trust",
+          "title": "Falklands Maritime Heritage Trust, Endurance at the bottom of the sea",
           "url": "https://fmht.co.uk/shackletons-endurance-revealed/endurance-at-the-bottom-of-the-sea/"
         },
         {
-          "title": "Photos of the Wreck of Shackleton's Endurance — HISTORY",
-          "url": "https://www.history.com/articles/endurance-shackleton-shipwreck-discovery-photos"
-        },
-        {
-          "title": "Endurance Conservation Management Plan — UKAHT / Historic England, April 2024",
-          "url": "https://ukaht.org/wp-content/uploads/2026/07/CMP_Endurance_April24_final.pdf"
+          "title": "Endurance Conservation Management Plan, UKAHT and Historic England (April 2024)",
+          "url": "https://documents.ats.aq/ATCM46/att/ATCM46_att010_e.pdf"
         }
       ],
       "confidence": "medium"
     },
     {
       "id": "helm-and-life",
-      "title": "The wheel, and life in total darkness",
-      "fact": "Endurance's wooden wheel still stands upright in pitch darkness, now home to anemones, sea lilies, glass sponges, and a pale squat lobster new to this region.",
+      "title": "The ship's wheel",
+      "fact": "Her wooden wheel still stands at the stern, now a reef for anemones, sponges and a pale squat lobster. On this flat mud plain, the timber offers rare hard ground.",
       "paragraphs": [
-        "Endurance22's cameras also captured the ship's wheel, still standing at her stern. No sunlight reaches 3,008 m, so nothing here photosynthesises; instead the hull has become a deep-sea oasis of filter feeders that strain edible particles from the passing water.",
-        "Marine biologists reviewing the footage identified sea stars (including brisingid sea stars), glass sponges, sea squirts, a bright yellow stalked sea lily (a crinoid), and a large white anemone near the wheel. They also spotted a ghostly white squat lobster, likely of the genus Munidopsis -- the first record of that kind of animal in this part of the Weddell Sea. \"The ship is cool,\" said British Antarctic Survey marine biogeographer Huw Griffiths, \"but look at those things living on it.\""
+        "Endurance's wooden ship's wheel still stands upright near her stern, 3,008 m below the Weddell Sea ice. In total darkness where nothing can photosynthesise, the raised wooden hull acts as a hard-ground oasis above miles of soft polar mud.",
+        "Marine biologists reviewing the 2022 footage identified sea stars, glass sponges, sea squirts, a bright yellow stalked sea lily and a large white anemone clinging beside the wheel, along with a ghostly white squat lobster (Munidopsis), the first crab-like decapod ever recorded in this part of the Weddell Sea."
       ],
       "facts": [
         {
           "label": "Depth",
-          "value": "3,008 m; no sunlight"
+          "value": "3,008 m; total darkness"
         },
         {
-          "label": "Species seen on the hull",
-          "value": "sea stars, glass sponges, sea squirts, a sea lily, an anemone, a squat lobster (Munidopsis sp.)"
+          "label": "Animals seen on the wreck",
+          "value": "white anemone, glass sponges, sea stars, sea lily, sea squirts, Munidopsis squat lobster"
         },
         {
-          "label": "Notable find",
-          "value": "first regional record of this squat lobster genus"
+          "label": "Notable sighting",
+          "value": "first regional record of a Munidopsis squat lobster in this part of the Weddell Sea"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Photos of the Wreck of Shackleton's Endurance — HISTORY",
-          "url": "https://www.history.com/articles/endurance-shackleton-shipwreck-discovery-photos"
-        },
-        {
-          "title": "Shackleton's 'Endurance' Shipwreck Is Teeming With Bizarre Ocean Life — Smithsonian Magazine",
+          "title": "Smithsonian Magazine, Shackleton's Endurance Shipwreck Is Teeming With Bizarre Ocean Life",
           "url": "https://www.smithsonianmag.com/smart-news/shackletons-endurance-shipwreck-is-teeming-with-bizarre-ocean-life-180979719/"
         },
         {
-          "title": "Endurance Conservation Management Plan, April 2024",
-          "url": "https://www.enduranceshipwreck.org/s/CMP_Endurance_amends_April24-4.pdf"
+          "title": "Endurance Conservation Management Plan, UKAHT and Historic England (April 2024)",
+          "url": "https://documents.ats.aq/ATCM46/att/ATCM46_att010_e.pdf"
         }
       ],
       "confidence": "medium"
     },
     {
       "id": "structural-damage",
-      "title": "Masts down, funnel toppled",
-      "fact": "She went down bow-first after ten months trapped in pack ice; her masts lie fallen, her funnel toppled, and the worst crush marks scar the waist and stern.",
+      "title": "Fallen masts and funnel",
+      "fact": "Her fallen masts and toppled funnel mark ten months of pack ice crushing the ship before she sank bow-first in 1915. Shackleton led all 28 men off the ice alive.",
       "paragraphs": [
-        "Although the hull is remarkably sound, Endurance did not come through entirely undamaged. FMHT's survey found her masts down and her funnel toppled, with the heaviest damage concentrated around the poop deck at the stern and the waist amidships.",
-        "The Conservation Management Plan records that she sank bow-first on 21 November 1915. The precise sequence of damage during the sinking and impact remains uncertain.",
-        "Look forward of the hull for the fallen-rigging scan marker."
+        "Even though Endurance's wooden hull looks extraordinarily intact, she did not go down unscathed. Survey imagery shows her masts fallen, her funnel toppled and her heaviest structural damage concentrated around the waist amidships and the poop deck at the stern.",
+        "She sank bow-first on 21 November 1915 after ten months locked in crushing Weddell Sea pack ice. Shackleton had already ordered the crew off onto the floes weeks earlier on 27 October, and every one of the 28 men survived the ordeal."
       ],
       "facts": [
         {
-          "label": "Masts",
-          "value": "down"
-        },
-        {
-          "label": "Funnel",
-          "value": "toppled"
+          "label": "Masts and funnel",
+          "value": "masts down, funnel toppled"
         },
         {
           "label": "Heaviest damage",
-          "value": "poop deck and waist"
+          "value": "waist amidships and poop deck"
         },
         {
           "label": "Sank",
-          "value": "21 November 1915, after ~10 months beset in pack ice"
+          "value": "21 November 1915, bow-first, after 10 months trapped in ice"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Endurance at the bottom of the sea — Falklands Maritime Heritage Trust",
+          "title": "Falklands Maritime Heritage Trust, Endurance at the bottom of the sea",
           "url": "https://fmht.co.uk/shackletons-endurance-revealed/endurance-at-the-bottom-of-the-sea/"
         },
         {
-          "title": "Photos of the Wreck of Shackleton's Endurance — HISTORY",
-          "url": "https://www.history.com/articles/endurance-shackleton-shipwreck-discovery-photos"
-        },
-        {
-          "title": "Endurance Conservation Management Plan — UKAHT / Historic England, April 2024",
-          "url": "https://ukaht.org/wp-content/uploads/2026/07/CMP_Endurance_April24_final.pdf"
+          "title": "Endurance Conservation Management Plan, UKAHT and Historic England (April 2024)",
+          "url": "https://documents.ats.aq/ATCM46/att/ATCM46_att010_e.pdf"
         }
       ],
       "confidence": "medium"
@@ -270,50 +226,33 @@
     {
       "id": "worsley-position",
       "title": "Worsley's position, and the search that found her",
-      "fact": "Using a sextant and chronometer on drifting sea ice in 1915, Captain Frank Worsley logged Endurance's loss within 10 km of where searchers found her in 2022.",
+      "fact": "Using only a sextant and chronometer on drifting sea ice in 1915, Captain Frank Worsley logged Endurance's loss within 10 km of where searchers found her in 2022.",
       "paragraphs": [
-        "Captain Frank Worsley logged the sinking position as 68°39′30″S 52°26′30″W. Bergman and Stuart examined the navigation in a paper published online in 2018 and in the 2019 Journal of Navigation volume. Bergman, Mearns and Stuart’s later chronometer study (2022 volume, first published online in 2023) assessed longitude errors and reported the discovered wreck position in its postscript.",
-        "The later study gives the wreck as 4.9 nautical miles south and 2.4 nautical miles east of the logged position: 5.4 nautical miles overall, about 10 km south-southeast. UKAHT’s public webpage also quotes 6.4 km south, but the coordinates and peer-reviewed postscript support the larger distance; the reason for the webpage’s differing figure is unresolved.",
-        "The logged position helped guide the search. This historical reference has no separate scan target in the current mission."
+        "On 21 November 1915, Captain Frank Worsley logged Endurance's sinking position as 68°39′30″S 52°26′30″W using a sextant and marine chronometer on shifting pack ice. Navigation researchers later analysed his chronometer drift to refine the search box.",
+        "When Endurance22 located the ship at 68°44′21″S 52°19′47″W in March 2022, she lay 5.4 nautical miles (about 10 km) south-southeast of Worsley's recorded fix, inside the search zone the expedition had planned before leaving port."
       ],
       "facts": [
         {
-          "label": "Worsley's position",
-          "value": "68°39′30″S 52°26′30″W"
+          "label": "Worsley's logged position",
+          "value": "68°39′30″S 52°26′30″W (21 November 1915)"
         },
         {
-          "label": "Logged",
-          "value": "21 November 1915"
-        },
-        {
-          "label": "Distance from logged position to wreck",
-          "value": "5.4 nautical miles (~10 km), south-southeast (Bergman, Mearns & Stuart)"
-        },
-        {
-          "label": "Components of displacement",
-          "value": "4.9 nautical miles south, 2.4 nautical miles east"
+          "label": "Distance to actual wreck",
+          "value": "5.4 nautical miles (about 10 km) south-southeast (Bergman, Mearns and Stuart)"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Bergman & Stuart — On the Location of Shackleton’s Vessel Endurance (2018 online / 2019 volume)",
-          "url": "https://www.cambridge.org/core/journals/journal-of-navigation/article/abs/on-the-location-of-shackletons-vessel-endurance/5F1AD80B3445C2653F1C24EAD4B7460D"
-        },
-        {
-          "title": "Endurance Shipwreck — UK Antarctic Heritage Trust",
-          "url": "https://ukaht.org/places/endurance-shipwreck/"
-        },
-        {
-          "title": "Bergman, Mearns & Stuart — Influence of chronometer error uncertainties on the longitude of Shackleton’s vessel, Endurance (2022 volume / 2023 online), §7",
+          "title": "Bergman, Mearns and Stuart, Influence of chronometer error uncertainties on the longitude of Endurance (Journal of Navigation)",
           "url": "https://doi.org/10.1017/S0373463322000649"
         },
         {
-          "title": "Endurance Conservation Management Plan — UKAHT / Historic England, April 2024",
-          "url": "https://ukaht.org/wp-content/uploads/2026/07/CMP_Endurance_April24_final.pdf"
+          "title": "Endurance Conservation Management Plan, UKAHT and Historic England (April 2024)",
+          "url": "https://documents.ats.aq/ATCM46/att/ATCM46_att010_e.pdf"
         },
         {
-          "title": "Endurance22 — Endurance is Found",
+          "title": "Endurance22, Endurance is Found",
           "url": "https://endurance22.org/endurance-is-found"
         }
       ],
@@ -322,51 +261,41 @@
     {
       "id": "abyssal-plain",
       "title": "A very flat piece of ocean floor",
-      "fact": "Three kilometres beneath the Weddell Sea ice, this stretch of ocean floor is nearly flat, rising and falling less than 200 m across 30 kilometres of soft mud.",
+      "fact": "Three kilometres beneath the Weddell Sea, this flat plain of soft polar mud rises and falls less than 200 m across 30 kilometres, dotted with stones dropped by icebergs.",
       "paragraphs": [
-        "Away from the wreck, this part of the Weddell Sea floor is remarkably featureless: across the whole ~27 x 33 km tile the terrain ranges only from about 2,915 m to 3,096 m, a relief of under 200 m. Two kilometres west of the wreck the seabed is about 2,988 m deep, a gentle 12 m rise from the 3,000 m reading at the wreck itself.",
-        "The deep Weddell Sea plain lies far from ridges and canyons. The coarser GEBCO-derived grid used here also smooths seabed features smaller than a few kilometres."
+        "Around Endurance, the deep floor of the Weddell Sea is extraordinarily flat, varying by less than 200 m across roughly 30 km of soft glacial-marine mud.",
+        "Survey imagery shows pockmarks, faint mounds and occasional dropstones: rocks scraped off Antarctica by glaciers, carried out to sea inside icebergs, and dropped onto the mud when the ice melted."
       ],
       "facts": [
         {
-          "label": "Tile relief",
-          "value": "≈ 2,915–3,096 m (< 200 m across ~27 x 33 km)"
+          "label": "Local seabed depth",
+          "value": "about 3,000–3,008 m"
         },
         {
-          "label": "2 km west of the wreck",
-          "value": "2,988 m"
-        },
-        {
-          "label": "Data source",
-          "value": "Public seafloor map (coarse global fill here, not a dedicated multibeam survey)"
+          "label": "Relief across 30 km",
+          "value": "less than 200 m"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332",
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
         },
         {
-          "title": "Endurance Conservation Management Plan — UKAHT / Historic England, April 2024",
-          "url": "https://ukaht.org/wp-content/uploads/2026/07/CMP_Endurance_April24_final.pdf"
-        },
-        {
-          "title": "Endurance22 — Endurance is Found",
-          "url": "https://endurance22.org/endurance-is-found"
+          "title": "Endurance Conservation Management Plan, UKAHT and Historic England (April 2024)",
+          "url": "https://documents.ats.aq/ATCM46/att/ATCM46_att010_e.pdf"
         }
       ],
       "confidence": "medium"
     },
     {
       "id": "protection",
-      "title": "A protected monument, not a grave",
-      "fact": "Three years before anyone knew where Endurance lay, the Antarctic Treaty made her a protected monument. Even her finders could not touch the wood.",
+      "title": "A protected monument",
+      "fact": "Three years before anyone knew where Endurance lay, the Antarctic Treaty made her a protected monument. Even the team that found her could not touch the wood.",
       "paragraphs": [
-        "Every man aboard Endurance survived her sinking; Shackleton had already led the crew off onto the ice before she went down. So unlike Titanic or Bismarck, this wreck is not a war grave or a gravesite -- but she is still one of the best-preserved and most significant wrecks in the world, and international law protects her accordingly.",
-        "The Antarctic Treaty System designated the (then still unfound) wreck a Historic Site and Monument, HSM No. 93, in 2019 -- three years before anyone located her. That status makes it an offence to touch, disturb, or remove anything from the site; Endurance22's own survey and filming work had to be carried out without any contact with the wreck.",
-        "Since the discovery, the UK Antarctic Heritage Trust and Historic England have led a Conservation Management Plan for the site. Antarctic Treaty Measure 18 (2024), effective on 28 October 2024, expanded HSM No. 93 to include associated artefacts within a 1,500 m radius of the wreck. The Conservation Management Plan also discusses possible Antarctic Specially Protected Area status and risks from warming waters and ship traffic.",
-        "Survey the wreck through photographs and scans, leaving its timber, fittings and surrounding debris undisturbed."
+        "Every one of the 28 men aboard Endurance survived her sinking, so she is a historic monument rather than a grave. In 2019, three years before anyone located the wreck, the Antarctic Treaty System designated Endurance as Historic Site and Monument No. 93, making it illegal to touch, disturb or recover anything from the site.",
+        "Endurance22 carried out all of its filming and laser scanning without touching a single plank. In 2024, Antarctic Treaty Measure 18 expanded the protected zone around the wreck and its surrounding artefacts to a 1,500 m radius, managed under a Conservation Management Plan led by the UK Antarctic Heritage Trust and Historic England."
       ],
       "facts": [
         {
@@ -374,47 +303,27 @@
           "value": "Antarctic Treaty Historic Site and Monument No. 93 (2019)"
         },
         {
-          "label": "Protection radius (Measure 18, 2022)",
-          "value": "500 m"
-        },
-        {
-          "label": "Protection radius (Measure 18, 2024)",
-          "value": "1,500 m"
-        },
-        {
-          "label": "Managed by",
-          "value": "UK Antarctic Heritage Trust, with Historic England"
+          "label": "Protected radius (2024)",
+          "value": "1,500 m around the wreck"
         },
         {
           "label": "Lives lost in the sinking",
-          "value": "none — all 28 crew survived"
+          "value": "none; all 28 crew survived"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Endurance Shipwreck — UK Antarctic Heritage Trust",
+          "title": "UK Antarctic Heritage Trust, Endurance Shipwreck",
           "url": "https://ukaht.org/places/endurance-shipwreck/"
         },
         {
-          "title": "\"Endurance is Found\" — Falklands Maritime Heritage Trust press release (PR Newswire, 9 Mar 2022)",
-          "url": "https://www.prnewswire.com/news-releases/endurance-is-found-301498505.html"
-        },
-        {
-          "title": "Wreck of Shackleton's 'Endurance' Gets New Protections — Smithsonian Magazine",
-          "url": "https://www.smithsonianmag.com/smart-news/the-endurance-shipwreck-gets-new-protections-amid-warming-antarctic-waters-180984683/"
-        },
-        {
-          "title": "Antarctic Treaty Secretariat — Measure 18 (2022), 500 m radius",
-          "url": "https://www.ats.aq/devAS/Meetings/Measure/768"
-        },
-        {
-          "title": "Antarctic Treaty Secretariat — Measure 18 (2024), effective 28 October 2024",
-          "url": "https://www.ats.aq/devAS/Meetings/Measure/830?lang=e"
-        },
-        {
-          "title": "Antarctic Treaty — Measure 12 (2019)",
+          "title": "Antarctic Treaty Secretariat, Measure 12 (2019)",
           "url": "https://www.ats.aq/devAS/e/Meetings/Measure/693"
+        },
+        {
+          "title": "Antarctic Treaty Secretariat, Measure 18 (2024), 1,500 m radius",
+          "url": "https://www.ats.aq/devAS/Meetings/Measure/830?lang=e"
         }
       ],
       "confidence": "high"

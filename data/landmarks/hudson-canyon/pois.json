@@ -29,7 +29,7 @@
     },
     {
       "id": "hc-wall-transect",
-      "name": "Canyon slope",
+      "name": "Mudstone wall",
       "lat": 39.41250662210746,
       "lon": -72.17990112304688,
       "snap_to_seabed": true,
@@ -73,7 +73,7 @@
     },
     {
       "id": "hc-down-axis",
-      "name": "Lower canyon slope",
+      "name": "Fallen wall blocks",
       "lat": 39.41317,
       "lon": -72.17814,
       "snap_to_seabed": true,
@@ -95,7 +95,7 @@
     },
     {
       "id": "hc-sanctuary-waters",
-      "name": "Whale and coral waters",
+      "name": "Sea pen meadow",
       "lat": 39.41129,
       "lon": -72.18069,
       "snap_to_seabed": true,

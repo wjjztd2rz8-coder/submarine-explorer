@@ -54,7 +54,7 @@
     },
     {
       "id": "blake-second-mound",
-      "name": "A neighbouring hill",
+      "name": "Old coral mound",
       "lat": 30.15833,
       "lon": -79.79182,
       "snap_to_seabed": true,
@@ -79,7 +79,7 @@
     },
     {
       "id": "blake-inter-mound-channel",
-      "name": "Channel between the hills",
+      "name": "Rubble channel",
       "lat": 30.1615,
       "lon": -79.7905,
       "snap_to_seabed": true,

@@ -20,7 +20,7 @@
         "Habitat": "Reef edges and slopes",
         "Diet": "Zooplankton"
       },
-      "sourceTitle": "Australian Museum — Bluehead wrasse (Thalassoma amblycephalum)",
+      "sourceTitle": "Australian Museum: Bluehead wrasse (Thalassoma amblycephalum)",
       "sourceUrl": "https://australian.museum/learn/animals/fishes/bluehead-wrasse-thalassoma-amblycephalum/"
     },
     "blue-tang": {
@@ -31,7 +31,7 @@
         "Habitat": "Reefs, grassy and rocky areas, 2 to 40 m",
         "Diet": "Algae"
       },
-      "sourceTitle": "Florida Museum — Blue Tang",
+      "sourceTitle": "Florida Museum: Blue Tang",
       "sourceUrl": "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/blue-tang/"
     },
     "french-grunt": {
@@ -42,7 +42,7 @@
         "Habitat": "Reefs and seagrass, shallow water to 60 m",
         "Diet": "Small invertebrates"
       },
-      "sourceTitle": "Florida Museum — French Grunt",
+      "sourceTitle": "Florida Museum: French Grunt",
       "sourceUrl": "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/french-grunt/"
     },
     "stoplight-parrotfish": {
@@ -53,7 +53,7 @@
         "Habitat": "Coral reefs, 3 to 50 m",
         "Diet": "Algae"
       },
-      "sourceTitle": "NOAA Fisheries — St. Thomas/St. John Fishery Management Plan, stoplight parrotfish",
+      "sourceTitle": "NOAA Fisheries: St. Thomas/St. John Fishery Management Plan, stoplight parrotfish",
       "sourceUrl": "https://media.fisheries.noaa.gov/dam-migration/carib_fmp_st_thomasst_john.pdf"
     },
     "pacific-hake": {
@@ -64,7 +64,7 @@
         "Depth": "Most common around 50 to 500 m; adults also occur below 900 m",
         "Diet": "Krill and small fish"
       },
-      "sourceTitle": "NOAA Fisheries — Pacific whiting (Pacific hake)",
+      "sourceTitle": "NOAA Fisheries: Pacific whiting (Pacific hake)",
       "sourceUrl": "https://www.fisheries.noaa.gov/species/pacific-whiting"
     },
     "silver-hake": {
@@ -93,11 +93,11 @@
       "text": "A big, dark, slow-moving fish that lingers near wrecks, ledges and rocky outcrops on the continental slope, which is how it got its name. A deepwater fishery works the Blake Plateau for it.",
       "fact": "Young wreckfish shelter near floating debris, while adults lurk in deep rocky caves and under ledges.",
       "facts": {
-        "Length": "Up to about 2 m, around 1 m in the game",
+        "Length": "Up to about 2 m",
         "Depth": "Roughly 40 to 1,000 m",
         "Diet": "Fish and squid"
       },
-      "sourceTitle": "NOAA Fisheries — Wreckfish",
+      "sourceTitle": "NOAA Fisheries: Wreckfish",
       "sourceUrl": "https://www.fisheries.noaa.gov/species/wreckfish"
     },
     "rattail": {
@@ -108,7 +108,7 @@
         "Depth": "200 to 4,000 m (MBARI genus profile)",
         "Diet": "Crustaceans, fish and carrion"
       },
-      "sourceTitle": "MBARI — Rattail fish",
+      "sourceTitle": "MBARI: Rattail fish",
       "sourceUrl": "https://www.mbari.org/animal/rattail-fish/"
     },
     "blob-sculpin": {
@@ -119,7 +119,7 @@
         "Depth": "Deep North Pacific seabed",
         "Habitat": "Soft seabed and lava"
       },
-      "sourceTitle": "MBARI — Nurseries in the deep sea",
+      "sourceTitle": "MBARI: Nurseries in the deep sea",
       "sourceUrl": "https://www.mbari.org/news/nurseries-in-the-deep-sea/"
     },
     "cutthroat-eel": {
@@ -130,7 +130,7 @@
         "Depth": "900 to 3,000 m (species account)",
         "Diet": "Small animals and carrion"
       },
-      "sourceTitle": "Academia Sinica Taiwan Fish Database — Synaphobranchus brevidorsalis",
+      "sourceTitle": "Academia Sinica Taiwan Fish Database: Synaphobranchus brevidorsalis",
       "sourceUrl": "https://fishdb.sinica.edu.tw/eng/species.php?id=383553"
     },
     "mariana-snailfish": {
@@ -170,11 +170,11 @@
       "text": "A large, ancient-looking shark with six gill slits and large green eyes that reflect light. It lives in deep water by day and rises toward the shallows at night to feed.",
       "fact": "The sixgill shark has six gill slits and large green eyes, and it can move into shallow water at night to feed.",
       "facts": {
-        "Length": "Up to about 5 m, 3.6 m in the game",
+        "Length": "Up to about 5 m",
         "Depth": "Surface to about 2,000 m",
         "Diet": "Fish, squid, carrion"
       },
-      "sourceTitle": "Florida Museum — Bluntnose sixgill shark",
+      "sourceTitle": "Florida Museum: Bluntnose sixgill shark",
       "sourceUrl": "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/bluntnose-sixgill-shark/"
     },
     "sperm-whale": {
@@ -185,7 +185,7 @@
         "Dive depth": "Over 1,000 m",
         "Diet": "Squid and deep-sea fish"
       },
-      "sourceTitle": "NOAA Fisheries — Sperm Whale",
+      "sourceTitle": "NOAA Fisheries: Sperm Whale",
       "sourceUrl": "https://www.fisheries.noaa.gov/species/sperm-whale"
     },
     "humpback-whale": {
@@ -196,7 +196,7 @@
         "Habitat": "Open water, often near islands and reefs",
         "Diet": "Krill and small fish"
       },
-      "sourceTitle": "NOAA Fisheries — Humpback whale",
+      "sourceTitle": "NOAA Fisheries: Humpback whale",
       "sourceUrl": "https://www.fisheries.noaa.gov/species/humpback-whale"
     },
     "sea-lion": {
@@ -207,7 +207,7 @@
         "Dive depth": "Usually under 100 m, can exceed 250 m",
         "Diet": "Fish and squid"
       },
-      "sourceTitle": "NOAA Fisheries — California sea lion",
+      "sourceTitle": "NOAA Fisheries: California sea lion",
       "sourceUrl": "https://www.fisheries.noaa.gov/species/california-sea-lion"
     },
     "whale-shark": {
@@ -229,18 +229,18 @@
         "Dive depth": "Usually to 300 m, up to about 600 m",
         "Diet": "Fish and squid"
       },
-      "sourceTitle": "Australian Antarctic Program — Weddell seal",
+      "sourceTitle": "Australian Antarctic Program: Weddell seal",
       "sourceUrl": "https://www.antarctica.gov.au/about-antarctica/animals/seals/weddell-seal/"
     },
     "nanomia": {
-      "text": "Not one animal but a colony: dozens of specialised, genetically identical members strung along a stem. The nectophores at the top beat to swim, others feed or reproduce. MBARI records it from near the surface down to about 700 m.",
-      "fact": "Nanomia looks like one animal but is a colony of dozens of specialised members strung along a stem.",
+      "text": "Nanomia is a swimming colony of dozens of specialised, genetically identical members strung along a stem. The bells at the top beat to propel it while other members feed or reproduce. MBARI records it from near the surface down to about 700 m.",
+      "fact": "Nanomia is a swimming colony of dozens of specialised members strung along a stem, with some beating to move and others feeding.",
       "facts": {
         "Colony length": "10 to 30 cm",
         "Depth": "Surface to about 700 m",
         "Light": "Bioluminescent"
       },
-      "sourceTitle": "MBARI — Common siphonophore",
+      "sourceTitle": "MBARI: Common siphonophore",
       "sourceUrl": "https://www.mbari.org/animal/common-siphonophore/"
     },
     "atolla": {
@@ -251,7 +251,7 @@
         "Depth": "About 500 to 5,000 m for Atolla species (MBARI)",
         "Light": "Blue bioluminescent alarm display"
       },
-      "sourceTitle": "MBARI — Deep-sea crown jelly (Atolla)",
+      "sourceTitle": "MBARI: Deep-sea crown jelly (Atolla)",
       "sourceUrl": "https://www.mbari.org/animal/deep-sea-crown-jelly/"
     },
     "comb-jelly": {
@@ -262,7 +262,7 @@
         "Habitat": "Open water, surface to over 1,000 m",
         "Diet": "Plankton"
       },
-      "sourceTitle": "Johnson et al. 2022 — Speciation of pelagic zooplankton: Bolinopsis species",
+      "sourceTitle": "Johnson et al. 2022: Speciation of pelagic zooplankton: Bolinopsis species",
       "sourceUrl": "https://pubmed.ncbi.nlm.nih.gov/36276958/"
     },
     "beebe-shrimp": {
@@ -273,7 +273,7 @@
         "Depth": "About 4,960 m at Beebe",
         "Habitat": "Black smoker chimneys"
       },
-      "sourceTitle": "Streit et al. 2015 — Rimicaris hybisae carbon sources",
+      "sourceTitle": "Streit et al. 2015: Rimicaris hybisae carbon sources",
       "sourceUrl": "https://www.sciencedirect.com/science/article/abs/pii/S0967063715000357"
     },
     "hawaii-shrimp": {
@@ -284,7 +284,7 @@
         "Depth": "Around 1,000 m",
         "Habitat": "Warm vents on a young volcano"
       },
-      "sourceTitle": "WoRMS — Rimicaris loihi (formerly Opaepele loihi)",
+      "sourceTitle": "WoRMS: Rimicaris loihi (formerly Opaepele loihi)",
       "sourceUrl": "https://www.marinespecies.org/aphia.php?id=378101&p=taxdetails"
     },
     "hadal-amphipod": {
@@ -295,7 +295,7 @@
         "Depth": "About 7,000 to 10,900 m",
         "Diet": "Sunken plant and animal remains"
       },
-      "sourceTitle": "Kobayashi et al. 2012 — Hirondellea gigas at Challenger Deep",
+      "sourceTitle": "Kobayashi et al. 2012: Hirondellea gigas at Challenger Deep",
       "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3419748/"
     },
     "sun-star": {
@@ -306,7 +306,7 @@
         "Depth": "About 60 to 1,000 m",
         "Habitat": "Soft slope and canyon floor"
       },
-      "sourceTitle": "MBARI — California sun star",
+      "sourceTitle": "MBARI: California sun star",
       "sourceUrl": "https://www.mbari.org/animal/california-sun-star/"
     },
     "brittle-star": {
@@ -316,7 +316,7 @@
         "Movement": "Arms row across the seabed",
         "Habitat": "Deep seabed"
       },
-      "sourceTitle": "University of Texas Marine Science Institute — Brittle Stars",
+      "sourceTitle": "University of Texas Marine Science Institute: Brittle Stars",
       "sourceUrl": "https://utmsi.utexas.edu/science-and-the-sea/radio-program/brittle-stars/"
     },
     "long-tailed-cucumber": {
@@ -327,7 +327,7 @@
         "Depth": "About 4,000 to 5,500 m",
         "Diet": "Sediment and settled food"
       },
-      "sourceTitle": "Swimming in Psychropotes — Marine Biodiversity",
+      "sourceTitle": "Swimming in Psychropotes: Marine Biodiversity",
       "sourceUrl": "https://link.springer.com/article/10.1007/s12526-025-01618-w"
     },
     "amperima": {
@@ -338,7 +338,7 @@
         "Depth": "About 4,800 m",
         "Habitat": "Abyssal mud"
       },
-      "sourceTitle": "Uthicke et al. 2009 — A boom–bust phylum? (Amperima size and population changes)",
+      "sourceTitle": "Uthicke et al. 2009: A boom–bust phylum? (Amperima size and population changes)",
       "sourceUrl": "https://esajournals.onlinelibrary.wiley.com/doi/10.1890/07-2136.1"
     },
     "squat-lobster": {
@@ -359,7 +359,7 @@
         "Depth": "About 1,550 m",
         "Habitat": "Warm vent flow, Axial Seamount"
       },
-      "sourceTitle": "NOAA PMEL — Axial tubeworms and their bacterial food source",
+      "sourceTitle": "NOAA PMEL: Axial tubeworms and their bacterial food source",
       "sourceUrl": "https://pmel.noaa.gov/eoi/nemo1998/logbook/cal091398/index.html"
     },
     "cold-water-coral": {
@@ -369,7 +369,7 @@
         "Depth": "Roughly 500 to 1,000 m here",
         "Diet": "Plankton and marine snow"
       },
-      "sourceTitle": "NOAA — Blake Plateau coral habitat",
+      "sourceTitle": "NOAA: Blake Plateau coral habitat",
       "sourceUrl": "https://oceanexplorer.noaa.gov/news/million-mounds-news/"
     },
     "brain-coral": {
@@ -380,7 +380,7 @@
         "Habitat": "Caribbean reefs",
         "Colony diameter": "Up to about 2 m"
       },
-      "sourceTitle": "University of Florida IFAS — Symmetrical brain coral",
+      "sourceTitle": "University of Florida IFAS: Symmetrical brain coral",
       "sourceUrl": "https://ask.ifas.ufl.edu/publication/FA210"
     },
     "golden-coral": {
@@ -390,7 +390,7 @@
         "Group": "Chrysogorgia, golden gorgonian corals",
         "Diet": "Suspended food captured by polyps"
       },
-      "sourceTitle": "Pante et al. 2012 — Deep-Sea Origin and In-Situ Diversification of Chrysogorgiid Octocorals",
+      "sourceTitle": "Pante et al. 2012: Deep-Sea Origin and In-Situ Diversification of Chrysogorgiid Octocorals",
       "sourceUrl": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3377635/"
     },
     "deep-coral": {
@@ -400,17 +400,17 @@
         "Group": "Paramuricea, a genus of octocorals",
         "Habitat": "Hard ground and rocky ledges"
       },
-      "sourceTitle": "NOAA — Deep coral ecosystems in the northeastern United States",
+      "sourceTitle": "NOAA: Deep coral ecosystems in the northeastern United States",
       "sourceUrl": "https://www.aoml.noaa.gov/ftp/od/library/deep%20ocean-packer.pdf"
     },
     "sea-pen": {
       "text": "A sea pen is a colony of polyps shaped like a quill pen. Its stalk is anchored in soft sediment, and the feeding polyps cluster at the top and catch plankton drifting by.",
       "fact": "A sea pen is a colony of polyps anchored in soft sediment by a fleshy stalk. Its feeding polyps catch food from passing water.",
       "facts": {
-        "Depth": "375 to 1,192 m in the retained OBIS sample",
+        "Depth": "375 to 1,192 m in local survey records",
         "Habitat": "Muddy canyon floors"
       },
-      "sourceTitle": "NOAA Ocean Exploration — Sea Pen",
+      "sourceTitle": "NOAA Ocean Exploration: Sea Pen",
       "sourceUrl": "https://oceanexplorer.noaa.gov/multimedia/explorations-22puerto-rico-deepwaters-gallery-media-seapen/"
     },
     "anemone": {
@@ -420,7 +420,7 @@
         "Tentacles": "Armed with stinging cells",
         "Habitat": "Attached to seabed surfaces"
       },
-      "sourceTitle": "OOI — Deep-Sea Anemone",
+      "sourceTitle": "OOI: Deep-Sea Anemone",
       "sourceUrl": "https://interactiveoceans.washington.edu/04/2023/deep-sea-anemone/"
     },
     "sea-lily": {
@@ -430,7 +430,7 @@
         "Feeding": "Feathery arms catch suspended food",
         "Group": "Stalked crinoids"
       },
-      "sourceTitle": "British Geological Survey — Crinoids",
+      "sourceTitle": "British Geological Survey: Crinoids",
       "sourceUrl": "https://www.bgs.ac.uk/discovering-geology/fossils-and-geological-time/crinoids/"
     },
     "glass-sponge": {
@@ -440,7 +440,7 @@
         "Skeleton": "Silica spicules",
         "Diet": "Bacteria and suspended organic particles"
       },
-      "sourceTitle": "NOAA — What is a glass sponge?",
+      "sourceTitle": "NOAA: What is a glass sponge?",
       "sourceUrl": "https://oceanservice.noaa.gov/facts/glass-sponge.html"
     },
     "deepwater-octopus": {
@@ -451,7 +451,7 @@
         "Depth": "850 to 2,300 m (FAO species account)",
         "Habitat": "Slope and canyon floor"
       },
-      "sourceTitle": "FAO — Cephalopods of the World, Graneledone verrucosa",
+      "sourceTitle": "FAO: Cephalopods of the World, Graneledone verrucosa",
       "sourceUrl": "https://www.fao.org/4/i3489e/i3489e.pdf"
     },
     "dumbo-octopus": {
@@ -462,15 +462,15 @@
         "Depth": "Deep sea; a sighting near 7,000 m is confirmed",
         "Diet": "Worms, small crustaceans"
       },
-      "sourceTitle": "Natural History Museum — Dumbo octopuses",
+      "sourceTitle": "Natural History Museum: Dumbo octopuses",
       "sourceUrl": "https://www.nhm.ac.uk/discover/what-is-a-dumbo-octopus.html"
     },
     "vampire-squid": {
-      "text": "Neither a squid nor a vampire. It lives in the oxygen-poor midwater, drifts on its fins and sheds glowing mucus from its arm tips instead of ink. It feeds on marine snow it collects with long, sticky filaments.",
-      "fact": "The vampire squid is neither squid nor vampire, and it sheds glowing mucus from its arm tips instead of ink.",
+      "text": "A distant relative of both squid and octopuses, the vampire squid drifts on its fins in oxygen-poor midwater and sheds glowing mucus from its arm tips instead of ink. It collects drifting marine snow with long, sticky filaments.",
+      "fact": "A relative of both squid and octopuses, the vampire squid drifts in oxygen-poor midwater and sheds glowing mucus from its arm tips instead of ink.",
       "facts": {
         "Length": "About 15 to 30 cm",
-        "Depth": "Typically 600 to 900 m (MBARI); local OBIS sample 402 to 1,000 m",
+        "Depth": "Typically 600 to 900 m (MBARI); local records 402 to 1,000 m",
         "Light": "Bioluminescent displays and glowing mucus"
       },
       "sourceTitle": "MBARI: Vampire squid",
@@ -484,7 +484,7 @@
         "Depth": "About 300 to 1,000 m",
         "Eye": "Up to about 27 cm across"
       },
-      "sourceTitle": "Smithsonian Ocean — Giant Squid",
+      "sourceTitle": "Smithsonian Ocean: Giant Squid",
       "sourceUrl": "https://ocean.si.edu/ocean-life/invertebrates/giant-squid"
     },
     "sablefish": {
@@ -495,12 +495,12 @@
         "Habitat": "Continental slope; adults near muddy bottoms",
         "Depth": "Adults deeper than about 200 m; species recorded to 2,800 m"
       },
-      "sourceTitle": "NOAA Fisheries — Sablefish; Monterey Bay Aquarium",
+      "sourceTitle": "NOAA Fisheries: Sablefish; Monterey Bay Aquarium",
       "sourceUrl": "https://www.fisheries.noaa.gov/species/sablefish"
     },
     "black-seadevil": {
       "text": "A small, soft, black anglerfish of the dark midwater. She hangs almost still, holding a glowing lure in front of long glassy teeth. In November 2014 a Monterey Bay Aquarium Research Institute robot filmed one about 9 cm long, roughly 580 m down in this canyon. The institute believes it was the first video of the species alive in its own habitat.",
-      "fact": "A robot filmed one here in 2014, about 580 m down: believed to be the first video of this fish alive in the deep.",
+      "fact": "In 2014, an MBARI robot filmed a 9 cm black seadevil 580 m down in Monterey Canyon, believed to be the first video of one alive in the deep.",
       "facts": {
         "Length": "About 9 cm (the one filmed here)",
         "Habitat": "Deep midwater",

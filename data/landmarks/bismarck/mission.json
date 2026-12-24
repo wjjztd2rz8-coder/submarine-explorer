@@ -23,21 +23,21 @@
     "heading_deg": 225
   },
   "briefing": {
-    "summary": "Dive to the battleship Bismarck on the flank of an extinct seamount. Scan the upright main hull, then inspect the nearby battle damage. The detached gun turrets remain an optional find higher on the slope.",
+    "summary": "Dive to the battleship Bismarck on the flank of an extinct undersea volcano. Inspect the upright main hull and battle damage, then explore upslope for the slide scar and detached gun turrets.",
     "depth_m": 4219,
     "facts": [
-      "Bismarck sank on 27 May 1941 after a pursuit by the Royal Navy. Robert Ballard’s team found the wreck in June 1989.",
-      "The hull rests upright on a seamount slope. Its stern broke away and the four main gun turrets fell out during the sinking.",
-      "The dive follows a roughly 4,220 m terrain slope. Published surveys place the real wreck at about 4,790 m; the Journal explains the mapping gap.",
-      "With a surface start, head southwest from the starting point and descend toward the hull."
+      "Bismarck sank on 27 May 1941 after a three-day pursuit by the Royal Navy. Robert Ballard's team found the wreck in June 1989.",
+      "The 251 m hull sits upright on a seamount flank after sliding 1.5 km down the slope; all four gravity-held main turrets fell out as she capsized.",
+      "This dive follows a roughly 4,219 m terrain slope; published surveys place the actual wreck deeper, around 4,790 m.",
+      "About 2,100 of Bismarck's 2,221 crew died when she went down."
     ],
     "hazards": [
       "Sunlight fades with depth; use your lights to read the deeper terrain.",
-      "Crushing pressure: about 420 atmospheres on this route. Your Class C hull is rated beyond it.",
-      "Steep, unstable seamount flank terrain near the wreck.",
+      "Crushing pressure: about 420 atmospheres on this route. Your Class C hull is rated well beyond it.",
+      "Steep seamount flank terrain near the wreck.",
       "Unexploded ordnance may remain aboard. Keep a respectful distance and do not touch anything."
     ],
-    "memorial_note": "Bismarck is a war grave. About 2,100 crew died when she sank. Explore with care: observe, photograph and leave the wreck undisturbed."
+    "memorial_note": "Bismarck is a war grave. About 2,100 crew died when she sank. Observe, photograph and leave the wreck undisturbed."
   },
   "objectives": [
     {

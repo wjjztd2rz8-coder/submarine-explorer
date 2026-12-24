@@ -5,24 +5,23 @@
     {
       "id": "overview",
       "title": "Axial Seamount",
-      "fact": "Four hundred and eighty kilometres off Oregon, Axial Seamount sits where a volcanic hotspot meets a spreading ridge, making it the northeast Pacific's liveliest volcano.",
+      "fact": "Axial Seamount sits off Oregon where a volcanic hotspot meets a spreading ridge. That double supply of magma makes it the northeast Pacific's most active volcano.",
       "paragraphs": [
-        "Axial Seamount is a basaltic submarine volcano about 480 km off the Oregon coast, sitting where the Cobb hotspot passes beneath the Juan de Fuca Ridge. That combination -- a hotspot's steady magma supply layered onto a spreading ridge -- makes it the most active, most closely watched submarine volcano in the northeast Pacific.",
-        "Its summit holds an unusually shaped rectangular caldera, about 3 km by 8 km, bounded by faults with as much as 150 m of relief; the caldera floor is roughly 50 m deeper on its north side than its south. The shallowest grid cell on this tile is about 1,392 m deep, on the summit high, close to the 1,410 m summit depth published for the volcano.",
-        "Axial has erupted at least three times since routine monitoring began: January 1998, April 2011 and April 2015. Each event is tracked by seafloor pressure and tilt instruments that catch the volcano visibly deflating as magma drains out beneath it, then slowly re-inflating over the following years -- the basis for the eruption forecasts described later in this guide."
+        "Axial Seamount is a submarine volcano about 480 km off the Oregon coast, sitting where the Cobb volcanic hotspot meets the Juan de Fuca Ridge. That steady extra supply of magma layered onto a spreading plate boundary makes it the most active and most closely watched undersea volcano in the northeast Pacific.",
+        "Its summit holds a rectangular collapsed crater about 3 km wide and 8 km long, framed by fault walls up to 150 m tall. Axial has erupted three times since monitoring began: in January 1998, April 2011 and April 2015. Seafloor pressure sensors wired to shore watch the volcano deflate abruptly during each eruption and slowly swell again as magma refills beneath it."
       ],
       "facts": [
         {
-          "label": "Distance from Oregon coast",
+          "label": "Distance off Oregon",
           "value": "about 480 km"
         },
         {
-          "label": "Caldera dimensions",
-          "value": "about 3 x 8 km"
+          "label": "Caldera size",
+          "value": "about 3 km by 8 km"
         },
         {
           "label": "Summit depth",
-          "value": "about 1,410 m (published); shallowest grid cell ~1,392 m"
+          "value": "about 1,410 m"
         },
         {
           "label": "Recorded eruptions",
@@ -32,19 +31,15 @@
       "reconstruction": false,
       "sources": [
         {
-          "title": "Axial Caldera -- OOI Regional Cabled Array, University of Washington Interactive Oceans",
+          "title": "Axial Caldera, OOI Regional Cabled Array (University of Washington)",
           "url": "https://interactiveoceans.washington.edu/research-sites/axial-caldera"
         },
         {
-          "title": "GMRT Synthesis -- Ryan et al. 2009, doi:10.1029/2008GC002332",
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
         },
         {
-          "title": "Axial Seamount, ASHES -- Marine Regions Gazetteer (InterRidge Global Database of Active Submarine Hydrothermal Vent Fields v3.4)",
-          "url": "https://marineregions.org/gazetteer.php?p=details&id=64780"
-        },
-        {
-          "title": "USGS — Axial Seamount and its recorded eruptions",
+          "title": "USGS, Axial Seamount and its recorded eruptions",
           "url": "https://www.usgs.gov/observatories/cvo/science/axial-seamount"
         }
       ],
@@ -52,44 +47,38 @@
     },
     {
       "id": "mushroom-inferno",
-      "title": "Mushroom and Inferno",
-      "fact": "Just ten metres from Mushroom, the black smoker Inferno builds metal-sulfide walls thick with tube worms and palm worms thriving where scalding water meets the cold.",
+      "title": "Inferno chimney",
+      "fact": "Inferno blasts water over 275 °C straight into 2 °C ocean water. The sudden chill forces dissolved metals out of solution, building these dark sulfide walls.",
       "paragraphs": [
-        "The ASHES (Axial Seamount Hydrothermal Emissions Study) vent field sits near the base of the caldera's western wall. OOI lists its monitored site at 45.9337°N, 130.0139°W and 1,552 m depth; this terrain grid reads about 1,540 m there. Mushroom and Inferno sit roughly 10 m apart.",
-        "Mushroom is a roughly 4 m sulfide chimney with several discharge points. OOI footage shows clear flow as well as small active black-smoker chimlets, so one chimney can carry more than one kind of discharge. The cabled observatory’s HD camera watches the chimney and the animals around it.",
-        "Inferno is a black smoker with dense animal communities on its metal-sulfide walls. Tube worms and palm worms occupy surfaces where hot vent fluids mix with cold seawater.",
-        "Most hydrothermal activity is concentrated in an area about 60-80 m across. Individual chimneys need much finer mapping than this tile's 43 × 61 m grid cells."
+        "Inferno stands about 10 m from Mushroom in the ASHES vent field, near the base of Axial's western caldera wall at about 1,540 to 1,552 m depth. Superheated water carrying dissolved iron, zinc and sulfur rushes out of narrow vents at more than 275 °C and hits 2 °C seawater.",
+        "That instant thermal shock precipitates metal-sulfide minerals directly out of the fluid, cementing them into dark, brittle chimney walls. Along cooler edges where hot and cold water mix, palm worms, sulfide worms and limpets crowd the stone."
       ],
       "facts": [
         {
-          "label": "ASHES monitored site depth",
-          "value": "1,552 m (OOI); ~1,540 m in this grid"
+          "label": "Field depth",
+          "value": "about 1,540–1,552 m"
         },
         {
-          "label": "Mushroom height / temperature",
-          "value": "about 4 m; fluid over 275 degC"
+          "label": "Fluid temperature",
+          "value": "over 275 °C into 2 °C seawater"
         },
         {
-          "label": "Mushroom-Inferno separation",
+          "label": "Distance to Mushroom",
           "value": "about 10 m"
-        },
-        {
-          "label": "Chimney observations",
-          "value": "documented since the late 1980s"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "ASHES Vent Field (RS03ASHS) -- Ocean Observatories Initiative",
+          "title": "ASHES Vent Field (RS03ASHS), Ocean Observatories Initiative",
           "url": "https://oceanobservatories.org/site/rs03ashs/"
         },
         {
-          "title": "ASHES -- Axial Caldera, OOI Regional Cabled Array, University of Washington Interactive Oceans",
+          "title": "ASHES, Axial Caldera, OOI Regional Cabled Array (University of Washington)",
           "url": "https://interactiveoceans.washington.edu/research-sites/axial-caldera/ashes/"
         },
         {
-          "title": "Inferno Vent at Axial -- OOI Regional Cabled Array",
+          "title": "Inferno Vent at Axial, OOI Regional Cabled Array",
           "url": "https://interactiveoceans.washington.edu/inferno-vent-at-axial/"
         }
       ],
@@ -98,64 +87,64 @@
     {
       "id": "mushroom-chimney",
       "title": "Mushroom chimney",
-      "fact": "Watched by a live seafloor HD camera, the 4 m chimney Mushroom stands crusted in life, while vents in this field gush water hotter than 275 °C.",
+      "fact": "This 4 m chimney, Mushroom, has an HD camera cabled straight to shore in Oregon. Scientists watch it every three hours to see how earthquakes shift its vents.",
       "paragraphs": [
-        "Mushroom is a roughly 4 m sulfide chimney with several discharge points. OOI footage shows clear flow as well as small active black-smoker chimlets, so one chimney can carry more than one kind of discharge. The cabled observatory’s HD camera watches the chimney and the animals around it.",
-        "Mushroom stands in the ASHES vent field near the base of the caldera's western wall, roughly 10 m from the black smoker Inferno."
+        "Mushroom is a roughly 4 m sulfide chimney in the ASHES vent field that has stayed nearly the same size since surveys in the late 1980s. It carries both clear shimmering discharge and small black-smoker spouts on a single edifice.",
+        "As part of the Ocean Observatories Initiative Regional Cabled Array, an HD video camera mounted beside Mushroom films the whole chimney every three hours, streaming footage through seafloor fibre-optic cables to Oregon alongside readings from nearby seismometers and temperature probes."
       ],
       "facts": [
         {
-          "label": "Mushroom height / temperature",
-          "value": "about 4 m; fluid over 275 degC"
+          "label": "Height",
+          "value": "about 4 m"
         },
         {
-          "label": "Mushroom-Inferno separation",
-          "value": "about 10 m"
+          "label": "Vent temperature",
+          "value": "over 275 °C"
+        },
+        {
+          "label": "Monitoring",
+          "value": "OOI cabled HD camera imaging every 3 hours"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "ASHES Vent Field (RS03ASHS) -- Ocean Observatories Initiative",
+          "title": "ASHES Vent Field (RS03ASHS), Ocean Observatories Initiative",
           "url": "https://oceanobservatories.org/site/rs03ashs/"
         },
         {
-          "title": "ASHES -- Axial Caldera, OOI Regional Cabled Array, University of Washington Interactive Oceans",
+          "title": "ASHES, Axial Caldera, OOI Regional Cabled Array (University of Washington)",
           "url": "https://interactiveoceans.washington.edu/research-sites/axial-caldera/ashes/"
-        },
-        {
-          "title": "Inferno Vent at Axial -- OOI Regional Cabled Array",
-          "url": "https://interactiveoceans.washington.edu/inferno-vent-at-axial/"
         }
       ],
       "confidence": "high"
     },
     {
       "id": "minor-chimneys",
-      "title": "Hell, Phoenix, Virgin and Virgin Mound",
-      "fact": "Small chimneys named Hell, Phoenix and Virgin cluster here, near Virgin Mound, a spire under 1 m tall venting some of the caldera's gassiest water.",
+      "title": "Hell, Phoenix and Virgin",
+      "fact": "These smaller vents, named Hell, Phoenix and Virgin, sit beside a spire under 1 m tall that vents clear water rich in carbon dioxide instead of dark smoke.",
       "paragraphs": [
-        "ASHES holds several smaller sulfide structures beyond Mushroom and Inferno, all generally under 4 m tall with multiple narrow discharge orifices: Hell, Phoenix and Virgin. A separate, much smaller feature, Virgin Mound, is a sub-metre anhydrite spire venting some of the most CO2-rich fluid found anywhere in the caldera.",
-        "Look east of Mushroom for the smaller-chimney scan marker."
+        "Most of the ASHES vent field fits inside an area only 60 to 80 m across. Beyond Mushroom and Inferno, several smaller chimneys named Hell, Phoenix and Virgin rise less than 4 m high, venting hot water through narrow spigots less than 5 cm wide.",
+        "In the northeastern corner of the field stands Virgin Mound, an anhydrite spire less than a metre tall. Instead of black mineral smoke, it releases clear fluid carrying some of the highest concentrations of dissolved carbon dioxide found anywhere in Axial's caldera."
       ],
       "facts": [
         {
-          "label": "Height",
+          "label": "Chimney heights",
           "value": "generally under 4 m"
         },
         {
           "label": "Virgin Mound",
-          "value": "sub-metre anhydrite spire, CO2-rich fluid"
+          "value": "under 1 m tall; clear, CO2-rich fluid"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "ASHES -- Axial Caldera, OOI Regional Cabled Array, University of Washington Interactive Oceans",
+          "title": "ASHES, Axial Caldera, OOI Regional Cabled Array (University of Washington)",
           "url": "https://interactiveoceans.washington.edu/research-sites/axial-caldera/ashes/"
         },
         {
-          "title": "ASHES Venting -- NOAA Ocean Exploration",
+          "title": "ASHES Venting, NOAA Ocean Exploration",
           "url": "https://oceanexplorer.noaa.gov/multimedia/ashes-venting/"
         }
       ],
@@ -163,30 +152,34 @@
     },
     {
       "id": "vent-life",
-      "title": "Life on the chimneys",
-      "fact": "With no sunlight 1.5 km down, microbes turn vent chemicals into food for limpets, spider crabs, and sulfide worms, while large clams keep to gentler cracks nearby.",
+      "title": "Tubeworm bush",
+      "fact": "These tubeworms have no mouth or gut as adults. Bacteria packed inside their bodies turn chemicals from the warm vent water into food in total darkness.",
       "paragraphs": [
-        "Chemosynthetic microbes use chemicals in vent fluid to produce organic matter, supporting ASHES's animal communities. University of Washington imagery documents Ridgeia tube worms, palm worms, sulfide worms, limpets, scale worms and spider crabs. The animals occupy surfaces where vent fluids mix with cold seawater.",
-        "Filamentous bacteria coat surfaces around the vents. The field description reports rare clams at diffusely venting fractures, while chimney communities lack clams."
+        "Clusters of Ridgeia tubeworms root themselves along fractured rock where warm vent fluid mixes with cold bottom water. Adult tubeworms have neither a mouth nor a stomach: their bright red plumes absorb dissolved sulfide and oxygen, feeding internal bacteria that manufacture nutrients without a ray of sunlight.",
+        "Those chemosynthetic microbes anchor a whole community at ASHES. Palm worms, sulfide worms, limpets, scale worms and spider crabs graze the chimneys and warm cracks, while rare clams settle along gentler diffuse seeps nearby."
       ],
       "facts": [
         {
-          "label": "Chimney fauna",
-          "value": "Ridgeia tube worms, palm worms, sulfide worms, limpets, scale worms, spider crabs"
+          "label": "Tubeworms",
+          "value": "Ridgeia piscesae, fed by internal sulfide-oxidising bacteria"
         },
         {
-          "label": "Absent from chimneys",
-          "value": "large clams (found at diffuse-flow sites instead)"
+          "label": "Other chimney animals",
+          "value": "palm worms, sulfide worms, limpets, scale worms, spider crabs"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "ASHES -- Axial Caldera, OOI Regional Cabled Array, University of Washington Interactive Oceans",
+          "title": "ASHES, Axial Caldera, OOI Regional Cabled Array (University of Washington)",
           "url": "https://interactiveoceans.washington.edu/research-sites/axial-caldera/ashes/"
         },
         {
-          "title": "University of Washington Regional Cabled Array — Inferno vent community",
+          "title": "NOAA PMEL, Axial tubeworms and their bacterial food source",
+          "url": "https://pmel.noaa.gov/eoi/nemo1998/logbook/cal091398/index.html"
+        },
+        {
+          "title": "Inferno Vent at Axial, OOI Regional Cabled Array",
           "url": "https://interactiveoceans.washington.edu/inferno-vent-at-axial/"
         }
       ],
@@ -194,35 +187,39 @@
     },
     {
       "id": "caldera-wall",
-      "title": "The caldera's western wall",
-      "fact": "Only 300 m west of these vents, the seafloor climbs more than 120 m up the sheer fault wall that marks where Axial's summit once caved in.",
+      "title": "West caldera wall",
+      "fact": "These sheared lava layers are the edge of Axial's collapsed summit crater. The floor rises as magma refills underneath, letting scientists forecast the 2015 eruption.",
       "paragraphs": [
-        "ASHES sits close to the base of the caldera's western boundary fault, the scarp that marks the edge of the collapsed summit. On this tile's real bathymetry, the seabed rises steadily from about 1,540 m at the vent field to around 1,416 m only 300 m to the west, consistent with the toe of that wall.",
-        "The fault trace itself -- described in the literature as roughly 130 m west of ASHES -- is finer than this tile's ~43 x 61 m grid cells can resolve individually, so this stop marks the real, surveyed rising terrain rather than a specific fault line."
+        "ASHES sits about 130 m east of the fault scarp that borders Axial's collapsed summit caldera. Just west of the vents, the seabed climbs more than 120 m up fractured lava layers from about 1,540 m to 1,416 m.",
+        "Inside these walls, the caldera floor drops more than 2 m whenever Axial erupts (3.2 m in 1998, 2.4 m in 2011 and 2.45 m in 2015), then slowly inflates back up as magma refills beneath it. Watching that swell on seafloor pressure gauges allowed researchers Bill Chadwick and Scott Nooner to forecast the April 2015 eruption seven months in advance."
       ],
       "facts": [
         {
-          "label": "Depth at ASHES",
-          "value": "about 1,540 m"
+          "label": "Wall rise west of ASHES",
+          "value": "from about 1,540 m up to 1,416 m within 300 m"
         },
         {
-          "label": "Depth 300 m west",
-          "value": "about 1,416 m"
+          "label": "Caldera floor drop per eruption",
+          "value": "3.2 m (1998), 2.4 m (2011), 2.45 m (2015)"
+        },
+        {
+          "label": "2015 forecast lead time",
+          "value": "7 months (September 2014 for April 2015)"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "ASHES Vent Field (RS03ASHS) -- Ocean Observatories Initiative",
+          "title": "Nooner and Chadwick 2016, Inflation-predictable behavior and co-eruption deformation at Axial Seamount (Science)",
+          "url": "https://www.science.org/doi/10.1126/science.aah4666"
+        },
+        {
+          "title": "ASHES Vent Field (RS03ASHS), Ocean Observatories Initiative",
           "url": "https://oceanobservatories.org/site/rs03ashs/"
         },
         {
-          "title": "GMRT Synthesis -- Ryan et al. 2009, doi:10.1029/2008GC002332",
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
-        },
-        {
-          "title": "University of Washington — ASHES field and boundary fault",
-          "url": "https://interactiveoceans.washington.edu/research-sites/axial-caldera/ashes/"
         }
       ],
       "confidence": "high"
@@ -230,25 +227,29 @@
     {
       "id": "caldera-floor",
       "title": "A resurfaced caldera floor",
-      "fact": "Fresh lava resurfaced this rectangular caldera in 1998, 2011 and 2015. The last eruption was caught in real time by seafloor sensors wired straight to shore.",
+      "fact": "Fresh lava resurfaced Axial's summit crater in 1998, 2011 and 2015. Seafloor sensors wired to shore caught the 2015 eruption as it happened.",
       "paragraphs": [
-        "Axial's caldera floor has been resurfaced by lava during its recorded eruptions in 1998, 2011 and 2015. The 2015 eruption was detected in real time by the seafloor cabled observatory.",
-        "This scan sits on a broad rise south of ASHES, about 1,460 m deep against roughly 1,530–1,540 m on the surrounding floor. The grid shows the rise's shape. Repeated seafloor surveys, rather than its shape alone, are needed to connect a particular patch of terrain to a dated lava flow."
+        "Axial's caldera floor has been repaved repeatedly by basaltic lava during its recorded eruptions in 1998, 2011 and 2015. The April 2015 eruption was detected in real time by the cabled seafloor observatory, with thousands of earthquakes and more than 2 m of sudden floor subsidence.",
+        "Repeated high-resolution sonar surveys before and after eruptions allow researchers to map individual new lava flows, which can spread tens of kilometres along the volcano's rift zones."
       ],
       "facts": [
         {
-          "label": "Depth here",
-          "value": "about 1,460 m (vs. ~1,530-1,540 m nearby)"
+          "label": "Recorded floor eruptions",
+          "value": "1998, 2011, 2015"
+        },
+        {
+          "label": "Caldera floor depth",
+          "value": "about 1,460–1,540 m"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "GMRT Synthesis — local caldera-floor grid depths",
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
         },
         {
-          "title": "NOAA PMEL — Axial Seamount erupts again (30 April 2015)",
+          "title": "NOAA PMEL, Axial Seamount erupts again (30 April 2015)",
           "url": "https://pmel.noaa.gov/eoi/news-story/axial-seamount-erupts-again"
         }
       ],
@@ -257,42 +258,38 @@
     {
       "id": "eruption-forecast",
       "title": "Forecasting the next eruption",
-      "fact": "Axial's floor drops over 2 m when it erupts, then slowly swells back. Watching that, scientists forecast the 2015 eruption seven months ahead.",
+      "fact": "Axial's crater floor drops over 2 m when it erupts, then swells back as magma refills it. Watching that swell let scientists forecast the 2015 blast seven months early.",
       "paragraphs": [
-        "Axial Seamount inflates as magma accumulates beneath the caldera, then deflates abruptly during eruptions: about 3.2 m in 1998 and 2.4 m in 2011. Bill Chadwick and Scott Nooner used this pattern to forecast eruptions. NOAA identifies the April 2011 eruption as the first successfully forecast submarine eruption. In September 2014, the researchers forecast another eruption by the end of 2015; it began on 24 April 2015, about seven months after that forecast.",
-        "Pressure sensors, tiltmeters and earthquake recordings let scientists follow the volcano as it refills. An eruption forecast changes as those measurements change; inflation alone is not a countdown."
+        "Axial Seamount behaves like a pressure gauge: its caldera floor slowly lifts as magma builds underground, then plunges abruptly during an eruption (about 3.2 m in 1998, 2.4 m in 2011 and 2.45 m in 2015).",
+        "Using that repeatable inflation threshold, researchers Bill Chadwick and Scott Nooner issued the first successful forecast of a submarine eruption for 2011, and in September 2014 forecast another eruption before the end of 2015. It began seven months later on 24 April 2015."
       ],
       "facts": [
         {
-          "label": "1998 co-eruption deflation",
+          "label": "1998 deflation",
           "value": "3.2 m"
         },
         {
-          "label": "2011 co-eruption deflation",
-          "value": "2.4 m"
+          "label": "2011 / 2015 deflation",
+          "value": "2.43 m / 2.45 m"
         },
         {
-          "label": "2015 eruption forecast lead time",
-          "value": "about 7 months (September 2014)"
+          "label": "2015 forecast lead time",
+          "value": "about 7 months"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Researchers Think Axial Seamount is Erupting -- Right on Schedule -- NOAA Pacific Marine Environmental Laboratory",
+          "title": "Nooner and Chadwick 2016, Inflation-predictable behavior and co-eruption deformation at Axial Seamount (Science)",
+          "url": "https://www.science.org/doi/10.1126/science.aah4666"
+        },
+        {
+          "title": "NOAA PMEL, Researchers Think Axial Seamount is Erupting",
           "url": "https://www.pmel.noaa.gov/news-and-media/highlights/researchers-think-axial-seamount-erupting-"
         },
         {
-          "title": "Blog to chronicle eruption forecasts at Axial Seamount -- Bill Chadwick, Oregon State University / CEOAS",
+          "title": "Bill Chadwick, Axial Seamount eruption forecast blog (Oregon State University)",
           "url": "https://axial.ceoas.oregonstate.edu/axial_blog.html"
-        },
-        {
-          "title": "NOAA PMEL — Scientists Find Eruption at Undersea Volcano (17 August 2011)",
-          "url": "https://www.pmel.noaa.gov/news-and-media/highlights/scientists-find-eruption-undersea-volcano"
-        },
-        {
-          "title": "Nooner & Chadwick (2016) — Inflation-predictable behavior and co-eruption deformation at Axial Seamount",
-          "url": "https://repository.library.noaa.gov/view/noaa/17302/noaa_17302_DS1.pdf"
         }
       ],
       "confidence": "high"
@@ -300,38 +297,34 @@
     {
       "id": "caldera-summit",
       "title": "The caldera rim and cabled observatory",
-      "fact": "A cabled observatory wired across Axial's rim streams continuous seismic, pressure, and temperature readings to shore, plus scheduled HD video of the vents.",
+      "fact": "Cables wired across Axial's rim stream live earthquake, pressure and temperature data to Oregon, along with scheduled HD video from the vent floor.",
       "paragraphs": [
-        "A summit-high reference point on this tile reads about 1,395 m, close to the published 1,410 m summit depth. The tile's shallowest grid cell is about 1,392 m. The caldera's bounding faults have as much as 150 m of relief.",
-        "The University of Washington operates the Ocean Observatories Initiative's Regional Cabled Array at Axial. Seafloor instruments send seismic, pressure, temperature and chemistry measurements to shore; the ASHES camera sends HD video on a scheduled imaging cycle. These observations help scientists follow changes in the volcano and its hydrothermal system."
+        "Axial's rim rises to around 1,410 m below sea level, framed by bounding faults up to 150 m tall.",
+        "The University of Washington operates the Ocean Observatories Initiative Regional Cabled Array across the volcano, supplying power and high-speed internet to seafloor seismometers, pressure-tilt sensors, fluid samplers and cameras that let scientists follow volcanic unrest in real time."
       ],
       "facts": [
         {
-          "label": "Summit-high reference / shallowest grid cell",
-          "value": "~1,395 m / ~1,392 m (this tile)"
+          "label": "Summit depth",
+          "value": "about 1,410 m"
         },
         {
           "label": "Boundary-fault relief",
           "value": "up to 150 m"
         },
         {
-          "label": "Monitoring network",
+          "label": "Observatory",
           "value": "OOI Regional Cabled Array (University of Washington)"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Axial Caldera -- OOI Regional Cabled Array, University of Washington Interactive Oceans",
+          "title": "Axial Caldera, OOI Regional Cabled Array (University of Washington)",
           "url": "https://interactiveoceans.washington.edu/research-sites/axial-caldera"
         },
         {
-          "title": "GMRT Synthesis -- Ryan et al. 2009, doi:10.1029/2008GC002332",
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
-        },
-        {
-          "title": "OOI Regional Cabled Array — ASHES instrumentation and camera schedule",
-          "url": "https://interactiveoceans.washington.edu/research-sites/axial-caldera/ashes/"
         }
       ],
       "confidence": "high"

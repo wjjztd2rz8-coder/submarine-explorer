@@ -5,49 +5,45 @@
     {
       "id": "overview",
       "title": "Lighthouse Reef and the Great Blue Hole",
-      "fact": "Set inside Belize's Lighthouse Reef atoll, this circular limestone sinkhole 320 m wide plunges 125 m straight down through a lagoon only a few metres deep.",
+      "fact": "This circular sinkhole is 320 m wide and 125 m deep inside Belize's Lighthouse Reef. It began as a dry limestone cave whose roof collapsed before the sea flooded it.",
       "paragraphs": [
-        "Explore the Great Blue Hole and Lighthouse Reef’s shallow platform and outer drop-offs. The flooded limestone sinkhole is about 320 m wide and 125 m deep, inside the atoll lagoon.",
-        "The Blue Hole Natural Monument and Half Moon Caye Natural Monument are protected components of the Belize Barrier Reef Reserve System, inscribed as a UNESCO World Heritage Site in 1996."
+        "The Great Blue Hole is a flooded limestone sinkhole about 320 m wide and 125 m deep inside the shallow lagoon of Lighthouse Reef, an atoll off Belize.",
+        "During ice-age sea-level lows, rainwater dissolved a cavern in the exposed limestone and its roof later caved in. As polar ice melted and the ocean rose, seawater flooded the hole. Today the Blue Hole Natural Monument and nearby Half Moon Caye are part of the Belize Barrier Reef Reserve System, a UNESCO World Heritage Site since 1996."
       ],
       "facts": [
         {
-          "label": "Real hole diameter",
+          "label": "Hole width",
           "value": "about 320 m"
         },
         {
-          "label": "Real hole depth",
+          "label": "Hole depth",
           "value": "about 125 m"
         },
         {
-          "label": "Unmodified grid at the published coring position",
-          "value": "~4.1 m; the shaped game sinkhole floor is about 125 m"
-        },
-        {
           "label": "Protection",
-          "value": "Belize Barrier Reef Reserve System, UNESCO World Heritage Site"
+          "value": "Belize Barrier Reef Reserve System, UNESCO World Heritage Site (1996)"
         },
         {
-          "label": "Published central coring position (BH8)",
+          "label": "Central coring position (BH8)",
           "value": "17°18′57.2″N 87°32′00.60″W; water depth 125 m"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332",
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
         },
         {
-          "title": "Gischler et al. 2013 — Blue Hole setting and stratification",
+          "title": "Gischler et al. 2013, Blue Hole setting and stratification",
           "url": "https://limnogeology.ethz.ch/GischlerMarine.pdf"
         },
         {
-          "title": "UNESCO — Belize Barrier Reef Reserve System",
+          "title": "UNESCO, Belize Barrier Reef Reserve System",
           "url": "https://whc.unesco.org/en/list/764"
         },
         {
-          "title": "Gischler et al. 2025 — 30 m core from the Great Blue Hole",
+          "title": "Gischler 2025, 30 m sediment core from the Great Blue Hole",
           "url": "https://onlinelibrary.wiley.com/doi/10.1002/dep2.70021"
         }
       ],
@@ -55,117 +51,125 @@
     },
     {
       "id": "lower-water",
-      "title": "The airless lower water",
-      "fact": "Below about 90 m there is no oxygen, under a cloud of hydrogen sulfide. Fish stay out, and 5,700 years of hurricane layers lie undisturbed in the mud.",
+      "title": "Conch graveyard on the airless floor",
+      "fact": "Hundreds of dead conch shells litter this mud floor. Conchs that fall over the steep rim drop below 90 m into oxygen-free water and cannot climb back out.",
       "paragraphs": [
-        "Below roughly 90 m, the lower water is oxygen-depleted and rich in hydrogen sulfide. The hole's reported depth is about 125 m. A cloudy band of hydrogen sulfide marks the boundary.",
-        "Reef corals depend on light and belong near the surface. The Blue Hole’s oxygen-depleted lower water excludes reef fish."
+        "Below about 90 m, a cloudy band of hydrogen sulfide seals off the lower chamber of the Great Blue Hole. The water underneath holds no dissolved oxygen, so reef fish stay above it. In 2018, submersible pilots found hundreds of dead queen conch shells on the floor, calling it the Conch Graveyard: animals that fell over the steep rim and could not escape.",
+        "That airless bottom turns the mud into a natural archive. With no burrowing animals to stir the floor at 125 m, fine silt settles in undisturbed yearly layers. A 30 m sediment core drilled here preserved 574 hurricane and tropical storm layers spanning the past 5,700 years."
       ],
       "facts": [
         {
-          "label": "Anoxic layer",
+          "label": "Oxygen-free water",
           "value": "below about 90 m"
         },
         {
-          "label": "Real hole depth",
+          "label": "Floor depth",
           "value": "about 125 m"
+        },
+        {
+          "label": "Storm archive",
+          "value": "574 tropical cyclone layers over 5,700 years (Schmitt et al. 2025)"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332",
-          "url": "https://www.gmrt.org/"
+          "title": "Erika Bergman 2019, Diving Belize's Blue Hole (Aquatica Submarines expedition log)",
+          "url": "https://www.southernfriedscience.com/logs-from-a-majestic-pit-of-acid-diving-belizes-blue-hole-with-erika-bergman/"
         },
         {
-          "title": "Gischler et al. 2013 — Blue Hole setting and stratification",
-          "url": "https://limnogeology.ethz.ch/GischlerMarine.pdf"
-        },
-        {
-          "title": "UNESCO — Belize Barrier Reef Reserve System",
-          "url": "https://whc.unesco.org/en/list/764"
-        },
-        {
-          "title": "Gischler et al. 2025 — 30 m core from the Great Blue Hole",
+          "title": "Gischler 2025, 30 m core from the Great Blue Hole",
           "url": "https://onlinelibrary.wiley.com/doi/10.1002/dep2.70021"
         },
         {
-          "title": "Schmitt et al. 2025 — 5,700-year Caribbean tropical cyclone archive in the Great Blue Hole (Science Advances)",
+          "title": "Schmitt et al. 2025, 5,700-year Caribbean tropical cyclone archive (Science Advances)",
           "url": "https://www.science.org/doi/10.1126/sciadv.ads5624"
+        },
+        {
+          "title": "Gischler et al. 2013, Blue Hole setting and stratification",
+          "url": "https://limnogeology.ethz.ch/GischlerMarine.pdf"
         }
       ],
       "confidence": "high"
     },
     {
       "id": "the-hole",
-      "title": "Stalactite gallery",
-      "fact": "These stalactites could only grow drip by drip in open air. They formed in a dry ice-age cave, before melting ice raised the sea and flooded it.",
+      "title": "Stalactite cavern",
+      "fact": "These stalactites are proof this cave was once dry. Stalactites grow where water drips through air, so they must have formed before melting ice flooded the hole.",
       "paragraphs": [
-        "The Great Blue Hole is a flooded limestone sinkhole. Its submerged stalactites formed in air-filled caves during glacial sea-level lows. They and the submerged ledges preserve traces of those caves, flooded as the sea rose.",
-        "Below roughly 90 m, the lower water is oxygen-depleted and rich in hydrogen sulfide."
+        "Huge limestone stalactites hang from caverns roughly 40 to 50 m down inside the Great Blue Hole. Because stalactites can only form where mineral-rich water drips through open air, they prove this sinkhole was an above-ground cave during ice-age sea-level lows, when ocean levels sat far lower than today.",
+        "Jacques Cousteau's 1971 expedition aboard Calypso retrieved stalactite samples from these caverns to confirm the sinkhole's dry-cave origin. Some of the stalactites lean consistently about 5 degrees off vertical, showing that the limestone plateau itself tilted slightly before rising seas flooded the cave."
       ],
       "facts": [
         {
-          "label": "Diameter / depth",
+          "label": "Main stalactite depth",
+          "value": "about 40–50 m"
+        },
+        {
+          "label": "Sinkhole width / depth",
           "value": "about 320 m / 125 m"
         },
         {
           "label": "Formed during",
-          "value": "Pleistocene lower sea levels; later flooded as sea level rose"
-        },
-        {
-          "label": "Anoxic layer",
-          "value": "~90 m depth"
+          "value": "Pleistocene ice ages, when the cave stood above sea level"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Gischler et al. 2013 — Blue Hole setting and stratification",
+          "title": "Gischler et al. 2013, Blue Hole setting and stratification",
           "url": "https://limnogeology.ethz.ch/GischlerMarine.pdf"
         },
         {
-          "title": "Gischler et al. 2025 — dimensions and anoxic water below about 90 m",
+          "title": "Gischler 2025, 30 m core and Blue Hole dimensions",
           "url": "https://onlinelibrary.wiley.com/doi/10.1002/dep2.70021"
+        },
+        {
+          "title": "Dill 1977 / Gischler 2011, Encyclopedia of Modern Coral Reefs: Blue Hole",
+          "url": "https://link.springer.com/rwe/10.1007/978-90-481-2639-2_190"
         }
       ],
       "confidence": "high"
     },
     {
       "id": "eastern-gallery",
-      "title": "Eastern stalactite gallery",
-      "fact": "Jacques Cousteau brought Calypso here in 1971, yet it took until 2018 for crewed submersibles and 3D sonar to map the sinkhole's overhanging stalactite walls.",
+      "title": "Cave overhang",
+      "fact": "Overhanging ledges like this cut into the walls at 21, 49 and 91 m. Each shelf marks a level where rising ice-age seas paused long enough to carve the rock.",
       "paragraphs": [
-        "Jacques Cousteau’s Calypso expedition explored the Great Blue Hole in 1971. A crewed-submarine and sonar expedition in 2018 mapped the interior in much greater detail, including submerged stalactite galleries.",
-        "Reef fish stay in the upper water; the lower sediment still supports microbial life."
+        "The Great Blue Hole's walls are stepped rather than smooth, cut by overhanging ledges at about 21 m, 49 m and 91 m. Between each shelf the rock drops almost vertically because melting ice raised sea level in rapid bursts, leaving erosion benches only where the waterline paused for centuries.",
+        "Jacques Cousteau's team charted those ledges from Calypso in 1971. In late 2018, a team including Fabien Cousteau, Erika Bergman and Aquatica Submarines returned with crewed submersibles and Kongsberg multibeam sonar to build the first complete 3D map of the overhanging walls and caverns."
       ],
       "facts": [
         {
-          "label": "Explored by",
-          "value": "explored by Jacques Cousteau in 1971 (Calypso)"
+          "label": "Documented ledge depths",
+          "value": "21 m, 49 m and 91 m (1971 survey)"
         },
         {
-          "label": "3D sonar-mapped by",
-          "value": "Blue Hole Belize Expedition, Nov-Dec 2018 (Aquatica Submarines, Kongsberg)"
+          "label": "First charted by",
+          "value": "Jacques Cousteau's Calypso expedition (1971)"
+        },
+        {
+          "label": "3D sonar map",
+          "value": "Blue Hole Belize Expedition, Nov–Dec 2018 (Aquatica Submarines, Kongsberg)"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Fabien Cousteau — Blue Hole expedition and 1971 exploration",
+          "title": "Erika Bergman 2019, Diving Belize's Blue Hole (Aquatica Submarines expedition log)",
+          "url": "https://www.southernfriedscience.com/logs-from-a-majestic-pit-of-acid-diving-belizes-blue-hole-with-erika-bergman/"
+        },
+        {
+          "title": "Fabien Cousteau, Belize Blue Hole Expedition",
           "url": "https://fabiencousteau.com/project/belize-blue-hole-expedition/"
         },
         {
-          "title": "Aquatica Submarines — Blue Hole Belize 2018 expedition report",
-          "url": "https://medium.com/aquatica-submarines/aquatica-newsletter-451da8a29470"
-        },
-        {
-          "title": "Gischler et al. 2025 — dimensions and anoxic water below about 90 m",
-          "url": "https://onlinelibrary.wiley.com/doi/10.1002/dep2.70021"
-        },
-        {
-          "title": "Aquatica expedition report — Blue Hole sonar mapping, 2018",
+          "title": "Hydro International, The creation of the Blue Hole 3D sonar map (2018)",
           "url": "https://www.hydro-international.com/content/news/the-creation-of-the-blue-hole-3d-sonar-map"
+        },
+        {
+          "title": "Gischler 2025, 30 m core and Blue Hole dimensions",
+          "url": "https://onlinelibrary.wiley.com/doi/10.1002/dep2.70021"
         }
       ],
       "confidence": "high"
@@ -173,15 +177,15 @@
     {
       "id": "reef-rim",
       "title": "The reef flat",
-      "fact": "Around the sinkhole, Lighthouse Reef forms a sunlit limestone table only 2 to 4 m below the waves, built by living coral and ringed by channels to the open sea.",
+      "fact": "The shallow lagoon around the Blue Hole sits only 2 to 5 m below the waves, a broad limestone table built by living coral inside Lighthouse Reef.",
       "paragraphs": [
-        "Lighthouse Reef’s shallow platform stretches for kilometres around the lagoon. Coral, sand and reef rock form a broad shelf before the outer edge falls away into the Caribbean.",
-        "The atoll's limestone platform and living reefs surround the lagoon. Near its centre, the flooded cave system of the Great Blue Hole cuts much deeper than the surrounding shallow seabed. The outer atoll slopes provide another route into deep water."
+        "Lighthouse Reef's shallow platform stretches for kilometres around the lagoon, only a few metres beneath the surface. Coral, calcareous sand and reef rock form a broad shelf before the outer edge falls away into the open Caribbean.",
+        "Near the centre of that sunlit shelf, the flooded cave of the Great Blue Hole drops 125 m straight down, creating the stark dark-blue ring visible from space."
       ],
       "facts": [
         {
-          "label": "Depth here (this tile)",
-          "value": "~2.5 m"
+          "label": "Lagoon depth",
+          "value": "about 2–5 m"
         },
         {
           "label": "Setting",
@@ -191,15 +195,15 @@
       "reconstruction": false,
       "sources": [
         {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332",
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
         },
         {
-          "title": "Gischler et al. 2025 — Great Blue Hole core, dimensions and stratification",
+          "title": "Gischler 2025, Great Blue Hole core, dimensions and stratification",
           "url": "https://onlinelibrary.wiley.com/doi/10.1002/dep2.70021"
         },
         {
-          "title": "Gischler et al. — Blue Hole sediment record and setting",
+          "title": "Gischler et al. 2013, Blue Hole sediment record and setting",
           "url": "https://limnogeology.ethz.ch/GischlerMarine.pdf"
         }
       ],
@@ -207,34 +211,34 @@
     },
     {
       "id": "outer-dropoff",
-      "title": "Where the atoll ends",
-      "fact": "Four kilometres east of the hole, the shallow reef flat snaps off into an undersea cliff, falling from a few metres to nearly 200 m in half a kilometre.",
+      "title": "East reef drop-off",
+      "fact": "This sheer limestone wall marks the eastern edge of Lighthouse Reef. Built by millennia of reef growth, it drops from sunlit shallows straight down past 3,000 m.",
       "paragraphs": [
-        "A few kilometres east of the hole, the reef flat ends abruptly: this tile's terrain plunges from a few metres deep to nearly 200 m within about half a kilometre, then keeps falling past 3,000 m further out into the open Caribbean. That is the outer wall of the Lighthouse Reef atoll -- a real, steep undersea cliff, and one of the more dramatic features this tile's bathymetry does resolve well.",
-        "Beyond the reef edge, the open slope provides a route from sunlit shallows into much darker water."
+        "Four kilometres east of the Great Blue Hole, the shallow reef flat ends abruptly. The seafloor plunges from a few metres deep to nearly 200 m within half a kilometre, then continues falling past 3,000 m into the open Caribbean.",
+        "Submersible dives along Belize's outer atoll walls documented vertical limestone faces draped in sponges, sea fans and whip corals, built up as reef organisms grew upward to keep pace with rising seas."
       ],
       "facts": [
         {
-          "label": "Depth at ~4.3 km east of the hole",
-          "value": "~196 m"
+          "label": "Depth at this wall",
+          "value": "about 196 m"
         },
         {
-          "label": "Depth further out",
-          "value": "> 3,000 m"
+          "label": "Depth further east",
+          "value": "more than 3,000 m"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332",
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
         },
         {
-          "title": "Gischler et al. 2025 — Great Blue Hole core, dimensions and stratification",
-          "url": "https://onlinelibrary.wiley.com/doi/10.1002/dep2.70021"
+          "title": "James and Ginsburg 1979, The Seaward Margin of Belize Barrier and Atoll Reefs",
+          "url": "https://onlinelibrary.wiley.com/doi/book/10.1002/9781444303711"
         },
         {
-          "title": "Gischler et al. — Blue Hole sediment record and setting",
+          "title": "Gischler et al. 2013, Blue Hole sediment record and setting",
           "url": "https://limnogeology.ethz.ch/GischlerMarine.pdf"
         }
       ],
@@ -243,10 +247,10 @@
     {
       "id": "reef-biology",
       "title": "Life on the rim",
-      "fact": "Caribbean reef sharks, nurse sharks and groupers patrol the sunlit rim above the sinkhole. Far below them, the water holds no oxygen to breathe.",
+      "fact": "Caribbean reef sharks, nurse sharks and groupers patrol the sunlit rim of the sinkhole. Below 90 m the water holds no oxygen, keeping reef fish near the top.",
       "paragraphs": [
-        "Caribbean reef sharks, nurse sharks, groupers, squirrelfish and angelfish use Lighthouse Reef’s shallow reef and upper reef drop-offs.",
-        "Reef corals depend on light and belong near the surface. The Blue Hole’s oxygen-depleted lower water excludes reef fish."
+        "Caribbean reef sharks, nurse sharks, groupers, squirrelfish and angelfish patrol Lighthouse Reef's shallow rim and outer drop-offs, where sunlit corals build shelter and food.",
+        "Reef corals need light to grow, and fish need oxygen to breathe. Inside the Great Blue Hole, the oxygen-free water below 90 m limits almost all large marine life to the upper chamber."
       ],
       "facts": [
         {
@@ -261,7 +265,7 @@
       "reconstruction": true,
       "sources": [
         {
-          "title": "Baremore et al. 2021 — Caribbean reef sharks at Lighthouse Reef",
+          "title": "Baremore et al. 2021, Caribbean reef sharks at Lighthouse Reef",
           "url": "https://2025.maralliance.org/wp-content/uploads/2022/06/Baremore-et-al-2021_Movements-residency-of-Caribbean-reef-sharks-Lighthouse-Reef-Atoll-Belize.pdf"
         },
         {
@@ -273,39 +277,39 @@
     },
     {
       "id": "western-dropoff",
-      "title": "The western atoll slope",
-      "fact": "Unlike the abrupt eastern wall, Lighthouse Reef's western shelf stays barely 2 to 4 m deep for several kilometres before finally tumbling past 300 m.",
+      "title": "Fallen reef block",
+      "fact": "Huge limestone blocks like this split off Belize's steep reef walls and roll down the outer slope. Submersible dives found fallen slabs up to 20 m wide.",
       "paragraphs": [
-        "West of the Great Blue Hole, Lighthouse Reef stays almost level for several kilometres before its outer edge drops into deeper water. Along this latitude the mapped seabed is about 2 to 4 m deep over the platform, around 30 m at 87.59° W, 157 m at this scan point, and more than 300 m deep at 87.60° W.",
-        "The eastern edge falls away closer to the hole. Scanning both sides shows the width and uneven profile of the atoll platform surrounding the sinkhole."
+        "West of the Great Blue Hole, Lighthouse Reef stays only 2 to 4 m deep for several kilometres before dropping steeply into deeper water, reaching about 157 m here and more than 300 m just beyond.",
+        "Research submersibles exploring Belize's outer reef margins found aprons of limestone rubble and huge fallen blocks up to 20 m across resting on the deep fore-reef, broken clean off the vertical cliffs above."
       ],
       "facts": [
         {
-          "label": "Western platform at 87.58° W",
-          "value": "about 2 m deep"
+          "label": "Depth here",
+          "value": "about 157 m"
         },
         {
-          "label": "This scan point at 87.596° W",
-          "value": "about 157 m deep"
+          "label": "Documented fallen blocks",
+          "value": "up to 20 m across (James and Ginsburg 1973/1979)"
         },
         {
-          "label": "Western slope at 87.60° W",
-          "value": "about 304 m deep"
+          "label": "Slope just west",
+          "value": "drops past 300 m"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "GMRT Synthesis — Ryan et al. 2009; depths sampled from this tile",
+          "title": "James and Ginsburg 1973, Sedimentation and Diagenesis in Deep Forereef, British Honduras Reefs (AAPG Bulletin)",
+          "url": "https://doi.org/10.1306/819a43ac-16c5-11d7-8645000102c1865d"
+        },
+        {
+          "title": "James and Ginsburg 1979, The Seaward Margin of Belize Barrier and Atoll Reefs",
+          "url": "https://onlinelibrary.wiley.com/doi/book/10.1002/9781444303711"
+        },
+        {
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
-        },
-        {
-          "title": "Gischler et al. 2025 — Great Blue Hole core, dimensions and stratification",
-          "url": "https://onlinelibrary.wiley.com/doi/10.1002/dep2.70021"
-        },
-        {
-          "title": "Gischler et al. — Lighthouse Reef setting",
-          "url": "https://limnogeology.ethz.ch/GischlerMarine.pdf"
         }
       ],
       "confidence": "high"

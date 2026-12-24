@@ -85,3 +85,7 @@ the pre/post-eruption caveat.
 ## Route (2026-11)
 
 `hunga-tonga-outer-flank` was restored on the slope between the rim slope and the flank-transect point, about 300 m below the flank point (381.7 m on this grid), so the climb from the rim to the flank comes in two short legs.
+
+## W21 copy and fact-check update (2026-12-24)
+
+- Verified 57 km plume height (Proud et al. 2022; corrected 58 km in `data/landmarks.json`), ~150 m to ~850 m caldera deepening and ~4.5 to ~4.8 km widening (Ribó et al. 2026), and 122 km/h density currents scouring >100 m deep channels and severing >89 km of international cable (Clare et al. 2023).

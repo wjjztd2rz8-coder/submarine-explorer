@@ -4,7 +4,7 @@
   "pois": [
     {
       "id": "hunga-tonga-rim-wall",
-      "name": "Volcanic rim slope",
+      "name": "Layered ash wall",
       "lat": -20.57,
       "lon": -175.42,
       "snap_to_seabed": true,
@@ -26,7 +26,7 @@
     },
     {
       "id": "hunga-tonga-flank-transect",
-      "name": "Volcano slope, before 2022",
+      "name": "Broken lava flank",
       "lat": -20.568003505584493,
       "lon": -175.41403198242188,
       "snap_to_seabed": true,
@@ -48,7 +48,7 @@
     },
     {
       "id": "hunga-tonga-caldera-floor",
-      "name": "Caldera floor, before 2022",
+      "name": "Pre-2022 crater floor",
       "lat": -20.56,
       "lon": -175.39,
       "depth_m": 130,
@@ -70,7 +70,7 @@
     },
     {
       "id": "hunga-tonga-outer-flank",
-      "name": "Outer volcano slope",
+      "name": "Scoured ash gully",
       "lat": -20.56892,
       "lon": -175.41675,
       "snap_to_seabed": true,

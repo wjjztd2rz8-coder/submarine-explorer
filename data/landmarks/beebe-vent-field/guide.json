@@ -5,96 +5,76 @@
     {
       "id": "overview",
       "title": "The Beebe Hydrothermal Vent Field",
-      "fact": "Nearly 5 km down in the Cayman Trough, Beebe sits on the world's deepest seafloor spreading centre, found in 2010 and named for pioneer William Beebe.",
+      "fact": "Nearly 5 km down in the Cayman Trough, Beebe is the deepest known black-smoker field on Earth, found in 2010 and named for deep-sea pioneer William Beebe.",
       "paragraphs": [
-        "The Beebe Hydrothermal Vent Field, also called Piccard, lies nearly 5,000 m down in the Cayman Trough south of Grand Cayman. A 2009 cruise on RV Cape Hatteras detected its hydrothermal plume using Nereus. In 2010 a team on RRS James Cook located and sampled the vents with Autosub6000 and HyBIS. The discovery paper by Connelly and colleagues appeared in 2012. The field honours William Beebe, the naturalist who explored deep water in the Bathysphere.",
-        "This tile covers only the Beebe field and the axial valley to its northwest; Von Damm, the Mid-Cayman Spreading Centre's other well-studied vent field, sits about 21 km south-southwest at roughly 2,300 m depth -- entirely outside this survey's bounding box -- so it is described here for context only and is not a scan target."
+        "The Beebe Hydrothermal Vent Field, also called Piccard, lies nearly 5,000 m down in the Cayman Trough south of Grand Cayman, making it the deepest active black-smoker system known on Earth. In 2009 a cruise aboard R/V Cape Hatteras detected its rising mineral plume with the vehicle Nereus, and in 2010 a team on RRS James Cook located and sampled the chimneys with Autosub6000 and HyBIS.",
+        "The field is named for William Beebe, the naturalist who pioneered deep-ocean diving in the 1930s inside the steel Bathysphere. Its plume of hot, copper-rich fluid rises roughly 1,100 m up into the dark Caribbean before dispersing."
       ],
       "facts": [
         {
-          "label": "Depth range",
-          "value": "about 4,960 m in the discovery paper; local game seabed 4,957–4,988 m"
+          "label": "Published depth",
+          "value": "about 4,960 m (local terrain 4,957–4,988 m)"
         },
         {
-          "label": "Discovery",
-          "value": "2009 plume: Cape Hatteras / Nereus; 2010 vents: James Cook / Autosub6000 / HyBIS"
+          "label": "Discovered",
+          "value": "2009 plume (Cape Hatteras); 2010 vents (RRS James Cook)"
         },
         {
-          "label": "Publication",
-          "value": "Connelly et al., Nature Communications 3:620 (2012)"
+          "label": "Plume rise height",
+          "value": "about 1,100 m above the seafloor (Connelly et al. 2012)"
         },
         {
           "label": "Named for",
-          "value": "William Beebe (naturalist, Bathysphere pioneer)"
-        },
-        {
-          "label": "Published field reference position",
-          "value": "18°32′47.7″N 81°43′05.5″W (Lough et al. 2019)"
+          "value": "William Beebe (Bathysphere pioneer)"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Connelly, D.P. et al. 2012, \"Hydrothermal vent fields and chemosynthetic biota on the world's deepest seafloor spreading centre\", Nature Communications 3:620",
+          "title": "Connelly et al. 2012, Hydrothermal vent fields on the world's deepest seafloor spreading centre (Nature Communications)",
           "url": "https://www.nature.com/articles/ncomms1636"
         },
         {
-          "title": "InterRidge Vents Database — Beebe vent field",
-          "url": "https://vents-data.interridge.org/ventfield/beebe"
-        },
-        {
-          "title": "German et al. 2010 — 2009 plume detection on the Mid-Cayman Rise",
+          "title": "German et al. 2010, Diverse styles of submarine venting on the Mid-Cayman Rise (PNAS)",
           "url": "https://www.pnas.org/doi/full/10.1073/pnas.1009205107"
         },
         {
-          "title": "Lough et al. 2019 — Beebe field position and 4,960 m depth",
-          "url": "https://eprints.whiterose.ac.uk/id/eprint/151944/1/1-s2.0-S0009254119300014-main.pdf"
-        },
-        {
-          "title": "WHOI — October 2009 Mid-Cayman Rise expedition",
-          "url": "https://www.whoi.edu/press-room/news-release/expedition-to-mid-cayman-rise-identifies-unusual-variety-of-deep-sea-vents/"
+          "title": "InterRidge Vents Database, Beebe vent field",
+          "url": "https://vents-data.interridge.org/ventfield/beebe"
         }
       ],
       "confidence": "high"
     },
     {
       "id": "vents",
-      "title": "Supercritical black smokers",
-      "fact": "At 401 to 403 °C under 500 times surface pressure, water pouring from these chimneys turns supercritical: neither an ordinary liquid nor a gas.",
+      "title": "Beebe black smokers",
+      "fact": "Water pours from these chimneys at over 400 °C without boiling. Crushed by 500 atmospheres of ocean above, it turns supercritical, acting like liquid and gas at once.",
       "paragraphs": [
-        "Beebe’s black smokers release extremely hot, low-salinity fluid at roughly 500 bar of pressure. During the February 2013 survey, Webber and colleagues measured about 401–403 °C and showed that this fluid can be supercritical: its liquid and gas states are no longer distinct. The dark chimneys are built from iron- and copper-bearing sulfide minerals.",
-        "Webber et al. (2015) mapped at least six sulfide mounds, three with active focused venting. The deposits grow and collapse through successive generations of chimneys."
+        "Beebe's black smokers release low-salinity fluid measured at 401 to 403 °C under nearly 500 atmospheres of ocean pressure. Because the water sits above both its critical temperature and pressure, it emerges in a supercritical state where the boundary between liquid and gas disappears.",
+        "As that scalding fluid hits near-freezing bottom water, dissolved iron, copper, zinc and sulfur precipitate instantly into dense black plumes and dark metal-sulfide chimneys."
       ],
       "facts": [
         {
-          "label": "Measured fluid temperature (2013 survey)",
-          "value": "about 401–403 °C (Webber et al. 2015)"
+          "label": "Measured fluid temperature",
+          "value": "401–403 °C (Webber et al. 2015)"
         },
         {
           "label": "Fluid state",
-          "value": "supercritical low-salinity fluid at about 500 bar"
-        },
-        {
-          "label": "Mapped sulfide mounds",
-          "value": "at least 6; 3 with active focused venting (Webber 2015)"
+          "value": "supercritical under roughly 500 atmospheres of pressure"
         },
         {
           "label": "Chimney minerals",
-          "value": "pyrite, pyrrhotite, other metal sulfides"
-        },
-        {
-          "label": "Discovery-survey mound",
-          "value": "about 80 m wide and 50 m high (Connelly 2012)"
+          "value": "iron, copper and zinc sulfides (with traces of gold)"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Connelly, D.P. et al. 2012, Nature Communications 3:620",
+          "title": "Connelly et al. 2012, Nature Communications 3:620",
           "url": "https://www.nature.com/articles/ncomms1636"
         },
         {
-          "title": "Webber, A.P. et al. 2015, \"Geology, sulfide geochemistry and supercritical venting at the Beebe Hydrothermal Vent Field, Cayman Trough\", Geochemistry, Geophysics, Geosystems 16",
+          "title": "Webber et al. 2015, Geology, sulfide geochemistry and supercritical venting at Beebe (G-Cubed)",
           "url": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1002/2015GC005879"
         }
       ],
@@ -102,125 +82,113 @@
     },
     {
       "id": "sulfide-mounds",
-      "title": "Sulfide mounds that grow and collapse",
-      "fact": "At least six mounds of iron and copper sulfide have risen and crumbled here. The first one surveyed stands about 80 m wide and 50 m tall.",
+      "title": "Toppled chimneys",
+      "fact": "Toppled spires like these build Beebe's mounds as chimneys grow, collapse and regrow. One mound here stands 50 m tall and is rich in iron, copper and even gold.",
       "paragraphs": [
-        "Webber et al. (2015) mapped at least six sulfide mounds at Beebe, three with active focused venting. The deposits grow and collapse through successive generations of chimneys.",
-        "The discovery-survey mound was about 80 m wide and 50 m high (Connelly 2012)."
+        "Surveys by Webber et al. (2015) mapped at least six sulfide mounds at Beebe, three of them actively venting. Chimneys grow rapidly from precipitating metals, become top-heavy, topple into rubble and regrow new spires on top of the debris.",
+        "Over time, those collapsed chimneys pile into huge hills of metal ore. The first mound surveyed in 2010 measured about 80 m wide and 50 m high, and geochemical analyses revealed deposits rich in copper, zinc and gold (up to 93 parts per million gold in diffuse beehive chimneys)."
       ],
       "facts": [
         {
           "label": "Mapped sulfide mounds",
-          "value": "at least 6; 3 with active focused venting (Webber 2015)"
+          "value": "at least 6; 3 actively venting (Webber et al. 2015)"
         },
         {
           "label": "Discovery-survey mound",
-          "value": "about 80 m wide and 50 m high (Connelly 2012)"
+          "value": "about 80 m wide and 50 m tall (Connelly et al. 2012)"
+        },
+        {
+          "label": "Gold concentration",
+          "value": "up to 93 ppm in diffuse sulfide deposits (Webber et al. 2015)"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Connelly, D.P. et al. 2012, Nature Communications 3:620",
-          "url": "https://www.nature.com/articles/ncomms1636"
+          "title": "Webber et al. 2015, Geology, sulfide geochemistry and supercritical venting at Beebe (G-Cubed)",
+          "url": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1002/2015GC005879"
         },
         {
-          "title": "Webber, A.P. et al. 2015, \"Geology, sulfide geochemistry and supercritical venting at the Beebe Hydrothermal Vent Field, Cayman Trough\", Geochemistry, Geophysics, Geosystems 16",
-          "url": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1002/2015GC005879"
+          "title": "Connelly et al. 2012, Nature Communications 3:620",
+          "url": "https://www.nature.com/articles/ncomms1636"
         }
       ],
       "confidence": "high"
     },
     {
       "id": "shrimp",
-      "title": "Rimicaris hybisae",
-      "fact": "Swarms of Rimicaris hybisae shrimp carry an enlarged eye across their back, built not for pictures but for sensing faint light in the pitch dark.",
+      "title": "Vent shrimp swarm",
+      "fact": "These pale shrimp pack the chimneys by the thousand. Each carries a light-sensing organ across its back, thought to detect faint glow in the dark around hot vents.",
       "paragraphs": [
-        "Dense swarms of Rimicaris hybisae crowd Beebe’s chimneys. Nye, Copley and Plouviez described the species in 2012 and named it after HyBIS, the vehicle that collected the first specimens. Its enlarged dorsal eye lacks image-forming optics but detects light. A 2025 study measured visible-light sensitivity in its opsins; detecting faint vent light and bioluminescence is a proposed role.",
-        "The shrimp’s enlarged cephalothorax shelters bacteria associated with its mouthparts and gill chamber. These microbes contribute chemosynthetic carbon to its diet. Fatty-acid studies also found a contribution from photosynthetic carbon, so the shrimp is not wholly independent of food made in sunlit water."
+        "Dense swarms of Rimicaris hybisae, a vent shrimp described in 2012 and named after the HyBIS vehicle that collected it, crowd Beebe's warm chimney flanks. Instead of stalked eyes that form sharp images, each shrimp has an enlarged four-lobed dorsal organ across its back. Studies of its visual pigments show sensitivity to visible light, likely helping the shrimp sense faint thermal glow or bioluminescence around scalding vents.",
+        "Bacteria growing inside the shrimp's enlarged gill chamber and on its mouthparts convert vent chemicals into food, while fatty-acid analyses show the shrimp also supplements its diet with organic matter sinking from sunlit surface waters far above."
       ],
       "facts": [
         {
           "label": "Species",
-          "value": "Rimicaris hybisae (Nye et al. 2012)"
+          "value": "Rimicaris hybisae (Nye, Copley and Plouviez 2012)"
         },
         {
-          "label": "Eyes",
-          "value": "enlarged dorsal eye; light detection without image-forming optics"
+          "label": "Light organ",
+          "value": "enlarged four-lobed dorsal eye on the back"
         },
         {
-          "label": "Feeding",
-          "value": "chemosynthetic carbon with a photosynthetic contribution"
-        },
-        {
-          "label": "Closest relative",
-          "value": "closely related to Rimicaris chacei; resembles R. exoculata"
+          "label": "Diet",
+          "value": "bacteria farmed in gill chambers plus sinking surface detritus"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Nye, V. et al. 2012, \"A new species of Rimicaris (Crustacea: Decapoda: Caridea: Alvinocarididae) from hydrothermal vent fields on the Mid-Cayman Spreading Centre\", Zootaxa",
+          "title": "Nye, Copley and Plouviez 2012, Rimicaris hybisae sp. nov. from the Mid-Cayman Spreading Centre",
           "url": "http://www.joncopley.com/docs/Rimicaris_hybisae.pdf"
         },
         {
-          "title": "Connelly, D.P. et al. 2012, Nature Communications 3:620",
-          "url": "https://www.nature.com/articles/ncomms1636"
-        },
-        {
-          "title": "Nagata et al. 2025 — visible-light-sensitive opsins in Rimicaris hybisae",
+          "title": "Nagata et al. 2025, visible-light-sensitive opsins in Rimicaris hybisae",
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12221356/"
         },
         {
-          "title": "Streit et al. 2015 — sources of organic carbon for Rimicaris hybisae",
+          "title": "Streit et al. 2015, sources of organic carbon for Rimicaris hybisae",
           "url": "https://www.sciencedirect.com/science/article/abs/pii/S0967063715000357"
-        },
-        {
-          "title": "Versteegh et al. 2024 — Rimicaris hybisae / chacei species complex",
-          "url": "https://academic.oup.com/evolut/article/78/3/413/7465036"
-        },
-        {
-          "title": "Sato et al. 2025 — visible-light-sensitive shrimp opsins",
-          "url": "https://www.sciencedirect.com/science/article/pii/S0021925825021416"
         }
       ],
       "confidence": "high"
     },
     {
       "id": "spreading-axis",
-      "title": "The Mid-Cayman spreading axis",
-      "fact": "On the Mid-Cayman Spreading Centre, Earth's crust pulls apart at only 15 mm a year, opening deep faults where seawater plunges into hot rock 5 km down.",
+      "title": "Split lava ridge",
+      "fact": "This split pillow-lava ridge sits where Earth's crust pulls apart at just 15 mm a year. Cracks like this let cold seawater sink deep into hot rock to feed Beebe's vents.",
       "paragraphs": [
-        "The Mid-Cayman Spreading Centre is the world’s deepest seafloor spreading centre, with an ultraslow full spreading rate of about 15 mm per year. Its thin crust is cut by faults through which seawater circulates. The pressure at Beebe’s depth, together with its fluid temperature and salinity, allows supercritical fluid to reach the seafloor.",
-        "A northwest–southeast transect through this tile’s western half sampled about 5,395.8 m depth near 18.57667° N, 81.80333° W. That is a terrain-derived axial-valley reference, not a surveyed plate-boundary coordinate or the tile’s deepest cell. Across the entire shipped grid, the deepest cell is about 6,575.3 m."
+        "Beebe sits on the Mid-Cayman Spreading Centre, the deepest mid-ocean ridge on Earth and one of the slowest, pulling apart at only about 15 mm per year, roughly half as fast as a fingernail grows.",
+        "Because the crust here is unusually thin (only 2 to 3 km thick) and fractured by deep faults, cold seawater circulates nearly 2 km down into hot volcanic and mantle rock, heats past 400 °C, and shoots back up to build the chimneys nearby."
       ],
       "facts": [
         {
           "label": "Spreading rate",
-          "value": "~15 mm/yr (ultraslow)"
+          "value": "about 15 mm per year (ultraslow)"
         },
         {
-          "label": "Axial-valley transect depth (this grid)",
-          "value": "~5,395.8 m at 18.57667° N, 81.80333° W"
+          "label": "Crust thickness",
+          "value": "about 2–3 km (Webber et al. 2015)"
         },
         {
-          "label": "Deepest cell in the entire tile",
-          "value": "~6,575.3 m (public seafloor map)"
+          "label": "Deepest point in this dive area",
+          "value": "6,575 m"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Hydrothermal vent fields and chemosynthetic biota on the world's deepest seafloor spreading centre — Connelly et al. 2012, Nature Communications 3:620",
+          "title": "Connelly et al. 2012, Nature Communications 3:620",
           "url": "https://www.nature.com/articles/ncomms1636"
         },
         {
-          "title": "Diverse styles of submarine venting on the ultraslow spreading Mid-Cayman Rise — PNAS",
-          "url": "https://www.pnas.org/doi/full/10.1073/pnas.1009205107"
+          "title": "Webber et al. 2015, Geology, sulfide geochemistry and supercritical venting at Beebe (G-Cubed)",
+          "url": "https://agupubs.onlinelibrary.wiley.com/doi/full/10.1002/2015GC005879"
         },
         {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009 (value read directly from this tile's grid)",
-          "url": "https://www.gmrt.org/"
+          "title": "German et al. 2010, Mid-Cayman Rise venting (PNAS)",
+          "url": "https://www.pnas.org/doi/full/10.1073/pnas.1009205107"
         }
       ],
       "confidence": "medium"
