@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Time } from '../../src/core/Time.js';
+import { tell } from '../../src/ui/fpsReadout.js';
 import { FrameClock, ScreenRate } from '../../src/util/frameClock.js';
 import { FramePace } from '../../src/util/framePace.js';
 import { FrameSpread } from '../../src/util/frameSpread.js';
@@ -140,6 +141,17 @@ describe('FramePace', () => {
     expect(pace.every).toBe(2);
     expect(play(pace, 60, 10, 40).at(-1)).toBeCloseTo(1000 / 60);
   });
+});
+
+it('folds many hitches into runs, the long ones kept apart', () => {
+  const hitch = (at: number, ms = 60) => ({ ms, at, where: 'dive', detail: ' · animals' });
+  expect(tell([hitch(1000), hitch(1100)])).toHaveLength(2);
+  const many = Array.from({ length: 60 }, (_, i) => hitch(1000 + i * 100, i === 40 ? 639 : 60));
+  expect(tell(many)).toEqual([
+    '1.0-4.9s 40 up to 60ms dive',
+    '5.0s 639ms dive · animals',
+    '5.1-6.9s 19 up to 60ms dive',
+  ]);
 });
 
 it('puts the spread of frame times in one line', () => {

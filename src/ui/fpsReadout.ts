@@ -75,7 +75,30 @@ interface Hitch {
   detail: string;
 }
 
-/** The report: a few lines on the machine and the dive, one per hitch, short enough to paste in a chat. */
+const MANY = 30;
+
+/** One line per hitch; where there are many, one per run of them, and the long ones on their own. */
+export function tell(hitches: readonly Hitch[]): string[] {
+  const at = (h: Hitch): string => (h.at / 1000).toFixed(1);
+  const one = (h: Hitch): string => `${at(h)}s ${Math.round(h.ms)}ms ${h.where}${h.detail}`;
+  if (hitches.length <= MANY) return hitches.map(one);
+  const runs: Hitch[][] = [];
+  for (const h of hitches) {
+    const run = runs.at(-1);
+    const before = run?.at(-1);
+    const joins = before && before.where === h.where && h.at - before.at < 1500;
+    if (joins && h.ms < 250 && before.ms < 250) run!.push(h);
+    else runs.push([h]);
+  }
+  const lines = runs.map((run) => {
+    if (run.length === 1) return one(run[0]!);
+    const longest = Math.round(Math.max(...run.map((h) => h.ms)));
+    return `${at(run[0]!)}-${at(run.at(-1)!)}s ${run.length} up to ${longest}ms ${run[0]!.where}`;
+  });
+  return lines.length > MANY ? [...lines.slice(0, MANY), `and ${lines.length - MANY} more`] : lines;
+}
+
+/** The report: a few lines on the machine and the dive, then the hitches, short enough to paste in a chat. */
 function report(hitches: readonly Hitch[], spread: FrameSpread, scales: readonly string[]): string {
   const { perf, quality, renderer } = (window.__game ?? {}) as {
     perf?: Record<string, unknown>;
@@ -93,9 +116,7 @@ function report(hitches: readonly Hitch[], spread: FrameSpread, scales: readonly
     `Quality: ${perf?.tier} (${quality?.source === 'auto' ? `automatic: ${quality.reason}` : 'chosen'}) · resolution ${scales.join(', ') || perf?.pixelRatio} of ${perf?.maxPixelRatio}`,
     `Frames: ${spread.line(beat)}`,
     `${hitches.length} hitches over ${HITCH_MS} ms`,
-    ...hitches.map(
-      (h) => `${(h.at / 1000).toFixed(1)}s ${Math.round(h.ms)}ms ${h.where}${h.detail}`,
-    ),
+    ...tell(hitches),
   ].join('\n');
 }
 
