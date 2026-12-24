@@ -211,13 +211,26 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
   };
   await compileGently(renderer, scene, rig.camera, scene, aimed, cancelled);
   if (cancelled()) return;
-  const materials = new Set([...waiting.map((w) => w.object), ...animals].map((o) => o.material));
+  const materials = new Set<THREE.Material | THREE.Material[]>();
+  scene.traverse((o) => {
+    const { material } = o as THREE.Mesh;
+    if (material) materials.add(material);
+  });
   for (const texture of texturesOf(materials)) {
     renderer.initTexture(texture);
     await pause();
     if (cancelled()) return;
   }
 
+  // What a signature moment or a far view brings out later: one of each material not drawn above.
+  const drawn = new Set([...waiting.map((w) => w.object), ...animals].map((o) => o.material));
+  const later: THREE.Object3D[] = [];
+  scene.traverse((object) => {
+    const { material } = object as THREE.Mesh;
+    if (!material || drawn.has(material) || animals.includes(object as THREE.InstancedMesh)) return;
+    drawn.add(material);
+    later.push(object);
+  });
   const linked = programWatch(renderer);
   if (ctx.atmoTier.post) await ctx.post.compile(renderer, linked);
   if (cancelled()) return;
@@ -231,11 +244,25 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
     ctx.headlights.refreshShadow();
     aimed(() => renderer.render(scene, rig.camera));
   };
+  /** Draw one object whether or not the camera or its owner shows it yet: a turn or a cue will. */
+  const drawAlone = (object: THREE.Object3D): void => {
+    const { frustumCulled } = object;
+    const shown: THREE.Object3D[] = [];
+    for (let o: THREE.Object3D | null = object; o; o = o.parent)
+      if (!o.visible) {
+        o.visible = true;
+        shown.push(o);
+      }
+    object.frustumCulled = false;
+    draw();
+    object.frustumCulled = frustumCulled;
+    for (const o of shown) o.visible = false;
+  };
   try {
     for (const w of waiting) {
       w.object.layers.mask = w.mask;
       // Only what is new gets uploaded; the rest of the draw is a few small calls.
-      draw();
+      drawAlone(w.object);
       w.object.layers.mask = 0;
       await (linked() ?? pause());
       if (cancelled()) return;
@@ -243,12 +270,15 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
     for (const mesh of animals) {
       // As many as may come, of no size (all zero until the life system writes them): some drivers
       // build another shader once a draw is big.
-      const { visible, count } = mesh;
-      mesh.visible = true;
+      const { count } = mesh;
       mesh.count = mesh.instanceMatrix.count;
-      draw();
-      mesh.visible = visible;
+      drawAlone(mesh);
       mesh.count = count;
+      await (linked() ?? pause());
+      if (cancelled()) return;
+    }
+    for (const object of later) {
+      drawAlone(object);
       await (linked() ?? pause());
       if (cancelled()) return;
     }
