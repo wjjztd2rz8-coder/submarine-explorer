@@ -171,7 +171,7 @@ export function touchdown(): Moment {
       else if (still < 7) s.say('Keep still. Something lives here.');
       else if (still < 15) s.say('Amphipods, almost eleven kilometres down.');
       else s.say(null);
-      return s.skipped || (landed >= 0 && (still > 18 || t - landed > 34)) || t > 75;
+      return s.skipped || (landed >= 0 && (still > 18.8 || t - landed > 34)) || t > 75;
     },
     camera(s, f) {
       if (over) return;
@@ -198,7 +198,7 @@ export function touchdown(): Moment {
       mud.copy(pool).lerp(boat, 0.3);
       mud.y = lerp(ground(pool) + 2, boat.y, 0.3);
       look.lerp(mud, k);
-      const own = s.calm ? 1 : smooth(s.t, 0, 2.6);
+      const own = (s.calm ? 1 : smooth(s.t, 0, 2.6)) * (1 - smooth(still, 16.4, 18.8));
       from.copy(camera.quaternion);
       camera.position.lerp(q, own);
       camera.lookAt(look);

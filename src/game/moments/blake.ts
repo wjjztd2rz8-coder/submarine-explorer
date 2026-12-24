@@ -60,6 +60,8 @@ export function lightsOut(): Moment {
         s.say('Now switch your lamps off.', s.control('lamps'));
       } else s.say(null);
       if (s.skipped) invited = INVITE_S;
+      // The last find would end the dive under the invitation: give it a breath.
+      s.holdFinds = near && invited < 10;
       return false;
     },
     start(s) {
