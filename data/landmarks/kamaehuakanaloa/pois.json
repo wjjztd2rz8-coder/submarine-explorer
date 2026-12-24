@@ -99,10 +99,11 @@
       ],
       "note": "GMRT terrain at about 1,275 m, between the Hiolo North and Hiolo South vent markers, which published cruises place inside Pele's Pit. Added 2026-11 as a route stop. This tile's ~58x61 m grid does not resolve the pit's ~600 m rim, so this marks the pit's floor around the vents, not a traced crater outline.",
       "reveal": {
-        "distance_m": 32,
+        "distance_m": 42,
         "elevation_deg": 5,
         "azimuth_deg": 335,
-        "sweep_deg": 16
+        "sweep_deg": 16,
+        "target_offset": [0, 6, 0]
       }
     }
   ]

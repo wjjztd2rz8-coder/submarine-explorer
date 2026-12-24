@@ -190,8 +190,9 @@ export class FindMarks {
       const tall = h > w;
       const side = Math.min(0.3, 100 / w);
       const x = Math.min(1 - side, Math.max(side, p.x)) * w;
-      // The words stand over the ring, clear of the boat; all of it above the guidance and the thumbs.
-      const y = Math.min(tall ? 0.56 : 0.7, Math.max(0.24, p.y)) * h;
+      // On the subject wherever it is, short of the top edge (the words stand over the ring), the
+      // guidance and the thumbs.
+      const y = Math.min(tall ? 0.7 : 0.78, Math.max(0.17, p.y)) * h;
       this.at = subject && { x, y };
       const radius = subject ? RING_R : Math.round(RING_R + (0.9 - this.closing) * 15);
       this.mark.style.opacity = subject ? '1' : (this.closing / 0.9).toFixed(2);

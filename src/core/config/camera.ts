@@ -59,7 +59,8 @@ export const DEFAULT_CAMERA: CameraConfig = {
   lookAheadPerSpeed: 12,
   terrainClearance: 3,
   surfaceClearance: 1.5,
-  bankFollow: 0.55,
+  // The boat leans into a turn; the horizon stays level.
+  bankFollow: 0,
   orbitRadius: 45,
   orbitElevation: 0.35,
 };

@@ -50,8 +50,8 @@
       "note": "The four main turrets fell out during capsizing. This authored marker and matching prop sit about 600 m east-northeast and upslope of the hull (moved 2026-11 from about 900 m so the dive is a short route; the 2001 expedition identified one turret near the hull). Public individual turret coordinates are not available; the layout follows the general slope setting rather than surveyed turret positions.",
       "reveal": {
         "distance_m": 34,
-        "elevation_deg": 12,
-        "azimuth_deg": 30,
+        "elevation_deg": 17,
+        "azimuth_deg": 350,
         "sweep_deg": 16
       }
     },
@@ -98,7 +98,7 @@
       "sources": ["https://en.wikipedia.org/wiki/German_battleship_Bismarck"],
       "note": "Restored 2026-11. A respectful marker near the hull, not a surveyed structure or a prop. Of Bismarck's crew of 2,221, only around 114 were rescued; roughly 2,100 died. This game has no salvage, collection or loot of any kind at any site.",
       "reveal": {
-        "distance_m": 4.6,
+        "distance_m": 3.7,
         "elevation_deg": 18,
         "azimuth_deg": 80,
         "sweep_deg": 18,

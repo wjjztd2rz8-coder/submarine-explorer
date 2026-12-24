@@ -7,16 +7,12 @@
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
-  cursor: grab;
   color: #eef8f7;
   font:
     400 17px/1.4 'DM Sans',
     system-ui,
     sans-serif;
   text-shadow: 0 0 22px rgba(0, 14, 26, 0.55);
-}
-.fall:active {
-  cursor: grabbing;
 }
 /* A skip goes through the dark. */
 .fall::before {
@@ -50,8 +46,7 @@
   opacity: 0.72;
 }
 .fall-place,
-.fall-memorial,
-.fall-hint {
+.fall-memorial {
   position: absolute;
   opacity: 0;
   transition: opacity 0.9s ease;
@@ -115,14 +110,6 @@
   color: #ffe9d2;
   text-wrap: balance;
 }
-.fall-hint {
-  left: 0;
-  right: 0;
-  bottom: 30px;
-  text-align: center;
-  font-size: 15px;
-  color: rgba(228, 243, 245, 0.82);
-}
 .fall-skip {
   position: absolute;
   right: 18px;
@@ -149,8 +136,7 @@
 .fall.is-leaving .fall-depth,
 .fall.is-leaving .fall-skip,
 .fall.is-leaving .fall-place,
-.fall.is-leaving .fall-pass,
-.fall.is-leaving .fall-hint {
+.fall.is-leaving .fall-pass {
   opacity: 0 !important;
 }
 .fall.is-over {
@@ -199,9 +185,6 @@
   .fall.is-shallow .fall-place {
     left: 20px;
     bottom: 128px;
-  }
-  .fall-hint {
-    bottom: 88px;
   }
   .fall-skip {
     right: 6px;

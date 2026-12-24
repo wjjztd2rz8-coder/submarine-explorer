@@ -7,6 +7,11 @@ import {
   revealFrame,
   revealVisibleRect,
   revealStillSubjectY,
+  revealTarget,
+  markPoint,
+  openPicture,
+  subjectPoints,
+  subjectProp,
 } from '../../game/Reveal.js';
 import type { RevealViewRect } from '../../game/Reveal.js';
 import { entryIdForPoi } from '../../game/Guide.js';
@@ -52,6 +57,20 @@ export function createRevealSystem(): GameSystem {
   let card: DiscoveryCard;
   const stillTarget = new Vector3();
   let interrupted = false;
+  /** The boat stands between the camera and the find, or in the foreground. */
+  let inTheWay = false;
+  /** Seconds since the camera set off for home. */
+  let backS = 0;
+  const toBoat = new Vector3();
+  const boatInTheWay = (boat: Vector3, halfLengthM: number, fovDeg: number): boolean => {
+    toBoat.copy(boat).sub(eye);
+    const d = toBoat.length();
+    const far = eye.distanceTo(lookAt);
+    if (d - halfLengthM > far) return false;
+    if (d < halfLengthM * 1.5) return true;
+    const off = toBoat.angleTo(stillTarget.copy(lookAt).sub(eye));
+    return off - Math.asin(halfLengthM / d) < (fovDeg * Math.PI) / 360 + 0.8;
+  };
   return {
     name: 'reveal',
     dispose: () => cleanup.dispose(),
@@ -170,7 +189,15 @@ export function createRevealSystem(): GameSystem {
         disposed = true;
       });
       void Promise.all([ctx.discovery.ready, ctx.propsReady]).then(() => {
-        if (!disposed) ready = true;
+        if (disposed) return;
+        ready = true;
+        const ground = (x: number, z: number): number => ctx.terrain.sampleHeight(x, z);
+        for (const poi of ctx.discovery.pois) {
+          const prop = subjectProp(ctx.props.placed, poi);
+          if (!prop) continue;
+          const mark = markPoint(subjectPoints(prop.full), revealTarget(poi, prop.sphere), ground);
+          if (mark) poi.mark = mark;
+        }
       });
     },
     frame: {
@@ -199,19 +226,8 @@ export function createRevealSystem(): GameSystem {
               finishing = false;
               returning = false;
               readMore = false;
-              const prop = ctx.props.placed
-                .filter(
-                  (p) =>
-                    Math.hypot(
-                      p.root.position.x - poi.position.x,
-                      p.root.position.z - poi.position.z,
-                    ) <= Math.max(25, Math.min(80, p.sphere.radius)),
-                )
-                .sort(
-                  (a, b) =>
-                    a.root.position.distanceToSquared(poi.position) -
-                    b.root.position.distanceToSquared(poi.position),
-                )[0];
+              const prop = subjectProp(ctx.props.placed, poi);
+              const points = prop && subjectPoints(prop.full);
               document.exitPointerLock?.();
               const entry = ctx.discovery.entries.find(
                 (e) => e.id === entryIdForPoi(poi, ctx.discovery.entries),
@@ -258,8 +274,22 @@ export function createRevealSystem(): GameSystem {
                     baseFovDeg: ctx.config.camera.fovDeg,
                     rect: clearRect,
                     box: subject ? new Box3().setFromObject(subject) : undefined,
+                    points,
                   },
                 );
+                if (points && ctx.terrain) {
+                  const open = openPicture(
+                    frame,
+                    points,
+                    (az, el, d) => ctx.rig.revealPose(frame, az, el, d),
+                    (x, z) => ctx.terrain.sampleHeight(x, z),
+                  );
+                  frame.elevation = open.elevation;
+                  frame.distance *= open.scale;
+                  frame.minDistance *= open.scale;
+                  frame.maxDistance *= open.scale;
+                  frame.scale *= open.scale;
+                }
                 frameScale = frame.scale;
                 frameWidth = width;
                 frameHeight = height;
@@ -274,6 +304,11 @@ export function createRevealSystem(): GameSystem {
                       Math.cos(turn) * flat,
                     )
                     .add(frame.target);
+                  inTheWay = boatInTheWay(
+                    ctx.sub.position,
+                    ctx.config.submarine.drawnLengthM / 2,
+                    ctx.rig.camera.fov,
+                  );
                 }
                 if (opening) ctx.rig.beginReveal(frame);
                 else ctx.rig.reframeReveal(frame);
@@ -328,6 +363,13 @@ export function createRevealSystem(): GameSystem {
         f.frozen = true;
         f.blocked = true;
         f.shellFrozen = true;
+      },
+      'camera.photo': (f, ctx) => {
+        if (!queue.current) return;
+        backS = returning ? backS + f.dt : 0;
+        // The boat may have stopped right where its picture is taken from: leave it out.
+        if (inTheWay && (returning ? backS < 0.35 : elapsed > 0.3))
+          ctx.subMesh.group.visible = false;
       },
       'render.capture': (_f, ctx) => {
         const poi = queue.current;

@@ -61,6 +61,8 @@ export class Reliefs {
     THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>
   >();
   private time = 0;
+  /** 0..1 since they loaded. */
+  private here = 0;
 
   constructor(
     private readonly view: OceanView,
@@ -127,6 +129,7 @@ export class Reliefs {
 
   update(dt: number, places: readonly ReliefPlace[]): void {
     this.time += dt;
+    this.here = Math.min(1, this.here + dt / 1.5);
     for (const p of places) {
       const mesh = this.meshes.get(p.id);
       if (!mesh) continue;
@@ -141,7 +144,7 @@ export class Reliefs {
         'XYZ',
       );
       const u = mesh.material.uniforms;
-      u.uShow!.value = p.show;
+      u.uShow!.value = p.show * this.here;
       u.uLit!.value = p.lit;
       u.uFocus!.value = p.focus;
       u.uTime!.value = this.time;

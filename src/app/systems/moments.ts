@@ -4,6 +4,7 @@
  * `?moment=1` starts beside it, at once.
  */
 
+import { Vector3 } from 'three';
 import { landmarkIdFor } from '../../game/ContentPath.js';
 import { MOMENTS } from '../../game/moments/index.js';
 import { MOMENT_NOTES } from '../../game/moments/notes.js';
@@ -23,6 +24,7 @@ export function createMomentsSystem(): GameSystem {
   let rest = 0;
   let placed = false;
   let sentTension = 0;
+  const before = new Vector3();
 
   const finish = (ctx: GameContext): void => {
     if (phase !== 'running' || !moment || !stage) return;
@@ -134,8 +136,12 @@ export function createMomentsSystem(): GameSystem {
       });
     },
     frame: {
-      'camera.photo': (f) => {
+      'camera.photo': (f, ctx) => {
+        const { rig } = ctx;
+        before.copy(rig.camera.position);
         if (phase === 'running' && stage && !f.frozen) moment?.camera?.(stage, f);
+        // While a moment has the view, a drag would only make it jump on the way back.
+        rig.held = before.distanceToSquared(rig.camera.position) > 1;
       },
       'env.presets': (f, ctx) => {
         if (!moment || !stage) return;
