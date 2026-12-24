@@ -13,7 +13,7 @@ import {
   InstancedMesh,
   Matrix4,
   Mesh,
-  MeshStandardMaterial,
+  MeshBasicMaterial,
   PlaneGeometry,
 } from 'three';
 
@@ -39,12 +39,17 @@ let warmed = 0;
 let warmS = 0;
 let specks: Group | null = null;
 
+/** Shadow specks are drawn by the fall's warm-up already: do not cast them again. */
+export function skipFirstWarm(): void {
+  warmed = Math.max(warmed, 1);
+}
+
 /** Invisible casters of every kind (plain, instanced, coloured; one- and two-sided), to draw the shadow shaders they need. */
-function shadowSpecks(): Group {
+export function shadowSpecks(): Group {
   const group = new Group();
   for (const side of [FrontSide, DoubleSide])
     for (const kind of ['plain', 'instanced', 'coloured']) {
-      const parts = [new PlaneGeometry(), new MeshStandardMaterial({ side })] as const;
+      const parts = [new PlaneGeometry(), new MeshBasicMaterial({ side })] as const;
       let speck = new Mesh(...parts);
       if (kind === 'plain') speck.scale.setScalar(0);
       else {
@@ -58,6 +63,15 @@ function shadowSpecks(): Group {
       group.add(speck);
     }
   return group;
+}
+
+export function dropSpecks(group: Group): void {
+  group.removeFromParent();
+  for (const speck of group.children as Mesh[]) {
+    speck.geometry.dispose();
+    (speck.material as MeshBasicMaterial).dispose();
+    (speck as Partial<InstancedMesh>).dispose?.();
+  }
 }
 
 /** God-ray strength by camera depth: none above the surface, best in the top tens of metres, gone by the twilight base. */
@@ -148,12 +162,7 @@ export const renderSystem: GameSystem = {
         renderStats.triangles = renderer.info.render.triangles;
       }
       if (specks) {
-        scene.remove(specks);
-        for (const speck of specks.children as Mesh[]) {
-          speck.geometry.dispose();
-          (speck.material as MeshStandardMaterial).dispose();
-          (speck as Partial<InstancedMesh>).dispose?.();
-        }
+        dropSpecks(specks);
         specks = null;
       }
     },

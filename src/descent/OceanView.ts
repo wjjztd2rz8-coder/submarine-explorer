@@ -353,6 +353,17 @@ export class OceanView {
     c.uVignette!.value = 1;
   }
 
+  /** Do `work` with the renderer set as this view draws, so that shaders compile as they will be used. */
+  aimed(renderer: THREE.WebGLRenderer, work: () => void): void {
+    const { toneMapping } = renderer;
+    const target = renderer.getRenderTarget();
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.setRenderTarget(this.target);
+    work();
+    renderer.setRenderTarget(target);
+    renderer.toneMapping = toneMapping;
+  }
+
   /** Draw to the canvas. Below 1, `alpha` lays the ocean over whatever is already there. */
   render(renderer: THREE.WebGLRenderer, alpha = 1): void {
     if (this.disposed || !this.width) return;

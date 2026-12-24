@@ -5,6 +5,7 @@
  */
 import type * as THREE from 'three';
 import type { GraphicsTier } from '../core/Config.js';
+import { compileGently } from '../render/gently.js';
 import { setWaterOptics } from '../render/waterOptics.js';
 import type { CosmeticSelection } from '../game/Cosmetics.js';
 import type { Creatures } from './creatures.js';
@@ -90,8 +91,9 @@ export class OceanStage {
 
   /** Link shaders off the main thread where the browser can, then let the piece be seen. */
   private async settleIn(show: () => void, piece: { dispose(): void }): Promise<void> {
-    const { scene, camera } = this.view;
-    await this.renderer.compileAsync(scene, camera).catch(() => undefined);
+    const { view, renderer } = this;
+    const aimed = (work: () => void): void => view.aimed(renderer, work);
+    await compileGently(renderer, view.scene, view.camera, view.scene, aimed, () => this.disposed);
     if (this.disposed) piece.dispose();
     else show();
   }

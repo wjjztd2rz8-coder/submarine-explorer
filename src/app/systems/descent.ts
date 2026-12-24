@@ -5,10 +5,12 @@
  */
 import * as THREE from 'three';
 import { applySettle, type Fall } from '../../descent/Fall.js';
+import { compileGently, programWatch } from '../../render/gently.js';
 import { pacer } from '../../util/pace.js';
 import { inSlices } from '../../util/slices.js';
 import type { GameContext } from '../context.js';
 import type { GameSystem } from '../System.js';
+import { dropSpecks, shadowSpecks, skipFirstWarm } from './render.js';
 
 export interface DescentState {
   /** The player is falling: no HUD, no piloting. */
@@ -175,7 +177,9 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
   const { life } = ctx;
   const animals: THREE.InstancedMesh[] = [];
   for (const { def } of life?.sim.rows ?? []) {
-    animals.push((await inSlices(() => life!.render.ensure(def, life!.sim), pause)).mesh);
+    const made = await inSlices(() => life!.render.ensure(def, life!.sim), pause);
+    animals.push(made.mesh);
+    if (made.far) animals.push(made.far.mesh);
     if (cancelled()) return;
   }
   // Layers, not `visible`: the systems keep running and own that flag.
@@ -200,24 +204,21 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
     if (!target) renderer.setScissorTest(false);
     renderer.setRenderTarget(previous);
   };
-  const compiled = new Set<unknown>();
-  for (const object of [...waiting.map((w) => w.object), ...animals]) {
-    if (compiled.has(object.material)) continue;
-    compiled.add(object.material);
-    aimed(() => renderer.compile(object, rig.camera, scene));
-    await pause();
-    if (cancelled()) return;
-  }
-  let linked: Promise<unknown> = Promise.resolve();
-  aimed(() => (linked = renderer.compileAsync(scene, rig.camera)));
-  await linked.catch(() => undefined);
+  await compileGently(renderer, scene, rig.camera, scene, aimed, cancelled);
   if (cancelled()) return;
-  for (const texture of texturesOf(compiled as Set<THREE.Material | THREE.Material[]>)) {
+  const materials = new Set([...waiting.map((w) => w.object), ...animals].map((o) => o.material));
+  for (const texture of texturesOf(materials)) {
     renderer.initTexture(texture);
     await pause();
     if (cancelled()) return;
   }
 
+  const linked = programWatch(renderer);
+  // compile() cannot reach the shadow pass's own shaders: cast one speck of each kind.
+  const specks = shadowSpecks();
+  scene.add(specks);
+  for (const speck of specks.children as THREE.Mesh[])
+    waiting.push({ object: speck, mask: speck.layers.mask });
   for (const w of waiting) w.object.layers.mask = 0;
   const draw = (): void => {
     ctx.headlights.refreshShadow();
@@ -229,7 +230,7 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
       // Only what is new gets uploaded; the rest of the draw is a few small calls.
       draw();
       w.object.layers.mask = 0;
-      await pause();
+      await (linked() ?? pause());
       if (cancelled()) return;
     }
     for (const mesh of animals) {
@@ -240,11 +241,13 @@ async function warm(ctx: GameContext, cancelled: () => boolean): Promise<void> {
       draw();
       mesh.visible = visible;
       mesh.count = count;
-      await pause();
+      await (linked() ?? pause());
       if (cancelled()) return;
     }
   } finally {
     for (const w of waiting) w.object.layers.mask = w.mask;
+    dropSpecks(specks);
     target?.dispose();
   }
+  skipFirstWarm();
 }
