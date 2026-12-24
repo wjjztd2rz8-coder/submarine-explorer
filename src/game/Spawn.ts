@@ -122,14 +122,15 @@ export function composedMissionSpawn(
     if (y - target.y >= range || p.y !== y || y > ceiling) continue;
     if (p.x < nw.x || p.x > se.x || p.z < nw.z || p.z > se.z) continue;
     if (Math.abs(p.distanceTo(target) - range) > 0.01) continue;
-    // Do not open closer to another primary and send the waypoint in a different direction.
-    // Monterey's short descending sequence deliberately clusters beyond its wall contact; its
-    // objective lock still selects the first contact, so preserve the wall's safe north approach.
-    if (
+    // Prefer not to open closer to another primary, which sends the waypoint in a different
+    // direction. Only a preference: a site whose finds all sit close together (the Blue Hole) must
+    // still open beside them, not at the far-off mission spawn. Monterey's short descending sequence
+    // clusters beyond its wall contact on purpose.
+    const crowded =
       siteId !== 'monterey-canyon' &&
-      primaries.slice(1).some(({ position: q }) => p.distanceTo(new Vector3(q.x, q.y, q.z)) < range)
-    )
-      continue;
+      primaries
+        .slice(1)
+        .some(({ position: q }) => p.distanceTo(new Vector3(q.x, q.y, q.z)) < range);
     if (props.collide(p.clone(), settings.hullRadius + 4, new Vector3())) continue;
     let clear = true;
     // The final contact may be seated inside its subject. Keep the navigable transit clear
@@ -156,7 +157,8 @@ export function composedMissionSpawn(
     const score =
       (p.y - target.y) * 3 +
       Math.abs(turn) * 0.12 +
-      localAltitude * (arm?.localAltitudeWeight ?? 0);
+      localAltitude * (arm?.localAltitudeWeight ?? 0) +
+      (crowded ? 1e6 : 0);
     if (score < bestScore) {
       bestScore = score;
       best = {

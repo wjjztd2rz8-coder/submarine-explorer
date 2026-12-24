@@ -136,8 +136,8 @@ const steer = (s) => {
   else if (wordTurn(g)) lastDx = wordTurn(g) * 0.5;
   else lastDx = 0;
   const tol = s.recording ? 0.04 : 0.06;
-  let rise = /go up/.test(g);
-  let sink = /go down/.test(g);
+  let rise = /go up|to rise/.test(g);
+  let sink = /go down|to sink/.test(g);
   if (!rise && !sink && !s.recording && Math.abs(dy) > 0.2) {
     if (dy < 0) rise = true;
     else sink = true;
