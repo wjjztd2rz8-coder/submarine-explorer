@@ -20,6 +20,7 @@ import type * as THREE from 'three';
 import type { Fall } from '../descent/Fall.js';
 import type { OceanStage } from '../descent/OceanStage.js';
 import type { DescentState } from './systems/descent.js';
+import type { AscentState } from './systems/ascent.js';
 import type { AudioSystem } from '../audio/AudioSystem.js';
 import type { AtmosphereTier, GameConfig, GraphicsTier } from '../core/Config.js';
 import type { EventBus } from '../core/EventBus.js';
@@ -113,6 +114,8 @@ export interface BootContext {
 }
 
 export interface GameContext extends BootContext {
+  /** Ending the dive: the way up. */
+  ascent: AscentState;
   tile: Tile;
   meta: TileMeta;
   discoveries: import('../game/DiscoveryStore.js').DiscoveryStore;
@@ -213,6 +216,7 @@ export type ShellContext = BootContext &
     Pick<
       GameContext,
       | 'line'
+      | 'ascent'
       | 'pause'
       | 'tile'
       | 'meta'

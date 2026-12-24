@@ -201,7 +201,6 @@ body:not([data-descent]) .fall .fall-depth {
 
 /* ---- buttons on the water ---- */
 .guidance-skip,
-.hud-finish,
 .obj-banner-btn {
   flex: none;
   pointer-events: auto;
@@ -216,7 +215,7 @@ body:not([data-descent]) .fall .fall-depth {
   text-shadow: inherit;
   cursor: pointer;
 }
-:is(.guidance-skip, .hud-finish, .obj-banner-btn):hover {
+:is(.guidance-skip, .obj-banner-btn):hover {
   color: #fff;
   text-decoration: underline;
   text-underline-offset: 5px;
@@ -233,13 +232,6 @@ body:not([data-descent]) .fall .fall-depth {
 .hud-bar > * {
   pointer-events: auto;
 }
-.hud-finish {
-  color: var(--lamp);
-}
-body:not([data-app-state='dive']) .hud-finish {
-  display: none;
-}
-
 /* The checklist is in the pause menu; in the water it only speaks once the main finds are made. */
 .objectives-panel[hidden],
 .objectives-panel > :not(.obj-banner),

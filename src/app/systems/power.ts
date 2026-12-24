@@ -91,9 +91,11 @@ export function createPowerSystem(): GameSystem {
           !freeDivePowerDebriefShown
         ) {
           freeDivePowerDebriefShown = true;
-          ctx.discovery.showDebrief(
-            { title: 'Dive aborted', subtitle: 'Supplies exhausted · safe ascent completed' },
-            null,
+          ctx.ascent.rise(() =>
+            ctx.discovery.showDebrief(
+              { title: 'Dive aborted', subtitle: 'Supplies exhausted · safe ascent completed' },
+              null,
+            ),
           );
         }
       },

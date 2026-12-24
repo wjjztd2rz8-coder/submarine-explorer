@@ -21,7 +21,8 @@ import { Progress, type DiveRating } from '../game/Progress.js';
 import { missionUrl } from '../util/navigation.js';
 import type { DebriefStats } from '../game/Objectives.js';
 import { FocusTrap } from './FocusTrap.js';
-import { shareDive } from './shareCard.js';
+import { lineSite } from '../descent/sites.js';
+import { diveTime, drawCard, shareDive, type CardDive } from './shareCard.js';
 
 /** One debrief button. `id` becomes `data-action` (stable for tests and CSS). */
 export interface DebriefAction {
@@ -104,6 +105,7 @@ export function debriefModel(
   // A mission counts its own route; a free dive counts the site's Journal finds.
   const counts = stats.finds ?? (site && store ? siteFinds(site, store) : null);
   return {
+    counts,
     title: counts ? `You found ${counts.found} of ${counts.total}` : 'Dive ended',
     finds: orderedFinds,
     fact: fact ?? null,
@@ -134,6 +136,7 @@ export class Debrief {
   private sites: JournalSite[] = [];
   private photos: PhotoStore | null = null;
   private escape: (() => void) | null = null;
+  private card: { blob: Blob; url: string } | null = null;
   /** Read when shown, so both free dives and mission debriefs include curiosity. */
   exploration: (() => ExplorationSummary) | null = null;
   /** The stats last shown, exposed for tests. */
@@ -194,7 +197,9 @@ export class Debrief {
       el('span', 'debrief-depth', `${Math.round(stats.maxDepthM).toLocaleString('en-US')} m down`),
     );
     // Nobody keeps count at a grave.
-    if (!site?.memorialNote) summary.append(el('span', 'debrief-count', model.title));
+    const memorial = !!site?.memorialNote || !!lineSite(context?.siteId)?.memorial;
+    summary.append(el('span', undefined, diveTime(stats.elapsedS)));
+    if (!memorial) summary.append(el('span', 'debrief-count', model.title));
     p.append(summary);
     if (stats.subtitle) p.append(el('p', 'debrief-cause', stats.subtitle));
 
@@ -241,13 +246,25 @@ export class Debrief {
         : [
             {
               id: 'dive-sites',
-              label: 'Back to the Line',
+              label: 'All dives',
               primary: true,
               run: () => {
                 window.location.href = './';
               },
             },
           ]),
+      ...(next
+        ? [
+            {
+              id: 'dive-sites',
+              label: 'All dives',
+              run: () => {
+                window.location.href = './';
+              },
+            },
+          ]
+        : []),
+      { id: 'keep-exploring', label: 'Keep exploring', run: () => this.hide() },
       {
         id: 'dive-again',
         label: 'Dive again',
@@ -274,21 +291,45 @@ export class Debrief {
     if (primaryButton) onward.append(primaryButton);
     const hook = primary?.id === 'next-dive' ? siteHook(primary.siteId) : null;
     if (hook) onward.append(el('p', 'debrief-hook', hook));
-    const quiet = el('div', 'debrief-quiet');
-    if (context)
-      quiet.append(
-        mk(
-          'Share',
-          'debrief-btn',
-          () => void shareDive(context.siteId, place, stats.maxDepthM),
-          'share',
-        ),
-      );
     const order = ['dive-sites', 'keep-exploring', 'dive-again', 'journal'];
     const rest = list.filter((a) => a !== primary);
     rest.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-    for (const a of rest) quiet.append(mk(a.label, 'debrief-btn', () => a.run(), a.id));
-    p.append(onward, quiet);
+    const more = el('div', 'debrief-more');
+    for (const a of rest) more.append(mk(a.label, 'debrief-btn', () => a.run(), a.id));
+    p.append(onward, more);
+    if (context) {
+      const dive: CardDive = {
+        siteId: context.siteId,
+        name: place,
+        depthM: stats.maxDepthM,
+        seconds: stats.elapsedS,
+        found: memorial ? null : model.counts,
+        names: new Map(stats.discoveries.map((d) => [d.poiId, d.name])),
+      };
+      const share = el('figure', 'debrief-share');
+      const picture = el('img');
+      picture.alt = `Your dive at ${place}: a photograph and the course of the dive`;
+      picture.width = 1200;
+      picture.height = 630;
+      share.append(
+        picture,
+        mk(
+          'Share this picture',
+          'debrief-btn',
+          () => void shareDive(dive, this.card?.blob),
+          'share',
+        ),
+      );
+      p.append(share);
+      // Drawn ahead, so a phone's share sheet opens inside the tap that asked for it.
+      void drawCard(dive).then((blob) => {
+        if (!blob || this.last !== stats || !picture.isConnected) return;
+        this.dropCard();
+        this.card = { blob, url: URL.createObjectURL(blob) };
+        picture.src = this.card.url;
+        share.classList.add('is-drawn');
+      });
+    }
 
     this.trap.show();
     primaryButton?.focus?.();
@@ -298,10 +339,17 @@ export class Debrief {
 
   hide(): void {
     this.trap.hide();
+    this.dropCard();
+  }
+
+  private dropCard(): void {
+    if (this.card) URL.revokeObjectURL(this.card.url);
+    this.card = null;
   }
 
   dispose(): void {
     this.trap.dispose();
+    this.dropCard();
     this.last = null;
     this.root.remove();
   }

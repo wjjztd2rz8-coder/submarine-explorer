@@ -55,12 +55,17 @@ const loadSystems = () => import('./systems.js');
  * Sound from the first gesture on, whichever way the player came in. The dive's own audio system joins
  * it, so it is let go only once that one is up: the fall plays on without a gap.
  */
-function openSound(ctx: BootContext): { idle(): void; dispose(): void } {
+function openSound(ctx: BootContext): {
+  idle(): void;
+  dispose(): void;
+  tryNow(): Promise<boolean>;
+} {
   const system = createHomeAudioSystem();
   system.init!(ctx);
   return {
     idle: () => system.frame!['play.audio']!(undefined, ctx),
     dispose: () => system.dispose!(),
+    tryNow: () => system.tryNow(),
   };
 }
 
@@ -254,7 +259,9 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
         idle();
       });
       // With the Line up, bring in what the suggested dive needs.
+      const { tryNow } = sound;
       cancelAhead = afterFirstFrames(() => {
+        void tryNow().then((playing) => !disposed && shell.line!.soundReady(playing));
         void loadSystems();
         const next = shell.line!.suggested;
         const { connection } = navigator as { connection?: { saveData?: boolean } };
@@ -268,6 +275,7 @@ export async function startRuntime(ctx: BootContext): Promise<() => void> {
         sound = openSound(ctx);
         void ctx.ocean.load(hullOf(ctx, site, !ctx.route), ctx.progress.cosmetics, false);
         openFall(ctx, site, !ctx.route);
+        void sound.tryNow();
         stopAlone = fallAlone(ctx, idle);
       }
       await startup.start({ state: 'dive', dive: { key: ctx.params.toString(), request: ctx } });

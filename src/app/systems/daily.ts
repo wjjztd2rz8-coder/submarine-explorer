@@ -48,7 +48,7 @@ export function createDailySystem(): GameSystem<ShellContext, unknown> {
         display = key;
         const label = [
           siteName(dive.site),
-          DAILY_MODIFIER_LABELS[dive.modifier],
+          DAILY_MODIFIER_LABELS[dive.modifier].toLowerCase(),
           best ? `${best} of 3 stars` : '',
           streak > 1 ? `${streak} days in a row` : '',
         ];

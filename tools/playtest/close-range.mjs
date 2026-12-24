@@ -129,9 +129,9 @@ while (el() < +MAX) {
   if (s.completionBanner) {
     await release();
     stuckSince = null;
-    const surface = page.getByRole('button', { name: /Surface and debrief/ });
+    const surface = page.locator('.obj-banner-btn.is-surface:visible');
     if (await surface.count()) {
-      console.log(`[${t.toFixed(0)}s] BANNER Surface and debrief`);
+      console.log(`[${t.toFixed(0)}s] BANNER Surface`);
       await surface.first().click({ force: true });
       await page.waitForTimeout(400);
       continue;

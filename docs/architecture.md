@@ -49,7 +49,7 @@ and [audio.md](./audio.md).
 `'home' | 'dive' | 'pause'` states (`GameEvents['app:state']`), driven by two
 new full-screen overlays: `ui/Home.ts` (Bathyline title screen: Dive/Dive
 sites/Free dive/Daily dive/mode/Journal/Settings/Controls) and `ui/PauseMenu.ts` (`Esc`:
-Resume/Objectives/Journal/Settings/Controls/Data credits/Quit to home).
+Resume/Surface/What to find/Journal/Settings/Controls/Data credits/All dives).
 Both retire the old `O` (settings) and `N` (globe) hotkeys — `Input`'s
 `defaultActions()` no longer binds `toggleSettings` or `toggleGlobe` at all;
 those screens open only from a menu button now. `Save`'s settings record is
@@ -602,7 +602,7 @@ and [audio.md](./audio.md).
 `'home' | 'dive' | 'pause'` states (`GameEvents['app:state']`), driven by two
 new full-screen overlays: `ui/Home.ts` (Bathyline title screen: Dive/Dive
 sites/Free dive/Daily dive/mode/Journal/Settings/Controls) and `ui/PauseMenu.ts` (`Esc`:
-Resume/Objectives/Journal/Settings/Controls/Data credits/Quit to home).
+Resume/Surface/What to find/Journal/Settings/Controls/Data credits/All dives).
 Both retire the old `O` (settings) and `N` (globe) hotkeys — `Input`'s
 `defaultActions()` no longer binds `toggleSettings` or `toggleGlobe` at all;
 those screens open only from a menu button now. `Save`'s settings record is

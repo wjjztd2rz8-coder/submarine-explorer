@@ -94,13 +94,13 @@ seabed + hullRadius + seabedClearance + mission.spawnClearanceM]`. The
    `mission.completeDelayS` (3 s, so the scan's New Journal entry card lands first) a
    banner under the panel reads **Primary objectives complete** with **Keep
    exploring** (the default; it applies after `mission.completionBannerS`,
-   20 s) and **Surface and debrief**. Secondary scans keep counting; when
+   20 s) and **Surface**. Secondary scans keep counting; when
    everything is done the banner returns as **All objectives complete**. The
    banner buttons never take keyboard focus. Its star preview updates when a
    photo or wildlife scan earns the dive bonus, without extending the banner's
    dismissal timer.
-6. **Debrief.** Only the player ends a dive: the banner's Surface and debrief,
-   or **Surface and debrief** in the Esc menu (any time during a mission dive;
+6. **Debrief.** Only the player ends a dive: the banner's Surface,
+   or **Surface** in the Esc menu (any time during a mission dive;
    before the primaries it is titled **Dive ended**). `Mission.end()` emits
    `mission:complete {missionId, durationS}` once per dive, only when the
    primaries are done, then `mission:ended {missionId, reason:

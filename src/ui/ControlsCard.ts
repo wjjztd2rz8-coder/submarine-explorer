@@ -53,6 +53,7 @@ export function controlGroups(device: InputDevice, key: KeyOf, input?: Input): C
           ['Drag the view', 'Look around'],
           ['Pinch', 'Zoom'],
           ['Double-tap', 'Reset the camera'],
+          ['Surface (top)', 'End the dive and go up'],
           ['Pause button (top)', 'Pause, Journal and Settings'],
         ],
       },
@@ -84,6 +85,7 @@ export function controlGroups(device: InputDevice, key: KeyOf, input?: Input): C
           [pad('toggleCamera', 'Y'), 'Camera view'],
           [pad('resetCamera', 'D-pad down'), 'Reset camera'],
           [pad('cycleSimSpeed', 'D-pad up'), 'Sim speed'],
+          ['D-pad right', 'Surface: end the dive'],
         ],
       },
     ];
@@ -118,6 +120,7 @@ export function controlGroups(device: InputDevice, key: KeyOf, input?: Input): C
         ['Wheel', 'Zoom'],
         [key('toggleCamera'), 'Camera view'],
         [key('resetCamera'), 'Reset camera'],
+        ['U', 'Surface: end the dive'],
         ['Esc', 'Pause'],
       ],
     },

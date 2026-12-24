@@ -20,6 +20,8 @@ const keysCleanup = new Disposables();
 export const LAST_SITE_KEY = 'subexplorer.lastSite.v1';
 /** sessionStorage key: the site just left, so the Line opens beside it. */
 const RETURN_KEY = 'bathyline.return';
+/** sessionStorage key: this tab has already opened the game. */
+const VISIT_KEY = 'bathyline.visit';
 /** How long the picture takes to go dark on the way out of a dive (ms). */
 const LEAVE_MS = 450;
 
@@ -43,6 +45,17 @@ export function takeReturn(): string | null {
     return id;
   } catch {
     return null;
+  }
+}
+
+/** True the first time it is asked in this tab. A dive counts as having been here. */
+export function firstOfVisit(): boolean {
+  try {
+    if (sessionStorage.getItem(VISIT_KEY)) return false;
+    sessionStorage.setItem(VISIT_KEY, '1');
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -81,6 +94,7 @@ export const shellSystem: GameSystem = {
 };
 
 export function initializeShell(ctx: ShellContext): void {
+  firstOfVisit();
   const { meta, route, bus, app, contentLandmark } = ctx;
   // Going back in history from a dive boots the page that was there.
   cleanup.listen(window, 'popstate', () => window.location.reload());
@@ -101,6 +115,11 @@ export function initializeShell(ctx: ShellContext): void {
         controls: () => ctx.controlsCard?.open(),
         controlsLabel: () => (ctx.controlsCard?.device === 'touch' ? 'How to play' : 'Controls'),
         credits: () => buildDataCredits(meta),
+        surface: () => {
+          ctx.setAppState('dive');
+          ctx.ascent?.surface();
+        },
+        canSurface: () => ctx.ascent?.ready ?? false,
         quit: () => ctx.setAppState('home'),
         objectives: () =>
           ctx.missionRouter?.mission.objectives.map((objective) => ({

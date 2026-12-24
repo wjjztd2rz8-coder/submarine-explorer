@@ -1,11 +1,14 @@
 // Shared by the playtest scripts: from the Line, through the Fall, to the moment the player has control.
 /** The one obvious button on the first screen. */
-export const DIVE_BUTTON = '.line-dive';
+export const DIVE_BUTTON = '.line-dive:not(.line-start)';
 
-export const lineReady = (page) =>
-  page
-    .waitForFunction(() => window.__gameReady === true, null, { timeout: 60000 })
-    .then(() => page.locator(DIVE_BUTTON).waitFor({ state: 'visible', timeout: 15000 }));
+/** Home, past the title that asks for a press where the browser holds back sound. */
+export const lineReady = async (page) => {
+  await page.waitForFunction(() => window.__gameReady === true, null, { timeout: 60000 });
+  await page.waitForFunction(() => !document.querySelector('.line.is-title:not(.is-asking)'));
+  if (await page.locator('.line.is-asking').count()) await page.locator('.line-start').click();
+  await page.locator(DIVE_BUTTON).waitFor({ state: 'visible', timeout: 15000 });
+};
 
 /** Waits out the fall, or skips it. Returns how long it took (s). `shot(name)` is called on the way. */
 export async function rideFall(page, { skip = false, shot } = {}) {

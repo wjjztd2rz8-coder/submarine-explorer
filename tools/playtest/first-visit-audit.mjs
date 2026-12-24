@@ -87,7 +87,7 @@ async function measureViewport(browser, { w, h, touch, label }) {
     if (bar && !bar.contains(btn)) bar.append(btn);
   });
   const finishOverlap = await page.evaluate(() => {
-    const finish = document.querySelector('.hud-finish')?.getBoundingClientRect();
+    const finish = document.querySelector('.hud-surface')?.getBoundingClientRect();
     if (!finish) return { ok: false, hits: ['missing'] };
     const peers = [
       ...document.querySelectorAll(
@@ -96,7 +96,7 @@ async function measureViewport(browser, { w, h, touch, label }) {
     ];
     const hits = [];
     for (const el of peers) {
-      if (el.classList.contains('hud-finish')) continue;
+      if (el.classList.contains('hud-surface')) continue;
       const r = el.getBoundingClientRect();
       const s = getComputedStyle(el);
       if (s.display === 'none' || s.visibility === 'hidden' || r.width < 1) continue;

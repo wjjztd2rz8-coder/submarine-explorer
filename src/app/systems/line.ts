@@ -22,7 +22,7 @@ import { missionUrl, tileUrl } from '../../util/navigation.js';
 import type { ShellContext } from '../context.js';
 import { Disposables } from '../Disposables.js';
 import type { GameSystem } from '../System.js';
-import { takeReturn } from './shell.js';
+import { firstOfVisit, takeReturn } from './shell.js';
 
 /** The dive the Line offers: the one left unfinished, else the next lamp to light. */
 export function suggestedSite(progress: TourProgress, lastSite: string | null): string | null {
@@ -80,6 +80,8 @@ export function createLineSystem(): GameSystem<ShellContext, { dt: number }> {
       refresh();
       cleanup.add(progress.onChange(refresh));
       line.show(lineSite(back)?.depthM ?? 0);
+      // The title only stands alone once a visit, and never on the way back from a dive.
+      if (firstOfVisit() && !back) line.openTitle();
       ctx.expose({ line, ocean });
       // Nothing below is needed to choose a dive, so it waits for the first frames.
       const later = window.setTimeout(() => {

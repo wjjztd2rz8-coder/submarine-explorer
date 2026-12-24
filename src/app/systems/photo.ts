@@ -12,6 +12,7 @@ import { PhotoStore, poiInPhoto } from '../../game/PhotoStore.js';
 import type { PlacedPoi } from '../../game/Pois.js';
 import { PhotoGallery } from '../../ui/PhotoGallery.js';
 import { PhotoMode, canvasThumbnail } from '../../ui/PhotoMode.js';
+import { keepBestShot } from '../../ui/shareCard.js';
 import { SPECIES_BY_ID } from '../../world/life/catalogue.js';
 import { LIFE_ID_PREFIX } from '../../world/life/Life.js';
 import type { GameContext } from '../context.js';
@@ -66,6 +67,8 @@ export function createPhotoSystem(): GameSystem {
     });
     // Surface can open the debrief before another frame runs.
     if (result.saved && poiId) ctx.progress.award('photo', `${contentLandmark}/${poiId}`);
+    // The player's own picture of a find is the one to send to a friend.
+    if (poiId) keepBestShot(ctx.renderer.domElement, 0.5, 4);
     if (!result.saved) photoMode.toast(result.error, true);
     else {
       photoMode.shutter();

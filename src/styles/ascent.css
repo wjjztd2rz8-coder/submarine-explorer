@@ -1,0 +1,139 @@
+/* The way up from a dive, and the button that starts it. */
+.ascent {
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  overflow: hidden;
+  background: #02101d;
+}
+.ascent[hidden] {
+  display: none;
+}
+/* Four screens of water, dark at the foot; it slides down past the boat. */
+.ascent-water {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 400%;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.55), transparent 5%),
+    radial-gradient(60% 24% at 50% 0, rgba(214, 255, 246, 0.85), transparent),
+    linear-gradient(
+      #7fe0d6,
+      #2fb3bd 7%,
+      #1386a4 16%,
+      #0c5f8c 28%,
+      #0a3d6c 42%,
+      #062443 58%,
+      #031426 76%,
+      #010810
+    );
+  will-change: transform;
+}
+/* Sunlight reaching down through the last of the water. */
+.ascent-rays {
+  position: absolute;
+  inset: 0 -20% auto;
+  height: 46%;
+  background: repeating-conic-gradient(
+    from 140deg at 50% -14%,
+    transparent 0 1.6deg,
+    rgba(225, 255, 248, 0.3) 3deg,
+    transparent 4.2deg 6.1deg,
+    rgba(225, 255, 248, 0.17) 7.4deg,
+    transparent 8.6deg 11deg
+  );
+  mask-image: linear-gradient(#000, transparent);
+}
+/* What drifts in the water goes past faster than the light does. */
+.ascent-specks {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 900%;
+  background:
+    radial-gradient(circle, rgba(226, 250, 248, 0.45) 0 1.1px, transparent 2px) 70px 130px / 133px
+      337px,
+    radial-gradient(circle, rgba(226, 250, 248, 0.8) 0 1.3px, transparent 2.4px) 40px 30px / 251px
+      313px,
+    radial-gradient(circle, rgba(226, 250, 248, 0.5) 0 2px, transparent 3.6px) 190px 170px / 430px
+      390px,
+    radial-gradient(circle, rgba(226, 250, 248, 0.6) 0 0.9px, transparent 1.8px) 110px 90px / 97px
+      227px;
+  will-change: transform;
+}
+.ascent.is-calm .ascent-specks {
+  display: none;
+}
+body:has(.ascent:not([hidden])) .hud-regions {
+  visibility: hidden;
+}
+.ascent.is-calm .ascent-water {
+  transform: none !important;
+}
+/* The same number, in the same place, as in the dive (hud.css). */
+.ascent-depth {
+  position: absolute;
+  left: calc(30px + env(safe-area-inset-left, 0px));
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  margin: 0;
+  font: 600 calc(clamp(44px, 6.4vw, 96px) * var(--ui-user-scale)) / 1 var(--serif);
+  letter-spacing: -0.028em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.ascent.is-calm .ascent-depth,
+.ascent.is-up .ascent-depth {
+  opacity: 0;
+}
+@media (max-width: 719px) {
+  .ascent-depth {
+    left: calc(16px + env(safe-area-inset-left, 0px));
+  }
+}
+
+.hud-surface {
+  order: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+  min-height: 48px;
+  padding: 0 18px 0 15px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(3, 17, 29, 0.72);
+  box-shadow: 0 0 0 1px rgba(214, 235, 238, 0.26) inset;
+  color: var(--foam);
+  font: 600 clamp(16px, calc(17px * var(--ui-scale)), 24px) / 1 var(--sans);
+  text-shadow: none;
+  cursor: pointer;
+}
+.hud-surface[hidden],
+body:not([data-app-state='dive']) .hud-surface,
+body[data-descent] .hud-surface {
+  display: none;
+}
+.hud-surface:hover {
+  background: rgba(214, 235, 238, 0.2);
+}
+.hud-surface:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 3px;
+}
+.hud-surface svg {
+  width: 17px;
+  height: 17px;
+}
+.hud-surface kbd {
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: rgba(214, 235, 238, 0.16);
+  font: 600 13px/1.2 var(--sans);
+}
+html.is-touch .hud-surface kbd {
+  display: none;
+}
+/* Everything that had to be found is found. */
+.hud-surface.is-ready {
+  background: var(--lamp);
+  color: #1c1206;
+  box-shadow: 0 6px 36px rgba(255, 190, 120, 0.35);
+}
