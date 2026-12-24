@@ -1,9 +1,25 @@
 /**
  * Small instanced pieces that would pop into view at some distance grow out of nothing instead, each by
  * its own distance from the camera. In the vertex shader: no crossfade, no discarded pixels (dear on
- * Apple's tiled GPUs), nothing to do per frame.
+ * Apple's tiled GPUs), nothing to do per frame. Every instanced lit surface carries the lines (see
+ * `waterOptics.ts`, which patches them in), so growing or not is a number and not another shader.
  */
 import * as THREE from 'three';
+
+/** In place of `project_vertex`, for Three's standard material. */
+export const GROW_PARS = /* glsl */ `
+#if defined(STANDARD) && defined(USE_INSTANCING)
+  uniform vec2 uGrow;
+#endif
+`;
+export const GROW = /* glsl */ `
+#if defined(STANDARD) && defined(USE_INSTANCING)
+  transformed *= 1.0 - smoothstep(uGrow.x, uGrow.y,
+    distance((modelMatrix * instanceMatrix[3]).xyz, cameraPosition));
+#endif
+`;
+/** What does not grow is full size to the end of the world. */
+export const NO_GROW = new THREE.Vector2(1e8, 2e8);
 
 /** Make `material` draw instances at full size within `fullM` and at no size from `goneM`. */
 export function growIn<M extends THREE.Material>(material: M, fullM: number, goneM: number): M {
@@ -13,18 +29,13 @@ export function growIn<M extends THREE.Material>(material: M, fullM: number, gon
   material.onBeforeCompile = (shader, renderer) => {
     compile.call(material, shader, renderer);
     shader.uniforms.uGrow = range;
-    shader.vertexShader = `uniform vec2 uGrow;\n${shader.vertexShader.replace(
-      '#include <project_vertex>',
-      `#ifdef USE_INSTANCING
-  transformed *= 1.0 - smoothstep(uGrow.x, uGrow.y,
-    distance((modelMatrix * instanceMatrix[3]).xyz, cameraPosition));
-#endif
-#include <project_vertex>`,
-    )}`;
   };
-  material.customProgramCacheKey = () => `${key}-grow`;
+  material.customProgramCacheKey = () => key;
   return material;
 }
+
+const withDefaults = (m: THREE.Material): unknown =>
+  (m as { defaultAttributeValues?: unknown }).defaultAttributeValues;
 
 const grown = new WeakMap<THREE.Material, Map<string, THREE.Material>>();
 
@@ -44,6 +55,7 @@ export function growingTwin(
     twin.userData = material.userData;
     twin.onBeforeCompile = material.onBeforeCompile;
     twin.customProgramCacheKey = material.customProgramCacheKey;
+    Object.assign(twin, { defaultAttributeValues: withDefaults(material) });
     twins.set(range, growIn(twin, fullM, goneM));
   }
   return twin;

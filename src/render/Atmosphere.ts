@@ -167,7 +167,9 @@ export class Atmosphere {
     // Warm sun highlight #FFE9B8 (art-direction §0), angled so slopes shade.
     this.sunlight = new THREE.DirectionalLight(0xffe9b8, first.sunIntensity);
     this.sunlight.position.set(0.25, 1, 0.15);
-    this.group.add(this.ambient, this.sunlight, this.sunlight.target);
+    // A dark sky: the fall's boat has one, and every scene has the same sorts of light (`lights.ts`).
+    const sky = new THREE.HemisphereLight(0x000000, 0x000000, 0);
+    this.group.add(this.ambient, this.sunlight, this.sunlight.target, sky);
 
     if (tier.causticsSize > 0) {
       const half = config.causticsFootprintM / 2;

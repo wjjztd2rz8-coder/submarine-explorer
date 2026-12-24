@@ -22,6 +22,22 @@
   background: #01050a;
   opacity: var(--dark, 0);
 }
+/* The still picture before it: the dive's name, while its shaders are built. */
+.fall.is-still::before {
+  opacity: 1;
+  animation: fall-dark 0.28s ease-out;
+}
+.fall.is-still .fall-place {
+  transition-duration: 0.28s;
+}
+.fall.is-still :is(.fall-depth, .fall-skip) {
+  opacity: 0;
+}
+@keyframes fall-dark {
+  from {
+    opacity: 0;
+  }
+}
 .fall p {
   margin: 0;
 }

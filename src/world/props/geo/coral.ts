@@ -6,6 +6,7 @@
  */
 
 import * as THREE from 'three';
+import { plainSurface } from '../../../render/lights.js';
 import { geoDetail, type GeoDetail } from './detail.js';
 import { geoMaterial, LIFE_TINT, vertexGlow } from './materials.js';
 import {
@@ -198,11 +199,7 @@ export function buildCoralMound(input: GeoBuildInput): BuiltProp {
     full.add(
       instanced(
         sponge,
-        new THREE.MeshStandardMaterial({
-          color: LIFE_TINT,
-          roughness: 0.8,
-          side: THREE.DoubleSide,
-        }),
+        plainSurface({ color: LIFE_TINT, roughness: 0.8, metalness: 0 }),
         sp,
         'sponges',
       ),

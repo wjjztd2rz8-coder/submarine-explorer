@@ -21,13 +21,13 @@ describe('the time curve of a fall', () => {
     expect(curve.heightAt(curve.seconds)).toBeCloseTo(0);
   });
 
-  it('takes 25 to 45 seconds, longer for deeper places, and is short for the Blue Hole', () => {
+  it('takes 15 to 32 seconds, longer for deeper places, and is short for the Blue Hole', () => {
     for (const [id, depthM] of ends) {
       const { seconds } = curveFor(depthM);
-      if (id === 'great-blue-hole') expect(seconds).toBeLessThan(18);
+      if (id === 'great-blue-hole') expect(seconds).toBeLessThan(11);
       else {
-        expect(seconds).toBeGreaterThanOrEqual(25);
-        expect(seconds).toBeLessThanOrEqual(45);
+        expect(seconds).toBeGreaterThanOrEqual(15);
+        expect(seconds).toBeLessThanOrEqual(32);
       }
     }
     expect(curveFor(10902).seconds).toBeGreaterThan(curveFor(3768).seconds + 5);

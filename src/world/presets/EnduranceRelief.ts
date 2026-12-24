@@ -105,6 +105,13 @@ export function buildEnduranceRelief(terrain: PresetTerrain, centre: THREE.Vecto
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
   g.setIndex(idx);
   g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, reliefMaterial());
+  mesh.name = 'enduranceRelief';
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+export function reliefMaterial(): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.95,
@@ -112,8 +119,5 @@ export function buildEnduranceRelief(terrain: PresetTerrain, centre: THREE.Vecto
     depthWrite: false,
   });
   mat.name = 'enduranceRelief';
-  const mesh = new THREE.Mesh(g, mat);
-  mesh.name = 'enduranceRelief';
-  mesh.frustumCulled = false;
-  return mesh;
+  return mat;
 }

@@ -1,8 +1,9 @@
 /**
  * The Fall: from the surface down the line to a site, while the site loads behind the water.
  *
- * The controller owns time and the camera; the player can only skip it. It starts on the picture the Line left, runs on the
- * ocean stage, and for the last hundred metres hands over to the real scene: the game's descent system
+ * The controller owns time and the camera; the player can only skip it. It opens on a still picture, the
+ * dive's name on the dark, until `open` is called: every shader is built behind that. It runs on the ocean
+ * stage, and for the last hundred metres hands over to the real scene: the game's descent system
  * (`app/systems/descent.ts`) reads `height`, `settle` and `oceanAlpha` and draws the site underneath.
  */
 import * as THREE from 'three';
@@ -12,8 +13,8 @@ import { FallScreen } from '../ui/FallScreen.js';
 import { waterColour } from './daylight.js';
 import { FallCurve, fallShape, shownSpeed } from './fallCurve.js';
 import { chooseMilestones, loadMilestones, type TimedMilestone } from './milestones.js';
-import { distanceForSpan, OCEAN_FOV } from './OceanView.js';
-import { LINE_SUB_SCALE, STAGE_YAW, SUB_DRAFT_M, type OceanStage } from './OceanStage.js';
+import { OCEAN_FOV } from './OceanView.js';
+import { STAGE_YAW, SUB_DRAFT_M, type OceanStage } from './OceanStage.js';
 
 export interface FallOptions {
   site: { id: string; name: string; depthM: number };
@@ -25,8 +26,6 @@ export interface FallOptions {
   calm: boolean;
   /** Said near the end at wrecks where people died. */
   memorial?: string | undefined;
-  /** From the Line: the depth and height of water it was showing. Absent on a direct entry. */
-  from?: { depthM: number; spanM: number } | undefined;
 }
 
 /** The game's camera seen from the sub, with the sub's heading taken out. */
@@ -62,6 +61,8 @@ const CLOSING_SHALLOW_S = 1.8;
 
 export class Fall {
   active = true;
+  /** The name on the dark: nothing moves and nothing of the ocean shows. */
+  still = true;
   readonly curve: FallCurve;
   readonly screen: FallScreen;
   /** Seconds along the curve. */
@@ -91,10 +92,9 @@ export class Fall {
     private readonly bus: EventBus,
     private readonly options: FallOptions,
   ) {
-    const { site, endM, repeat, calm, from } = options;
+    const { site, endM, repeat, calm } = options;
     this.curve = new FallCurve(endM, fallShape(endM, options));
-    // Coming up from deep on the Line takes a moment; coming from nowhere, the dark opens.
-    this.preroll = calm ? 0.8 : from ? (from.depthM > 900 ? 2.6 : 1.7) : 0.9;
+    this.preroll = calm ? 0.8 : 0.9;
     this.t = -this.preroll * (repeat ? 0.8 : 1);
     this.screen = new FallScreen({
       name: site.name,
@@ -104,7 +104,7 @@ export class Fall {
       onSkip: () => this.skip(),
       onKeyDown: (e) => this.onKeyDown(e),
     });
-    if (stage.sub) stage.sub.yaw = STAGE_YAW;
+    this.screen.still = true;
     void loadMilestones().then((all) => {
       const seen = readSeen();
       const slow = repeat ? 3 : 3.7;
@@ -112,7 +112,7 @@ export class Fall {
       this.milestones = chooseMilestones(
         all,
         (d) => this.curve.timeAt(d),
-        { startS: Math.max(this.t + 0.5, repeat ? 1 : 4.6), endS: last, maxDepthM: endM - 20 },
+        { startS: Math.max(this.t + 0.5, repeat ? 1 : 3.4), endS: last, maxDepthM: endM - 20 },
         slow,
         seen,
       );
@@ -149,7 +149,7 @@ export class Fall {
   }
   /** Black over everything, for a skip. */
   get blackout(): number {
-    return this.skipBlack;
+    return this.still ? 1 : this.skipBlack;
   }
   /** Metres above the arrival pose. */
   get height(): number {
@@ -173,6 +173,12 @@ export class Fall {
     this.depthError = view.depthM - this.options.endM;
   }
 
+  /** Every shader is there: let the dark lift and the boat sink. */
+  open(): void {
+    this.still = false;
+    this.screen.still = false;
+  }
+
   skip(): void {
     if (!this.active || this.skipAt !== null) return;
     this.skipAt = this.clock;
@@ -183,6 +189,7 @@ export class Fall {
 
   /** Advance time and everything on the stage. */
   update(rawDt: number): void {
+    if (this.still) return;
     // Building the site can hold a frame up; the fall waits rather than jumps.
     const dt = Math.min(rawDt, 1 / 24);
     this.clock += dt;
@@ -213,16 +220,16 @@ export class Fall {
     f.stir = clamp01(0.35 + shownSpeed(speed) / 120);
     f.line = 0.62 + 0.38 * dive;
     f.calm = calm;
-    f.veil = options.from ? 0 : 1 - smoothstep(0, 0.9, this.clock);
+    f.veil = 1 - smoothstep(0, 0.9, this.clock);
     this.stage.view.veilColor.setHex(0x01050a);
     this.stage.view.lineTop = -7;
-    this.aim(dive);
+    this.aim();
     const sub = this.stage.sub;
     if (sub) {
       sub.yaw = STAGE_YAW;
       sub.lit = smoothstep(curve.approachAt - 2.2, curve.approachAt + 0.4, this.t);
       sub.group.position.set(0, 0, 0);
-      sub.group.scale.setScalar(options.from ? LINE_SUB_SCALE + (1 - LINE_SUB_SCALE) * dive : 1);
+      sub.group.scale.setScalar(1);
     }
     const settle = this.t > curve.approachAt ? 0 : 1;
     this.stage.update(dt, {
@@ -270,7 +277,7 @@ export class Fall {
     this.t += dt * this.rate;
   }
 
-  private aim(dive: number): void {
+  private aim(): void {
     const { curve, options, stage } = this;
     const { camera, frame } = stage.view;
     const portrait = camera.aspect < 1;
@@ -317,23 +324,9 @@ export class Fall {
     this.shotPosition.applyQuaternion(this.turn);
     this.shotRotation.premultiply(this.turn);
 
-    const from = options.from;
-    if (from && dive < 1) {
-      // Rise from wherever the Line was, then move in on the boat.
-      const rise = smoothstep(0, 1, clamp01(1 + this.t / this.preroll) * 1.15);
-      const wide = distanceForSpan(from.spanM);
-      const near = this.shotPosition.length();
-      const reach = wide * (near / wide) ** dive;
-      this.relative.set(0, 0, 1).lerp(this.shotPosition.normalize(), dive).normalize();
-      camera.position.copy(this.relative).multiplyScalar(reach);
-      camera.position.y += -(from.depthM - SUB_DRAFT_M) * (1 - rise);
-      camera.quaternion.identity().slerp(this.shotRotation, dive);
-      frame.reach = reach;
-    } else {
-      camera.position.copy(this.shotPosition);
-      camera.quaternion.copy(this.shotRotation);
-      frame.reach = camera.position.length();
-    }
+    camera.position.copy(this.shotPosition);
+    camera.quaternion.copy(this.shotRotation);
+    frame.reach = camera.position.length();
     if (Math.abs(camera.fov - fov) > 1e-3) {
       camera.fov = fov;
       camera.updateProjectionMatrix();

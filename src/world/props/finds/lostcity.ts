@@ -407,6 +407,13 @@ function mirrorPools(pools: Plan['pools']): THREE.Mesh {
   geo.setAttribute('pool', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
   geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, poolMaterial());
+  mesh.name = 'mirror-pools';
+  mesh.renderOrder = 2;
+  return mesh;
+}
+
+export function poolMaterial(): THREE.MeshStandardMaterial {
   const time = { value: 0 };
   const m = new THREE.MeshStandardMaterial({
     color: 0x9fb6bb,
@@ -457,10 +464,7 @@ diffuseColor.a = mix(0.86, 0.3 * smoothstep(0.62, 1.0, ph) * (1.0 - smoothstep(1
 #include <opaque_fragment>`,
       );
   };
-  const mesh = new THREE.Mesh(geo, m);
-  mesh.name = 'mirror-pools';
-  mesh.renderOrder = 2;
-  return mesh;
+  return m;
 }
 
 /** A lesser carbonate chimney (`material_hint: carbonate`). */

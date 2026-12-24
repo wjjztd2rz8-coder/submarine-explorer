@@ -86,12 +86,13 @@ export function vertexGlow(
 ): void {
   m.emissive.set(tint).multiplyScalar(k * LIFT);
   m.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
+    shader.uniforms.uGlowFloor = { value: floor };
+    shader.fragmentShader = `uniform float uGlowFloor;\n${shader.fragmentShader}`.replace(
       '#include <emissivemap_fragment>',
-      `#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance *= mix(vColor.rgb, vec3(1.0), ${floor.toFixed(3)});\n#endif\n// Up-facing surfaces catch more of the faint downwelling light: gives the lift some form.\ntotalEmissiveRadiance *= 0.4 + 0.6 * (0.5 + 0.5 * dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));`,
+      `#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance *= mix(vColor.rgb, vec3(1.0), uGlowFloor);\n#endif\n// Up-facing surfaces catch more of the faint downwelling light: gives the lift some form.\ntotalEmissiveRadiance *= 0.4 + 0.6 * (0.5 + 0.5 * dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)));`,
     );
   };
-  m.customProgramCacheKey = () => `vertexGlow2-${floor}`;
+  m.customProgramCacheKey = () => 'vertexGlow3';
 }
 
 /** Monterey only: layer filtered erosion normals over the smooth reconstructed wall. */
@@ -153,9 +154,12 @@ export interface RockSurface {
 export function rockSurface(m: THREE.MeshStandardMaterial, o: RockSurface): void {
   const compile = m.onBeforeCompile;
   const cacheKey = m.customProgramCacheKey();
-  const f = (v: number): string => v.toFixed(3);
+  const cut = { value: new THREE.Vector4(o.beds, o.pits, o.cracks, o.drip) };
+  const lie = { value: new THREE.Vector2(o.silt, o.depth) };
   m.onBeforeCompile = (shader, renderer) => {
     compile.call(m, shader, renderer);
+    shader.uniforms.uRockCut = cut;
+    shader.uniforms.uRockLie = lie;
     shader.vertexShader =
       'varying vec3 vRockPos;\n' +
       shader.vertexShader.replace(
@@ -171,6 +175,8 @@ export function rockSurface(m: THREE.MeshStandardMaterial, o: RockSurface): void
       );
     shader.fragmentShader =
       /* glsl */ `varying vec3 vRockPos;
+uniform vec4 uRockCut; // beds, pits, cracks, drip
+uniform vec2 uRockLie; // silt, depth
 float rockHash(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
   p += dot(p, p.yxz + 33.33);
@@ -197,53 +203,45 @@ float rockNoise(vec3 p) {
   float grain = k3 > 0.0 ? mix(0.5, rockNoise(rp * 17.0 + 3.0), k3) : 0.5;
   float h = 0.9 * (broad - 0.5) + 0.75 * (mid - 0.5) + 0.36 * (fine - 0.5) + 0.12 * (grain - 0.5);
   float shade = 1.0;
-#if ${o.beds > 0 ? 1 : 0}
-  {
+  if (uRockCut.x > 0.0) {
     float y = rp.y + 0.9 * broad + 0.05 * rp.x;
     float b1 = mix(0.5, rockNoise(vec3(rp.x * 0.09, y * 1.9, rp.z * 0.09) + 21.0), k1);
     float b2 = mix(0.5, rockNoise(vec3(rp.x * 0.3, y * 7.0, rp.z * 0.3) + 31.0), k2);
-    h += ${f(o.beds)} * (1.3 * (smoothstep(0.3, 0.7, b1) - 0.5) + 0.45 * (b2 - 0.5));
-    shade *= 1.0 + ${f(o.beds)} * (0.5 * (b1 - 0.5) + 0.4 * (b2 - 0.5));
+    h += uRockCut.x * (1.3 * (smoothstep(0.3, 0.7, b1) - 0.5) + 0.45 * (b2 - 0.5));
+    shade *= 1.0 + uRockCut.x * (0.5 * (b1 - 0.5) + 0.4 * (b2 - 0.5));
   }
-#endif
-#if ${o.pits > 0 ? 1 : 0}
-  {
+  if (uRockCut.y > 0.0) {
     // Scallops: shallow bowls meeting in sharp crests. Pockets: a few bowls dissolved right in.
     float s1 = smoothstep(0.0, 0.7, abs(rockNoise(rp * vec3(1.9, 1.5, 1.9) + 1.3 * mid + 41.0) - 0.5) * 2.0);
     float s2 = k2 > 0.0 ? smoothstep(0.0, 0.7, abs(rockNoise(rp * 6.1 + 51.0) - 0.5) * 2.0) : 0.3;
     float pocket = smoothstep(0.6, 0.86, rockNoise(rp * vec3(1.5, 1.9, 1.5) + 61.0)) * k1;
     float small = k2 > 0.0 ? smoothstep(0.68, 0.82, rockNoise(rp * 7.7 + 71.0)) * smoothstep(0.4, 0.6, mid) * k2 : 0.0;
-    h -= ${f(o.pits)} * (0.55 * (1.0 - s1) * (1.0 - s1) * k1 + 0.2 * (1.0 - s2) * k2 + 1.3 * pocket + 0.35 * small);
-    shade *= 1.0 - ${f(o.pits)} * (0.65 * pocket + 0.45 * small);
+    h -= uRockCut.y * (0.55 * (1.0 - s1) * (1.0 - s1) * k1 + 0.2 * (1.0 - s2) * k2 + 1.3 * pocket + 0.35 * small);
+    shade *= 1.0 - uRockCut.y * (0.65 * pocket + 0.45 * small);
   }
-#endif
-#if ${o.cracks > 0 ? 1 : 0}
-  {
+  if (uRockCut.z > 0.0) {
     float c1 = abs(rockNoise(rp * vec3(0.7, 0.32, 0.7) + 0.35 * fine + 81.0) - 0.5);
     float c2 = abs(rockNoise(rp * vec3(3.1, 1.9, 3.1) + 91.0) - 0.5);
     float crack = (1.0 - smoothstep(0.0, 0.03 + 0.25 * px, c1)) * smoothstep(0.5, 0.66, rockNoise(rp * 0.55 + 17.0)) * k1;
     crack = max(crack, 0.45 * (1.0 - smoothstep(0.0, 0.07, c2)) * smoothstep(0.5, 0.7, mid) * k2);
-    h -= ${f(o.cracks)} * 0.8 * crack;
-    shade *= 1.0 - ${f(o.cracks)} * 0.6 * crack;
+    h -= uRockCut.z * 0.8 * crack;
+    shade *= 1.0 - uRockCut.z * 0.6 * crack;
   }
-#endif
-#if ${o.drip > 0 ? 1 : 0}
-  {
+  if (uRockCut.w > 0.0) {
     float run = rockNoise(vec3(rp.x * 7.0, rp.y * 0.5, rp.z * 7.0) + 13.0);
     float ring = mix(0.5, rockNoise(vec3(rp.x * 0.8, rp.y * 8.0, rp.z * 0.8) + 23.0), k2);
-    h += ${f(o.drip)} * (0.7 * (run - 0.5) + 0.4 * (ring - 0.5));
-    shade *= 1.0 + ${f(o.drip)} * (0.7 * (run - 0.5) + 0.35 * (ring - 0.5));
+    h += uRockCut.w * (0.7 * (run - 0.5) + 0.4 * (ring - 0.5));
+    shade *= 1.0 + uRockCut.w * (0.7 * (run - 0.5) + 0.35 * (ring - 0.5));
   }
-#endif
   // Hollows hold dark film, crests are clean stone; warm and cool stains drift over both.
   shade *= mix(0.6, 1.28, smoothstep(-0.7, 0.7, h));
   float stain = smoothstep(0.42, 0.68, broad * 0.55 + mid * 0.45);
   diffuseColor.rgb *= shade * mix(vec3(0.9, 0.97, 1.04), vec3(1.1, 1.02, 0.88), stain);
   float lies = smoothstep(0.55, 0.9, rn.y) * smoothstep(0.3, 0.6, 0.6 * mid + 0.4 * fine - 0.25 * h);
-  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.15 + 0.025, ${f(o.silt)} * lies);
-  roughnessFactor = clamp(roughnessFactor + 0.12 * (fine - 0.5) + 0.3 * ${f(o.silt)} * lies, 0.0, 1.0);
-#if ${o.depth > 0 ? 1 : 0}
-  h *= ${f(o.depth)} * (1.0 - 0.7 * ${f(o.silt)} * lies) * (1.0 - 0.75 * smoothstep(0.02, 0.2, px));
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.15 + 0.025, uRockLie.x * lies);
+  roughnessFactor = clamp(roughnessFactor + 0.12 * (fine - 0.5) + 0.3 * uRockLie.x * lies, 0.0, 1.0);
+  if (uRockLie.y > 0.0) {
+  h *= uRockLie.y * (1.0 - 0.7 * uRockLie.x * lies) * (1.0 - 0.75 * smoothstep(0.02, 0.2, px));
   vec3 at = -vViewPosition;
   vec3 ax = dFdx(at), ay = dFdy(at);
   vec3 r1 = cross(ay, normal), r2 = cross(normal, ax);
@@ -252,13 +250,12 @@ float rockNoise(vec3 p) {
   // Soft limit on the slope: a raking lamp should shade a surface, not speckle it.
   vec3 slope = grad / max(abs(det), 1e-12);
   normal = normalize(normal - slope / (1.0 + 1.8 * length(slope)));
-#endif
+  }
 }
 `,
       );
   };
-  const id = [o.depth, o.beds, o.pits, o.cracks, o.drip, o.silt].join(',');
-  m.customProgramCacheKey = () => `${cacheKey}-rock-${id}`;
+  m.customProgramCacheKey = () => `${cacheKey}-rock-2`;
 }
 
 /**

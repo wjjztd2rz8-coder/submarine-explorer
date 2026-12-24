@@ -15,6 +15,7 @@
  */
 
 import * as THREE from 'three';
+import { plainSurface } from '../../render/lights.js';
 import { growIn } from '../../render/growIn.js';
 import type { Biome, ScatterKind } from '../TerrainBiome.js';
 import {
@@ -52,14 +53,10 @@ const CELLS_PER_FRAME = 2;
 /** Hard cap on instances per kind (memory and vertex cost). */
 const CAP_PER_KIND = 4096;
 
-const scatterMaterial = (kind: ScatterMaterialKind): THREE.MeshStandardMaterial =>
-  new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    roughness: kind === 'rock' ? 0.88 : 0.85,
-    metalness: 0,
-    vertexColors: true,
-    side: kind === 'rock' ? THREE.FrontSide : THREE.DoubleSide,
-  });
+export const scatterMaterial = (kind: ScatterMaterialKind): THREE.MeshStandardMaterial =>
+  kind === 'rock'
+    ? new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0, vertexColors: true })
+    : plainSurface({ roughness: 0.85, metalness: 0 });
 
 interface ScatterStats {
   cells: number;

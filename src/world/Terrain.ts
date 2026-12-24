@@ -28,8 +28,10 @@ import { terrainCarveFor, type TerrainCarve } from './terrainFeatures.js';
 import * as THREE from 'three';
 import type { GraphicsTier, TerrainConfig } from '../core/Config.js';
 import type { Tile, TileMeta } from '../util/types.js';
-import { LOD_LEVELS, TerrainChunk } from './TerrainChunk.js';
-import { TerrainFar } from './TerrainFar.js';
+import { LOD_LEVELS, TerrainChunk, type ChunkArrays, type ChunkOptions } from './TerrainChunk.js';
+import { farArrays, TerrainFar, type FarArrays } from './TerrainFar.js';
+import { runThrough, type Steps } from '../util/slices.js';
+import type { Pause } from '../util/pace.js';
 import { biomeFor, type Biome } from './TerrainBiome.js';
 import { createTerrainMaterial } from './TerrainMaterial.js';
 import { Scatter } from './scatter/Scatter.js';
@@ -90,6 +92,12 @@ const FAR_BLOCK_CHUNKS = 4;
 const FAR_BLOCK_HEAVY_CHUNKS = 2;
 const HEAVY_CHUNK_TRIANGLES = 1500;
 
+/** The seabed as plain arrays; a share of it has gaps where the other shares' chunks go. */
+export interface SeabedArrays {
+  chunks: ChunkArrays[];
+  far: FarArrays[];
+}
+
 export class Terrain {
   /** Add this to the scene. */
   readonly group = new THREE.Group();
@@ -117,8 +125,11 @@ export class Terrain {
   private readonly ramp: RampStop[];
   private readonly chunks: TerrainChunk[] = [];
   private readonly far: TerrainFar[] = [];
-  /** Chunks by the block they join when far away. */
-  private readonly blocks = new Map<string, TerrainChunk[]>();
+  /** The chunks to make: what each is sampled with, its name and the block it joins when far away. */
+  private readonly plan: Array<{ options: ChunkOptions; name: string; block: [number, number] }> =
+    [];
+  /** Every chunk is there. Heights and normals can be asked for from the start. */
+  meshed: Promise<void> = Promise.resolve();
   private readonly detail: DetailParams;
   private readonly fidelity: TerrainFidelity | null;
   private readonly focus: { x: number; z: number } | null;
@@ -145,23 +156,32 @@ export class Terrain {
   private readonly projScreen = new THREE.Matrix4();
   private readonly sphere = new THREE.Sphere();
 
-  /** Meshing still to do when built in slices. */
-  private meshing: Generator<void, void, void> | null = null;
-
-  /** Mesh a tile without holding up the picture: `pause` is awaited between chunks. */
-  static async inSlices(
-    tile: Tile,
-    config: TerrainConfig,
-    tier: GraphicsTier,
-    pause: () => Promise<void> | undefined,
-  ): Promise<Terrain> {
-    const terrain = new Terrain(tile, config, tier, true);
-    while (!terrain.meshing!.next().done) await pause();
-    terrain.meshing = null;
+  /**
+   * A seabed whose mesh is worked out on another thread, the longest job of a dive, or between frames
+   * where there is none.
+   */
+  static meanwhile(tile: Tile, config: TerrainConfig, tier: GraphicsTier, pause: Pause): Terrain {
+    const terrain = new Terrain(tile, config, tier, false);
+    const here = async (): Promise<SeabedArrays> => {
+      const work = terrain.arrays();
+      for (;;) {
+        const step = work.next();
+        if (step.done) return step.value;
+        await pause();
+      }
+    };
+    terrain.meshed = elsewhere(tile, config, tier)
+      .catch((reason: unknown) => {
+        console.warn('[terrain] meshed between frames instead:', reason);
+        return here();
+      })
+      .then(async (made) => {
+        for (const _ of terrain.assemble(made)) await pause();
+      });
     return terrain;
   }
 
-  constructor(tile: Tile, config: TerrainConfig, tier: GraphicsTier = 'medium', inSlices = false) {
+  constructor(tile: Tile, config: TerrainConfig, tier: GraphicsTier = 'medium', mesh = true) {
     this.meta = tile.meta;
     this.heights = tile.heights;
     this.carve = terrainCarveFor(tile.meta);
@@ -228,48 +248,13 @@ export class Terrain {
     // Local indices must land on integer nodes and align with the coarse lattice.
     const subdiv = this.fidelity ? 2 ** Math.floor(Math.log2(fitted)) : fitted;
     this.baseSubdiv = subdiv;
-    const work = this.mesh(tile, config, tier, subdiv, requested, built);
-    if (inSlices) this.meshing = work;
-    else while (!work.next().done);
-  }
-
-  private *mesh(
-    tile: Tile,
-    config: TerrainConfig,
-    tier: GraphicsTier,
-    subdiv: number,
-    requested: number,
-    built: ReturnType<typeof createTerrainMaterial>,
-  ): Generator<void, void, void> {
-    const tierCfg = config.tiers[tier];
-    this.stats = yield* this.build(config, tier, subdiv, built.textureSize);
+    this.stats = this.planChunks(config, tier, subdiv, built.textureSize);
     this.stats.requestedSubdiv = requested;
-
-    const rimTint = this.fidelity?.scour?.tint ?? 0;
-    const moatShade = this.fidelity?.scour?.shade ?? 0;
-    const pale = this.fidelity?.paleTalus;
-    if (this.biome.vertexTint || this.carve?.tint || rimTint > 0 || moatShade > 0 || pale) {
-      // Reuse every LOD's existing vertices and draw calls.
+    if (this.tinted) {
       built.material.vertexColors = true;
       if (this.biome.vertexTint)
         (built.material.userData.uniforms.uStrata.value as THREE.Vector2).y = 0;
-      for (const chunk of this.chunks) {
-        yield* this.tintSeabed(chunk.geometry);
-        yield;
-      }
     }
-
-    const distant = new THREE.Group();
-    distant.name = 'far';
-    this.group.add(distant);
-    for (const chunks of this.blocks.values()) {
-      if (chunks.length < 2) continue;
-      const far = new TerrainFar(chunks, this.material);
-      this.far.push(far);
-      distant.add(far.mesh);
-      yield;
-    }
-    this.blocks.clear();
 
     const normal = new THREE.Vector3();
     this.scatter = new Scatter({
@@ -292,27 +277,106 @@ export class Terrain {
       rockTexture: built.rockTexture,
     });
     this.group.add(this.scatter.group);
+    if (mesh) for (const _ of this.assemble(runThrough(this.arrays())));
+  }
+
+  private get tinted(): boolean {
+    const { scour, paleTalus } = this.fidelity ?? {};
+    return !!(
+      this.biome.vertexTint ||
+      this.carve?.tint ||
+      (scour?.tint ?? 0) > 0 ||
+      (scour?.shade ?? 0) > 0 ||
+      paleTalus
+    );
+  }
+
+  /** Which chunks each of `parts` threads makes. What may join into one far block stays together. */
+  private shares(parts: number): number[] {
+    const cells = this.meshChunkCells * FAR_BLOCK_CHUNKS;
+    const part = new Map<string, number>();
+    const load = new Array<number>(parts).fill(0);
+    return this.plan.map(({ options, block }) => {
+      const key = block.map((at) => Math.floor(at / cells)).join('|');
+      let to = part.get(key);
+      if (to === undefined) part.set(key, (to = load.indexOf(Math.min(...load))));
+      load[to]! += options.nx * options.nz;
+      return to;
+    });
+  }
+
+  /** Work out every chunk, or one share of them, in small steps. The same on any thread. */
+  *arrays(share = 0, parts = 1): Steps<SeabedArrays> {
+    const chunks: ChunkArrays[] = [];
+    const blocks = new Map<string, number[]>();
+    const shares = this.shares(parts);
+    for (const [i, { options, block }] of this.plan.entries()) {
+      if (shares[i] !== share) continue;
+      const chunk = yield* TerrainChunk.arrays(options);
+      // Reuse every LOD's existing vertices and draw calls.
+      if (this.tinted) chunk.colors = yield* this.tint(chunk.positions, chunk.normals);
+      const heavy = chunk.indices[LOD_LEVELS - 1]!.length / 3 > HEAVY_CHUNK_TRIANGLES;
+      const cells = this.meshChunkCells * (heavy ? FAR_BLOCK_HEAVY_CHUNKS : FAR_BLOCK_CHUNKS);
+      const key = [cells, ...block.map((at) => Math.floor(at / cells))].join('|');
+      const joined = blocks.get(key);
+      if (joined) joined.push(i);
+      else blocks.set(key, [i]);
+      chunks[i] = chunk;
+      yield;
+    }
+    const far: FarArrays[] = [];
+    for (const members of blocks.values()) {
+      if (members.length < 2) continue;
+      far.push(farArrays(chunks, members));
+      yield;
+    }
+    return { chunks, far };
+  }
+
+  private *assemble(made: SeabedArrays): Generator<void, void, void> {
+    for (const [i, arrays] of made.chunks.entries()) {
+      const chunk = new TerrainChunk(arrays, this.material, this.plan[i]!.name);
+      this.group.add(chunk.mesh);
+      this.chunks.push(chunk);
+      yield;
+    }
+    const distant = new THREE.Group();
+    distant.name = 'far';
+    this.group.add(distant);
+    for (const arrays of made.far) {
+      const far = new TerrainFar(
+        arrays,
+        arrays.members.map((i) => this.chunks[i]!),
+        this.material,
+      );
+      this.far.push(far);
+      distant.add(far.mesh);
+      yield;
+    }
+    this.plan.length = 0;
   }
 
   /** Vertex tint for bed geometry whose positions are world metres (offset by `at`), in small steps. */
-  private *tintSeabed(
-    geometry: THREE.BufferGeometry,
+  private *tint(
+    positions: ArrayLike<number>,
+    normals: ArrayLike<number>,
     at?: THREE.Matrix4,
-  ): Generator<undefined, void> {
+  ): Steps<Float32Array> {
     const rimTint = this.fidelity?.scour?.tint ?? 0;
     const moatShade = this.fidelity?.scour?.shade ?? 0;
     const pale = this.fidelity?.paleTalus;
-    const position = geometry.getAttribute('position');
-    const normal = geometry.getAttribute('normal');
-    const colors = new Float32Array(position.count * 3);
+    const colors = new Float32Array(positions.length);
     const p = new THREE.Vector3();
-    for (let i = 0; i < position.count; i++) {
+    for (let i = 0; i < colors.length / 3; i++) {
       if (i % 500 === 499) yield;
-      p.fromBufferAttribute(position, i);
+      p.fromArray(positions, i * 3);
       if (at) p.applyMatrix4(at);
-      const tint = this.biome.vertexTint?.(p.x, p.y / this.exaggeration, p.z, normal.getY(i)) ?? [
-        1, 1, 1,
-      ];
+      const tint = this.biome.vertexTint?.(
+        p.x,
+        p.y / this.exaggeration,
+        p.z,
+        normals[i * 3 + 1]!,
+      ) ?? [1, 1, 1];
       const sc = this.scourAt(p.x, p.z);
       let cool: readonly number[] = this.carve?.tint?.(p.x, p.z) ?? [1, 1, 1];
       let rim = (1 + rimTint * sc.rim) * (1 - moatShade * sc.moat);
@@ -334,7 +398,7 @@ export class Terrain {
       colors[i * 3 + 1] = tint[1] * rim * cool[1];
       colors[i * 3 + 2] = tint[2] * rim * cool[2];
     }
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return colors;
   }
 
   /** Draw a prop's own mud (a drift against a hull) as part of this seabed. */
@@ -344,8 +408,11 @@ export class Terrain {
       'aCavity',
       new THREE.BufferAttribute(new Uint8Array(n).fill(128), 1, true),
     );
-    if ((this.material as THREE.MeshStandardMaterial).vertexColors)
-      for (const _ of this.tintSeabed(mesh.geometry, mesh.matrixWorld));
+    if ((this.material as THREE.MeshStandardMaterial).vertexColors) {
+      const { position, normal } = mesh.geometry.attributes;
+      const colors = this.tint(position!.array, normal!.array, mesh.matrixWorld);
+      mesh.geometry.setAttribute('color', new THREE.BufferAttribute(runThrough(colors), 3));
+    }
     mesh.material = this.material;
   }
 
@@ -689,12 +756,12 @@ export class Terrain {
 
   // ----------------------------------------------------------------- meshing
 
-  private *build(
+  private planChunks(
     config: TerrainConfig,
     tier: GraphicsTier,
     subdiv: number,
     textureSize: number,
-  ): Generator<void, TerrainStats, void> {
+  ): TerrainStats {
     const sub = Math.max(1, Math.round(subdiv));
     const chunkCells = Math.max(4, this.fidelity?.chunkCells ?? config.chunkCells);
     this.meshChunkCells = chunkCells;
@@ -771,9 +838,8 @@ export class Terrain {
         for (let c = c0; c < c1; c += chunkCells) this.patchSubdivs.set(`${c}|${r}`, localSub);
       }
       subdivisionCounts[localSub] = (subdivisionCounts[localSub] ?? 0) + 1;
-      const options = {
+      const options: ChunkOptions = {
         field,
-        material: this.material,
         x0: this.worldXOfCol(c0),
         z0: this.worldZOfRow(r0),
         nx: (c1 - c0) * localSub + 1,
@@ -790,29 +856,18 @@ export class Terrain {
             ? ([1, localSub / sub, (localSub * 2) / sub] as const)
             : undefined,
         skirtDepthM: config.skirtDepthM,
-        name: `chunk_${c0}_${r0}`,
       };
-      const chunk = this.meshing
-        ? new TerrainChunk(options, yield* TerrainChunk.sample(options))
-        : new TerrainChunk(options);
-      this.group.add(chunk.mesh);
-      this.chunks.push(chunk);
-      const heavy = chunk.lodTriangles[LOD_LEVELS - 1]! > HEAVY_CHUNK_TRIANGLES;
-      const blockCells = chunkCells * (heavy ? FAR_BLOCK_HEAVY_CHUNKS : FAR_BLOCK_CHUNKS);
-      const block = `${Math.floor(c0 / blockCells)}|${Math.floor(r0 / blockCells)}`;
-      const joined = this.blocks.get(block);
-      if (joined) joined.push(chunk);
-      else this.blocks.set(block, [chunk]);
-      vertices += chunk.vertexCount;
-      triangles += chunk.lodTriangles[0] as number;
-      yield;
+      this.plan.push({ options, name: `chunk_${c0}_${r0}`, block: [c0, r0] });
+      const { nx, nz } = options;
+      vertices += nx * nz + 2 * nx + 2 * nz;
+      triangles += 2 * (nx - 1) * (nz - 1) + 4 * (nx + nz - 2);
     }
 
     return {
-      chunks: this.chunks.length,
+      chunks: patches.length,
       vertices,
       triangles,
-      visibleChunks: this.chunks.length,
+      visibleChunks: patches.length,
       drawnTriangles: triangles,
       lodCounts: new Array(LOD_LEVELS).fill(0),
       subdiv: sub,
@@ -821,5 +876,32 @@ export class Terrain {
       textureSize,
       ...(this.fidelity ? { subdivisionCounts } : {}),
     };
+  }
+}
+
+/** The seabed's arrays from a few workers, a share each; some cores stay free for the game itself. */
+async function elsewhere(
+  tile: Tile,
+  config: TerrainConfig,
+  tier: GraphicsTier,
+): Promise<SeabedArrays> {
+  const parts = Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 3));
+  const workers: Worker[] = [];
+  const share = (part: number): Promise<SeabedArrays> =>
+    new Promise((done, failed) => {
+      const worker = new Worker(new URL('./seabed.worker.ts', import.meta.url), { type: 'module' });
+      workers.push(worker);
+      worker.onmessage = ({ data }: MessageEvent<SeabedArrays>) => done(data);
+      worker.onerror = failed;
+      worker.postMessage({ tile, config, tier, part, parts });
+    });
+  try {
+    const made = await Promise.all(Array.from({ length: parts }, (_, part) => share(part)));
+    const chunks: ChunkArrays[] = [];
+    for (const some of made) some.chunks.forEach((chunk, i) => (chunks[i] = chunk));
+    const far = made.flatMap((some) => some.far);
+    return { chunks, far: far.sort((a, b) => a.members[0]! - b.members[0]!) };
+  } finally {
+    for (const worker of workers) worker.terminate();
   }
 }

@@ -256,6 +256,8 @@ const FAST_MIN_SCALE = 0.8;
 const OUT_OF_REACH = 1.6;
 const FAST_RETRY_S = 120;
 const DISPLAY_SAMPLES = 64;
+/** The first seconds in hand still carry the end of the loading: no reason to go down. */
+const SETTLE_S = 4;
 
 /**
  * Dynamic resolution controller. Feed it the real frame time every frame;
@@ -291,6 +293,8 @@ export class DynamicResolution {
   /** Seconds until the fast display's rate may be tried again. */
   private fastHoldS = 0;
   private fastFailures = 0;
+  /** Seconds before a step down may come. */
+  private settleS = 0;
 
   constructor(
     private readonly cfg: DynamicResolutionConfig,
@@ -313,6 +317,11 @@ export class DynamicResolution {
   /** Lowest ratio the controller will use. */
   get minRatio(): number {
     return Math.min(this.maxRatio, this.cfg.minPixelRatio);
+  }
+
+  /** A dive is about to be handed over. */
+  settle(): void {
+    this.settleS = SETTLE_S;
   }
 
   /**
@@ -346,7 +355,9 @@ export class DynamicResolution {
     const fast = this.displayMs < FAST_DISPLAY_MS && this.fastHoldS <= 0;
     const budget = fast ? this.displayMs * DISPLAY_SLACK : this.cfg.budgetMs;
     const floor = fast ? Math.max(this.minRatio, this.maxRatio * FAST_MIN_SCALE) : this.minRatio;
+    if (this.settleS > 0) this.settleS -= dtS;
     if (this.ema > budget * this.cfg.overBudgetFactor) {
+      if (this.settleS > 0) return null;
       this.overS += dtS;
       this.underS = 0;
     } else if (this.ema < budget * this.cfg.headroomFactor) {

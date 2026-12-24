@@ -20,15 +20,11 @@
  */
 
 import * as THREE from 'three';
-import type { GraphicsTier, TerrainConfig, WaterConfig } from '../core/Config.js';
+import type { GraphicsTier, TerrainConfig } from '../core/Config.js';
 import { siteManifest } from '../core/SiteManifest.js';
-import { atmosphereTier } from '../render/Atmosphere.js';
-import { setWaterOptics } from '../render/waterOptics.js';
-import { makeSceneTarget } from '../shaders/underwater.js';
 import { publicUrl } from '../util/publicUrl.js';
 import vertGlsl from '../shaders/terrain.vert.glsl?raw';
 import fragGlsl from '../shaders/terrain.frag.glsl?raw';
-import { reserveGlowLights } from './presets/shared.js';
 import { biomeFor, SET_CONTRAST, type Biome, type TerrainSet } from './TerrainBiome.js';
 
 interface TerrainMaterialOptions {
@@ -192,126 +188,35 @@ export function createTerrainMaterial(opts: TerrainMaterialOptions): TerrainMate
   return { material, textures, textureSize: tierCfg.textureSize, rockTexture, texturesReady };
 }
 
-/** Keeps a pre-compiled seabed program referenced in Three's cache until Terrain adopts it. */
-let prewarmedSeabed: { dispose(): void } | null = null;
-
-/** Release the pre-warmed placeholder seabed material once the dive's own terrain has compiled. */
-export function releasePrewarmedSeabed(): void {
-  prewarmedSeabed?.dispose();
-  prewarmedSeabed = null;
-}
-
-/**
- * Compile and first-draw the site's exact seabed shader variant while the screen is still black,
- * so the real Terrain chunks get a program-cache hit during the fall with zero link stall.
- */
-export function prewarmSeabedShader(
-  renderer: THREE.WebGLRenderer,
+/** A site's seabed with nothing on it, for its shader: `ShaderKit` builds it before the site is there. */
+export function seabedStandIn(
   siteId: string,
   tier: GraphicsTier,
-  config: { terrain: TerrainConfig; water: WaterConfig },
-): void {
-  releasePrewarmedSeabed();
+  config: TerrainConfig,
+): { material: THREE.MeshStandardMaterial; dispose(): void } {
   const biome = biomeFor(siteId);
-  const rawFidelity = config.terrain.fidelity?.[siteId];
+  const rawFidelity = config.fidelity?.[siteId];
   const fidelity = tier !== 'low' || rawFidelity?.resolveLow ? (rawFidelity ?? null) : null;
-  const rockDetailStrength =
-    tier === 'low' || biome.smoothRock ? undefined : fidelity?.normalStrength;
-  const built = createTerrainMaterial({
-    config: config.terrain,
+  const { material, textures } = createTerrainMaterial({
+    config,
     tier,
     biome,
     exaggeration: 1,
-    rockDetailStrength,
+    rockDetailStrength: tier === 'low' || biome.smoothRock ? undefined : fidelity?.normalStrength,
     skipFetch: true,
   });
-  const hasVertexColors = Boolean(
+  material.vertexColors = Boolean(
     biome.vertexTint ||
     siteManifest(siteId)?.terrain?.carve === 'sulfide-mound' ||
     (fidelity?.scour?.tint ?? 0) > 0 ||
     (fidelity?.scour?.shade ?? 0) > 0 ||
     fidelity?.paleTalus,
   );
-  built.material.vertexColors = hasVertexColors;
-
-  const atmoTier = atmosphereTier(config.water, tier);
-  const shadows = config.water.lamp.shadowSize[tier] > 0;
-
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x000000, 0.001);
-  reserveGlowLights(scene, siteId);
-  const ambient = new THREE.AmbientLight(0xffffff, 0.1);
-  const sun = new THREE.DirectionalLight(0xffe9b8, 0.1);
-  scene.add(ambient, sun, sun.target);
-
-  let causticMap: THREE.DataTexture | null = null;
-  let caustics: THREE.SpotLight | null = null;
-  if (atmoTier.causticsSize > 0) {
-    causticMap = solidTexture(255, 255, 255);
-    caustics = new THREE.SpotLight(0xdff3ff, 0);
-    caustics.map = causticMap;
-    scene.add(caustics, caustics.target);
-  }
-  const key = new THREE.SpotLight(0xffffff, 0);
-  key.castShadow = shadows;
-  const flood = new THREE.SpotLight(0xffffff, 0);
-  const glow = new THREE.PointLight(0xffffff, 0);
-  scene.add(key, key.target, flood, flood.target, glow);
-
-  const geom = new THREE.BufferGeometry();
-  geom.setAttribute(
-    'position',
-    new THREE.BufferAttribute(new Float32Array([0, 0, -2, 1, 0, -2, 0, 1, -2]), 3),
-  );
-  geom.setAttribute(
-    'normal',
-    new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0]), 3),
-  );
-  geom.setAttribute('aCavity', new THREE.BufferAttribute(new Uint8Array([128, 128, 128]), 1, true));
-  if (hasVertexColors) {
-    geom.setAttribute(
-      'color',
-      new THREE.BufferAttribute(new Float32Array([1, 1, 1, 1, 1, 1, 1, 1, 1]), 3),
-    );
-  }
-  const mesh = new THREE.Mesh(geom, built.material);
-  mesh.receiveShadow = shadows;
-  mesh.frustumCulled = false;
-  scene.add(mesh);
-
-  const cam = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-  const target = atmoTier.post ? makeSceneTarget(config.water.tiers[tier].msaa) : null;
-  const prevTarget = renderer.getRenderTarget();
-  const prevShadows = renderer.shadowMap.enabled;
-  const prevAutoShadow = renderer.shadowMap.autoUpdate;
-  try {
-    setWaterOptics(true);
-    renderer.shadowMap.enabled = shadows;
-    // The shader reads a shadow map, so there must be one, or the driver refuses the draw.
-    renderer.shadowMap.autoUpdate = true;
-    renderer.setRenderTarget(target);
-    if (!target) {
-      renderer.setScissor(0, 0, 1, 1);
-      renderer.setScissorTest(true);
-    }
-    renderer.compile(mesh, cam, scene);
-    renderer.render(scene, cam);
-  } finally {
-    if (!target) renderer.setScissorTest(false);
-    renderer.setRenderTarget(prevTarget);
-    renderer.shadowMap.enabled = prevShadows;
-    renderer.shadowMap.autoUpdate = prevAutoShadow;
-    target?.depthTexture?.dispose();
-    target?.dispose();
-    geom.dispose();
-    causticMap?.dispose();
-    for (const light of [ambient, sun, caustics, key, flood, glow]) light?.dispose();
-  }
-
-  prewarmedSeabed = {
+  return {
+    material,
     dispose() {
-      built.material.dispose();
-      for (const t of built.textures) t.dispose();
+      material.dispose();
+      for (const t of textures) t.dispose();
     },
   };
 }

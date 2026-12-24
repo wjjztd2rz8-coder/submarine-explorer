@@ -64,20 +64,21 @@ export type ScarpPresetId = 'tuff' | 'canyon' | 'hadal';
  * everywhere. Fade each vertex colour toward the wall's mean tone with camera distance:
  * near rock keeps its bedding, far rock is calm, and the nearest face reads as the subject.
  */
-function calmWithDistance(m: THREE.MeshStandardMaterial, calm: THREE.Color): void {
+export function calmWithDistance(m: THREE.MeshStandardMaterial, calm: THREE.Color): void {
   const compile = m.onBeforeCompile;
   const key = m.customProgramCacheKey();
   m.onBeforeCompile = (shader, renderer) => {
     compile.call(m, shader, renderer);
-    shader.vertexShader = shader.vertexShader.replace(
+    shader.uniforms.uCalm = { value: calm };
+    shader.vertexShader = `uniform vec3 uCalm;\n${shader.vertexShader}`.replace(
       '#include <color_vertex>',
       `#include <color_vertex>
 #ifdef USE_COLOR
-vColor.rgb = mix(vColor.rgb, vec3(${calm.r.toFixed(3)}, ${calm.g.toFixed(3)}, ${calm.b.toFixed(3)}), 0.9 * smoothstep(20.0, 80.0, length((modelViewMatrix * vec4(position, 1.0)).xyz)));
+vColor.rgb = mix(vColor.rgb, uCalm, 0.9 * smoothstep(20.0, 80.0, length((modelViewMatrix * vec4(position, 1.0)).xyz)));
 #endif`,
     );
   };
-  m.customProgramCacheKey = () => `${key}-calm-${calm.getHexString()}`;
+  m.customProgramCacheKey = () => `${key}-calm`;
 }
 
 /** Metres of surface per texture tile on the walls (world-scale mapping). */

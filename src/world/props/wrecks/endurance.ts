@@ -659,6 +659,13 @@ function nameDecal(
     pos.setXYZ(i, x, y, p.z + 0.04);
   }
   g.computeVertexNormals();
+  const m = new THREE.Mesh(g, letteringMaterial(tex));
+  m.name = 'endurance-name';
+  return m;
+}
+
+/** Her name across the stern. */
+export function letteringMaterial(tex: THREE.Texture | null): THREE.MeshStandardMaterial {
   const mat = new THREE.MeshStandardMaterial({
     map: tex,
     transparent: true,
@@ -670,7 +677,5 @@ function nameDecal(
     depthWrite: false,
   });
   mat.name = 'endurance-name';
-  const m = new THREE.Mesh(g, mat);
-  m.name = 'endurance-name';
-  return m;
+  return mat;
 }

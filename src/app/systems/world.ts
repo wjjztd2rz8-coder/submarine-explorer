@@ -29,8 +29,7 @@ export const terrainSystem: GameSystem = {
   name: 'terrain',
   dispose: () => terrainCleanup.dispose(),
   async prepare(ctx, pause) {
-    const terrain = await Terrain.inSlices(ctx.tile, terrainConfig(ctx), ctx.tier, pause);
-    adopt(ctx, terrain);
+    adopt(ctx, Terrain.meanwhile(ctx.tile, terrainConfig(ctx), ctx.tier, pause));
   },
   init(ctx) {
     const { tile, meta, tier, scene, bus } = ctx;

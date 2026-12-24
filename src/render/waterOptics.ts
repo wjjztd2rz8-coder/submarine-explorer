@@ -22,18 +22,11 @@
 
 import * as THREE from 'three';
 import { BIO, BIO_GLSL, BIO_VEC4 } from './bio.js';
+import { GROW, GROW_PARS, NO_GROW } from './growIn.js';
 import { installCompactLight } from './compactLight.js';
+import { OPTICS } from './optics.js';
 
-/**
- * vec4[5]:
- *   0  lamp absorption per metre (rgb), extra red loss toward the eye (0 = plain fog)
- *   1  ping origin (world xyz), ping age in seconds (< 0 = no ping)
- *   2  ping strength, speed (m/s), persistence (s), reach (m)
- *   3  where the two webs of the caustics stand now (tiles; xy, zw)
- *   4  height of the caustic projector (world y), depths (m) where caustics begin to fade and are gone
- */
-export const OPTICS = new Float32Array(20);
-OPTICS[7] = -1;
+export { OPTICS };
 
 /** Per metre. Stylised for this game's 100 m camera: real red absorption is about 0.3 / m. */
 export const LAMP_ABSORB = [0.0125, 0.0056, 0.0008] as const;
@@ -142,9 +135,9 @@ const FOG_FRAG = /* glsl */ `
     vec3 fogFactor = vec3(smoothstep(fogNear, fogFar, vFogDepth));
   #endif
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
-  #if defined(SURFACE_PING) && defined(OPAQUE)
+  #if defined(SURFACE_PING) && (defined(OPAQUE) || defined(SOLID_BY_ALPHA))
     // Sound passes through smoke, silt and jelly: only solid things are drawn.
-    if (uOptics[1].w >= 0.0) {
+    if (uOptics[1].w >= 0.0 && gl_FragColor.a > 0.98) {
       mat3 toWorld = transpose(mat3(viewMatrix));
       vec3 pingAt = toWorld * vPingView + cameraPosition;
       vec3 pingN = normalize(cross(dFdx(vPingView), dFdy(vPingView)));
@@ -187,11 +180,14 @@ export function installWaterOptics(surfacePing: boolean): void {
   installed = true;
   const c = THREE.ShaderChunk as Record<string, string>;
   const define = surfacePing ? '#define SURFACE_PING\n' : '';
-  c.fog_pars_vertex = define + FOG_VERT_PARS;
+  c.fog_pars_vertex = define + FOG_VERT_PARS + GROW_PARS;
+  c.project_vertex = GROW + c.project_vertex!;
   c.fog_vertex = FOG_VERT;
   c.fog_pars_fragment = define + FOG_FRAG_PARS;
   c.fog_fragment = FOG_FRAG;
   installCompactLight(c);
+  // Three draws its standard material with the entry named physical.
+  THREE.ShaderLib.physical.uniforms.uGrow = { value: NO_GROW };
   for (const lib of Object.values(THREE.ShaderLib)) {
     if (lib.uniforms && 'fogColor' in lib.uniforms) {
       lib.uniforms.uOptics = { value: OPTICS };

@@ -179,7 +179,6 @@ export interface Marking {
 
 /** Colour under the paint shop's stencils; `vHullAt` and `vHullOut` are in vehicle metres. */
 const MARKS_GLSL = /* glsl */ `
-#ifdef HULL_MARKS
 {
   vec2 markUv = vec2( 0.0 );
   vec4 markGrad = vec4( 0.0 );
@@ -201,8 +200,11 @@ const MARKS_GLSL = /* glsl */ `
   vec4 ink = textureGrad( uMarkAtlas, markUv, markGrad.xy, markGrad.zw );
   diffuseColor.rgb = mix( diffuseColor.rgb, ink.rgb / max( ink.a, 0.01 ), marked * ink.a * 0.96 );
 }
-#endif
 `;
+
+const HULL_MARKS = 11;
+const nowhere = (): THREE.Vector3[] =>
+  Array.from({ length: HULL_MARKS }, () => new THREE.Vector3());
 
 /** Owns one vehicle's materials. */
 export class VehicleMaterials {
@@ -213,12 +215,12 @@ export class VehicleMaterials {
   /** Hull numbers, names and badges: painted into the fairing by projection, in vehicle metres. */
   private readonly markings = {
     uMarkAtlas: { value: null as THREE.Texture | null },
-    uMarkPos: { value: [] as THREE.Vector3[] },
+    uMarkPos: { value: nowhere() },
     /** Right and up across each marking, divided by its size. */
-    uMarkRight: { value: [] as THREE.Vector3[] },
-    uMarkUp: { value: [] as THREE.Vector3[] },
-    uMarkOut: { value: [] as THREE.Vector3[] },
-    uMarkRegion: { value: [] as THREE.Vector4[] },
+    uMarkRight: { value: nowhere() },
+    uMarkUp: { value: nowhere() },
+    uMarkOut: { value: nowhere() },
+    uMarkRegion: { value: Array.from({ length: HULL_MARKS }, () => new THREE.Vector4()) },
   };
   private readonly lensBase = new THREE.Color(1, 1, 1);
   private lensesOn = true;
@@ -260,6 +262,7 @@ export class VehicleMaterials {
       metalness: 0,
       emissive,
     });
+    foam.defines = { ...foam.defines, HULL_MARKS };
     withTiling(surf?.foam, foam);
     foam.normalScale.set(0.9, 0.9);
     addKeyAndRim(foam, this.uniforms, 0.55);
@@ -332,14 +335,12 @@ export class VehicleMaterials {
           `#include <common>
 varying vec3 vHullAt;
 varying vec3 vHullOut;
-#ifdef HULL_MARKS
 uniform sampler2D uMarkAtlas;
 uniform vec3 uMarkPos[ HULL_MARKS ];
 uniform vec3 uMarkRight[ HULL_MARKS ];
 uniform vec3 uMarkUp[ HULL_MARKS ];
 uniform vec3 uMarkOut[ HULL_MARKS ];
 uniform vec4 uMarkRegion[ HULL_MARKS ];
-#endif
 uniform float uHullPaint;\nuniform vec3 uHullBase;
 uniform vec3 uHullAccent;`,
         )
@@ -381,21 +382,19 @@ uniform vec3 uHullAccent;`,
   /**
    * Paint markings into the fairing itself. The fragment shader projects each one onto whatever hull
    * lies under it, so lettering follows the curve and cannot float, clip or drop out at an angle.
-   * Call before the first draw.
+   * Call before the first draw. Room is always left for `HULL_MARKS` of them, so that every hull has the
+   * same shader; the ones left over face nowhere.
    */
   setMarkings(atlas: THREE.Texture, marks: readonly Marking[]): void {
     const u = this.markings;
     u.uMarkAtlas.value = atlas;
-    for (const m of marks) {
-      u.uMarkPos.value.push(m.pos);
-      u.uMarkRight.value.push(m.right.clone().divideScalar(m.w));
-      u.uMarkUp.value.push(m.up.clone().divideScalar(m.h));
-      u.uMarkOut.value.push(m.out);
-      u.uMarkRegion.value.push(m.region);
+    for (const [i, m] of marks.slice(0, HULL_MARKS).entries()) {
+      u.uMarkPos.value[i] = m.pos;
+      u.uMarkRight.value[i] = m.right.clone().divideScalar(m.w);
+      u.uMarkUp.value[i] = m.up.clone().divideScalar(m.h);
+      u.uMarkOut.value[i] = m.out;
+      u.uMarkRegion.value[i] = m.region;
     }
-    const foam = this.bySlot.foam;
-    foam.defines = { ...foam.defines, HULL_MARKS: marks.length };
-    foam.needsUpdate = true;
   }
 
   /** Track a material created elsewhere so dispose() frees it too. */

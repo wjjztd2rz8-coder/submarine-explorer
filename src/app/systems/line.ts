@@ -39,7 +39,7 @@ export function createLineSystem(): GameSystem<ShellContext, { dt: number }> {
   let heard = -1;
   const fitHull = ({ progress }: ShellContext): void => {
     const site = lineSite(line.attended);
-    if (site) void ocean.load(progress.hullFor(site.ratedM[0]), progress.cosmetics, true);
+    if (site) void ocean.load(progress.hullFor(site.ratedM[0]), progress.cosmetics);
   };
   return {
     name: 'line',

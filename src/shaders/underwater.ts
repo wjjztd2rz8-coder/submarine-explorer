@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import type { LampRig } from '../render/LampRig.js';
 import { LAMP_GLSL, LAMP_UNIFORMS } from '../render/LampRig.js';
 import { BIO, BIO_GLSL, BIO_VEC4 } from '../render/bio.js';
-import { caughtUp, linksDone, nextFrame, runShaderStep } from '../render/gently.js';
+import { caughtUp, linksDone, newestProgram, nextFrame, runShaderStep } from '../render/gently.js';
 import { OPTICS, PING_GLSL } from '../render/waterOptics.js';
 
 const VERT = /* glsl */ `
@@ -442,6 +442,9 @@ export function makeSceneTarget(samples: number): THREE.WebGLRenderTarget {
   });
 }
 
+/** What the passes need of the lamps. */
+type Lamps = Pick<LampRig, 'shadows' | 'key'>;
+
 /**
  * The post stack. Usage:
  *
@@ -472,7 +475,7 @@ export class UnderwaterPass {
   private width = 1;
   private height = 1;
 
-  constructor(width: number, height: number, tier: PostTier, lamps: LampRig | null = null) {
+  constructor(width: number, height: number, tier: PostTier, lamps: Lamps | null = null) {
     this.tier = tier;
     this.target = makeSceneTarget(tier.msaa);
     const depthTexture = this.target.depthTexture;
@@ -607,16 +610,8 @@ export class UnderwaterPass {
     );
   }
 
-  /**
-   * Link every pass and draw one pixel of it where it will go, one at a time. After the scene has been
-   * drawn once: the light pass reads the shadow map.
-   */
-  async warm(
-    renderer: THREE.WebGLRenderer,
-    lamps: LampRig,
-    cancelled: () => boolean,
-  ): Promise<void> {
-    const gl = renderer.getContext() as WebGL2RenderingContext;
+  /** Every pass and where it draws. After the scene has been drawn once: the light pass reads the shadow map. */
+  private passes(lamps: Lamps): Array<[THREE.ShaderMaterial, THREE.WebGLRenderTarget | null]> {
     const [near = null, spare = null] = this.bloomTargets;
     this.aimLight(lamps);
     this.downsample.uniforms.tSrc!.value = this.blur.uniforms.tSrc!.value = near?.texture;
@@ -630,40 +625,98 @@ export class UnderwaterPass {
       [this.material, this.small],
       [this.stretch, null],
     ];
-    for (const [material, target] of passes) {
-      if (!material || cancelled()) continue;
+    return passes.filter(
+      (p): p is [THREE.ShaderMaterial, THREE.WebGLRenderTarget | null] => !!p[0],
+    );
+  }
+
+  /** Have the browser link every pass. */
+  link(renderer: THREE.WebGLRenderer, lamps: Lamps): void {
+    for (const [material, target] of this.passes(lamps)) this.linkOne(renderer, material, target);
+  }
+
+  /** Draw one pixel of every pass where it will go, so the driver has it ready. */
+  touch(renderer: THREE.WebGLRenderer, lamps: Lamps): void {
+    for (const [material, target] of this.passes(lamps)) this.touchOne(renderer, material, target);
+  }
+
+  /** `link` and `touch`, one pass at a time, for while something moves on screen. */
+  async warm(renderer: THREE.WebGLRenderer, lamps: Lamps, cancelled: () => boolean): Promise<void> {
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    for (const [material, target] of this.passes(lamps)) {
+      if (cancelled()) return;
+      // Built already, behind the still picture before the fall.
+      if (this.linkOne(renderer, material, target)) {
+        this.touchOne(renderer, material, target);
+        continue;
+      }
       await runShaderStep(async () => {
-        const at = (work: () => void): void => {
-          const previous = renderer.getRenderTarget();
-          this.quad.material = material;
-          renderer.setRenderTarget(target);
-          work();
-          renderer.setRenderTarget(previous);
-        };
-        at(() => renderer.compile(this.scene, this.camera));
         await linksDone(renderer, 0, cancelled);
         await nextFrame();
         if (cancelled()) return;
-        if (target) {
-          target.scissor.set(0, 0, 1, 1);
-          target.scissorTest = true;
-        } else {
-          renderer.setScissor(0, 0, 1, 1);
-          renderer.setScissorTest(true);
-        }
-        at(() => renderer.render(this.scene, this.camera));
-        if (target) {
-          target.scissor.set(0, 0, target.width, target.height);
-          target.scissorTest = false;
-        } else renderer.setScissorTest(false);
+        this.touchOne(renderer, material, target);
         await caughtUp(gl);
       });
     }
     this.cloudWarm = true;
   }
 
+  /** @returns whether the program was there before */
+  private linkOne(
+    renderer: THREE.WebGLRenderer,
+    material: THREE.ShaderMaterial,
+    target: THREE.WebGLRenderTarget | null,
+  ): boolean {
+    const before = newestProgram(renderer);
+    const previous = renderer.getRenderTarget();
+    this.at(renderer, material, target, () => renderer.compile(this.scene, this.camera));
+    renderer.setRenderTarget(previous);
+    return newestProgram(renderer) === before;
+  }
+
+  private touchOne(
+    renderer: THREE.WebGLRenderer,
+    material: THREE.ShaderMaterial,
+    target: THREE.WebGLRenderTarget | null,
+  ): void {
+    const previous = renderer.getRenderTarget();
+    if (target) {
+      target.scissor.set(0, 0, 1, 1);
+      target.scissorTest = true;
+    } else {
+      renderer.setScissor(0, 0, 1, 1);
+      renderer.setScissorTest(true);
+    }
+    this.at(renderer, material, target, () => renderer.render(this.scene, this.camera));
+    renderer.setRenderTarget(previous);
+    if (target) {
+      target.scissor.set(0, 0, target.width, target.height);
+      target.scissorTest = false;
+    } else renderer.setScissorTest(false);
+  }
+
+  /**
+   * Work with one pass aimed at `target`. The passes write finished colours themselves, so three's own
+   * conversion for the canvas is off: it would make a second copy of the largest shader here.
+   */
+  private at(
+    renderer: THREE.WebGLRenderer,
+    material: THREE.ShaderMaterial,
+    target: THREE.WebGLRenderTarget | null,
+    work: () => void,
+  ): void {
+    const colours = renderer as unknown as { _outputColorSpace: string };
+    const { _outputColorSpace: space } = colours;
+    this.quad.material = material;
+    renderer.setRenderTarget(target);
+    // Not the setter: that also touches the canvas.
+    colours._outputColorSpace = THREE.LinearSRGBColorSpace;
+    work();
+    colours._outputColorSpace = space;
+  }
+
   /** Whether the light pass may draw: it reads a shadow map that the first shadow pass makes. */
-  private aimLight(lamps: LampRig): boolean {
+  private aimLight(lamps: Lamps): boolean {
     if (!this.light || !lamps.shadows) return !!this.light;
     const { shadow } = lamps.key;
     if (!shadow.map) return false;
@@ -677,9 +730,7 @@ export class UnderwaterPass {
     material: THREE.ShaderMaterial,
     to: THREE.WebGLRenderTarget | null,
   ): void {
-    this.quad.material = material;
-    renderer.setRenderTarget(to);
-    renderer.render(this.scene, this.camera);
+    this.at(renderer, material, to, () => renderer.render(this.scene, this.camera));
   }
 
   private blurPair(

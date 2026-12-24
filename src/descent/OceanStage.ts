@@ -8,13 +8,16 @@ import type { GraphicsTier } from '../core/Config.js';
 import {
   caughtUp,
   compileGently,
+  drawWhole,
   eachSide,
+  linksDone,
   nextFrame,
   programWatch,
   runShaderStep,
 } from '../render/gently.js';
+import type { LightSorts } from '../render/lights.js';
 import { setWaterOptics } from '../render/waterOptics.js';
-import { pacer } from '../util/pace.js';
+import { pacer, type Pause } from '../util/pace.js';
 import type { CosmeticSelection } from '../game/Cosmetics.js';
 import type { Creatures } from './creatures.js';
 import { waterColour } from './daylight.js';
@@ -28,7 +31,7 @@ import { drawnPixelRatio } from '../render/sceneScale.js';
 export const SUB_DRAFT_M = 3.2;
 /** Its heading there: three quarters on, so its shape reads. */
 export const STAGE_YAW = 0.9;
-/** On the Line it is drawn a little large, or it would be a speck. The Fall brings it to size. */
+/** On the Line it is drawn a little large, or it would be a speck. */
 export const LINE_SUB_SCALE = 1.5;
 
 export interface StageFrame {
@@ -65,21 +68,29 @@ export class OceanStage {
   constructor(
     readonly renderer: THREE.WebGLRenderer,
     private readonly tier: GraphicsTier,
+    sorts: LightSorts,
   ) {
-    this.view = new OceanView(tier);
+    this.view = new OceanView(tier, sorts);
     this.resize();
   }
 
-  /** Resolves once the ocean shaders and the first submarine actor are compiled and drawn. */
-  get subReady(): Promise<void> {
-    return this.subDone ?? Promise.resolve();
+  /** Nobody can see the stage: boats change places at once and shaders are built all together. */
+  hidden = false;
+  private pacer(): Pause {
+    return pacer(4, () => this.hidden);
+  }
+
+  /** Resolves once the ocean shaders and the boat last asked for are compiled and drawn. */
+  async subReady(): Promise<void> {
+    await this.subDone;
+    while (this.refitting && !this.disposed) await nextFrame();
   }
 
   /**
    * The sub first, because it is the thing you are about to be. Animals and reliefs after. Safe to call
-   * again: only a different boat is rebuilt.
+   * again: only a different boat is rebuilt. A dive names the depth it ends at: who lives deeper is left out.
    */
-  load(hullClass: string, cosmetics: CosmeticSelection, reliefs: boolean): Promise<void> {
+  load(hullClass: string, cosmetics: CosmeticSelection, diveM?: number): Promise<void> {
     this.wantedHull = hullClass;
     if (this.loading) {
       if (
@@ -98,12 +109,16 @@ export class OceanStage {
     });
     return (this.loading = (async () => {
       try {
-        await this.view.warm(this.renderer, () => this.disposed);
+        await this.view.warm(
+          this.renderer,
+          () => this.disposed,
+          () => this.hidden,
+        );
         if (this.disposed) return;
         this.life = await import('./stageLife.js');
         const { SubActor } = this.life;
         if (this.disposed) return;
-        await SubActor.prepare(this.tier, hullClass, cosmetics, pacer(4));
+        await SubActor.prepare(this.tier, hullClass, cosmetics, this.pacer());
         if (this.disposed) return;
         const sub = new SubActor(this.view, this.tier, hullClass, cosmetics);
         sub.group.visible = false;
@@ -129,13 +144,14 @@ export class OceanStage {
         this.tier,
         pacer(4),
         () => this.disposed,
+        diveM,
       );
       if (this.disposed) {
         creatures.dispose();
         return;
       }
       await this.settleIn(creatures.group, () => (this.creatures = creatures), creatures);
-      if (this.disposed || !reliefs) return;
+      if (this.disposed || diveM !== undefined) return;
       const made = await loadReliefs(this.view);
       if (this.disposed) made?.dispose();
       else this.reliefs = made;
@@ -172,15 +188,15 @@ export class OceanStage {
     if (old) {
       // It swims off before its place is taken.
       this.subLeaving = true;
-      while (this.subHere > 0 && !this.disposed) await nextFrame();
+      while (this.subHere > 0 && !this.hidden && !this.disposed) await nextFrame();
       this.subLeaving = false;
       this.sub = null;
       if (this.disposed) return;
       old.dispose();
       // Give any dive-start audio convolver pieces (0/60/120 ms) room to finish before building the new hull.
-      await new Promise((done) => window.setTimeout(done, 200));
+      if (!this.hidden) await new Promise((done) => window.setTimeout(done, 200));
     }
-    await life.SubActor.prepare(this.tier, hull, cosmetics, pacer(4));
+    await life.SubActor.prepare(this.tier, hull, cosmetics, this.pacer());
     if (this.disposed || this.wantedHull !== hull) return;
     // Build the replacement hull on its own clean frame, never stacked on a creature shader link.
     const next = await runShaderStep(async () => {
@@ -224,6 +240,14 @@ export class OceanStage {
   ): Promise<void> {
     const { view, renderer } = this;
     const aimed = (work: () => void): void => view.aimed(renderer, work);
+    if (this.hidden) {
+      aimed(() => renderer.compile(root, view.camera, view.scene));
+      await linksDone(renderer, 0, () => this.disposed);
+      if (this.disposed) return piece.dispose();
+      drawWhole(root, () => aimed(() => renderer.render(view.scene, view.camera)));
+      root.traverse((o) => this.warmedMaterials.add((o as THREE.Mesh).material));
+      return show();
+    }
     await compileGently(renderer, root, view.camera, view.scene, aimed, () => this.disposed);
     if (!this.disposed) await this.drawHidden(root);
     if (this.disposed) piece.dispose();

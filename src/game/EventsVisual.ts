@@ -11,7 +11,7 @@ export class EventsVisual {
   readonly group = new THREE.Group();
   /** Current visible centre, used for witnessing rather than the stationary spawn point. */
   readonly origin = new THREE.Vector3();
-  private readonly points: THREE.Points;
+  readonly points: THREE.Points;
   private readonly whale: THREE.Mesh;
   private readonly layout: Float32Array;
   private readonly direction = new THREE.Vector3();

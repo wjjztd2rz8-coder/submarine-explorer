@@ -9,7 +9,8 @@ import { NOISE_GLSL, RELIC_GLSL } from './material.js';
 
 const time = { value: 0 };
 
-function material(): THREE.MeshStandardMaterial {
+/** One material for all smoke; `billows` keeps it. */
+export function smokeMaterial(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({
     color: 0x0c0d0e,
     roughness: 1,
@@ -125,7 +126,7 @@ export function billows(
   g.computeBoundingBox();
   g.computeBoundingSphere();
   g.boundingSphere!.radius *= 1.2;
-  const m = new THREE.Mesh(g, (shared ??= material()));
+  const m = new THREE.Mesh(g, (shared ??= smokeMaterial()));
   m.name = 'billows';
   m.renderOrder = 3;
   return m;

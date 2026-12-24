@@ -38,10 +38,6 @@ void main() {
 export class SubActor {
   readonly group = new THREE.Group();
   readonly mesh: SubMesh;
-  private readonly sun = new THREE.DirectionalLight(0xdff6ff, 0);
-  private readonly sky = new THREE.HemisphereLight(0x9fe0ea, 0x06283c, 0);
-  private readonly spill = new THREE.PointLight(LAMP, 0, 60, 1.6);
-  private readonly rim = new THREE.DirectionalLight(0x5aa6d8, 0);
   private readonly beams: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private readonly beamAim = new THREE.Vector3();
   yaw = 0;
@@ -105,21 +101,19 @@ export class SubActor {
     this.beams.renderOrder = 4;
     this.beams.visible = false;
     this.group.add(this.mesh.group);
-    view.scene.add(
-      this.group,
-      this.beams,
-      this.sun,
-      this.sun.target,
-      this.sky,
-      this.spill,
-      this.rim,
-      this.rim.target,
-    );
+    view.scene.add(this.group, this.beams);
+    const { sky, spill } = view.lights;
+    sky.color.setHex(0x9fe0ea);
+    sky.groundColor.setHex(0x06283c);
+    spill.color.setHex(LAMP);
+    spill.distance = 60;
+    spill.decay = 1.6;
   }
 
   /** `tilt` pitches the nose down as the boat drops; `sway` is a slow roll. */
   update(dt: number, light: { r: number; g: number; b: number }, tilt: number, sway: number): void {
     const { frame, lampPosition, lampDirection } = this.view;
+    const { sun, sky, rim, spill } = this.view.lights;
     const day = light.b;
     this.mesh.setPose(this.group.position, this.yaw, tilt, sway);
     this.mesh.group.position.set(0, 0, 0);
@@ -133,15 +127,15 @@ export class SubActor {
     this.mesh.setView('orbit');
 
     // Three suns: daylight from above, blue scatter from all round, and the lamps' own spill.
-    this.sun.position.copy(this.group.position).add(SUN);
-    this.sun.target.position.copy(this.group.position);
-    this.sun.intensity = 5.2 * smoothstep(0, 0.6, day);
-    this.sun.color.setRGB(0.55 + light.r, 0.75 + light.g * 0.4, 0.95);
-    this.sky.intensity = 1.9 * day;
-    this.rim.position.copy(this.view.camera.position).multiplyScalar(-1).add(RIM);
-    this.rim.target.position.copy(this.group.position);
-    this.rim.intensity = 0.14 + 0.7 * day;
-    this.rim.color.setHex(day > 0.05 ? 0x7cc4dd : 0x3f7fb4);
+    sun.position.copy(this.group.position).add(SUN);
+    sun.target.position.copy(this.group.position);
+    sun.intensity = 5.2 * smoothstep(0, 0.6, day);
+    sun.color.setRGB(0.55 + light.r, 0.75 + light.g * 0.4, 0.95);
+    sky.intensity = 1.9 * day;
+    rim.position.copy(this.view.camera.position).multiplyScalar(-1).add(RIM);
+    rim.target.position.copy(this.group.position);
+    rim.intensity = 0.14 + 0.7 * day;
+    rim.color.setHex(day > 0.05 ? 0x7cc4dd : 0x3f7fb4);
 
     // Without the sun the hull is mostly a shape against the dark.
     this.mesh.vehicle.materials.uniforms.uHullLight.value =
@@ -149,8 +143,8 @@ export class SubActor {
 
     lampDirection.set(Math.sin(this.yaw), -0.52, -Math.cos(this.yaw)).normalize();
     lampPosition.copy(this.group.position).addScaledVector(lampDirection, 12).add(LAMP_LIFT);
-    this.spill.position.copy(lampPosition).addScaledVector(lampDirection, 5);
-    this.spill.intensity = 200 * frame.lamps;
+    spill.position.copy(lampPosition).addScaledVector(lampDirection, 5);
+    spill.intensity = 200 * frame.lamps;
     this.beams.visible = frame.lamps > 0.01;
     this.beams.position.copy(lampPosition);
     this.beams.lookAt(this.beamAim.copy(lampPosition).sub(lampDirection));
@@ -158,21 +152,11 @@ export class SubActor {
   }
 
   dispose(): void {
-    for (const o of [
-      this.group,
-      this.beams,
-      this.sun,
-      this.sun.target,
-      this.sky,
-      this.spill,
-      this.rim,
-      this.rim.target,
-    ])
-      o.removeFromParent();
+    this.group.removeFromParent();
+    this.beams.removeFromParent();
     this.mesh.dispose();
     this.beams.geometry.dispose();
     this.beams.material.dispose();
-    for (const light of [this.sun, this.sky, this.spill, this.rim]) light.dispose();
   }
 }
 

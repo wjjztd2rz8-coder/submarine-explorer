@@ -347,7 +347,7 @@ describe('deferred dive startup', () => {
 vi.mock('three', async (original) => ({
   ...(await original<typeof import('three')>()),
   WebGLRenderer: vi.fn(function () {
-    return { debug: {}, getContext: () => null, setPixelRatio() {}, setSize() {} };
+    return { debug: {}, shadowMap: {}, getContext: () => null, setPixelRatio() {}, setSize() {} };
   }),
 }));
 vi.mock('../../src/app/boot.js', () => ({ showFatal: vi.fn(), resolveDive: vi.fn() }));
@@ -421,6 +421,7 @@ function runtimeSetup(state: 'home' | 'dive' = 'home') {
     loader: { load },
     bus: new EventBus(),
     config: makeConfig(),
+    tier: 'low',
     renderer: {},
     scene: {},
     input,

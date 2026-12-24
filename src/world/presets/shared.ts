@@ -7,6 +7,7 @@
  */
 
 import * as THREE from 'three';
+import { GLOW_LIGHT_POOL_SIZE } from '../../render/lights.js';
 import type { PresetFrameContext } from './types.js';
 import { LAMP_GLSL, LAMP_UNIFORMS } from '../../render/LampRig.js';
 
@@ -106,31 +107,10 @@ export function makePoints(
   return points;
 }
 
-/** Both vent and seamount presets cap their authored glow count at three. */
-export const GLOW_LIGHT_POOL_SIZE = 3;
 const glowPools = new WeakMap<THREE.Scene, THREE.PointLight[]>();
 
-/**
- * Sites whose preset never lights a glow. Every light in a scene is code in every lit shader and work
- * in every lit pixel, dark or not: these three were an eighth of a shader's build time.
- */
-export const NO_GLOW: ReadonlySet<string> = new Set([
-  'titanic',
-  'bismarck',
-  'endurance',
-  'challenger-deep',
-  'blake-plateau-corals',
-  'great-blue-hole',
-  'hudson-canyon',
-  'monterey-canyon',
-]);
-
 /** Reserve before the first render, just as Atmosphere reserves its dark caustics light. */
-export function reserveGlowLights(
-  scene: THREE.Scene,
-  siteId?: string | null,
-): readonly THREE.PointLight[] {
-  if (siteId && NO_GLOW.has(siteId)) return [];
+export function reserveGlowLights(scene: THREE.Scene): readonly THREE.PointLight[] {
   let pool = glowPools.get(scene);
   if (!pool) {
     pool = Array.from({ length: GLOW_LIGHT_POOL_SIZE }, (_, i) => {

@@ -14,6 +14,7 @@
  */
 
 import * as THREE from 'three';
+import { plainSurface } from '../../../render/lights.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lerp, smoothstep } from '../../../util/math.js';
 import { geoDetail } from './detail.js';
@@ -522,10 +523,7 @@ export function buildBenthicLander(input: GeoBuildInput): BuiltProp {
   dressing.dispose();
   frameGeom.computeBoundingBox();
   frameGeom.computeBoundingSphere();
-  const frame = new THREE.Mesh(
-    frameGeom,
-    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.05 }),
-  );
+  const frame = new THREE.Mesh(frameGeom, plainSurface({ roughness: 0.85, metalness: 0.05 }));
   frame.name = 'lander-frame';
 
   // Recovery flag: a rippled cloth quad strip hung from the mast, matt and unlit by itself so it
@@ -550,10 +548,7 @@ export function buildBenthicLander(input: GeoBuildInput): BuiltProp {
   flagGeom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   flagGeom.setIndex(idx);
   flagGeom.computeVertexNormals();
-  const flag = new THREE.Mesh(
-    flagGeom,
-    new THREE.MeshStandardMaterial({ color: CLOTH, roughness: 1, side: THREE.DoubleSide }),
-  );
+  const flag = new THREE.Mesh(flagGeom, plainSurface({ color: CLOTH, roughness: 1, metalness: 0 }));
   flag.name = 'lander-flag';
   const strobe = new THREE.Mesh(
     new THREE.SphereGeometry(0.06 * k, 8, 6).translate(0, mastTop + 0.06 * k, 0),

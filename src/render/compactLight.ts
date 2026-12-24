@@ -119,6 +119,7 @@ vec3 geometryPosition = -vViewPosition;
     through[ NUM_SPOT_LIGHT_SHADOWS ] *= causticLight(spotLightMap[0], vSpotLightCoord[ NUM_SPOT_LIGHT_SHADOWS ]).rgb;
   #endif
   for (int i = 0; i < NUM_SPOT_LIGHTS; i ++) {
+    if (through[i].r + through[i].g + through[i].b <= 0.0) continue;
     vec3 l = spotLights[i].position - geometryPosition;
     float d = length(l);
     l /= d;
@@ -131,6 +132,7 @@ vec3 geometryPosition = -vViewPosition;
 #endif
 #if NUM_POINT_LIGHTS > 0
 for (int i = 0; i < NUM_POINT_LIGHTS; i ++) {
+  if (pointLights[i].color.r + pointLights[i].color.g + pointLights[i].color.b <= 0.0) continue;
   vec3 l = pointLights[i].position - geometryPosition;
   float d = length(l);
   shine(l / d, pointLights[i].color * lampReach(d, pointLights[i].distance, pointLights[i].decay), surface, reflectedLight);

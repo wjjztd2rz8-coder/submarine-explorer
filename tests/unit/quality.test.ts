@@ -348,6 +348,16 @@ describe('DynamicResolution', () => {
     expect(dr.pixelRatio).toBe(2);
   });
 
+  it('does not take the end of the loading for the price of the dive', () => {
+    const dr = new DynamicResolution(cfg, 2);
+    dr.settle();
+    run(dr, 35, 3.5);
+    run(dr, 1000 / 60, 4);
+    expect(dr.pixelRatio).toBe(2);
+    run(dr, 35, 4);
+    expect(dr.pixelRatio).toBeLessThan(2);
+  });
+
   it('never drops below one pixel per CSS pixel', () => {
     const dr = new DynamicResolution(cfg, 3);
     run(dr, 60, 60);

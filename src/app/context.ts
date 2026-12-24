@@ -61,6 +61,7 @@ import type { PlacementDebug } from '../world/props/PlacementDebug.js';
 import type { PropContact } from '../world/props/Wiring.js';
 import type { TileLoader } from '../world/TileLoader.js';
 import type { Water } from '../world/Water.js';
+import type { ShaderKit } from '../world/shaderKit.js';
 import type { Terrain } from '../world/Terrain.js';
 
 export type AppState = 'home' | 'dive' | 'pause';
@@ -70,6 +71,8 @@ export interface BootContext {
   ocean: OceanStage | null;
   /** The fall this dive opens with, until the player has the controls. */
   fall: Fall | null;
+  /** The dive's shaders, kept from the still picture before the fall until the site has its own surfaces. */
+  kit?: ShaderKit;
   /** `ctx.descent.active` is true while falling. */
   descent: DescentState;
   /** Leave the Line for the dive at this address. */

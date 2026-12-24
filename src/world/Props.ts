@@ -14,6 +14,7 @@
  */
 
 import * as THREE from 'three';
+import { shareShaders } from '../render/lights.js';
 import type { PropsConfig } from '../core/Config.js';
 import { fetchContentJson } from '../game/ContentPath.js';
 import { bboxContains, latLonToWorld } from '../util/geo.js';
@@ -363,6 +364,7 @@ export class Props {
     root.name = `prop:${def.id}`;
     root.userData.propId = def.id;
     root.add(built.full, built.impostor);
+    shareShaders(root);
     built.impostor.visible = false;
     const prop: PlacedProp = {
       def,
@@ -469,6 +471,7 @@ export class Props {
       prop.localColliders = built.colliders?.length ? built.colliders : null;
       prop.localCollisionSurfaces = built.collisionSurfaces ?? [];
       prop.root.add(built.full, built.impostor);
+      shareShaders(prop.root);
       prop.full.visible = prop.lod === 'full';
       prop.impostor.visible = prop.lod === 'impostor';
     }

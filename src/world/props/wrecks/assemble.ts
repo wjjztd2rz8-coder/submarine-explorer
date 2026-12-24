@@ -107,6 +107,8 @@ export function assembleWreck(name: string, parts: WreckParts, detail: WreckDeta
   full.add(lod);
   for (const a of [...parts.anchors, ...(parts.always ?? [])]) full.add(a);
 
+  // A silhouette is one colour, its material's; the paint its parts were merged with is not shown.
+  parts.far.traverse((o) => (o as THREE.Mesh).geometry?.deleteAttribute('color'));
   parts.far.name = `${name}-far`;
   return { full, impostor: parts.far, bounds, colliders: parts.colliders, anchors: parts.anchors };
 }
