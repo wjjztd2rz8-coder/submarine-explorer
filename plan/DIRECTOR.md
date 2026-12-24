@@ -229,3 +229,4 @@ Blue Hole hitches badly in its dive. The readout vanished during the dive.
 - gate13: all 13 sites by keyboard, Titanic by touch, 1,246 units, 0 errors.
 - W17 (Opus): volcanic outcrops at Hunga, Axial and Kamaʻehuakanaloa, Blake's coral hill. W18 (Neon): the seabed shader costs one 82 ms hitch in the Blue Hole fall, and one of 50 to 70 ms remains at the start of Titanic's.
 - After those: gate, release, then only fixes from the owner's play. No more new work.
+- W17 and W18 merged and published after gate14 (all 13 sites, Titanic touch, 0 errors). Neon slices the last set-piece builds (Hudson, Monterey, Titanic, the volcanoes). Then the final gate and State.
