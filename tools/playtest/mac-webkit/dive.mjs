@@ -1,4 +1,4 @@
-// node dive.mjs <system|chromium|webkit> <label> <port> <site> <dive|covered|held|animal> : one scenario, the same in every browser.
+// node dive.mjs <system|chromium|webkit> <label> <port> <site> <dive|covered|held|heavy|animal> : one scenario, the same in every browser.
 // The build may call window.__moved(nowMs, dt, camera, steps, frozen) at the end of its frame; motion.py reads that.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -30,6 +30,20 @@ const drive = async (scenario) => {
   M.errors = [];
   M.moved = [];
   M.state = [];
+  M.long = [];
+  if (globalThis.PerformanceObserver?.supportedEntryTypes?.includes('long-animation-frame'))
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries())
+        M.long.push([
+          Math.round(e.startTime),
+          Math.round(e.duration),
+          Math.round(e.blockingDuration),
+          e.scripts.map(
+            (x) =>
+              `${Math.round(x.duration)} ms ${x.invoker} ${x.sourceFunctionName} ${x.sourceURL.split('/').pop()}`,
+          ),
+        ]);
+    }).observe({ type: 'long-animation-frame' });
   window.__moved = (now, dt, camera, steps, frozen) => {
     try {
       const e = camera.matrixWorld.elements;
@@ -57,7 +71,7 @@ const drive = async (scenario) => {
         p.heldBack ?? null,
         window.__framePace?.every ?? 1,
         window.__screenRate?.intervalMs ?? 0,
-        (window.__spare?.answers ?? []).map(Number).join(''),
+        window.__framePace?.held?.verdict ?? '',
         document.visibilityState,
       ]);
   }, 500);
@@ -103,6 +117,19 @@ const drive = async (scenario) => {
       await wait(ms);
     }
     clearInterval(probe);
+  } else if (scenario === 'heavy') {
+    // A machine that really is slow: every drawn frame costs 24 ms more. Then not any longer.
+    const moved = window.__moved;
+    await wait(8000);
+    window.__mark('every2');
+    window.__moved = (...a) => {
+      moved(...a);
+      for (const end = performance.now() + 24; performance.now() < end;);
+    };
+    await wait(22000);
+    window.__mark('every1');
+    window.__moved = moved;
+    await wait(15000);
   } else if (scenario === 'covered') {
     await wait(6000);
     window.__mark('cover');
@@ -155,6 +182,7 @@ const drive = async (scenario) => {
   }
   window.__mark('end');
   const p = g.perf;
+  M.tooHeavy = localStorage.getItem('bathyline.tooHeavy');
   const gl = document.getElementById('viewport').getContext('webgl2');
   const x = gl.getExtension('WEBGL_debug_renderer_info');
   M.info = {

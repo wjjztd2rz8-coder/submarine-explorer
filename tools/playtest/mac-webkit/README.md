@@ -15,12 +15,14 @@ python3 tools/playtest/mac-webkit/jitter.py .prof/out/<label>.json             #
 node tools/playtest/mac-webkit/bench.mjs system|chromium|webkit great-blue-hole <port>   # cost of a frame, by pass
 ```
 
-A strip of the window stays in sight at the right edge of the screen. It must: macOS slows a covered window
-to 30 frames a second, then to under 20, some 35 s after it was covered.
+A strip of the window stays in sight at the right edge of the screen. It should: a covered window has been seen
+to fall to 30 frames a second, then to under 20, some 35 s after it was covered, though not every time.
 
 `dive.mjs <system|chromium|webkit> <label> <port> <site> <dive|held|covered|animal>` drives the same scenario in
 any of them. `held` gives the page every second, then every third refresh, and logs when the graphics card was
-done. `covered` puts the window behind the others; macOS slows it only while the screen is unlocked. `animal`
+done. `covered` hides the window's seen edge behind
+another process's strip; macOS does not always slow it then. `heavy` makes each drawn frame 24 ms dearer: a machine
+that really is slow. `animal`
 scans one and opens its close view twice. `motion.py` tells how evenly the view moved; it needs a build that calls
 `window.__moved?.(nowMs, f.dt, ctx.rig.camera, f.steps, f.frozen)` at the end of `frame()` in `src/app/loop.ts`.
 

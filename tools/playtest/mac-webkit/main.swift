@@ -2,6 +2,7 @@
 import Cocoa
 import WebKit
 let a = CommandLine.arguments // url, script file, output file, width, height, timeout s
+/// `plain`: an ordinary app, which macOS slows once it is covered.
 let plain = a.count > 7 && a[7] == "plain"
 /// A dark strip over the seen edge of a test window, so that macOS counts that window as covered.
 func strip() -> NSWindow {
@@ -11,7 +12,7 @@ func strip() -> NSWindow {
   c.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]; c.orderFrontRegardless(); return c
 }
 class D: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate {
-  var w: NSWindow!, v: WKWebView!, link: CADisplayLink!, n = 0, long = 0, last = 0.0
+  var cover: Process?, w: NSWindow!, v: WKWebView!, link: CADisplayLink!, n = 0, long = 0, last = 0.0
   @objc func beat(_ l: CADisplayLink) { n += 1; let t = CACurrentMediaTime(); if last > 0 && t - last > 0.025 { long += 1 }; last = t }
   func note() {
     let p = ProcessInfo.processInfo
@@ -32,13 +33,10 @@ class D: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDe
     let sel = NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")
     if v.responds(to: sel) { typealias F = @convention(c) (NSObject, Selector, Bool) -> Void
       unsafeBitCast(v.method(for: sel), to: F.self)(v, sel, false) } else { print("no occlusion switch") }
-    // `plain`: an ordinary window of an ordinary app, which macOS slows once others cover it.
-    w = NSWindow(contentRect: f, styleMask: plain ? [.titled] : [.borderless], backing: .buffered, defer: false)
+    w = NSWindow(contentRect: f, styleMask: [.borderless], backing: .buffered, defer: false)
     w.title = "Bathyline test (muted)"; w.contentView = v; let sc = NSScreen.main!.frame
-    if plain { w.center(); w.orderFrontRegardless() } else {
-      // A strip at the right edge, above other windows and deaf to the mouse: seen by macOS, out of the way.
-      w.setFrameOrigin(NSPoint(x: sc.maxX - 60, y: sc.minY + 60)); w.level = .floating; w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]; w.ignoresMouseEvents = true; w.orderFrontRegardless()
-    }
+    // A strip at the right edge, above other windows and deaf to the mouse: seen by macOS, out of the way.
+    w.setFrameOrigin(NSPoint(x: sc.maxX - 60, y: sc.minY + 60)); w.level = .floating; w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]; w.ignoresMouseEvents = true; w.orderFrontRegardless()
     link = v.displayLink(target: self, selector: #selector(beat)); link.add(to: .main, forMode: .common); note()
     v.load(URLRequest(url: URL(string: a[1])!))
     DispatchQueue.main.asyncAfter(deadline: .now() + Double(a[6])!) {
@@ -46,16 +44,18 @@ class D: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDe
         try? ((r as? String) ?? "{\"timeout\":true,\"e\":\"\(String(describing: e))\"}").write(toFile: a[3], atomically: true, encoding: .utf8); exit(2) } }
   }
   func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
-    // Behind whatever else is open. The window list says whether that hides it: see `visible` in the notes.
-    if m.body as! String == "cover" { w.level = .normal; w.orderBack(nil); return }
-    if m.body as! String == "uncover" { if !plain { w.level = .floating }; w.orderFrontRegardless(); return }
+    // Another process hides the seen strip: the window list then counts this window as covered (`native` in the notes).
+    if m.body as! String == "cover" {
+      let c = Process(); c.executableURL = Bundle.main.executableURL; c.arguments = ["cover", "90"]; try? c.run(); cover = c; return
+    }
+    if m.body as! String == "uncover" { cover?.terminate(); cover = nil; return }
     try? (m.body as! String).write(toFile: a[3], atomically: true, encoding: .utf8); exit(0)
   }
 }
 let act = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleDisplaySleepDisabled], reason: "measuring")
 let app = NSApplication.shared; app.setActivationPolicy(plain ? .regular : .accessory)
 var held: NSWindow?
-if a[1] == "cover" { // cover <seconds>: only the strip, for another browser's window
+if a.count > 2 && a[1] == "cover" { // cover <seconds>: only the strip, for another browser's window
   held = strip(); DispatchQueue.main.asyncAfter(deadline: .now() + Double(a[2])!) { exit(0) }; app.run()
 }
 let d = D(); app.delegate = d; app.run()
