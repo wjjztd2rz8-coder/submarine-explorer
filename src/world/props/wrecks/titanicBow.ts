@@ -21,6 +21,7 @@
  */
 
 import * as THREE from 'three';
+import { sliced, type Steps } from '../../../util/slices.js';
 import { assembleWreck, meshOf, type WreckBuilt, type WreckParts } from './assemble.js';
 import type { WreckDetail } from './detail.js';
 import {
@@ -238,6 +239,22 @@ export function buildTitanicBow(
 
   const hull = new PartBin();
   const dark = new PartBin();
+  /** A costly fitting made once, in a step of its own, however often the builder starts again. */
+  const apart = <T>(work: (to: PartBin, voids: PartBin) => T): T => {
+    const made = sliced(
+      function* () {
+        const to = new PartBin();
+        const voids = new PartBin();
+        const value = work(to, voids);
+        yield;
+        return { solid: to.merge(), hollow: voids.merge(), value };
+      },
+      (m) => m,
+    );
+    if (made.solid) hull.addPainted(made.solid);
+    if (made.hollow) dark.addPainted(made.hollow);
+    return made.value;
+  };
   const fit = C.blackPaint;
   const white = C.whitePaint;
 
@@ -321,18 +338,20 @@ export function buildTitanicBow(
     const a = v3(hx, fcY(3.2) + 0.15, zOf(3.2));
     const b = v3(side * 2.8, fcY(12) + 0.2, zOf(12));
     const c = v3(side * 1.6, fcY(15.5) + 0.15, zOf(15.5));
-    cable(
-      hull,
-      [
-        a,
-        a
-          .clone()
-          .lerp(b, 0.5)
-          .setY(a.y - 0.05),
-        b,
-        c,
-      ],
-      0.52,
+    apart((to) =>
+      cable(
+        to,
+        [
+          a,
+          a
+            .clone()
+            .lerp(b, 0.5)
+            .setY(a.y - 0.05),
+          b,
+          c,
+        ],
+        0.52,
+      ),
     );
     dark.add(new THREE.CylinderGeometry(0.35, 0.35, 0.1, 8).translate(c.x, c.y - 0.1, c.z), 0);
     for (const s of [8, 20, 33]) {
@@ -515,12 +534,13 @@ export function buildTitanicBow(
   }
 
   // ---- anchor wells: dark recesses in the flare below the forecastle, an anchor resting in each
-  for (const side of [-1, 1] as const) anchorWell(hull, dark, spec, side);
+  for (const side of [-1, 1] as const) apart((to, voids) => anchorWell(to, voids, spec, side));
 
   // ---- bow rail: solid top rail, mid rail and posts in the hull mesh, so it reads at every distance
   // It has leaned and sagged between its stanchions; a length on the port bow has fallen away.
-  const bars: [THREE.Vector3, THREE.Vector3][] = [];
-  const bowRail = (side: -1 | 1): void => {
+  type Bar = [THREE.Vector3, THREE.Vector3];
+  const bowRail = (to: PartBin, side: -1 | 1): Bar[] => {
+    const bars: Bar[] = [];
     const pts = edgePath(spec, 0.4, T.forecastleEnd, 0.75, fcY, side, 0.3);
     const gone = (p: THREE.Vector3): boolean => {
       const s = stationOf(p.z, p.y, L);
@@ -534,23 +554,28 @@ export function buildTitanicBow(
     };
     for (let i = 0; i < pts.length; i++) {
       if (gone(pts[i]!)) continue;
-      if (i % 2 === 0) hull.add(beam(pts[i]!, at(i, 1.12), 0.07, 0.055, 5), C.whitePaint);
+      if (i % 2 === 0) to.add(beam(pts[i]!, at(i, 1.12), 0.07, 0.055, 5), C.whitePaint);
       if (i + 1 >= pts.length || gone(pts[i + 1]!)) continue;
       for (const [h, r] of [
         [1.1, 0.06],
         [0.74, 0.035],
         [0.38, 0.035],
       ] as const) {
-        const bar: [THREE.Vector3, THREE.Vector3] = [at(i, h), at(i + 1, h)];
+        const bar: Bar = [at(i, h), at(i + 1, h)];
         bars.push(bar);
-        hull.add(beam(...bar, r, r, 5), C.whitePaint);
+        to.add(beam(...bar, r, r, 5), C.whitePaint);
       }
     }
+    return bars;
   };
-  bowRail(-1);
-  bowRail(1);
+  const bars = ([-1, 1] as const).flatMap((side) => apart((to) => bowRail(to, side)));
 
-  const lips = tornEnd(hull, spec, L - BREAK_M, bY, pitch, halfB, seed);
+  const torn = sliced(
+    () => tornEnd(spec, L - BREAK_M, bY, pitch, halfB, seed),
+    (t) => t,
+  );
+  hull.addPainted(torn.geometry);
+  const { lips } = torn;
 
   // ---- merge + paint
   const hullGeom = hull.merge()!;
@@ -928,20 +953,26 @@ export function buildTitanicBow(
 /** How far forward of the nominal end the decks give way (m). */
 const BREAK_M = 13;
 
+interface TornEnd {
+  geometry: THREE.BufferGeometry;
+  /** Points along the broken deck edges. */
+  lips: THREE.Vector3[];
+}
+
 /**
  * Where the hull broke: the decks have come down on one another like a hand of cards, each running
  * out further aft than the one above, their edges ragged and folded over, on what is left of the
  * stanchions and bulkheads that held them apart. Returns points along the broken edges.
  */
-function tornEnd(
-  bin: PartBin,
+function* tornEnd(
   spec: LoftSpec,
   s0: number,
   boatY: (s: number) => number,
   pitch: (s: number) => number,
   halfB: number,
   seed: number,
-): THREE.Vector3[] {
+): Steps<TornEnd> {
+  const bin = new PartBin();
   const L = spec.L;
   const rnd = mulberry32(seed ^ 0x7e4);
   const zOf = (s: number): number => s - L / 2;
@@ -964,11 +995,13 @@ function tornEnd(
         const o = side > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
         for (const k of o) pos.push(...q[k]!);
       }
+    yield;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.computeVertexNormals();
     bin.add(g, C.rustDark);
     for (let s = s0 + 1; s < L - 1; s += 1.8) {
+      yield;
       const top = spec.top(s) * (0.72 + 0.26 * rnd());
       for (let j = 0; j < 4; j++) {
         const a = loftPoint(spec, s, (top * j) / 4, side, v3(0, 0, 0));
@@ -1029,7 +1062,8 @@ function tornEnd(
       const n = valueNoise3(i * 0.9, k * 4.1, 0.5, seed ^ 0x36);
       return n > 0.7 && j >= 8 - Math.floor((n - 0.7) * 16);
     };
-    for (let i = 0; i < nx; i++)
+    for (let i = 0; i < nx; i++) {
+      if (i % 3 === 0) yield;
       for (let j = 0; j < ns; j++) {
         if (gap(i, j)) continue;
         const [a, b, c, e] = [
@@ -1052,12 +1086,15 @@ function tornEnd(
         if (i === 0 || gap(i - 1, j)) face(a, a1, b1, b);
         if (j === ns - 1) lips.push(b1);
       }
+    }
+    yield;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.computeVertexNormals();
     bin.add(g, d.color);
     // Deck beams under the plating, snapped off at different lengths.
     for (let i = 1; i < nx; i += 2) {
+      if (i % 4 === 1) yield;
       const reach = 5 + Math.floor(rnd() * 5);
       for (let j = 3; j < Math.min(reach, ns); j++) {
         const a = point(i, j, 0.3);
@@ -1068,6 +1105,7 @@ function tornEnd(
     // What stood between this deck and the next: stanchions and bulkhead plate, leaning and crushed.
     if (k + 1 === decks.length) continue;
     for (let i = 0; i < 9; i++) {
+      if (i % 3 === 0) yield;
       const x = (rnd() * 2 - 1) * halfB * 0.86;
       const s = s0 + 2.5 + rnd() * (edgeOf(k, x) - s0 - 3.5);
       const head = v3(x, d.y(s0) - drop(k, x, s) - 0.1, zOf(s));
@@ -1088,6 +1126,7 @@ function tornEnd(
 
   // Side plating bent outward, each sheet torn to its own outline.
   for (let i = 0; i < 6; i++) {
+    yield;
     const side = (i % 2 === 0 ? -1 : 1) as -1 | 1;
     const s = L - 5 - rnd() * 6;
     const { p: at } = hullFrame(spec, s, 2.5 + rnd() * 6.5, side);
@@ -1109,6 +1148,7 @@ function tornEnd(
   }
   // Pipes and cables hanging out of the break, from the edges of the decks.
   for (let i = 0; i < 11; i++) {
+    if (i % 4 === 0) yield;
     const from = lips[Math.floor(rnd() * lips.length)]!;
     const to = from.clone().add(v3((rnd() - 0.5) * 3, -0.8 - rnd() * 2.6, 0.3 + rnd() * 1.8));
     catenary(
@@ -1121,7 +1161,8 @@ function tornEnd(
       8,
     );
   }
-  return lips;
+  yield;
+  return { geometry: bin.merge()!, lips };
 }
 
 /** Anchor cable: real links, alternately on edge, along a curve. */

@@ -164,7 +164,7 @@ vec3 terrainSide(sampler2D t, vec2 uv, float bias, bool brk) {
 // The gravel-scale pattern leans on smoother mips with distance, where its repeat
 // would show as a houndstooth; the larger break-up sample stays sharp and carries
 // the ground from there.
-vec3 terrainAlbedo(sampler2D t, vec3 p, vec3 w, float s, bool brk, float dist) {
+vec3 terrainAlbedo(sampler2D t, vec3 p, vec3 w, float s, bool brk, bool rock, float dist) {
   vec3 c = vec3(0.0);
   float bias = TERRAIN_FAR_MIP_BIAS * smoothstep(40.0, 160.0, dist) - 0.4;
   if (w.y > 0.02) {
@@ -179,8 +179,8 @@ vec3 terrainAlbedo(sampler2D t, vec3 p, vec3 w, float s, bool brk, float dist) {
 #endif
     c += a * w.y;
   }
-  if (w.x > 0.02) c += terrainSide(t, p.zy * s, bias, brk) * w.x;
-  if (w.z > 0.02) c += terrainSide(t, p.xy * s, bias, brk) * w.z;
+  if (w.x > 0.02) c += terrainSide(t, p.zy * s, bias, rock) * w.x;
+  if (w.z > 0.02) c += terrainSide(t, p.xy * s, bias, rock) * w.z;
   return c;
 }
 
@@ -270,13 +270,13 @@ if (terrSeen) {
   vec3 alb = vec3(0.0);
   float lum = 1.0;
   if (wA > 0.02) {
-    vec3 s = terrainAlbedo(tAlbA, P, bw, texS, true, dist);
+    vec3 s = terrainAlbedo(tAlbA, P, bw, texS, true, false, dist);
     vec3 g = terrainContrast(s, uContrast.x);
     lum = g.g;
     alb += uColA * g * wA;
   }
-  if (wB > 0.02) alb += uColB * terrainContrast(terrainAlbedo(tAlbB, P, bw, texS * 0.8, false, dist), uContrast.y) * wB;
-  if (wC > 0.02) alb += uColC * terrainContrast(terrainAlbedo(tAlbC, P, bw, texS * 1.15, true, dist), uContrast.z) * wC;
+  if (wB > 0.02) alb += uColB * terrainContrast(terrainAlbedo(tAlbB, P, bw, texS * 0.8, false, false, dist), uContrast.y) * wB;
+  if (wC > 0.02) alb += uColC * terrainContrast(terrainAlbedo(tAlbC, P, bw, texS * 1.15, true, true, dist), uContrast.z) * wC;
   alb /= max(wA * step(0.02, wA) + wB * step(0.02, wB) + wC * step(0.02, wC), 0.05);
 
   // --- normals and roughness ---------------------------------------------
