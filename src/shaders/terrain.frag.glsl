@@ -440,6 +440,7 @@ if (terrSeen) {
     float grain = dot(alb, vec3(1.0)) / dot(uColA * wA + uColB * wB + uColC * wC, vec3(1.0));
     float echo = 0.12 - 0.4 * cav + 1.1 * dot(wn.xz, mat2(0.62, 0.78, -0.78, 0.62) * rel.xz) / far;
     echo = clamp(echo, 0.04, 0.8) * min(grain * (0.4 + 0.6 * grain), 2.2) * (1.0 - far / uOptics[2].w);
+    echo *= min(since * 2.0, 1.0);
     since /= uOptics[2].z;
     float thru = 0.0;
 #ifdef FOG_EXP2
