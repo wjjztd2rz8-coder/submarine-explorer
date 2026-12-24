@@ -158,3 +158,5 @@ Status is kept in the State section.
   deep sediment greyed. W4 (five moments) launched; it merges after milestone 1. Still weak: Blue
   Hole eastern gallery light patch, tubeworms at Beebe that do not belong there, Hudson, Monterey
   and Axial over 700k at Medium, Blake 280 draws.
+- **Dec 23, 18:20, milestone 1 live.** W3 merged, gate passed (1,248 units; 3 sites by keyboard, Titanic by touch, 0 errors). Fixed the Blue Hole start (it fell back to 3.8 km out; the crowded-primaries rule in `Spawn.ts` is now a preference). All 13 sites start 106-240 m from their first target. `?fps=1` shows a frame-rate readout. Test path for the owner: https://claude.ai/artifact/HdsTPiBx7v5Kaac4orA41V. 378 old test-output folders deleted (owner OK).
+- **Next:** review and merge W4 (signature moments), then W8 (speed; also: ping turns Beebe smoke solid white). Hold big changes until the owner's test-path feedback. Before release: all-13 gate.
