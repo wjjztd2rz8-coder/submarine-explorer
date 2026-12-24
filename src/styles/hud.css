@@ -372,9 +372,6 @@ html.is-touch body:not([data-descent]) .hud-depth {
     transform: translateY(var(--stick));
   }
 }
-html.is-touch body:has(.guidance-slot:not([hidden])) .tc-rotate-hint {
-  display: none;
-}
 html.is-touch .hud-notes {
   top: calc(20px + env(safe-area-inset-top, 0px));
   bottom: auto;

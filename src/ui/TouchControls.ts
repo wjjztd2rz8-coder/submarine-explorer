@@ -18,7 +18,6 @@ import { observeKeyboard, observeOverlayOpen } from './FocusTrap.js';
 
 import type { Input } from '../core/Input.js';
 import {
-  classifyDevice,
   detectTouchPrimary,
   DoubleTap,
   isTap,
@@ -53,12 +52,9 @@ export class TouchControls {
   private readonly sliderThumb: HTMLDivElement;
   private readonly pingButton: HTMLButtonElement;
   private readonly pauseButton: HTMLButtonElement;
-  private readonly rotateHint: HTMLDivElement;
   private readonly disposers: Array<() => void> = [];
   private stickPointer: number | null = null;
   private sliderPointer: number | null = null;
-  private hintShown = false;
-  private hintTimer = 0;
 
   // Camera gestures on the canvas.
   private readonly looks = new Map<
@@ -113,10 +109,7 @@ export class TouchControls {
     pause.append(el('span', 'tc-pause-bar'), el('span', 'tc-pause-bar'));
     pause.addEventListener('click', () => this.opts.onPause());
 
-    this.rotateHint = el('div', 'tc-rotate-hint', 'Rotate your phone for the best view');
-    this.rotateHint.hidden = true;
-
-    this.root.append(this.stickBase, this.sliderTrack, buttons, this.rotateHint);
+    this.root.append(this.stickBase, this.sliderTrack, buttons);
     (opts.parent ?? document.body).append(this.root);
     // Pause sits in the HUD bar; it follows the controls' visibility.
     (opts.bar ?? this.root).append(pause);
@@ -179,7 +172,6 @@ export class TouchControls {
       this.root.hidden = !show;
       this.pauseButton.hidden = !show;
       if (!show) this.releaseAll();
-      else this.maybeShowRotateHint();
     }
     if (show) {
       this.pingButton.style.setProperty('--charge', (record ?? pingCharge).toFixed(2));
@@ -195,7 +187,6 @@ export class TouchControls {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    window.clearTimeout(this.hintTimer);
     for (const d of this.disposers) d();
     this.disposers.length = 0;
     this.releaseAll();
@@ -244,10 +235,6 @@ export class TouchControls {
       this.releaseAll();
       // Discard both accumulated camera motion and shortcuts not yet sampled.
       this.input.clear();
-      if (window.innerHeight <= window.innerWidth) {
-        this.rotateHint.hidden = true;
-        window.clearTimeout(this.hintTimer);
-      } else if (this.shouldShow) this.maybeShowRotateHint();
     };
     on('resize', resetLayout);
     on('orientationchange', resetLayout);
@@ -517,21 +504,5 @@ export class TouchControls {
     // A tap before a layout/mode interruption cannot pair with the next gesture.
     this.doubleTap = new DoubleTap();
     for (const b of this.root.querySelectorAll('.is-held')) b.classList.remove('is-held');
-  }
-
-  /** A gentle portrait hint on phones; play stays possible. */
-  private maybeShowRotateHint(): void {
-    if (this.hintShown) return;
-    const cls = classifyDevice(true, screen.width, screen.height);
-    if (cls !== 'phone' || window.innerHeight <= window.innerWidth) return;
-    this.hintShown = true;
-    this.rotateHint.hidden = false;
-    window.clearTimeout(this.hintTimer);
-    this.hintTimer = window.setTimeout(() => {
-      this.rotateHint.hidden = true;
-    }, 6000);
-    this.rotateHint.addEventListener('pointerdown', () => (this.rotateHint.hidden = true), {
-      once: true,
-    });
   }
 }

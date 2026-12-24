@@ -201,28 +201,6 @@
   border-radius: 2px;
 }
 
-.tc-rotate-hint {
-  position: absolute;
-  left: 50%;
-  top: 42%;
-  transform: translateX(-50%);
-  max-width: 78vw;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(3, 12, 20, 0.6);
-  font-size: 13px;
-  text-align: center;
-  pointer-events: auto;
-  min-height: 44px;
-  min-width: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.tc-rotate-hint[hidden] {
-  display: none;
-}
-
 /* Expanded sonar fills the middle: keep only the buttons. */
 .tc-root.tc-sonar-open .tc-stick,
 .tc-root.tc-sonar-open .tc-slider {
