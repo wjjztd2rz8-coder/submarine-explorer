@@ -7,6 +7,7 @@
 //   [--keys]    ping twice and look round during play        [--exe path] an installed browser instead
 //   [--cold]    make every shader new to the driver's cache, as on a player's first visit
 //   [--price]   what each shader costs to link and to draw first, one at a time (use with --cold)
+//   [--size 1470x840]  the window in CSS pixels, always at two device pixels each
 //   [--twice]   the same dive a second time, with everything cached: two reports
 //   [--exp a,b] sets window.__exp for experiment patches      [--black] sample the canvas every frame
 //   [--ring] [--stripes]  pictures: the Hold E ring at a find; a ping at a scaled-down resolution
@@ -83,6 +84,7 @@ const INIT = ({ gl, exp, black }) => {
     });
   let last = 0;
   const beat = (ts) => {
+    const at = now();
     raf(beat);
     if (last) {
       cur.t = last;
@@ -98,6 +100,8 @@ const INIT = ({ gl, exp, black }) => {
     }
     cur = fresh();
     last = ts;
+    // When the frame's work began, against the time the browser says it is.
+    cur.late = at - ts;
   };
   raf(beat);
   const P = WebGL2RenderingContext.prototype;
@@ -314,7 +318,10 @@ const launch = {
 };
 const browser = await pw[BROWSER].launch(launch);
 const context = await browser.newContext({
-  viewport: { width: 1440, height: 900 },
+  viewport: {
+    width: +(opt('size') ?? '1440x900').split('x')[0],
+    height: +(opt('size') ?? '1440x900').split('x')[1],
+  },
   deviceScaleFactor: 2,
 });
 if (flag('cold'))
@@ -695,15 +702,18 @@ async function steady() {
       const has = (t) => src.includes(t);
       kinds.set(
         p,
-        has('uMurk')
-          ? 'light'
-          : has('uKnee') || has('uTexel') || has('uDir')
-            ? 'bloom'
-            : has('uRayStrength')
-              ? 'composite'
-              : has('tCloud')
-                ? 'cloud'
-                : 'scene',
+        // The last pass first: it also has a uTexel.
+        has('uRayStrength')
+          ? 'composite'
+          : has('uMurk')
+            ? 'light'
+            : has('uKnee') || has('uTexel') || has('uDir')
+              ? 'bloom'
+              : has('uRayStrength')
+                ? 'composite'
+                : has('tCloud')
+                  ? 'cloud'
+                  : 'scene',
       );
       return link.call(this, p);
     };
