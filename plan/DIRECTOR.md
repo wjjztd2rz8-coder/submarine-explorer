@@ -217,3 +217,5 @@ Blue Hole hitches badly in its dive. The readout vanished during the dive.
 
 - W11 (screens) merged and published after gate8 (Titanic, Blue Hole, Titanic touch; 0 errors). Running: W12, W10, W8. W12 merges next; it may touch `reveal.ts`, `photo.ts`, `systems/audio.ts` too.
 - W12 (dive feel) merged and published after gate9 (Titanic, Blue Hole, Beebe, Titanic touch) and all five moments; 0 errors. The hull warning now shows only past the rating and never in a moment. Running: W10, W8.
+- W8 (speed) and W10 (models) merged and published after gate10 (Titanic, Bismarck, Beebe, Blue Hole, Blake; Titanic touch; 0 errors). The bow rail gap is sourced: about 4.5 m fell from the port bow, seen in 2024.
+- Running: W13 (Neon), the last hitches, on `cursor`. Next: W14, the sub at half size with the camera closer (owner: "half size is great"), after the 22:20 budget reset. Then: Bismarck's find text says "nearly five kilometres" beside a 4,191 m depth (reword without a depth), GMRT in plain words, slowed echoes in the Journal, README and share image, all-13 gate, final State.
