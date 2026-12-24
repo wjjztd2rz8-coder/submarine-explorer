@@ -279,6 +279,9 @@ const launch = {
           // Draw at full rate also when somebody else's window is in front.
           'layout.testing.top-level-always-active': true,
           'layout.throttled_frame_rate': 60,
+          // Firefox draws through ANGLE on Metal or through macOS's OpenGL, and one build has been seen
+          // doing either: `--angle-metal true|false` pins it. The first line of the report names it.
+          ...(opt('angle-metal') ? { 'webgl.disable-angle': opt('angle-metal') !== 'true' } : {}),
         },
       }
     : {}),
@@ -878,7 +881,15 @@ async function ring() {
   };
   // The find is offered once a ping has shown it.
   await page.keyboard.press('KeyE');
-  await page.waitForTimeout(3500);
+  await page.waitForTimeout(1500);
+  await page.keyboard.down('KeyD');
+  await page
+    .waitForFunction(() => document.querySelector('.find-mark')?.hidden === false, null, {
+      timeout: 12000,
+    })
+    .catch(() => console.log('turned for 12 s and no find was offered'));
+  await page.keyboard.up('KeyD');
+  await page.waitForTimeout(700);
   await snap('rest');
   await page.keyboard.down('KeyE');
   for (const n of ['hold1', 'hold2', 'hold3']) {
