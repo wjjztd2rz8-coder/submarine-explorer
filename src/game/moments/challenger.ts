@@ -208,6 +208,9 @@ export function touchdown(): Moment {
       const running = clock > 0 && !over;
       if (over) {
         gone += f.clockDt;
+        // Off the mud again, ready to go.
+        const { velocity } = s.ctx.sub;
+        if (f.clockDt > 0 && gone < 6 && height(s) < 9) velocity.y = Math.max(velocity.y, 2.6);
         clock += f.clockDt;
       }
       if (puff >= 0) puff += f.clockDt;

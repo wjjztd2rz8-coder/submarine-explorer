@@ -93,7 +93,7 @@ export const atmosphereSystem: GameSystem = {
       const day = f.atmo.daylight;
       hull.uKeyColor.value.copy(keyColor.setRGB(0.3, 0.42, 0.46)).multiplyScalar(0.12 + 0.88 * day);
       hull.uRimColor.value.copy(rimColor.setRGB(0.05, 0.13, 0.19)).multiplyScalar(0.75 + 0.6 * day);
-      const shown = ctx.discovery?.reveal?.subject ?? null;
+      const shown = ctx.discovery?.reveal?.subject ?? ctx.moment?.keyLight ?? null;
       ctx.headlights.stage(shown, rig.camera.position, ctx.terrain.sampleHeight.bind(ctx.terrain));
       ctx.headlights.track(
         ctx.moment?.lampTarget ?? lampSubject(ctx, f.renderPosition ?? sub.position),

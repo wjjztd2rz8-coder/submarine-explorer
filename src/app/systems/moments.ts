@@ -28,7 +28,7 @@ export function createMomentsSystem(): GameSystem {
     phase = 'done';
     delete document.body.dataset.moment;
     stage.say(null);
-    stage.lampTarget = null;
+    stage.lampTarget = stage.keyLight = null;
     stage.holdFinds = stage.quiet = false;
     stage.ink = 1;
     moment.end(stage);
@@ -52,6 +52,7 @@ export function createMomentsSystem(): GameSystem {
         finds: 0,
         skipped: false,
         lampTarget: null,
+        keyLight: null,
         holdFinds: false,
         quiet: false,
         ink: 1,

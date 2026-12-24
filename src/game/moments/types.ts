@@ -30,6 +30,8 @@ export interface Stage {
   tension(value: number): void;
   /** Something the lamps swing onto. */
   lampTarget: Vector3 | null;
+  /** Something to light the way a reveal lights a find, from beside the camera. */
+  keyLight: Vector3 | null;
   /** Finds do not start recording by themselves while this is set. */
   holdFinds: boolean;
   /** The marks that point at finds step back. */
