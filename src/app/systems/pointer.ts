@@ -79,6 +79,7 @@ export function createPointerSystem(): GameSystem {
         ctx.settingsScreen.isOpen ||
         ctx.descent.active ||
         ctx.discovery.guide.isOpen ||
+        !!ctx.closeUp?.isOpen ||
         ctx.discovery.debrief.isOpen ||
         (ctx.discovery.reveal?.active ?? false) ||
         (ctx.missionRouter?.frozen ?? false) ||
@@ -238,6 +239,7 @@ export function createPointerSystem(): GameSystem {
         c.settingsScreen.isOpen ||
         c.descent.active ||
         c.discovery.guide.isOpen ||
+        !!c.closeUp?.isOpen ||
         c.discovery.debrief.isOpen ||
         (c.discovery.reveal?.active ?? false) ||
         (c.missionRouter?.frozen ?? false) ||

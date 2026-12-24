@@ -158,7 +158,10 @@ export class Builder {
         U.applyQuaternion(q);
       }
       // Re-orthogonalise against the tangent.
-      U.addScaledVector(T, -U.dot(T)).normalize();
+      U.addScaledVector(T, -U.dot(T));
+      // A spine that starts straight up has no "up" across it: any side will do.
+      if (U.lengthSq() < 1e-8) U.set(1, 0, 0).addScaledVector(T, -T.x);
+      U.normalize();
       R.crossVectors(U, T).normalize();
       prevT.copy(T);
       const t = i / (rings - 1);
