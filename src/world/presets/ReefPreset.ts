@@ -111,13 +111,11 @@ const HALO_VERT = /* glsl */ `
 ${COMMON_VERT}
 uniform vec3 uCentre;
 varying vec3 vWorld;
-varying float vFog;
 varying float vNear;
 void main() {
   vWorld = position;
   vec4 mv = viewMatrix * vec4(position, 1.0);
   gl_Position = projectionMatrix * mv;
-  vFog = presetFog(-mv.z);
   // Thin the layer when the eye is inside it, so it never becomes a flat sheet.
   vNear = smoothstep(1.5, 9.0, abs(cameraPosition.y - uCentre.y));
 }
@@ -130,21 +128,25 @@ uniform vec3 uColor;
 uniform float uOpacity;
 uniform vec3 uAmbient;
 uniform vec3 fogColor;
+uniform float fogDensity;
 varying vec3 vWorld;
-varying float vFog;
 varying float vNear;
 uniform vec3 uCentre;
 uniform float uRadius;
 void main() {
+  // Per pixel: the disc's corners are far apart. The layer is gone into the water before it meets the
+  // wall, so it never stops at a hard line there.
+  float d = distance(vWorld, cameraPosition);
+  float fog = 1.0 - exp(-fogDensity * fogDensity * d * d);
   // Soft outer edge so the disc never shows a rim where it meets the wall.
-  float vEdge = 1.0 - smoothstep(0.3, 0.8, distance(vWorld.xz, uCentre.xz) / uRadius);
+  float vEdge = 1.0 - smoothstep(0.2, 0.5, distance(vWorld.xz, uCentre.xz) / uRadius);
   // Slow wisps: two drifting sine fields stand in for noise.
   vec2 q = vWorld.xz * 0.045;
   float w = 0.5 + 0.25 * sin(q.x * 2.3 + uTime * 0.05 + sin(q.y * 1.7))
                 + 0.25 * sin(q.y * 3.1 - uTime * 0.04 + sin(q.x * 2.1));
   float a = uOpacity * 0.5 * vEdge * vNear * mix(0.55, 1.0, w);
-  vec3 c = mix(uColor * (0.55 + uAmbient), fogColor, vFog);
-  gl_FragColor = vec4(c, a * (1.0 - 0.5 * vFog));
+  vec3 c = mix(uColor * (0.55 + uAmbient), fogColor, fog);
+  gl_FragColor = vec4(c, a * (1.0 - fog) * (1.0 - fog) * (1.0 - smoothstep(35.0, 90.0, d)));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
