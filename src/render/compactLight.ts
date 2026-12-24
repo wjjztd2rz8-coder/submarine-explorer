@@ -162,7 +162,7 @@ const LIGHTS_END = /* glsl */ `
 reflectedLight.directSpecular *= 1.0 + surface.f0 * (1.0 / (sheen.x + sheen.y) - 1.0);
 // Under light with no red left in it, colours go and the shape stays.
 vec3 pallid = mix(surface.body, vec3(dot(surface.body, vec3(0.3, 0.5, 0.2))),
-  0.8 * uOptics[0].w * saturate(1.1 - 1.7 * irradiance.r / max(irradiance.b, 1e-4)));
+  0.8 * uOptics[0].w * saturate(1.5 - 2.4 * irradiance.r / max(irradiance.b, 1e-4)));
 reflectedLight.indirectDiffuse += irradiance * RECIPROCAL_PI * pallid * (1.0 - 0.04 * sheen.x - sheen.y);
 {
   // A long shoulder on direct light, hue kept: pale sand under a lamp glows and never clips, and what is

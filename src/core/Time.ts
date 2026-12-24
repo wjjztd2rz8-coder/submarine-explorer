@@ -1,3 +1,5 @@
+import { FrameClock } from '../util/frameClock.js';
+
 /**
  * Fixed-timestep clock.
  *
@@ -10,7 +12,7 @@ export class Time {
   readonly fixedDelta: number;
   /** Real seconds elapsed since start(). */
   elapsed = 0;
-  /** Real seconds since the previous frame (clamped). */
+  /** Seconds this frame moves the world on by: real time (clamped), evened out to the screen's beat. */
   frameDelta = 0;
   /** Interpolation factor in [0,1) between the last two physics steps. */
   alpha = 0;
@@ -18,7 +20,7 @@ export class Time {
   steps = 0;
 
   private accumulator = 0;
-  private lastMs = 0;
+  private readonly clock = new FrameClock();
   private started = false;
 
   /** Guard against the spiral of death after a tab is backgrounded. */
@@ -39,15 +41,11 @@ export class Time {
 
   /** Advance the clock. Returns how many fixed steps the caller should run. */
   tick(nowMs: number): number {
+    const dt = Math.min(this.maxFrameDelta, this.clock.tick(nowMs) / 1000);
     if (!this.started) {
       this.started = true;
-      this.lastMs = nowMs;
       return 0;
     }
-    let dt = (nowMs - this.lastMs) / 1000;
-    this.lastMs = nowMs;
-    if (dt < 0) dt = 0;
-    if (dt > this.maxFrameDelta) dt = this.maxFrameDelta;
 
     this.frameDelta = dt;
     this.elapsed += dt;

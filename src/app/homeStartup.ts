@@ -3,6 +3,8 @@ import { Input } from '../core/Input.js';
 import { Time } from '../core/Time.js';
 import { DiscoveryStore } from '../game/DiscoveryStore.js';
 import { PhotoStore } from '../game/PhotoStore.js';
+import { screenRate } from '../util/frameClock.js';
+import { framePace } from '../util/framePace.js';
 import { uiScaleFactors } from '../ui/HUD.js';
 import { Journal } from '../ui/Journal.js';
 import { PhotoGallery } from '../ui/PhotoGallery.js';
@@ -109,6 +111,9 @@ export function startHomeLoop(
   let ready = false;
   let frameId = requestAnimationFrame(draw);
   function draw(nowMs: number): void {
+    frameId = requestAnimationFrame(draw);
+    screenRate.at(nowMs);
+    if (!framePace.draws(nowMs)) return;
     ctx.input.sample();
     time.tick(nowMs);
     frame({ dt: time.frameDelta, nowMs, frozen: false });
@@ -116,7 +121,6 @@ export function startHomeLoop(
       ready = true;
       window.__gameReady = true;
     }
-    frameId = requestAnimationFrame(draw);
   }
   return () => cancelAnimationFrame(frameId);
 }

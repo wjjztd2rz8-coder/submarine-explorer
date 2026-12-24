@@ -1,9 +1,11 @@
 /**
  * The frame loop (from the old `main.ts` `frame()`).
  *
- *   - `Time.tick()` converts the real frame delta into N fixed 60 Hz steps.
+ *   - `Time.tick()` evens the frame delta out to the screen's beat (`util/frameClock.ts`) and converts
+ *     it into N fixed 60 Hz steps.
+ *   - A machine that cannot keep up draws every second refresh (`util/framePace.ts`).
  *   - Each step advances the submarine with the sampled input.
- *   - Rendering then happens once, using the real frame delta for camera
+ *   - Rendering then happens once, using that frame delta for camera
  *     smoothing and animation, so visuals are smooth at any refresh rate.
  *
  * Everything between sampling and `__gameReady` runs as system frame hooks in
@@ -13,6 +15,8 @@
 
 import * as THREE from 'three';
 import { Time } from '../core/Time.js';
+import { screenRate } from '../util/frameClock.js';
+import { framePace } from '../util/framePace.js';
 import { FROZEN_INPUT } from '../game/MissionRouter.js';
 import type { GameContext } from './context.js';
 import type { FrameState, GameSystem, SystemRunner } from './System.js';
@@ -84,6 +88,8 @@ export function startLoop(ctx: GameContext, runner: SystemRunner): () => void {
 
   function frame(nowMs: number): void {
     frameId = requestAnimationFrame(frame);
+    screenRate.at(nowMs);
+    if (!framePace.draws(nowMs)) return;
 
     f.nowMs = nowMs;
     f.sampled = ctx.input.sample();

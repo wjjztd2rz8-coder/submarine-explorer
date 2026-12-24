@@ -225,27 +225,26 @@ vec4 terrainNormalDelta(sampler2D t, vec3 p, vec3 w, float s, float k) {
 }
 
 // @lit
-// Does any lamp or the sun reach this point? Where only the even ambient light does, normals show nothing.
-bool terrainLit(vec3 at) {
+// How much lamp or sun reaches this point. Where only the even light does, normals show nothing.
+float terrainLight(vec3 at) {
+  float e = 0.0;
 #if NUM_DIR_LIGHTS > 0
-  for (int i = 0; i < NUM_DIR_LIGHTS; i++)
-    if (dot(directionalLights[i].color, vec3(1.0)) > 0.0) return true;
+  for (int i = 0; i < NUM_DIR_LIGHTS; i++) e += dot(directionalLights[i].color, vec3(0.33));
 #endif
 #if NUM_SPOT_LIGHTS > 0
   for (int i = 0; i < NUM_SPOT_LIGHTS; i++) {
     vec3 to = spotLights[i].position - at;
-    if (dot(spotLights[i].color, vec3(1.0)) > 0.0 &&
-        dot(to, spotLights[i].direction) > spotLights[i].coneCos * length(to)) return true;
+    float d = length(to);
+    e += dot(spotLights[i].color, vec3(0.33)) * lampReach(d, spotLights[i].distance, spotLights[i].decay)
+      * smoothstep(spotLights[i].coneCos, spotLights[i].penumbraCos, dot(to, spotLights[i].direction) / d);
   }
 #endif
 #if NUM_POINT_LIGHTS > 0
-  for (int i = 0; i < NUM_POINT_LIGHTS; i++) {
-    float reach = pointLights[i].distance;
-    if (dot(pointLights[i].color, vec3(1.0)) > 0.0 &&
-        (reach <= 0.0 || distance(pointLights[i].position, at) < reach)) return true;
-  }
+  for (int i = 0; i < NUM_POINT_LIGHTS; i++)
+    e += dot(pointLights[i].color, vec3(0.33))
+      * lampReach(distance(pointLights[i].position, at), pointLights[i].distance, pointLights[i].decay);
 #endif
-  return false;
+  return e;
 }
 
 // @albedo
@@ -258,7 +257,9 @@ bool terrSeen = fogDensity * vFogDepth * 0.86 < 3.05;
 bool terrSeen = true;
 #endif
 if (terrSeen) {
-  bool lit = terrainLit(-vViewPosition);
+  // In the dark the eye keeps the lie of the land and loses the grain.
+  float crisp = smoothstep(0.05, 1.6, terrainLight(-vViewPosition));
+  bool lit = crisp > 0.004;
   vec3 wn = terrWorldN;
   vec3 bw = terrainBlendWeights(wn);
   vec3 P = vTerrainWorldPos;
@@ -292,13 +293,25 @@ if (terrSeen) {
   float mipBias = TERRAIN_FAR_MIP_BIAS * smoothstep(40.0, 160.0, dist) - 0.4;
   vec3 alb = vec3(0.0);
   float lum = 1.0;
+  float grit = 0.0;   // the pattern in full, which a sonar pulse still shows
+  float keep = mix(0.12, 1.0, crisp);
   if (wA > 0.02) {
     vec3 g = terrainContrast(terrainAlbedoTop(tAlbA, P, bw, texS, mipBias), uContrast.x);
+    grit += g.g * wA;
+    g = mix(vec3(1.0), g, keep);
     lum = g.g;
     alb += uColA * g * wA;
   }
-  if (wB > 0.02) alb += uColB * terrainContrast(terrainAlbedoPlain(tAlbB, P, bw, texS * 0.8, mipBias), uContrast.y) * wB;
-  if (wC > 0.02) alb += uColC * terrainContrast(terrainAlbedoRock(tAlbC, P, bw, texS * 1.15, mipBias), uContrast.z) * wC;
+  if (wB > 0.02) {
+    vec3 g = terrainContrast(terrainAlbedoPlain(tAlbB, P, bw, texS * 0.8, mipBias), uContrast.y);
+    grit += g.g * wB;
+    alb += uColB * mix(vec3(1.0), g, keep) * wB;
+  }
+  if (wC > 0.02) {
+    vec3 g = terrainContrast(terrainAlbedoRock(tAlbC, P, bw, texS * 1.15, mipBias), uContrast.z);
+    grit += g.g * wC;
+    alb += uColC * mix(vec3(1.0), g, keep) * wC;
+  }
   alb /= max(wA * step(0.02, wA) + wB * step(0.02, wB) + wC * step(0.02, wC), 0.05);
 
   // --- normals and roughness ---------------------------------------------
@@ -306,8 +319,8 @@ if (terrSeen) {
 #ifdef TERRAIN_PBR_NORMALS
   // Two scales: the map at its own size close by, and five times larger for the
   // ground as a whole, so a slope under the lamps has relief from the chase camera too.
-  float k = uNormalStrength * (1.0 - smoothstep(uFadeNormal.x, uFadeNormal.y, dist));
-  float kFar = uNormalStrength * smoothstep(8.0, 50.0, dist) * (1.0 - smoothstep(260.0, 520.0, dist));
+  float k = crisp * uNormalStrength * (1.0 - smoothstep(uFadeNormal.x, uFadeNormal.y, dist));
+  float kFar = crisp * uNormalStrength * smoothstep(8.0, 50.0, dist) * (1.0 - smoothstep(260.0, 520.0, dist));
   bool nearN = lit && k > 0.01;
   bool farN = lit && kFar > 0.01;
   vec3 dnAcc = vec3(0.0);
@@ -340,7 +353,7 @@ if (terrSeen) {
   float flatT = 1.0 - smoothstep(0.003, 0.02, sl);     // 1 on the flat bed
   vec2 slope = vec2(0.0);
   float rip = 0.0;
-  float rFade = 1.0 - smoothstep(uFadeRipple.x, uFadeRipple.y, dist);
+  float rFade = crisp - crisp * smoothstep(uFadeRipple.x, uFadeRipple.y, dist);
   // Gone before they are finer than the picture, or a low view of them turns to zigzags.
   rFade *= 1.0 - smoothstep(0.12, 0.35, fwidth(dot(P.xz, uRippleDir)) / uRippleLen);
   if (lit && uRipple > 0.001 && rFade > 0.01 && flatT > 0.01) {
@@ -352,7 +365,7 @@ if (terrSeen) {
     slope += uRippleDir * cos(ph) * 0.34 * mask * rFade;
     rip = sin(ph) * mask * rFade;
   }
-  float bFade = 1.0 - smoothstep(uFadeBurrow.x, uFadeBurrow.y, dist);
+  float bFade = crisp - crisp * smoothstep(uFadeBurrow.x, uFadeBurrow.y, dist);
   float burrowShade = 0.0;
   if (lit && uBurrow > 0.001 && bFade > 0.01 && flatT > 0.01) {
     vec3 b1 = terrainBumps(P.xz / 1.4 + 11.0);         // ~0.6 m mounds and pits
@@ -395,7 +408,7 @@ if (terrSeen) {
   float bedFilter = 1.0 - smoothstep(0.8, 2.5, fwidth(bedPhase));
   vec3 reliefGrad = grainGrad + vec3(0.07, 1.0, 0.03) * cos(bedPhase) * bedFilter * bedSwell;
   reliefGrad -= wn * dot(wn, reliefGrad);
-  nAcc -= reliefGrad * uRockDetail * rockT * (1.0 - smoothstep(45.0, 160.0, dist));
+  nAcc -= reliefGrad * keep * uRockDetail * rockT * (1.0 - smoothstep(45.0, 160.0, dist));
 #endif
   terrWorldN = normalize(nAcc);
 
@@ -439,6 +452,7 @@ if (terrSeen) {
   if (since > 0.0 && far < uOptics[2].w) {
     float grain = dot(alb, vec3(1.0)) / dot(uColA * wA + uColB * wB + uColC * wC, vec3(1.0));
     float echo = 0.12 - 0.4 * cav + 1.1 * dot(wn.xz, mat2(0.62, 0.78, -0.78, 0.62) * rel.xz) / far;
+    grain *= grit / mix(1.0, grit, keep);
     echo = clamp(echo, 0.04, 0.8) * min(grain * (0.4 + 0.6 * grain), 2.2) * (1.0 - far / uOptics[2].w);
     echo *= min(since * 2.0, 1.0);
     since /= uOptics[2].z;

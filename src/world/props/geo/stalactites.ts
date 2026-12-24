@@ -250,11 +250,11 @@ function pendant(o: {
   return g;
 }
 
-/** Conservative columns of the rendered hood, including its cut roof and bent pendants. */
-const hoodColliders = (mesh: THREE.BufferGeometry): THREE.Box3[] =>
-  sliced(() => hoodColliderSteps(mesh), copyBoxes);
+/** Conservative columns of the rendered rock, including its cut roof and bent pendants. */
+const rockColliders = (mesh: THREE.BufferGeometry): THREE.Box3[] =>
+  sliced(() => rockColliderSteps(mesh), copyBoxes);
 
-function* hoodColliderSteps(mesh: THREE.BufferGeometry): Steps<THREE.Box3[]> {
+function* rockColliderSteps(mesh: THREE.BufferGeometry): Steps<THREE.Box3[]> {
   const positions = mesh.getAttribute('position');
   const index = mesh.index;
   const cells = new Map<string, THREE.Box3>();
@@ -294,7 +294,24 @@ function* hoodColliderSteps(mesh: THREE.BufferGeometry): Steps<THREE.Box3[]> {
       }
     }
   }
-  return [...cells.values()];
+  // Neighbours of nearly the same height make one longer box, or a whole wall is thousands of them.
+  const out: THREE.Box3[] = [];
+  const open = new Map<number, { z: number; box: THREE.Box3 }>();
+  const columns = [...cells].map(([key, box]) => ({ at: key.split(',').map(Number), box }));
+  columns.sort((a, b) => a.at[0]! - b.at[0]! || a.at[1]! - b.at[1]!);
+  for (const { at, box } of columns) {
+    const [x, z] = at as [number, number];
+    const run = open.get(x);
+    const near = (a: number, b: number): boolean => Math.abs(a - b) < 0.5;
+    if (run?.z === z - 1 && near(run.box.min.y, box.min.y) && near(run.box.max.y, box.max.y)) {
+      run.box.union(box);
+      run.z = z;
+    } else {
+      out.push(box);
+      open.set(x, { z, box });
+    }
+  }
+  return out;
 }
 
 const FULL_LIGHT = new THREE.Vector2(1e4, 2e4);
@@ -867,16 +884,14 @@ export function buildStalactiteCluster(input: GeoBuildInput): BuiltProp {
 
   const bounds = wall.boundingBox!.clone().union(apron.boundingBox!);
   bounds.min.y = Math.min(bounds.min.y, -0.1 * H);
-  // The distant visual proxy keeps its authored shape; only physics follows the roof rise.
+  // The distant visual proxy keeps its authored shape; only physics follows the rock as drawn.
   const impostor = impostorFromBoxes(colliders, bounds, 0x8f8878);
-  if (hood) {
-    colliders.splice(
-      0,
-      wallBoxCount,
-      ...hoodColliders(wall),
-      ...(galleryGeometry ? hoodColliders(galleryGeometry) : []),
-    );
-  }
+  colliders.splice(
+    0,
+    wallBoxCount,
+    ...rockColliders(wall),
+    ...(galleryGeometry ? rockColliders(galleryGeometry) : []),
+  );
   return {
     full,
     impostor,
