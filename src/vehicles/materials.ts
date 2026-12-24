@@ -20,7 +20,7 @@
  */
 
 import * as THREE from 'three';
-import { vehicleEnvironment, vehicleSurfaces, type SurfaceSet } from './textures.js';
+import { vehicleSurfaces, type SurfaceSet } from './textures.js';
 import type { HullPaint } from '../game/Cosmetics.js';
 
 /** Material slots. Static geometry is merged per slot. */
@@ -69,21 +69,42 @@ function litUniforms(look: VehicleLook): LitUniforms {
 }
 
 /**
+ * What a hull mirrors: dark water below, blue above, one soft light overhead and to the side, all blurred
+ * by the roughness. Written down rather than kept as a map, which costs every hull material six reads.
+ */
+const SKY_GLSL = /* glsl */ `
+vec3 waterSky( vec3 d, float rough ) {
+  float q = rough * rough;
+  float lamp = exp( ( 8.0 - 6.0 * q ) * ( dot( d, vec3( 0.6494, 0.7604, 0.0 ) ) - 1.0 ) );
+  return max( vec3( 0.0013, 0.0039, 0.0074 ) + q * vec3( 0.0045, 0.0142, 0.021 )
+    + vec3( 0.0059, 0.0298, 0.0485 ) * d.y * ( 1.0 + d.y * ( 1.0 - 0.89 * q ) )
+    + vec3( 0.1069, 0.2113, 0.2742 ) * ( 1.0 - 0.85 * q ) * lamp, 0.0 );
+}
+`;
+
+/**
  * Inject the camera key and rim into a standard material. `normal`,
  * `vViewPosition`, `diffuseColor`, `roughnessFactor` and `metalnessFactor` are
  * all in scope at `emissivemap_fragment` in MeshStandard/MeshPhysical.
  */
-function addKeyAndRim(mat: THREE.MeshStandardMaterial, u: LitUniforms, rimScale = 1): void {
+function addKeyAndRim(
+  mat: THREE.MeshStandardMaterial,
+  u: LitUniforms,
+  sky: number,
+  rimScale = 1,
+): void {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uRimColor = u.uRimColor;
     shader.uniforms.uKeyColor = u.uKeyColor;
     shader.uniforms.uKeyDir = u.uKeyDir;
     shader.uniforms.uHullLight = u.uHullLight;
     shader.uniforms.uRimScale = { value: rimScale };
+    shader.uniforms.uSky = { value: sky };
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform vec3 uRimColor;\nuniform vec3 uKeyColor;\nuniform vec3 uKeyDir;\nuniform float uRimScale;\nuniform float uHullLight;',
+        '#include <common>\nuniform vec3 uRimColor;\nuniform vec3 uKeyColor;\nuniform vec3 uKeyDir;\nuniform float uRimScale;\nuniform float uHullLight;\nuniform float uSky;\n' +
+          SKY_GLSL,
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -100,6 +121,19 @@ function addKeyAndRim(mat: THREE.MeshStandardMaterial, u: LitUniforms, rimScale 
           '  vec3 kSpecCol = mix( vec3( 0.04 ), diffuseColor.rgb, metalnessFactor );',
           '  totalEmissiveRadiance += uKeyColor * ( diffuseColor.rgb * kWrap * ( 1.0 - 0.65 * metalnessFactor )',
           '    + kSpecCol * kSpec * ( 1.0 - roughnessFactor ) * 1.6 );',
+          '}',
+        ].join('\n'),
+      )
+      .replace(
+        '#include <lights_fragment_maps>',
+        [
+          '{',
+          '  vec3 up = ( vec4( surface.n, 0.0 ) * viewMatrix ).xyz;',
+          '  vec3 back = normalize( mix( reflect( - surface.v, surface.n ), surface.n, surface.a2 ) );',
+          '  back = ( vec4( back, 0.0 ) * viewMatrix ).xyz;',
+          '  irradiance += PI * uSky * waterSky( up, 1.0 );',
+          '  reflectedLight.indirectSpecular += uSky * waterSky( back, rough )',
+          '    * ( surface.f0 * sheen.x + sheen.y );',
           '}',
         ].join('\n'),
       )
@@ -129,7 +163,7 @@ function addKeyAndRim(mat: THREE.MeshStandardMaterial, u: LitUniforms, rimScale 
         ].join('\n'),
       );
   };
-  mat.customProgramCacheKey = () => `vehicle-key-rim-stable-shoulder-light-${rimScale}`;
+  mat.customProgramCacheKey = () => `vehicle-key-rim-stable-shoulder-light-sky`;
 }
 
 /** One marking on the hull: centre, axes, size (vehicle metres) and its atlas region (u0, v0, u1, v1). */
@@ -203,7 +237,6 @@ export class VehicleMaterials {
   constructor(look: VehicleLook, withHalo: boolean, textured = true) {
     this.uniforms = litUniforms(look);
     const surf = textured ? vehicleSurfaces() : null;
-    const env = vehicleEnvironment();
     const emissive = new THREE.Color(look.emissive);
 
     const withTiling = (set: SurfaceSet | undefined, m: THREE.MeshStandardMaterial): void => {
@@ -226,12 +259,10 @@ export class VehicleMaterials {
       roughness: 1,
       metalness: 0,
       emissive,
-      envMap: env,
-      envMapIntensity: 0.55,
     });
     withTiling(surf?.foam, foam);
     foam.normalScale.set(0.9, 0.9);
-    addKeyAndRim(foam, this.uniforms);
+    addKeyAndRim(foam, this.uniforms, 0.55);
 
     const frame = new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -239,11 +270,9 @@ export class VehicleMaterials {
       roughness: 1,
       metalness: 0.35,
       emissive,
-      envMap: env,
-      envMapIntensity: 0.7,
     });
     withTiling(surf?.frame, frame);
-    addKeyAndRim(frame, this.uniforms);
+    addKeyAndRim(frame, this.uniforms, 0.7);
 
     const metal = new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -251,11 +280,9 @@ export class VehicleMaterials {
       roughness: 0.9,
       metalness: 0.75,
       emissive,
-      envMap: env,
-      envMapIntensity: 1.1,
     });
     withTiling(surf?.metal, metal);
-    addKeyAndRim(metal, this.uniforms);
+    addKeyAndRim(metal, this.uniforms, 1.1);
 
     // Unlit and HDR: vertex colours above 1 feed the bloom pass where there is one.
     const lens = new THREE.MeshBasicMaterial({ vertexColors: true, color: this.lensBase });
@@ -268,11 +295,9 @@ export class VehicleMaterials {
       transparent: true,
       opacity: 0.16,
       depthWrite: false,
-      envMap: env,
-      envMapIntensity: 2.2,
       side: THREE.FrontSide,
     });
-    addKeyAndRim(acrylic, this.uniforms, 2.2);
+    addKeyAndRim(acrylic, this.uniforms, 2.2, 2.2);
 
     this.bySlot = { foam, frame, metal, lens, glow, acrylic };
     this.strobe = new THREE.MeshBasicMaterial({ color: 0x9fb9c4 });
