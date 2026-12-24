@@ -397,6 +397,42 @@ interface ExtrudeOpts {
   uvTile?: number | [number, number];
   /** Broken-crest shape of the skyline. */
   crest?: Crest;
+  /**
+   * Metres of rock over an overhang's underside at (x, z), measured square to it. The underside runs from
+   * the profile height `from` to its outermost point, `to`; whatever comes after lies on top.
+   */
+  roof?: { from: number; to: number; thick: (x: number, z: number) => number };
+}
+
+/** Raise the top of an overhang until it stands a slab's thickness off its underside everywhere. */
+function thicken(
+  pos: Float32Array,
+  pts: [number, number][],
+  nx: number,
+  roof: NonNullable<ExtrudeOpts['roof']>,
+): void {
+  const rings = pts.length;
+  const under0 = pts.findIndex(([y]) => y >= roof.from);
+  const lip = pts.findIndex(([y]) => y >= roof.to);
+  // The outer edge turns up over this many points, so it is a broken face and no blade.
+  const face = Math.max(2, Math.round((lip - under0) * 0.2));
+  const at = (i: number, j: number): number => (i * rings + j) * 3;
+  // Heights of the underside before anything moves: the slope along x is taken from the neighbours.
+  const y = (i: number, j: number): number => pos[at(i, j) + 1]!;
+  for (let i = 0; i <= nx; i++) {
+    const [a, b] = [Math.max(0, i - 2), Math.min(nx, i + 2)];
+    const run = pos[at(b, 0)]! - pos[at(a, 0)]!;
+    let near = lip;
+    for (let j = lip + 1; j < rings; j++) {
+      const n = at(i, j);
+      const z = pos[n + 2]!;
+      while (near > under0 && pos[at(i, near - 1) + 2]! <= z) near--;
+      const steep = Math.min(2.6, Math.hypot(1, (y(b, near) - y(a, near)) / run));
+      const s = Math.min(1, (j - lip) / face);
+      const least = y(i, near) + roof.thick(pos[n]!, z) * steep * Math.sqrt(s * (2 - s));
+      if (pos[n + 1]! < least) pos[n + 1] = least;
+    }
+  }
 }
 
 /**
@@ -455,6 +491,7 @@ function* extrudeSteps(
       }
     }
   }
+  if (opts.roof) thicken(pos, pts, nx, opts.roof);
   for (let i = 0; i < nx; i++) {
     for (let j = 0; j < ny; j++) {
       const a = i * (ny + 1) + j;

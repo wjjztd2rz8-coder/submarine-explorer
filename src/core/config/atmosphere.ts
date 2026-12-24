@@ -167,13 +167,13 @@ export const DEFAULT_WATER: WaterConfig = {
   // Light is a story told downwards: turquoise, blue, then nothing at all. By
   // 200 m the water is black-blue and the boat's lamps own the picture.
   bands: [
-    band('surface', 0, 0x4fc3d6, 0.0042, 0xc6ecf0, 1.15, 2.4, 0.35, 0.35),
-    band('twilight', -20, 0x1b93b4, 0.0046, 0x86cbdc, 0.85, 1.5, 0.7, 0.25),
-    band('twilight', -60, 0x07517a, 0.0046, 0x4695bd, 0.55, 0.65, 0.9, 0.2),
-    band('twilight', -120, 0x02243f, 0.0042, 0x215f8c, 0.32, 0.2, 1, 0.17),
-    band('midnight', -200, 0x010b18, 0.0038, 0x133a5c, 0.2, 0.04, 1, 0.15),
-    band('midnight', -450, 0x000409, 0.0034, 0x0d2b46, 0.1, 0, 1, 0.12),
-    band('abyss', -1000, 0x000206, 0.0032, 0x0b253c, 0.07, 0, 0.9, 0.1),
+    band('surface', 0, 0x4fc3d6, 0.0042, 0xc6ecf0, 0.75, 2.4, 0.35, 0.35),
+    band('twilight', -20, 0x1b93b4, 0.0046, 0x8ccbdb, 0.8, 1.5, 0.7, 0.25),
+    band('twilight', -60, 0x07517a, 0.0046, 0x74cdf6, 0.9, 0.65, 0.9, 0.2),
+    band('twilight', -120, 0x02243f, 0.0042, 0x55b9f0, 0.7, 0.2, 1, 0.17),
+    band('midnight', -200, 0x010b18, 0.0038, 0x439cd9, 0.5, 0.04, 1, 0.15),
+    band('midnight', -450, 0x000409, 0.0034, 0x4299da, 0.3, 0, 1, 0.12),
+    band('abyss', -1000, 0x000206, 0.0032, 0x4aa2e5, 0.2, 0, 0.9, 0.1),
   ],
   causticsStartM: -20,
   causticsEndM: -60,

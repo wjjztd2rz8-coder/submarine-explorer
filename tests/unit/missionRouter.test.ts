@@ -346,6 +346,16 @@ describe('MissionRouter completion timing', () => {
   const click = (element: Element) => element.dispatchEvent(new Event('click'));
   const title = () => control(router.panel.root, 'obj-banner-title').textContent;
 
+  /** The last find asks; the dive goes on until the player picks Surface. */
+  const surfaceWhenAsked = () => {
+    expect(title()).toBe('You found everything here');
+    expect(router.panel.bannerOpen).toBe(true);
+    expect(router.mission.diving).toBe(true);
+    expect(router.debriefOpen).toBe(false);
+    click(control(router.panel.root, 'is-surface'));
+    expect(router.panel.bannerOpen).toBe(false);
+  };
+
   beforeEach(async () => {
     const body = new Element();
     vi.stubGlobal('HTMLElement', Element);
@@ -407,6 +417,20 @@ describe('MissionRouter completion timing', () => {
   afterEach(() => {
     router?.dispose();
     vi.unstubAllGlobals();
+  });
+
+  it('stays down after the last find when the player keeps exploring', () => {
+    scan('primary');
+    scan('optional');
+    advance(router, 3);
+    expect(title()).toBe('You found everything here');
+    click(control(router.panel.root, 'is-keep'));
+    advance(router, 30);
+    expect(router.panel.bannerOpen).toBe(false);
+    expect(router.debriefOpen).toBe(false);
+    expect(router.mission.diving).toBe(true);
+    expect(router.endDive()).toBe(true);
+    expect(router.debrief?.last?.title).toBe('All finds complete');
   });
 
   it('suspends an open completion banner while a reveal is active', () => {
@@ -612,7 +636,7 @@ describe('MissionRouter completion timing', () => {
     }
     expect(router.mission.emitted).toEqual(completedEvents);
     frame(router);
-    expect(router.panel.bannerOpen).toBe(false);
+    surfaceWhenAsked();
     expect(router.debriefOpen).toBe(true);
     expect(router.debrief?.last?.title).toBe('All finds complete');
     expect(events()).toEqual([
@@ -718,7 +742,7 @@ describe('MissionRouter completion timing', () => {
     router.keepExploring();
     bus.emit('scan:complete', { poiId: 'optional', landmarkId: 'reef', firstTime: false });
     advance(router, 3);
-    expect(router.panel.bannerOpen).toBe(false);
+    surfaceWhenAsked();
     expect(router.debriefOpen).toBe(true);
     expect(router.debrief?.last?.title).toBe('All finds complete');
     expect(router.endDive()).toBe(false);
@@ -727,7 +751,7 @@ describe('MissionRouter completion timing', () => {
   });
 
   it.each(['pending', 'open', 'dismissed'] as const)(
-    'opens the debrief from a %s primary banner with the existing delay',
+    'asks again after the last find, from a %s primary banner, with the existing delay',
     (phase) => {
       scan('primary');
       if (phase === 'pending') {
@@ -747,7 +771,7 @@ describe('MissionRouter completion timing', () => {
       pauseAndResume(router);
       expect(router.panel.bannerOpen).toBe(false);
       frame(router);
-      expect(router.panel.bannerOpen).toBe(false);
+      surfaceWhenAsked();
       expect(router.mission.diving).toBe(false);
       expect(router.debriefOpen).toBe(true);
       expect(router.debrief?.last?.title).toBe('All finds complete');
@@ -924,6 +948,7 @@ describe('MissionRouter completion timing', () => {
     frame(router, { resumeFrame: true });
     scan('optional');
     advance(router, 3);
+    surfaceWhenAsked();
     expect(router.debriefOpen).toBe(true);
     const currentKeep = descendants(router.debrief!.root).find(
       (e) => e.dataset.action === 'keep-exploring',

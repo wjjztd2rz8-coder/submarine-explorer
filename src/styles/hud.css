@@ -303,7 +303,8 @@ body:not([data-descent]) .fall .fall-depth {
   gap: 8px;
   margin-top: 8px;
 }
-.obj-banner-btn.is-keep {
+.obj-banner:not(.is-done) .is-keep,
+.obj-banner.is-done .is-surface {
   padding: 0 24px;
   border-radius: 999px;
   background: var(--lamp);

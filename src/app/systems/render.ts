@@ -118,8 +118,8 @@ export const renderSystem: GameSystem = {
   frame: {
     'render.draw': (f, ctx) => {
       const { renderer, scene, rig, post, atmoTier, renderStats, config } = ctx;
-      // The fall's ocean hides the site completely; the descent system draws it.
-      if (ctx.descent.covers) {
+      // The fall's ocean hides the site completely; the descent system draws it. So does an animal close up.
+      if (ctx.descent.covers || ctx.closeUp?.covers) {
         renderStats.calls = renderStats.triangles = 0;
         return;
       }

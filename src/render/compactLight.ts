@@ -107,6 +107,13 @@ vec2 sheen = vec2(-1.04, 1.04) * (min(skin.x * skin.x, exp2(-9.28 * surface.nv))
 
 const LIGHTS = /* glsl */ `
 vec3 geometryPosition = -vViewPosition;
+#if NUM_HEMI_LIGHTS > 0
+// Up, as the eye has it. What stands higher than the eye has less water above it and more of the day.
+vec3 skyward = hemisphereLights[0].direction;
+vec3 day = exp(clamp(dot(skyward, geometryPosition), -110.0, 45.0) * uOptics[0].w * vec3(0.013, 0.009, 0.007));
+#else
+const vec3 day = vec3(1.0);
+#endif
 #if NUM_SPOT_LIGHTS > 0
 {
   // Three sorts spotlights: the one with a shadow, the one with a picture (the caustics), the rest.
@@ -116,7 +123,9 @@ vec3 geometryPosition = -vViewPosition;
     through[0] *= keyShadow();
   #endif
   #if NUM_SPOT_LIGHT_MAPS > 0
-    through[ NUM_SPOT_LIGHT_SHADOWS ] *= causticLight(spotLightMap[0], vSpotLightCoord[ NUM_SPOT_LIGHT_SHADOWS ]).rgb;
+    through[ NUM_SPOT_LIGHT_SHADOWS ] *= causticLight(spotLightMap[0], vSpotLightCoord[ NUM_SPOT_LIGHT_SHADOWS ]).rgb
+      // The web falls straight down: on a wall it would only draw scratches.
+      * smoothstep(0.15, 0.75, dot(surface.n, spotLights[ NUM_SPOT_LIGHT_SHADOWS ].direction));
   #endif
   for (int i = 0; i < NUM_SPOT_LIGHTS; i ++) {
     if (through[i].r + through[i].g + through[i].b <= 0.0) continue;
@@ -140,24 +149,28 @@ for (int i = 0; i < NUM_POINT_LIGHTS; i ++) {
 #endif
 #if NUM_DIR_LIGHTS > 0
 for (int i = 0; i < NUM_DIR_LIGHTS; i ++)
-  shine(directionalLights[i].direction, directionalLights[i].color, surface, reflectedLight);
+  shine(directionalLights[i].direction, directionalLights[i].color * day, surface, reflectedLight);
 #endif
 vec3 irradiance = ambientLightColor;
 #if NUM_HEMI_LIGHTS > 0
-irradiance += mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, 0.5 * dot(surface.n, hemisphereLights[0].direction) + 0.5);
+irradiance += day * mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, 0.5 * dot(surface.n, skyward) + 0.5);
 #endif
 `;
 
 const LIGHTS_END = /* glsl */ `
 // Light the highlight loses to bouncing twice, given back in the surface's own colour.
 reflectedLight.directSpecular *= 1.0 + surface.f0 * (1.0 / (sheen.x + sheen.y) - 1.0);
-reflectedLight.indirectDiffuse += irradiance * RECIPROCAL_PI * surface.body * (1.0 - 0.04 * sheen.x - sheen.y);
+// Under light with no red left in it, colours go and the shape stays.
+vec3 pallid = mix(surface.body, vec3(dot(surface.body, vec3(0.3, 0.5, 0.2))),
+  0.8 * uOptics[0].w * saturate(1.1 - 1.7 * irradiance.r / max(irradiance.b, 1e-4)));
+reflectedLight.indirectDiffuse += irradiance * RECIPROCAL_PI * pallid * (1.0 - 0.04 * sheen.x - sheen.y);
 {
-  // A filmic shoulder on direct light, hue kept: pale sand under a lamp glows, never clips.
+  // A long shoulder on direct light, hue kept: pale sand under a lamp glows and never clips, and what is
+  // twice as bright still looks brighter, so ground and hulls keep their form in the middle of the beam.
   vec3 lit = reflectedLight.directDiffuse + reflectedLight.directSpecular;
   float litPeak = max(lit.r, max(lit.g, lit.b));
   if (uOptics[0].w > 0.0 && litPeak > 0.4) {
-    float litRoll = (0.4 + 0.5 * (1.0 - exp(-(litPeak - 0.4) / 0.5))) / litPeak;
+    float litRoll = (0.4 + 0.5 * (litPeak - 0.4) / (litPeak + 1.6)) / litPeak;
     reflectedLight.directDiffuse *= litRoll;
     reflectedLight.directSpecular *= litRoll;
   }

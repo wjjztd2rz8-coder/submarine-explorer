@@ -406,7 +406,7 @@ if (terrSeen) {
 //~endflow
   // Relief that holds at any distance and in any light: hollows dark, crests pale, one flank of
   // every rise and gully a shade deeper than the other.
-  alb *= (1.0 - 0.3 * cav) * (1.0 + 0.6 * dot(wn.xz, vec2(0.55, 0.83)));
+  alb *= (1.0 - 0.3 * cav) * (1.0 + 0.25 * dot(wn.xz, vec2(0.55, 0.83)));
   alb *= 1.0 + (0.6 + 0.7 * uMottle) * (m0 - 0.5);
   alb *= 1.0 + uMottle * (0.52 * m1 - 0.26 + (m2 - 0.5) * vec3(0.12, 0.2, 0.3));
   float st = smoothstep(0.5, 0.78, m2 * 0.55 + macro * 0.45);

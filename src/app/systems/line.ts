@@ -118,6 +118,7 @@ export function createLineSystem(): GameSystem<ShellContext, { dt: number }> {
         line.follow(ocean.view.camera.position.x);
       },
       'render.draw': (_f, ctx) => {
+        if (ctx.closeUp?.covers) return;
         ocean.render();
         Object.assign(ctx.renderStats, ocean.view.stats);
       },
