@@ -1,0 +1,737 @@
+// Where do a real machine's freezes come from? One dive, in one browser, with every slow frame explained.
+// Usage: node tools/playtest/mac-profile.mjs --browser chromium|firefox|webkit --site titanic
+//   [--from home|direct]   press Dive on the home page (default), or open ?mission=<site>&fps=1
+//   [--url http://127.0.0.1:4971/]  [--play 30]  seconds of play after the fall
+//   [--gl]      time every WebGL call and log first draws, links and uploads (costs a little itself)
+//   [--trace]   Chromium only: a performance trace with the GPU process, summed per slow frame
+//   [--keys]    ping twice and look round during play        [--exe path] an installed browser instead
+//   [--cold]    make every shader new to the driver's cache, as on a player's first visit
+//   [--price]   what each shader costs to link and to draw first, one at a time (use with --cold)
+//   [--exp a,b] sets window.__exp for experiment patches      [--black] sample the canvas every frame
+//   [--steady]  Chromium: cost of a frame at the site's --poi (bow), uncapped, and what each part of it takes
+//   [--headless]  Firefox stops drawing in a covered window; headless it draws, on the same GPU
+//   [--sound-check]  only show that the browser is silent   [--shots]   pictures at points of interest                [--out dir] [--label name]
+// Run without --gl and --trace first: that is the honest count. Then with, to learn the causes.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import * as pw from '@playwright/test';
+import { DIVE_BUTTON, lineReady } from './enter-dive.mjs';
+
+const args = process.argv.slice(2);
+const flag = (k) => args.includes(`--${k}`);
+const opt = (k, d) => (args.includes(`--${k}`) ? args[args.indexOf(`--${k}`) + 1] : d);
+const BROWSER = opt('browser', 'chromium');
+const SITE = opt('site', 'titanic');
+const FROM = opt('from', 'home');
+const URL_ = opt('url', 'http://127.0.0.1:4971/');
+const PLAY_S = +opt('play', '30');
+const OUT = opt('out', '.cache/mac-profile');
+const EXP = opt('exp', '');
+const EXTRA = opt('query', '');
+const LABEL = opt(
+  'label',
+  [BROWSER, SITE, FROM, flag('gl') && 'gl', EXP].filter(Boolean).join('-'),
+);
+mkdirSync(OUT, { recursive: true });
+
+const INIT = ({ gl, exp, black }) => {
+  const w = window;
+  w.__exp = new Set(exp ? exp.split(',') : []);
+  const M = (w.__mp = { frames: [], marks: [], events: [], lum: [], info: {} });
+  const now = () => performance.now();
+  w.__mark = (name) => M.marks.push([now(), name]);
+  let cur = null;
+  const fresh = () => ({ gl: 0, by: {}, raf: 0 });
+  cur = fresh();
+  const phase = () => {
+    const { descent, appState } = document.body?.dataset ?? {};
+    if (descent) {
+      const d = w.__game?.descent;
+      return d && !d.covers ? 'fall-crossfade' : 'fall';
+    }
+    return appState === 'home' ? 'home' : w.__gameReady ? 'play' : 'loading';
+  };
+  const raf = w.requestAnimationFrame.bind(w);
+  const canvasOf = () => document.getElementById('viewport');
+  const tiny = black && new OffscreenCanvas(16, 9).getContext('2d', { willReadFrequently: true });
+  w.requestAnimationFrame = (cb) =>
+    raf((ts) => {
+      const t0 = now();
+      const n0 = cur.draws ?? 0;
+      cb(ts);
+      cur.raf += now() - t0;
+      if (black && (cur.draws ?? 0) > n0 && canvasOf()) {
+        tiny.drawImage(canvasOf(), 0, 0, 16, 9);
+        const d = tiny.getImageData(0, 0, 16, 9).data;
+        let s = 0;
+        for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2];
+        M.lum.push([Math.round(t0), +(s / (16 * 9 * 3)).toFixed(1), phase()]);
+      }
+    });
+  let last = 0;
+  const beat = (ts) => {
+    raf(beat);
+    if (last) {
+      cur.t = last;
+      cur.gap = ts - last;
+      cur.phase = phase();
+      M.frames.push(cur);
+    }
+    cur = fresh();
+    last = ts;
+  };
+  raf(beat);
+  const P = WebGL2RenderingContext.prototype;
+  // Experiment `nowarm`: swallow the one-pixel warm-up draws, so nothing is built before it is seen.
+  if (w.__exp.has('nowarm')) {
+    let [on, dot] = [false, false];
+    const wrap = (k, f) => {
+      const g = P[k];
+      P[k] = function (...a) {
+        if (f(...a) !== false) return g.apply(this, a);
+      };
+    };
+    wrap('enable', (c) => void (c === 3089 && (on = true)));
+    wrap('disable', (c) => void (c === 3089 && (on = false)));
+    wrap('scissor', (_x, _y, a, b) => void (dot = a === 1 && b === 1));
+    for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'])
+      wrap(k, () => !(on && dot));
+  }
+  if (!gl) {
+    if (black)
+      for (const k of [
+        'drawElements',
+        'drawArrays',
+        'drawElementsInstanced',
+        'drawArraysInstanced',
+      ]) {
+        const f = P[k];
+        P[k] = function (...a) {
+          cur.draws = (cur.draws ?? 0) + 1;
+          return f.apply(this, a);
+        };
+      }
+    return;
+  }
+  const add = (k, d) => {
+    cur.gl += d;
+    const e = (cur.by[k] ??= [0, 0]);
+    e[0]++;
+    e[1] += d;
+  };
+  // Enough of the pipeline state to know a draw the driver has not seen before.
+  let ids = 0;
+  const id = new WeakMap();
+  const idOf = (o) => (o ? (id.get(o) ?? (id.set(o, ++ids), ids)) : 0);
+  const S = { prog: null, fb: null, rb: null, vao: null, en: new Set(), blend: '', mask: '' };
+  const layouts = new Map();
+  const names = new WeakMap();
+  const fbKind = new Map([[0, 'canvas']]);
+  const seen = { program: new Set(), state: new Set() };
+  const layout = () => layouts.get(idOf(S.vao)) ?? '';
+  const size = (v) =>
+    v?.byteLength ?? (v?.width ? v.width * v.height * 4 : typeof v === 'number' ? v : 0);
+  const event = (kind, what, ms, bytes) =>
+    M.events.push([+now().toFixed(1), kind, what, +ms.toFixed(2), bytes ?? 0]);
+  const before = {
+    useProgram: (_g, a) => (S.prog = a[0]),
+    bindFramebuffer: (g, a) => a[0] !== g.READ_FRAMEBUFFER && (S.fb = a[1]),
+    bindRenderbuffer: (_g, a) => (S.rb = a[1]),
+    bindVertexArray: (_g, a) => (S.vao = a[0]),
+    enable: (_g, a) => S.en.add(a[0]),
+    disable: (_g, a) => S.en.delete(a[0]),
+    blendFuncSeparate: (_g, a) => (S.blend = a.join()),
+    blendFunc: (_g, a) => (S.blend = a.join()),
+    colorMask: (_g, a) => (S.mask = a.join()),
+    vertexAttribPointer: (_g, a) => layouts.set(idOf(S.vao), layout() + a.join() + ';'),
+    vertexAttribDivisor: (_g, a) => layouts.set(idOf(S.vao), layout() + 'd' + a.join() + ';'),
+    renderbufferStorageMultisample: (_g, a) => fbKind.set(idOf(S.fb), `ms${a[1]}:${a[2]}`),
+    framebufferTexture2D: (_g, a) =>
+      fbKind.set(idOf(S.fb), (fbKind.get(idOf(S.fb)) ?? '') + 'tex' + a[1]),
+  };
+  const skip = new Set(['getExtension', 'getContextAttributes', 'isContextLost']);
+  for (const k of Object.getOwnPropertyNames(P)) {
+    const d = Object.getOwnPropertyDescriptor(P, k);
+    if (typeof d.value !== 'function' || k === 'constructor' || skip.has(k)) continue;
+    const f = d.value;
+    const pre = before[k];
+    const isDraw = /^draw(Elements|Arrays|Range)/.test(k);
+    const isLink = k === 'linkProgram';
+    const isUpload =
+      /^(tex(Sub)?Image|compressedTex|texStorage|buffer(Sub)?Data|generateMipmap|renderbufferStorage)/.test(
+        k,
+      );
+    const isSync =
+      /^(readPixels|finish|clientWaitSync|getSyncParameter|getProgram|getShader|getError|getActive|getUniformLocation|getBufferSubData|checkFramebuffer)/.test(
+        k,
+      );
+    P[k] = function (...a) {
+      pre?.(this, a);
+      let first = null;
+      if (isDraw) {
+        const p = idOf(S.prog);
+        const cap = [3042, 2884, 2929, 2960].map((c) => +S.en.has(c)).join('');
+        const st = [
+          p,
+          fbKind.get(idOf(S.fb)) ?? idOf(S.fb),
+          cap,
+          S.en.has(3042) ? S.blend : '',
+          S.mask,
+          layout(),
+        ].join('|');
+        if (!seen.program.has(p)) (seen.program.add(p), (first = 'firstProgram'));
+        else if (!seen.state.has(st)) first = 'firstState';
+        seen.state.add(st);
+      }
+      const t = now();
+      const r = f.apply(this, a);
+      const ms = now() - t;
+      add(isDraw ? 'draw' : k, ms);
+      if (first) event(first, names.get(S.prog) ?? '?', ms);
+      else if (isLink) {
+        let nm = '?';
+        try {
+          const src = this.getShaderSource(this.getAttachedShaders(a[0])[1]) ?? '';
+          nm = ((src.match(/#define SHADER_NAME (\w+)/) ?? [])[1] ?? '') + ` L${src.length}`;
+        } catch {}
+        names.set(a[0], nm);
+        event('link', nm, ms);
+      } else if (isUpload) {
+        const bytes = k.startsWith('buffer') ? size(a[1]) : size(a.at(-1)) || size(a.at(-2));
+        if (ms > 1 || bytes > 1e6) event(k, k.startsWith('renderb') ? a.join() : '', ms, bytes);
+      } else if ((isSync && ms > 1) || ms > 4) event(k, '', ms);
+      return r;
+    };
+  }
+};
+
+/** Somebody is using this machine: no test browser may make a sound. Flags where there are any, and this everywhere. */
+const SILENCE = () => {
+  const connect = AudioNode.prototype.connect;
+  const mutes = new WeakMap();
+  const heard = (window.__heard = []);
+  AudioNode.prototype.connect = function (to, ...rest) {
+    if (!(to instanceof AudioDestinationNode)) return connect.call(this, to, ...rest);
+    const { context } = this;
+    let mute = mutes.get(context);
+    if (!mute) {
+      mute = context.createGain();
+      mute.gain.value = 0;
+      Object.defineProperty(mute, 'gain', { value: { value: 0 } });
+      connect.call(mute, context.destination);
+      mutes.set(context, mute);
+      if (!(context instanceof OfflineAudioContext)) {
+        const [before, after] = [context.createAnalyser(), context.createAnalyser()];
+        connect.call(mute, after);
+        heard.push({ context, before, after });
+      }
+    }
+    const tap = heard.find((h) => h.context === context);
+    if (tap) connect.call(this, tap.before);
+    connect.call(this, mute, ...rest.slice(0, 1));
+    return to;
+  };
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    this.muted = true;
+    this.volume = 0;
+    return play.call(this);
+  };
+  window.__peaks = () =>
+    heard.map(({ context, before, after }) => {
+      const peak = (node) => {
+        const d = new Float32Array(node.fftSize);
+        node.getFloatTimeDomainData(d);
+        return +d.reduce((m, v) => Math.max(m, Math.abs(v)), 0).toFixed(5);
+      };
+      return { state: context.state, played: peak(before), reachesSpeaker: peak(after) };
+    });
+};
+
+const CHROMIUM_ARGS = [
+  '--mute-audio',
+  // Off the display's clock, frames come as fast as they can be made: their length is their cost.
+  ...(flag('steady') ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : []),
+  ...(opt('angle') ? [`--use-angle=${opt('angle')}`] : []),
+];
+/** macOS naps an app nobody has touched for 30 s, down to some 10 fps: ask it not to, for this process only. */
+const awake = () => {
+  const file = resolve(OUT, 'webkit-awake.sh');
+  const real = pw.webkit.executablePath();
+  writeFileSync(file, `#!/bin/bash\nexec '${real}' "$@" -NSAppSleepDisabled YES\n`, {
+    mode: 0o755,
+  });
+  return file;
+};
+const launch = {
+  ...(BROWSER === 'webkit' && process.platform === 'darwin' ? { executablePath: awake() } : {}),
+  headless: flag('headless'),
+  ...(opt('exe') ? { executablePath: opt('exe') } : {}),
+  // An ordinary Firefox speaks WebDriver BiDi, not Playwright's own protocol.
+  ...(opt('exe') && BROWSER === 'firefox' ? { channel: 'moz-firefox' } : {}),
+  ...(BROWSER === 'chromium' ? { args: CHROMIUM_ARGS } : {}),
+  ...(BROWSER === 'firefox'
+    ? {
+        firefoxUserPrefs: {
+          'media.volume_scale': '0.0',
+          // Draw at full rate also when somebody else's window is in front.
+          'layout.testing.top-level-always-active': true,
+          'layout.throttled_frame_rate': 60,
+        },
+      }
+    : {}),
+};
+const browser = await pw[BROWSER].launch(launch);
+const context = await browser.newContext({
+  viewport: { width: 1440, height: 900 },
+  deviceScaleFactor: 2,
+});
+if (flag('cold'))
+  await context.addInitScript(() => {
+    // Metal keeps built shaders per application, outside the browser profile. A constant no run has
+    // used before, in code the compiler cannot drop, gives each shader a new key; it changes no pixel.
+    const nonce = (1e6 + Math.random() * 1e6).toFixed(3);
+    const P = WebGL2RenderingContext.prototype;
+    const source = P.shaderSource;
+    const kinds = new WeakMap();
+    const create = P.createShader;
+    P.createShader = function (t) {
+      const s = create.call(this, t);
+      kinds.set(s, t);
+      return s;
+    };
+    P.shaderSource = function (s, text) {
+      const end = text.lastIndexOf('}');
+      const out = text.match(/out (?:highp |mediump )?vec4 (\w+)/)?.[1];
+      const extra =
+        kinds.get(s) === this.VERTEX_SHADER
+          ? `gl_Position.x += gl_Position.w > ${nonce}e9 ? 1.0 : 0.0;`
+          : out && `${out}.r += gl_FragCoord.x < -${nonce} ? 1.0 : 0.0;`;
+      source.call(this, s, extra ? `${text.slice(0, end)}${extra}\n}` : text);
+    };
+  });
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+await context.addInitScript(SILENCE);
+await page.addInitScript(INIT, { gl: flag('gl'), exp: EXP, black: flag('black') });
+await page.addInitScript((id) => {
+  localStorage.getItem('subexplorer.lastSite.v1') ??
+    localStorage.setItem('subexplorer.lastSite.v1', JSON.stringify({ missionId: id }));
+}, SITE);
+const shot = (n) => flag('shots') && page.screenshot({ path: `${OUT}/${LABEL}-${n}.png` });
+if (flag('price'))
+  await page.addInitScript(() => {
+    // getError waits for every command sent before it, so two of them round a call time that call alone.
+    const P = WebGL2RenderingContext.prototype;
+    const { linkProgram, useProgram, getError, getProgramParameter } = P;
+    const list = (window.__price = []);
+    const of = new WeakMap();
+    let program = null;
+    P.linkProgram = function (p) {
+      const src = this.getShaderSource(this.getAttachedShaders(p)[1]) ?? '';
+      const item = {
+        name: src.match(/#define SHADER_NAME (\w+)/)?.[1] ?? '?',
+        size: src.length,
+        lit: /RE_Direct/.test(src),
+        firstMs: [],
+      };
+      getError.call(this);
+      const t = performance.now();
+      linkProgram.call(this, p);
+      getProgramParameter.call(this, p, this.LINK_STATUS);
+      item.linkMs = performance.now() - t;
+      of.set(p, item);
+      list.push(item);
+    };
+    P.useProgram = function (p) {
+      program = of.get(p) ?? null;
+      return useProgram.call(this, p);
+    };
+    for (const k of [
+      'drawElements',
+      'drawArrays',
+      'drawElementsInstanced',
+      'drawArraysInstanced',
+    ]) {
+      const f = P[k];
+      P[k] = function (...a) {
+        // The first few draws with each: a second pipeline (other target, layout) shows as another high one.
+        if (!program || program.firstMs.length >= 6) return f.apply(this, a);
+        getError.call(this);
+        const t = performance.now();
+        f.apply(this, a);
+        getError.call(this);
+        program.firstMs.push(performance.now() - t);
+      };
+    }
+  });
+let cdp;
+if (flag('steady')) {
+  await steady();
+  await browser.close();
+  process.exit(0);
+}
+let traceEvents = [];
+try {
+  if (FROM === 'home') {
+    await page.goto(`${URL_}?fps=1${EXTRA}`);
+    await lineReady(page);
+    await page.waitForTimeout(3000);
+  }
+  if (flag('trace')) {
+    cdp = await browser.newBrowserCDPSession();
+    cdp.on('Tracing.dataCollected', (e) => (traceEvents = traceEvents.concat(e.value)));
+    await cdp.send('Tracing.start', {
+      transferMode: 'ReportEvents',
+      traceConfig: {
+        recordMode: 'recordAsMuchAsPossible',
+        includedCategories: [
+          'gpu',
+          'disabled-by-default-gpu.service',
+          'disabled-by-default-gpu',
+          'toplevel',
+          'devtools.timeline',
+          'blink.user_timing',
+          'v8',
+          'disabled-by-default-v8.gc',
+          'disabled-by-default-v8.cpu_profiler',
+          'viz',
+          'gpu.angle',
+          'disabled-by-default-gpu.angle',
+        ],
+      },
+    });
+  }
+  if (FROM === 'home') {
+    // The dive the Line suggests is the site asked for: see the seeded last site.
+    await page.evaluate(() => {
+      window.__mp.click = performance.now();
+      window.__mark('click');
+      performance.mark('click');
+    });
+    await page.locator(DIVE_BUTTON).evaluate((b) => b.click());
+  } else {
+    await page.goto(`${URL_}?mission=${SITE}&fps=1${EXTRA}`, { waitUntil: 'commit' });
+    await page.evaluate(() => (window.__mp.click = 0));
+  }
+  await page.waitForFunction(() => document.body.dataset.descent === 'true', null, {
+    timeout: 60000,
+  });
+  if (flag('sound-check')) {
+    await page.waitForTimeout(4000);
+    const peaks = [];
+    for (let i = 0; i < 12; i++) {
+      peaks.push(await page.evaluate(() => window.__peaks()));
+      await page.waitForTimeout(150);
+    }
+    const top = (k) => Math.max(0, ...peaks.flat().map((p) => p[k]));
+    console.log(
+      BROWSER,
+      `sound: game plays ${top('played')}, reaches the speaker ${top('reachesSpeaker')}`,
+      peaks
+        .at(-1)
+        .map((p) => p.state)
+        .join(),
+    );
+    throw null;
+  }
+  await page.waitForFunction(
+    () => window.__gameReady && window.__game?.sub && !document.body.dataset.descent,
+    null,
+    { timeout: 120000 },
+  );
+  await page.evaluate(
+    () => (
+      (window.__mp.control = performance.now()),
+      window.__mark('control'),
+      performance.mark('control')
+    ),
+  );
+  if (flag('price')) {
+    const list = await page.evaluate(() => window.__price);
+    writeFileSync(`${OUT}/${LABEL}.json`, JSON.stringify(list));
+    const mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1] ?? 0;
+    for (const lit of [true, false]) {
+      const l = list.filter((x) => x.lit === lit);
+      const first = l.map((x) => x.firstMs[0] ?? 0);
+      const link = l.map((x) => x.linkMs);
+      console.log(
+        `${LABEL} ${lit ? 'lit' : 'other'} shaders ${l.length}: link median ${mid(link).toFixed(0)} worst ${Math.max(...link).toFixed(0)}; first draw median ${mid(first).toFixed(0)} worst ${Math.max(...first).toFixed(0)}; all ${[...link, ...first].reduce((a, b) => a + b, 0).toFixed(0)} ms`,
+      );
+    }
+    for (const x of [...list]
+      .sort((a, b) => (b.firstMs[0] ?? 0) - (a.firstMs[0] ?? 0))
+      .slice(0, 12))
+      console.log(
+        `  ${x.name} ${(x.size / 1000).toFixed(0)} kB link ${x.linkMs.toFixed(0)} draws ${x.firstMs.map((m) => m.toFixed(0)).join(' ')}`,
+      );
+    throw null;
+  }
+  await shot('arrival');
+  if (flag('keys')) {
+    const mark = (n) => page.evaluate((m) => window.__mark(m), n);
+    await page.waitForTimeout(6000);
+    for (let i = 0; i < 2; i++) {
+      await mark('ping');
+      await page.keyboard.press('KeyE');
+      await page.waitForTimeout(5000);
+    }
+    await mark('look');
+    await page.mouse.move(720, 450);
+    await page.mouse.down();
+    for (let i = 0; i < 120; i++)
+      await page.mouse.move(720 + 500 * Math.sin(i / 19), 450 + 60 * Math.sin(i / 11));
+    await page.mouse.up();
+    await mark('look end');
+    await page.waitForTimeout(Math.max(0, PLAY_S - 24) * 1000);
+  } else await page.waitForTimeout(PLAY_S * 1000);
+  await shot('end');
+  const data = await page.evaluate(() => {
+    const M = window.__mp;
+    const gl = document.getElementById('viewport').getContext('webgl2');
+    const x = gl.getExtension('WEBGL_debug_renderer_info');
+    M.info.renderer = gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+    M.info.parallel = !!gl.getExtension('KHR_parallel_shader_compile');
+    M.info.dpr = devicePixelRatio;
+    M.info.isolated = crossOriginIsolated;
+    M.info.sound = window.__peaks();
+    const p = window.__game.perf;
+    M.info.perf = p && {
+      tier: p.tier,
+      ratio: p.pixelRatio,
+      max: p.maxPixelRatio,
+      draws: p.drawCalls,
+      tris: p.triangles,
+      frameMs: p.frameMs,
+    };
+    M.info.readout = document.querySelector('.fps-readout')?.textContent;
+    M.info.site = window.__game.meta?.id ?? location.search;
+    M.info.net = performance
+      .getEntriesByType('resource')
+      .map((r) => [
+        Math.round(r.startTime),
+        Math.round(r.duration),
+        r.transferSize,
+        r.name.split('/').slice(-3).join('/'),
+      ]);
+    return M;
+  });
+  data.errors = errors;
+  if (cdp) {
+    const done = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
+    await cdp.send('Tracing.end');
+    await done;
+    writeFileSync(`${OUT}/${LABEL}-trace.json`, JSON.stringify(traceEvents));
+  }
+  writeFileSync(`${OUT}/${LABEL}.json`, JSON.stringify(data));
+  report(data);
+} catch (e) {
+  if (e) throw e;
+} finally {
+  await browser.close();
+}
+
+function report(d) {
+  const from = d.click ?? 0;
+  const fr = d.frames.filter((f) => f.t + f.gap >= from);
+  console.log(`== ${LABEL} == ${d.info.renderer} parallel=${d.info.parallel} dpr=${d.info.dpr}`);
+  console.log(`${d.info.site} | ${JSON.stringify(d.info.perf)}`);
+  console.log(`sound ${JSON.stringify(d.info.sound)}`);
+  console.log(`readout: ${d.info.readout}`);
+  console.log(
+    `click to control ${((d.control - from) / 1000).toFixed(1)} s; errors ${d.errors.length} ${d.errors.slice(0, 2).join(' | ')}`,
+  );
+  for (const ph of ['loading', 'fall', 'fall-crossfade', 'play']) {
+    const p = fr.filter((f) => f.phase === ph).map((f) => f.gap);
+    if (!p.length) continue;
+    const s = [...p].sort((a, b) => a - b);
+    const lost = p.reduce((a, g) => a + (g > 25 ? g - 16.7 : 0), 0);
+    console.log(
+      `${ph.padEnd(15)} n=${p.length} p50=${s[s.length >> 1].toFixed(1)} p95=${s[Math.floor(s.length * 0.95)].toFixed(1)} max=${s.at(-1).toFixed(0)} >25:${p.filter((g) => g > 25).length} >50:${p.filter((g) => g > 50).length} lost=${lost.toFixed(0)}ms`,
+    );
+  }
+  const slow = fr.filter((f) => f.gap > (flag('gl') ? 25 : 33));
+  for (const f of slow.slice(0, 70)) {
+    const a = f.t;
+    const b = f.t + f.gap;
+    const mark = d.marks.filter((m) => m[0] <= b).at(-1)?.[1] ?? '';
+    const by = Object.entries(f.by)
+      .filter(([, v]) => v[1] > 1)
+      .sort((x, y) => y[1][1] - x[1][1])
+      .slice(0, 4)
+      .map(([k, v]) => `${k}x${v[0]}=${v[1].toFixed(0)}`)
+      .join(' ');
+    const ev = d.events
+      .filter((e) => e[0] >= a - 2 && e[0] <= b + 2)
+      .slice(0, 7)
+      .map((e) => `${e[1]}(${e[2]}${e[4] ? ' ' + (e[4] / 1e6).toFixed(1) + 'MB' : ''} ${e[3]}ms)`)
+      .join(' ');
+    console.log(
+      `${((a - from) / 1000).toFixed(2).padStart(6)}s ${f.gap.toFixed(0).padStart(4)}ms ${f.phase} raf=${f.raf.toFixed(0)} gl=${f.gl.toFixed(0)} [${mark}] ${by} ${ev}`,
+    );
+  }
+}
+
+/** Frames off the display's clock: whole, under a ping, looking round, and with one part left out at a time. */
+async function steady() {
+  await page.addInitScript(() => {
+    const P = WebGL2RenderingContext.prototype;
+    const kinds = new WeakMap();
+    let program = null;
+    window.__skip = new Set();
+    const link = P.linkProgram;
+    P.linkProgram = function (p) {
+      const src = this.getAttachedShaders(p)
+        .map((s) => this.getShaderSource(s) ?? '')
+        .join('');
+      const has = (t) => src.includes(t);
+      kinds.set(
+        p,
+        has('uMurk')
+          ? 'light'
+          : has('uKnee') || has('uTexel') || has('uDir')
+            ? 'bloom'
+            : has('uRayStrength')
+              ? 'composite'
+              : has('tCloud')
+                ? 'cloud'
+                : 'scene',
+      );
+      return link.call(this, p);
+    };
+    const use = P.useProgram;
+    P.useProgram = function (p) {
+      program = p;
+      return use.call(this, p);
+    };
+    for (const k of [
+      'drawElements',
+      'drawArrays',
+      'drawElementsInstanced',
+      'drawArraysInstanced',
+    ]) {
+      const f = P[k];
+      P[k] = function (...a) {
+        if (!window.__skip.has(kinds.get(program))) f.apply(this, a);
+      };
+    }
+  });
+  const poi = opt('poi', 'bow');
+  await page.goto(`${URL_}?mission=${SITE}&poi=${poi}&dynres=0${EXTRA}`);
+  if (opt('sample')) {
+    // macOS `sample`: what the browser's GPU process was doing, for so many seconds from 3 s into the fall.
+    await page.waitForTimeout(3000);
+    const { execFileSync, spawn } = await import('node:child_process');
+    const like = { chromium: 'type=gpu-process', firefox: 'gpu-helper', webkit: 'WebKit.GPU' }[
+      BROWSER
+    ];
+    const root = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '';
+    const line = execFileSync('ps', ['axo', 'pid,command'], { encoding: 'utf8', maxBuffer: 1e8 })
+      .split('\n')
+      .find(
+        (l) =>
+          l.includes(like) &&
+          (l.includes(root) || (opt('exe') && l.includes(opt('exe').split('.app')[0]))),
+      );
+    if (line)
+      spawn(
+        'sample',
+        [line.trim().split(' ')[0], opt('sample'), '1', '-file', `${OUT}/${LABEL}-stacks.txt`],
+        { stdio: 'ignore' },
+      );
+    else console.log('no GPU process found to sample');
+  }
+  await page.waitForFunction(() => window.__gameReady && window.__game?.sub, null, {
+    timeout: 60000,
+  });
+  await page.waitForTimeout(9000);
+  const cost = async (name, ms = 2500) => {
+    const r = await page.evaluate(
+      (ms) =>
+        new Promise((done) => {
+          const t0 = performance.now();
+          let last = t0;
+          const g = [];
+          const f = () => {
+            const t = performance.now();
+            g.push(t - last);
+            last = t;
+            if (t - t0 < ms) requestAnimationFrame(f);
+            else
+              done({
+                mean: (t - t0) / g.length,
+                p95: g.sort((a, b) => a - b)[Math.floor(g.length * 0.95)],
+              });
+          };
+          requestAnimationFrame(f);
+        }),
+      ms,
+    );
+    console.log(`${name.padEnd(28)} ${r.mean.toFixed(2)} ms a frame, p95 ${r.p95.toFixed(1)}`);
+    return r.mean;
+  };
+  const info = await page.evaluate(() => {
+    const { perf, renderer } = window.__game;
+    return `${perf.tier} ratio ${perf.pixelRatio} canvas ${renderer.domElement.width}x${renderer.domElement.height} draws ${perf.drawCalls} tris ${perf.triangles} attrs ${JSON.stringify(renderer.getContext().getContextAttributes())}`;
+  });
+  console.log(`== steady ${LABEL} ${SITE}/${poi} == ${info}`);
+  await cost('quiet');
+  await page.keyboard.press('KeyE');
+  await cost('ping', 2500);
+  await page.waitForTimeout(6000);
+  await page.mouse.move(400, 450);
+  await page.mouse.down();
+  const turning = cost('looking round', 2500);
+  for (let i = 0; i < 60; i++) await page.mouse.move(400 + i * 12, 450 + 30 * Math.sin(i / 9));
+  await turning;
+  await page.mouse.up();
+  await page.waitForTimeout(2500);
+  await cost('quiet again');
+  const without = async (name, on, off) => {
+    await page.evaluate(on);
+    await page.waitForTimeout(250);
+    await cost(`  without ${name}`, 1500);
+    await page.evaluate(off);
+  };
+  const skip = (k) => [`window.__skip.add('${k}')`, `window.__skip.delete('${k}')`];
+  for (const k of ['light', 'bloom', 'composite', 'scene'])
+    await without(
+      { light: 'light shafts pass', composite: 'last pass', scene: 'the whole scene' }[k] ?? k,
+      ...skip(k),
+    );
+  await without(
+    'shadow redraw',
+    () => {
+      const key = window.__game.scene.getObjectByName('lampKey');
+      Object.defineProperty(key.shadow, 'needsUpdate', {
+        get: () => false,
+        set() {},
+        configurable: true,
+      });
+    },
+    () => delete window.__game.scene.getObjectByName('lampKey').shadow.needsUpdate,
+  );
+  const names = await page.evaluate(() => {
+    const top = window.__game.scene.children.filter((o) => {
+      let n = 0;
+      o.visible && o.traverseVisible((c) => (n += c.isMesh || c.isPoints ? 1 : 0));
+      return n;
+    });
+    window.__top = top;
+    return top.map((o, i) => o.name || `${o.type}#${i}`);
+  });
+  for (let i = 0; i < names.length; i++)
+    await without(
+      names[i],
+      `(window.__m = __top[${i}].layers, __top[${i}].traverse((o) => { o.__l = o.layers.mask; o.layers.mask = 0; }))`,
+      `__top[${i}].traverse((o) => { o.layers.mask = o.__l; })`,
+    );
+  await without(
+    'half the pixels',
+    '(__r = __game.renderer, __p = __r.getPixelRatio(), __r.setPixelRatio(__p / Math.SQRT2), dispatchEvent(new Event("resize")))',
+    '(__r.setPixelRatio(__p), dispatchEvent(new Event("resize")))',
+  );
+  await cost('quiet at the end');
+}
