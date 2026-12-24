@@ -265,3 +265,5 @@ Screenshots: `.cache/winter/owner-1224/` in the main checkout. Finish by Dec 26.
 **W23 Surfaces** (Opus 5.6, after W19): from afar, above all under a ping, ground and wrecks look flat and repeated; Titanic's china and bottles lie too neatly and too clean.
 
 Liked: E controls, the closing picture, surfaces up close, the Start button is acceptable.
+
+- W19 part 1 (black flash: resolution steps no longer clear the canvas) published after gate16 (Titanic, Blue Hole, Titanic touch; 0 errors). Running: W19, W20, W21, W22; then W23.
