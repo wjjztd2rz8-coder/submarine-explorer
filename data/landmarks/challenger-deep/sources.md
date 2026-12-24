@@ -196,3 +196,9 @@ became route contacts: `cd-kairei-position` (11.371, 142.593; Nakanishi and Hash
 Kairei 1998/99, as listed by Stewart & Jamieson 2019), where this tile reads about 10,919 m, and
 `cd-published-coordinate` (11.3733, 142.5917; the GEBCO Gazetteer coordinate), restored from the
 D3 audit.
+
+## W21 copy and fact-check update (2026-12-24)
+
+- Added Chiba et al. 2018 (`https://sdgresources.relx.com/index%2Ephp/articles/human-footprint-abyss-30-year-records-deep-sea-plastic-debris`) for the single-use plastic bag documented at 10,898 m in the Mariana Trench.
+- Added the 1885 _Voyage of H.M.S. Challenger_ Narrative (`https://archimer.ifremer.fr/doc/00000/4750`) and Cornell Library exhibition (`https://exhibits.library.cornell.edu/challenging-the-deep/feature/the-challenger-deep`) for the 56 lb cast-iron Baillie sounding sinkers detached on impact.
+- Added Scripps / Live Science (`https://www.livescience.com/23387-mariana-trench.html`) for holothurians (sea cucumbers), amphipods and xenophyophores as the three most common visible organisms on the Mariana Trench floor.

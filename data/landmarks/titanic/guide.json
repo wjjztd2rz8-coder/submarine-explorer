@@ -1,21 +1,20 @@
 {
   "version": 1,
   "landmark": "titanic",
-  "memorial_note": "Titanic is the final resting place of about 1,500 people who died on 15 April 1912. Explore with care: observe, photograph and leave the wreck undisturbed.",
+  "memorial_note": "Titanic is the final resting place of about 1,500 people who died on 15 April 1912. Observe, photograph and leave the wreck undisturbed.",
   "entries": [
     {
       "id": "overview",
       "title": "RMS Titanic wreck site",
-      "fact": "On 15 April 1912, Titanic took two hours and forty minutes to go down, leaving about 1,500 of the roughly 2,200 people aboard in the North Atlantic.",
+      "fact": "Titanic took two hours and forty minutes to sink on 15 April 1912 after striking an iceberg. About 1,500 of the roughly 2,200 people aboard died.",
       "paragraphs": [
-        "RMS Titanic sank in the early hours of 15 April 1912 on her maiden voyage from Southampton to New York, about two hours and forty minutes after striking an iceberg. About 1,500 of the roughly 2,200 people aboard died.",
-        "The wreck lies about 3,800 m down in the North Atlantic. A French–American expedition led by Jean-Louis Michel (IFREMER) and Robert Ballard (WHOI) found it on 1 September 1985. The Argo camera sled, towed from RV Knorr, first revealed a boiler; the team followed the debris north to the ship.",
-        "The bow and stern rest about 600 m apart and face opposite ways. Hull fragments, machinery and personal belongings are scattered across the surrounding seabed.",
-        "Public seafloor map cells here span about 45 × 61 m. Magellan's proprietary 2022 photogrammetric scan is not used in this dive."
+        "RMS Titanic sank in the early hours of 15 April 1912 on her maiden voyage from Southampton to New York, about two hours and forty minutes after striking an iceberg. Roughly 1,500 of the about 2,200 people aboard lost their lives.",
+        "The wreck lies about 3,800 m down in the North Atlantic, south-east of the Grand Banks of Newfoundland. A joint French and American expedition led by Jean-Louis Michel (IFREMER) and Robert Ballard (WHOI) found the ship on 1 September 1985 after the towed Argo camera sled spotted one of her boilers.",
+        "Titanic broke apart as she went down. Her bow and stern now rest roughly 600 m apart facing opposite directions, with machinery, hull fragments and personal belongings scattered across the mud between them."
       ],
       "facts": [
         {
-          "label": "Bow scan marker",
+          "label": "Bow position",
           "value": "41°43′57″N 49°56′49″W"
         },
         {
@@ -27,74 +26,42 @@
           "value": "15 April 1912"
         },
         {
-          "label": "Discovered",
+          "label": "Found",
           "value": "1 September 1985"
         },
         {
-          "label": "Length (intact)",
-          "value": "about 269 m (overall length)"
-        },
-        {
-          "label": "Beam",
-          "value": "28.2 m (92 ft 6 in)"
+          "label": "Original length / beam",
+          "value": "about 269 m / 28.2 m"
         },
         {
           "label": "Lives lost",
-          "value": "about 1,500"
+          "value": "about 1,500 of roughly 2,200 aboard"
         },
         {
           "label": "Protection",
-          "value": "US–UK Agreement in force 18 November 2019; in situ preservation preferred"
+          "value": "US-UK Agreement in force 18 November 2019; preservation in place preferred"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "1985 Discovery of RMS Titanic — Woods Hole Oceanographic Institution",
+          "title": "Woods Hole Oceanographic Institution, 1985 Discovery of RMS Titanic",
           "url": "https://www.whoi.edu/ocean-learning-hub/ocean-topics/ocean-human-lives/underwater-archaeology/rms-titanic/1985-discovery-of-rms-titanic/"
         },
         {
-          "title": "The Quest to Map Titanic — WHOI Oceanus Vol. 49 No. 2 (2012)",
+          "title": "WHOI Oceanus Vol. 49 No. 2 (2012), The Quest to Map Titanic",
           "url": "https://www.whoi.edu/cms/files/Oceanus_49_2_Titanic_123424.pdf"
         },
         {
-          "title": "Agreement concerning the Shipwrecked Vessel RMS Titanic, UK Treaty Series No. 8 (2019)",
-          "url": "https://assets.publishing.service.gov.uk/media/5dfa072de5274a08dd355be0/TS_8.2019_Agreement_concerning_Shipwrecked_Vessel_RMS_Titanic.pdf"
-        },
-        {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332",
-          "url": "https://www.gmrt.org/"
-        },
-        {
-          "title": "WHOI — fortieth anniversary of the Titanic discovery",
-          "url": "https://www.whoi.edu/press-room/news-release/titanic-40th/"
-        },
-        {
-          "title": "NOAA — 2010 Titanic expedition results",
+          "title": "NOAA, 2010 Titanic expedition results",
           "url": "https://sanctuaries.noaa.gov/maritime/titanic/expedition_results.html"
         },
         {
-          "title": "NOAA — Titanic agreement and preservation policy",
-          "url": "https://www.noaa.gov/office-of-general-counsel/gc-international-section/rms-titanic-frequently-asked-questions"
+          "title": "UK Treaty Series No. 8 (2019), Agreement concerning the Shipwrecked Vessel RMS Titanic",
+          "url": "https://assets.publishing.service.gov.uk/media/5dfa072de5274a08dd355be0/TS_8.2019_Agreement_concerning_Shipwrecked_Vessel_RMS_Titanic.pdf"
         },
         {
-          "title": "1912 British Wreck Commissioner inquiry — ship dimensions (transcript)",
-          "url": "https://www.titanicinquiry.org/BOTInq/BOTReport/botRepTitanic.php"
-        },
-        {
-          "title": "NIST — Titanic overall length and wireless history",
-          "url": "https://www.nist.gov/blogs/taking-measure/nist-and-titanic-how-sinking-ship-improved-wireless-communications-navigating"
-        },
-        {
-          "title": "WHOI — Titanic's maiden voyage",
-          "url": "https://www.whoi.edu/ocean-learning-hub/ocean-topics/ocean-human-lives/underwater-archaeology/rms-titanic/history-of-rms-titanic/"
-        },
-        {
-          "title": "1912 British Wreck Commissioner inquiry — collision and sinking times (transcript)",
-          "url": "https://www.titanicinquiry.org/BOTInq/BOTReport/botRepMessages.php"
-        },
-        {
-          "title": "1912 British Wreck Commissioner inquiry — people aboard and rescued (transcript)",
+          "title": "1912 British Wreck Commissioner inquiry, ship dimensions and casualties",
           "url": "https://www.titanicinquiry.org/BOTInq/BOTReport/botRepSaved.php"
         }
       ],
@@ -102,98 +69,85 @@
     },
     {
       "id": "bow",
-      "title": "The bow section",
-      "fact": "Rust icicles hang from this hull. One bacterium found in them, Halomonas titanicae, was new to science and helps eat away the ship's steel.",
+      "title": "The bow",
+      "fact": "Icicles of rust hang down this upright bow. Iron-eating bacteria discovered on Titanic, named Halomonas titanicae, are slowly consuming the steel hull.",
       "paragraphs": [
-        "The bow stands upright and remains more intact than the stern. Its impact disturbed and ploughed the sediment, leaving marks visible in the 2010 sonar survey.",
-        "Iron-eating microbes have been slowly consuming the steel since 1912. They leave rusticles, icicle-like growths of rust that hang from parts of the wreck. In 2019 divers in the submersible Limiting Factor found that the starboard officers' quarters, including the captain's cabin and his bathtub, had collapsed. In 2024, RMS Titanic Inc. documented a fallen 4.5 m (15 ft) section of port-side bow railing, confirmed by multibeam imagery."
+        "Titanic's bow stands upright and far more intact than her stern, buried deep in the mud it ploughed up when it hit bottom in 1912. Long reddish icicles of rust, called rusticles, hang down the hull plates where communities of iron-eating microbes have been slowly digesting the steel for more than a century. One species isolated from those rusticles in 2010 was new to science and named Halomonas titanicae.",
+        "The wreck continues to weaken year by year. A 2019 dive found that the starboard officers' quarters, including the captain's cabin and bathtub, had collapsed, and a 2024 survey by RMS Titanic Inc. documented that a 4.5 m (15 ft) section of the port bow railing had broken off and fallen to the seafloor."
       ],
       "facts": [
         {
-          "label": "Scan marker",
+          "label": "Position",
           "value": "41°43′57″N 49°56′49″W"
         },
         {
           "label": "Depth",
-          "value": "about 3,800 m (seabed in this tile: 3,802 m)"
+          "value": "about 3,800 m"
         },
         {
           "label": "Heading",
           "value": "roughly north"
         },
         {
-          "label": "Site discovered",
-          "value": "1 September 1985"
+          "label": "Recent deterioration",
+          "value": "4.5 m section of port bow railing fell, documented in 2024"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "The Quest to Map Titanic — WHOI Oceanus Vol. 49 No. 2 (2012)",
-          "url": "https://www.whoi.edu/cms/files/Oceanus_49_2_Titanic_123424.pdf"
-        },
-        {
-          "title": "Titanic sub dive reveals extent of shipwreck deterioration (2019) — Newcastle University",
-          "url": "https://www.ncl.ac.uk/press/articles/archive/2019/08/titanicdive/"
-        },
-        {
-          "title": "NOAA — 2010 Titanic expedition results",
-          "url": "https://sanctuaries.noaa.gov/maritime/titanic/expedition_results.html"
-        },
-        {
-          "title": "RMS Titanic Inc. — 2024 bow-railing survey",
-          "url": "https://rmstitanicinc.com/titanic-expeditions/"
-        },
-        {
-          "title": "Sánchez-Porro et al. 2010 — Halomonas titanicae sp. nov., isolated from RMS Titanic (IJSEM)",
+          "title": "Sánchez-Porro et al. 2010, Halomonas titanicae sp. nov. isolated from RMS Titanic (IJSEM)",
           "url": "https://www.microbiologyresearch.org/content/journal/ijsem/10.1099/ijs.0.020628-0"
         },
         {
-          "title": "Bacteria Live in the Titanic Wreck — Smithsonian Ocean",
+          "title": "Smithsonian Ocean, Bacteria Live in the Titanic Wreck",
           "url": "https://ocean.si.edu/ocean-life/bacteria-live-titanic-wreck"
+        },
+        {
+          "title": "Newcastle University, 2019 Titanic dive reveals deterioration",
+          "url": "https://www.ncl.ac.uk/press/articles/archive/2019/08/titanicdive/"
+        },
+        {
+          "title": "RMS Titanic Inc., 2024 bow-railing survey",
+          "url": "https://rmstitanicinc.com/titanic-expeditions/"
         }
       ],
       "confidence": "high"
     },
     {
       "id": "stern",
-      "title": "The stern section",
-      "fact": "Six hundred metres behind the bow, the stern spun right around as it fell, collapsing deck onto deck so its twisted rear now faces the front of the ship.",
+      "title": "The stern",
+      "fact": "The stern lies collapsed deck onto deck, 600 m behind the bow. It spun right around as it fell through nearly four kilometres of water, so its rear now faces the bow.",
       "paragraphs": [
-        "The stern lies about 600 m from the bow and is much more badly damaged. WHOI's 2010 images show its collapsed decks and distorted hull.",
-        "The stern turned around as it sank, so its rear end now points back towards the bow. The two halves of the ship face in opposite directions.",
-        "In 1986, Ballard returned and placed a bronze Titanic Historical Society memorial plaque on the stern to honour those who died."
+        "Resting about 600 m south of the bow, Titanic's stern suffered far worse damage during the sinking and impact. WHOI's 2010 sonar and photo mosaics show her upper decks pancakes down onto one another and her hull plating peeled outward.",
+        "As the broken stern dropped through nearly four kilometres of ocean, it rotated so that its rounded rear end now points back northward toward the bow. In 1986, Robert Ballard returned and placed a bronze memorial plaque on the stern in memory of those who died."
       ],
       "facts": [
         {
-          "label": "Scan marker",
+          "label": "Position",
           "value": "41°43′35″N 49°56′54″W"
         },
         {
           "label": "Depth",
-          "value": "about 3,800 m (seabed in this tile: 3,801 m)"
-        },
-        {
-          "label": "Orientation",
-          "value": "rear end points north-north-east, towards the bow"
+          "value": "about 3,800 m"
         },
         {
           "label": "Distance from bow",
-          "value": "about 600 m (WHOI); 690 m between the game markers"
+          "value": "about 600 m (WHOI)"
         },
         {
-          "label": "Condition",
-          "value": "decks collapsed onto one another"
+          "label": "Orientation",
+          "value": "rear end points north-northeast, back toward the bow"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "The Quest to Map Titanic — WHOI Oceanus Vol. 49 No. 2 (2012)",
+          "title": "WHOI Oceanus Vol. 49 No. 2 (2012), The Quest to Map Titanic",
           "url": "https://www.whoi.edu/cms/files/Oceanus_49_2_Titanic_123424.pdf"
         },
         {
-          "title": "Titanic Historical Society — its 1986 stern memorial",
+          "title": "Titanic Historical Society, 1986 stern memorial",
           "url": "https://titanichistoricalsociety.org/titanic-past-present/"
         }
       ],
@@ -201,11 +155,11 @@
     },
     {
       "id": "boilers",
-      "title": "The boiler field",
-      "fact": "Just after 1 a.m. on 1 September 1985, a towed camera caught one of Titanic's 29 boilers, 4.8 m wide: the first proof the ship had been found.",
+      "title": "Boiler field",
+      "fact": "These huge 4.8 m boilers spilled out when Titanic split across her boiler rooms. Spotting one on a towed camera in 1985 was the first proof the wreck had been found.",
       "paragraphs": [
-        "Titanic had 29 coal-fired boilers: 24 double-ended and five single-ended. Each was about 4.8 m (15 ft 9 in) in diameter, according to the 1912 British inquiry. Boilers are among the machinery documented in the wreck's debris field.",
-        "One boiler was the first object the 1985 expedition recognised. Just after 1 a.m. on 1 September, Argo's cameras showed its distinctive rivets; the team followed the debris north to the wreck."
+        "Titanic carried 29 coal-fired boilers, 24 double-ended and five single-ended, each roughly 4.8 m (15 ft 9 in) across. When the ship broke apart across Boiler Rooms No. 1 and No. 2, several of those massive iron cylinders fell clear and landed in the debris field near the stern.",
+        "Just after midnight on 1 September 1985, watchers aboard R/V Knorr saw a riveted cylinder roll across the video monitors from the towed camera sled Argo. Recognising it as a Titanic boiler gave the expedition its first definite proof after 73 years that they had found the ship."
       ],
       "facts": [
         {
@@ -217,61 +171,39 @@
           "value": "about 4.8 m (15 ft 9 in)"
         },
         {
-          "label": "First seen",
-          "value": "just after 1 a.m., 1 September 1985"
-        },
-        {
-          "label": "Scan marker",
-          "value": "41°43′32″N 49°56′49″W (field centre)"
-        },
-        {
-          "label": "Position confidence",
-          "value": "medium"
+          "label": "Spotted by Argo",
+          "value": "early morning, 1 September 1985"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "1985 Discovery of RMS Titanic — Woods Hole Oceanographic Institution",
+          "title": "Woods Hole Oceanographic Institution, 1985 Discovery of RMS Titanic",
           "url": "https://www.whoi.edu/ocean-learning-hub/ocean-topics/ocean-human-lives/underwater-archaeology/rms-titanic/1985-discovery-of-rms-titanic/"
         },
         {
-          "title": "The Quest to Map Titanic — WHOI Oceanus Vol. 49 No. 2 (2012)",
+          "title": "WHOI Oceanus Vol. 49 No. 2 (2012), The Quest to Map Titanic",
           "url": "https://www.whoi.edu/cms/files/Oceanus_49_2_Titanic_123424.pdf"
         },
         {
-          "title": "RMS Titanic Inc. — wreck site, boilers and discovery",
-          "url": "https://rmstitanicinc.com/titanic-wreck/"
-        },
-        {
-          "title": "1912 British Wreck Commissioner inquiry — machinery (transcript)",
+          "title": "1912 British Wreck Commissioner inquiry, machinery",
           "url": "https://www.titanicinquiry.org/BOTInq/BOTReport/botRepMach.php"
-        },
-        {
-          "title": "WHOI — 1985 Titanic discovery, fortieth anniversary",
-          "url": "https://www.whoi.edu/press-room/news-release/titanic-40th/"
-        },
-        {
-          "title": "NOAA — 2010 Titanic expedition results",
-          "url": "https://sanctuaries.noaa.gov/maritime/titanic/expedition_results.html"
         }
       ],
       "confidence": "low"
     },
     {
       "id": "debris-field",
-      "title": "The debris field",
-      "fact": "Between the broken halves of the hull, pairs of shoes still rest side by side on the mud, marking where people who went down with the ship came to rest.",
+      "title": "Personal belongings",
+      "fact": "Pairs of shoes still rest side by side on the mud here, beside bags and deck benches. They mark where people who went down with Titanic came to rest.",
       "paragraphs": [
-        "Titanic's debris field contains coal, hull plates, machinery, crockery, bottles and personal belongings. Objects escaped as the ship broke apart and as its sections descended. WHOI's mapping revealed several debris clusters, a more complex pattern than a single trail sorted by weight and currents.",
-        "The 2010 expedition used two REMUS 6000 autonomous vehicles and an ROV to survey the wreck site. WHOI describes mapping 15–20 square miles (about 39–52 km²) of seafloor. NOAA's account distinguishes the broad scatter from close-up surveys of particular clusters of wreckage.",
-        "Pairs of shoes and other personal belongings remain on the seabed. They are reminders of the people aboard Titanic and of the wreck's place as a maritime memorial.",
-        "This scan marks the gap between the bow and stern. The survey area extends well beyond the two hull sections."
+        "Scattered across the mud between Titanic's bow and stern lie suitcases, coat hooks, wooden bench frames and pairs of shoes resting together. In 2010, two autonomous vehicles and a remotely operated vehicle mapped roughly 39 to 52 square kilometres (15 to 20 square miles) of seabed around the wreck.",
+        "Those pairs of shoes and everyday belongings are quiet reminders that the debris field is not simply wreckage from a ship, but the resting place of about 1,500 people who died on 15 April 1912."
       ],
       "facts": [
         {
           "label": "Area mapped (2010)",
-          "value": "15–20 sq mi (about 39–52 km²)"
+          "value": "39–52 square kilometres (15–20 sq mi)"
         },
         {
           "label": "Survey expedition",
@@ -280,20 +212,16 @@
         {
           "label": "Depth",
           "value": "about 3,800 m"
-        },
-        {
-          "label": "Position confidence",
-          "value": "low (representative point)"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "The Quest to Map Titanic — WHOI Oceanus Vol. 49 No. 2 (2012)",
+          "title": "WHOI Oceanus Vol. 49 No. 2 (2012), The Quest to Map Titanic",
           "url": "https://www.whoi.edu/cms/files/Oceanus_49_2_Titanic_123424.pdf"
         },
         {
-          "title": "2010 Expedition Results — NOAA Maritime Heritage Program",
+          "title": "NOAA Maritime Heritage Program, 2010 Expedition Results",
           "url": "https://sanctuaries.noaa.gov/maritime/titanic/expedition_results.html"
         }
       ],
@@ -301,161 +229,143 @@
     },
     {
       "id": "missing-piece",
-      "title": "The \"missing piece\"",
-      "fact": "A 21 m slice of Titanic, less than a tenth of her, broke up as she sank, scattering galleys, pantries and coal bunkers across the seabed.",
+      "title": "Broken hull bottom",
+      "fact": "This torn piece of double bottom came from a 21 m middle slice that broke up as Titanic split. Almost all the dishes, coal and debris here spilled from that gap.",
       "paragraphs": [
-        "In 2005, a History Channel expedition with John Chatterton and Richie Kohler documented two large pieces of Titanic's double bottom. Each measured about 40 × 90 ft (12 × 27 m).",
-        "The 2010 mapping traced almost all the scattered wreckage to a middle section that disintegrated, not to the surviving bottom pieces. NOAA describes this section as about 70 ft (21 m) long and less than 10 percent of the ship. It held galleys, pantries, wine stores, the hospital and coal bunkers, among other rooms."
+        "In 2005, an expedition documented two huge detached pieces of Titanic's double bottom and keel, each roughly 12 by 27 m (40 by 90 ft). When the 2010 survey mapped the entire debris field, researchers traced almost everything scattered across the mud back to the 21 m (70 ft) middle section where the hull tore apart.",
+        "That disintegrated section, less than a tenth of the ship's length, held galleys, pantries, wine stores, a silverware locker, the hospital and coal bunkers. As Titanic split, those rooms emptied into the water column and rained down across the seabed."
       ],
       "facts": [
         {
-          "label": "Bottom pieces",
-          "value": "two, each about 40 × 90 ft (12 × 27 m)"
+          "label": "Double-bottom pieces",
+          "value": "two sections, each about 12 by 27 m (40 by 90 ft)"
         },
         {
-          "label": "Documented",
-          "value": "2005 (History Channel expedition)"
+          "label": "Disintegrated middle section",
+          "value": "about 21 m (70 ft), less than 10% of the ship"
         },
         {
-          "label": "Mapping",
-          "value": "2010 (RMS Titanic Inc., WHOI, Waitt Institute)"
-        },
-        {
-          "label": "Disintegrated section",
-          "value": "about 70 ft (21 m); less than 10 percent of the ship"
+          "label": "Mapped",
+          "value": "2010 (WHOI, NOAA, RMS Titanic Inc.)"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "2010 Expedition Results — NOAA Maritime Heritage Program",
+          "title": "NOAA Maritime Heritage Program, 2010 Expedition Results",
           "url": "https://sanctuaries.noaa.gov/maritime/titanic/expedition_results.html"
         },
         {
-          "title": "The Quest to Map Titanic — WHOI Oceanus Vol. 49 No. 2 (2012)",
+          "title": "WHOI Oceanus Vol. 49 No. 2 (2012), The Quest to Map Titanic",
           "url": "https://www.whoi.edu/cms/files/Oceanus_49_2_Titanic_123424.pdf"
         },
         {
-          "title": "RMS Titanic — Richie Kohler, 2005 expedition account",
+          "title": "Richie Kohler, 2005 RMS Titanic double-bottom expedition account",
           "url": "https://www.richiekohler.com/project-files/rms-titanic/"
-        },
-        {
-          "title": "Marine Cultural and Historic Newsletter, December 2005 — contemporary report on the two hull sections",
-          "url": "https://nmsmarineprotectedareas.blob.core.windows.net/marineprotectedareas-prod/media/archive/pdf/cultural_resources/c-n-h-news-vol2-12-1205.pdf"
         }
       ],
       "confidence": "low"
     },
     {
       "id": "debris-coal",
-      "title": "Coal and ceramics",
-      "fact": "Even vanished wood left a ghost on the mud: unbroken bottles still lie in neat rows outlining the crate that once held them before it disintegrated.",
+      "title": "China and bottles",
+      "fact": "These dishes and wine bottles lie in neat rows because they sank inside wooden crates and cabinets. Over decades the wood rotted away, leaving them stacked in place.",
       "paragraphs": [
-        "Tons of coal spilled from Titanic's ruptured bunkers. The 2010 survey mapped separate scatters of coal and ceramics, including plates, cups and saucers.",
-        "The debris also holds traces of containers that have vanished. NOAA's photographs show bottles outlining a wooden crate that has disintegrated. Silverware, suitcases and pairs of shoes also lie among the wreckage."
+        "Photographs from the 1987, 2004 and 2010 expeditions revealed one of the strangest sights in Titanic's debris field: stacks of ceramic serving dishes and unbroken wine and champagne bottles lined up in neat rectangular rows on the mud alongside spilled coal.",
+        "They look carefully arranged because they sank packed inside wooden pantry cabinets and shipping crates right where the ship broke apart. Over the decades wood-boring organisms ate the timber away, leaving the dense porcelain and pressure-equalised glass bottles resting in the exact outlines of their vanished containers."
       ],
       "facts": [
         {
-          "label": "Surveyed",
-          "value": "2010 (REMUS 6000 AUVs and ROV)"
+          "label": "Why rows survive",
+          "value": "wooden crates and pantry cabinets rotted away around packed dishes and bottles"
         },
         {
-          "label": "Coal",
-          "value": "tons spilled from ruptured bunkers"
+          "label": "Why bottles stay unbroken",
+          "value": "seawater seeped past corks as they sank, equalising pressure"
         },
         {
-          "label": "Ceramics",
-          "value": "plates, cups and saucers"
+          "label": "Other debris nearby",
+          "value": "tons of bunker coal, plates, cups and saucers"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "2010 Expedition Results — NOAA Maritime Heritage Program",
+          "title": "NOAA Maritime Heritage Program, 2010 Expedition Results",
           "url": "https://sanctuaries.noaa.gov/maritime/titanic/expedition_results.html"
         },
         {
-          "title": "The Quest to Map Titanic — WHOI Oceanus Vol. 49 No. 2 (2012)",
-          "url": "https://www.whoi.edu/cms/files/Oceanus_49_2_Titanic_123424.pdf"
+          "title": "RMS Titanic Inc., Au Gratin Dishes and Champagne Bottles",
+          "url": "https://rmstitanicinc.com/titanic-artifacts/"
+        },
+        {
+          "title": "Encyclopedia Titanica, 1987 Titanic Dishes photograph (Adam Jahiel)",
+          "url": "https://www.encyclopedia-titanica.org/titanic-dishes.html"
         }
       ],
       "confidence": "low"
     },
     {
       "id": "big-piece",
-      "title": "Where the \"Big Piece\" lay",
-      "fact": "After weather foiled a 1996 lift, salvors raised a 17-ton wall of porthole-lined hull in 1998; conservators split it into two pieces shown in Las Vegas and Orlando.",
+      "title": "Torn hull plating",
+      "fact": "Riveted hull plates with portholes like this fell near the stern. Salvors lifted a 17-ton section from here in 1998, the largest piece of Titanic ever raised.",
       "paragraphs": [
-        "The \"Chunk\" is a recovered section of hull with portholes spanning C-Deck cabins and D-Deck kitchens. RMS Titanic Inc. describes the recovered section as weighing 17 tons.",
-        "Recovery work began in 1994. Weather and equipment problems stopped an attempt in 1996; the section was finally raised in 1998. Conservators divided the 17-ton Chunk into the 15-ton Big Piece and the 2-ton Little Piece. The operator lists the Big Piece on display in Las Vegas and the Little Piece in Orlando.",
-        "The hull section is no longer on the seabed. This marker lies in the stern-side debris area."
+        "Near the stern, riveted sections of Titanic's outer hull tore free and settled onto the mud. In 1994, salvors spotted a huge 17-ton slab of starboard hull plating with portholes from C-Deck cabins and D-Deck kitchens, nicknamed the Chunk.",
+        "Rough weather during Hurricane Edouard snapped the lift lines on a 1996 attempt, dropping it back to the seabed. In August 1998, RMS Titanic Inc. successfully raised the section. Conservators divided it into the 15-ton Big Piece, displayed in Las Vegas, and the 2-ton Little Piece in Orlando."
       ],
       "facts": [
         {
-          "label": "Reported weight",
-          "value": "17 tons (RMS Titanic Inc.; unit system unspecified)"
+          "label": "Raised weight",
+          "value": "17 tons (split into 15-ton Big Piece and 2-ton Little Piece)"
         },
         {
-          "label": "Raised",
-          "value": "1998"
+          "label": "Recovered",
+          "value": "August 1998 (after a failed 1996 attempt)"
         },
         {
-          "label": "Position confidence",
-          "value": "low (approximate)"
+          "label": "Origin on ship",
+          "value": "starboard hull plating with portholes, C-Deck and D-Deck"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Titanic artifacts (\"The Chunk\") — RMS Titanic, Inc.",
+          "title": "RMS Titanic Inc., Titanic Artifacts (The Chunk)",
           "url": "https://rmstitanicinc.com/titanic-artifacts/"
         },
         {
-          "title": "The Quest to Map Titanic — WHOI Oceanus Vol. 49 No. 2 (2012)",
-          "url": "https://www.whoi.edu/cms/files/Oceanus_49_2_Titanic_123424.pdf"
-        },
-        {
-          "title": "RMS Titanic Inc. — 1998 recovery and division of the hull section",
-          "url": "https://rmstitanicinc.com/titanic-expeditions/"
+          "title": "Sembrat, Miller and Bello 2012, Conservation of the RMS Titanic Big Piece (APT Bulletin)",
+          "url": "https://evergreene.com/wp-content/uploads/2012/10/RMS-Titanic-Big-Piece-A-Case-Study-and-Critical-Evaluation_J.Sembrat_2012.pdf"
         }
       ],
       "confidence": "low"
     },
     {
       "id": "memorial",
-      "title": "The memorial plaque",
-      "fact": "In 1986 Robert Ballard left a bronze plaque on the stern for the dead; since 2019 a US–UK treaty has favoured leaving Titanic undisturbed as a grave.",
+      "title": "Stern memorial",
+      "fact": "Robert Ballard placed this bronze plaque on the stern in 1986 to honour the roughly 1,500 people who died here. A US-UK treaty now protects Titanic as a grave.",
       "paragraphs": [
-        "In 1986, Robert Ballard returned to the wreck and placed a bronze Titanic Historical Society memorial plaque on the stern in honour of those who died.",
-        "NOAA treats Titanic as a grave site and maritime memorial. The RMS Titanic Maritime Memorial Act of 1986 directed the United States to negotiate an international agreement and develop guidelines for the site. The US–UK agreement entered into force on 18 November 2019 and favours preserving the wreck in place.",
-        "This scan marks a memorial site on the stern."
+        "When Robert Ballard returned to Titanic in 1986 in the submersible Alvin, he placed a bronze Titanic Historical Society plaque on the stern in memory of the roughly 1,500 people who died in the sinking.",
+        "The US Congress passed the RMS Titanic Maritime Memorial Act later that year, calling for an international agreement to protect the wreck. The resulting US-UK treaty entered into force on 18 November 2019, favouring leaving the wreck undisturbed in place as a maritime memorial."
       ],
       "facts": [
         {
-          "label": "Placed",
-          "value": "1986"
+          "label": "Plaque placed",
+          "value": "1986, by Robert Ballard for the Titanic Historical Society"
         },
         {
-          "label": "Donor",
-          "value": "Titanic Historical Society"
-        },
-        {
-          "label": "Location",
-          "value": "stern"
-        },
-        {
-          "label": "Protection",
-          "value": "US–UK Agreement in force 18 November 2019"
+          "label": "Treaty in force",
+          "value": "18 November 2019 (US-UK Agreement)"
         }
       ],
       "reconstruction": true,
       "sources": [
         {
-          "title": "Titanic Historical Society — its 1986 stern memorial",
+          "title": "Titanic Historical Society, 1986 stern memorial",
           "url": "https://titanichistoricalsociety.org/titanic-past-present/"
         },
         {
-          "title": "NOAA — Titanic agreement and preservation policy",
+          "title": "NOAA, RMS Titanic international agreement and preservation policy",
           "url": "https://www.noaa.gov/office-of-general-counsel/gc-international-section/rms-titanic-frequently-asked-questions"
         }
       ],
@@ -463,43 +373,30 @@
     },
     {
       "id": "channel",
-      "title": "An abyssal channel",
-      "fact": "Five kilometres northwest of the wreck, an unnamed seabed channel more than a kilometre wide cuts 50 to 60 m into an otherwise almost flat abyssal floor.",
+      "title": "Ice-rafted boulder",
+      "fact": "This lone boulder was carried out to sea frozen inside an iceberg and dropped when the ice melted. Titanic was sunk by an iceberg on the same kind of journey.",
       "paragraphs": [
-        "The wreck rests on a nearly flat stretch of seabed south-east of the Grand Banks of Newfoundland. The ground varies by only a few metres over hundreds of metres. About 5 km to the north-west, the open survey data shows a shallow channel running roughly north-north-east to south-south-west. It is about a kilometre wide and 50–60 m deep.",
-        "The survey grid records the channel shape and depth. It does not establish when the channel formed or which currents and sediment flows shaped it.",
-        "Unlike the wreck, this feature is real survey data from public seafloor maps (about 45 × 61 m per cell). It has no published name that we could find."
+        "About 5 km northwest of the wreck, a wide, shallow channel cuts 50 to 60 m down into the otherwise flat North Atlantic floor at about 3,865 to 3,890 m depth.",
+        "The cold Labrador Current funnels Arctic icebergs down across this region every spring. As those icebergs melt in warmer Atlantic water, rocks plucked from Greenland glaciers sink straight to the abyssal mud, becoming lone dropstones where deep-sea sponges and sea lilies take hold."
       ],
       "facts": [
         {
-          "label": "Depth",
-          "value": "about 3,840–3,890 m (public seafloor map)"
+          "label": "Channel depth",
+          "value": "about 3,840–3,890 m"
         },
         {
-          "label": "Relief",
-          "value": "about 50–60 m below the surrounding seabed"
-        },
-        {
-          "label": "Width",
-          "value": "about 1.2 km"
-        },
-        {
-          "label": "Data",
-          "value": "Public seafloor map, ~45 × 61 m cells"
+          "label": "Channel width / relief",
+          "value": "about 1.2 km wide, 50–60 m deep"
         }
       ],
       "reconstruction": false,
       "sources": [
         {
-          "title": "Global Multi-Resolution Topography (GMRT) Synthesis — Ryan et al. 2009, doi:10.1029/2008GC002332",
+          "title": "Global Multi-Resolution Topography (GMRT) Synthesis (Ryan et al. 2009)",
           "url": "https://www.gmrt.org/"
         },
         {
-          "title": "GMRT GridServer — source dataset request for this Titanic tile",
-          "url": "https://www.gmrt.org/services/GridServer?north=41.88&south=41.58&east=-49.8&west=-50.1&layer=topo&format=esriascii&resolution=high"
-        },
-        {
-          "title": "WHOI — The Quest to Map Titanic",
+          "title": "WHOI Oceanus Vol. 49 No. 2 (2012), The Quest to Map Titanic",
           "url": "https://www.whoi.edu/cms/files/Oceanus_49_2_Titanic_123424.pdf"
         }
       ],

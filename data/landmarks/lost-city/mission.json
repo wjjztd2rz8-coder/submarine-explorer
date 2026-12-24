@@ -26,16 +26,16 @@
     "heading_deg": 207
   },
   "briefing": {
-    "summary": "Descend about 800 m to the Lost City Hydrothermal Field, a cluster of towering white carbonate chimneys on the Atlantis Massif. Find and scan the Poseidon tower, then survey the smaller chimneys and the real terrain around the field.",
+    "summary": "Descend nearly 800 m to Lost City, a cluster of white carbonate towers on the Atlantis Massif. Inspect Poseidon and IMAX Tower, then search nearby for Beehive and the hanging microbe mats.",
     "depth_m": 780,
     "facts": [
-      "Serpentinization supplies heat and chemical energy as seawater reacts with mantle rock; cooling of the lithosphere also supplies heat. Lost City's alkaline fluid emerges clear, leaving pale carbonate towers.",
-      "Poseidon stands about 60 m tall. Carbonate samples elsewhere in the field record activity reaching back about 120,000 years.",
-      "The towers stand on a sloping terrace of the Atlantis Massif, around 750–900 m deep.",
-      "Microbial communities use hydrogen and methane from the vent fluid as sources of energy."
+      "Seawater reacting with deep mantle rock supplies heat and chemical energy without magma, building pale carbonate towers instead of black smokers.",
+      "Poseidon rises about 60 m tall. Carbonate samples from the field show venting reaching back up to 120,000 years.",
+      "The towers stand on a sloping terrace of the Atlantis Massif, around 740 to 900 m deep.",
+      "Microbes here live on hydrogen and methane from the vent fluid, supporting snails and worms mostly under a centimetre long."
     ],
     "hazards": [
-      "Fragile mineral formations: delicate new carbonate growth can break easily. Keep a respectful distance.",
+      "Fragile mineral formations: delicate new carbonate growth breaks easily. Keep clear.",
       "Moderate currents around the summit.",
       "Sunlight fades with depth; use your lights to read the deeper terrain."
     ]

@@ -27,10 +27,8 @@ export function showFatal(message: string): void {
   window.__gameError = message;
   const el = document.createElement('div');
   el.className = 'fatal';
-  el.innerHTML = `<h1>Dive aborted</h1><p></p>
-    <p class="fatal-hint">Fetch a tile first:<br />
-    <code>python3 tools/fetch_tile.py --id titanic --north 41.88 --south 41.58
-    --east -49.80 --west -50.10</code></p>`;
+  el.innerHTML = `<h1>Dive could not start</h1><p></p>
+    <p class="fatal-hint">Reload the page to try again, or <a href="./">return to All dives</a>.</p>`;
   (el.querySelector('p') as HTMLParagraphElement).textContent = message;
   document.body.appendChild(el);
   console.error('[main]', message);

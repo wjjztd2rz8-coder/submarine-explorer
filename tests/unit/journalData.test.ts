@@ -84,8 +84,8 @@ it('keeps consecutive gallery entries independent and restores both from existin
   const first = site.entries.find((e) => e.id === 'the-hole')!;
   const second = site.entries.find((e) => e.id === 'eastern-gallery')!;
   const { store, storage, bytes, writes } = discoveryFixture();
-  expect(first.title).toBe('Stalactite gallery');
-  expect(second.title).toBe('Eastern stalactite gallery');
+  expect(first.title).toBe('Stalactite cavern');
+  expect(second.title).toBe('Cave overhang');
   expect(first.guide!.paragraphs).not.toEqual(second.guide!.paragraphs);
   expect(siteProgress(site, store)).toMatchObject({ logged: 0, total: 5 });
 

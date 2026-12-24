@@ -15,18 +15,18 @@
     "heading_deg": 250
   },
   "briefing": {
-    "summary": "Explore Hunga Tonga–Hunga Ha’apai before the January 2022 eruption. Scan the volcanic rim slope and a nearby stretch of the flank; the shallow basin floor is an optional longer survey.",
+    "summary": "Explore Hunga Tonga-Hunga Ha'apai as mapped before the January 2022 eruption. Inspect the layered ash wall and broken lava flank, with the shallow pre-2022 crater floor further east.",
     "depth_m": 469,
     "facts": [
-      "Before the 15 January 2022 eruption, Hunga’s central basin was about 150–200 m deep and roughly 4.5 km across.",
-      "The 2014–2015 eruption built a cone that joined the two older islands, Hunga Tonga and Hunga Ha’apai.",
-      "The January 2022 eruption deepened the basin to about 850 m and separated the islands. This dive follows the earlier landscape.",
-      "With a surface start, head west-southwest and descend toward the volcanic rim slope."
+      "Before the 15 January 2022 eruption, Hunga's central crater was about 150 to 200 m deep and roughly 4.5 km across.",
+      "The 2014–2015 eruption built a cone that joined the two older islands, Hunga Tonga and Hunga Ha'apai.",
+      "The January 2022 eruption deepened the crater to about 850 m and separated the islands. This dive follows the earlier landscape.",
+      "With a surface start, head west-southwest and descend toward the layered ash wall."
     ],
     "hazards": [
       "Steep volcanic slopes: watch your altitude as you cross the rim.",
       "Dim water along the deeper flank; use your lights to read the layered rock.",
-      "Pressure at the shallow basin floor is about 15–20 atmospheres."
+      "Pressure at the shallow crater floor is about 15–20 atmospheres."
     ]
   },
   "objectives": [
@@ -35,16 +35,16 @@
       "type": "scan",
       "poi": "hunga-tonga-rim-wall",
       "primary": true,
-      "title": "Volcanic rim slope",
-      "hint": "Find the volcanic slope beyond the shallow basin, near 470 m."
+      "title": "Layered ash wall",
+      "hint": "Find the layered ash wall beyond the shallow basin, near 470 m."
     },
     {
       "id": "flank-transect",
       "type": "scan",
       "poi": "hunga-tonga-flank-transect",
       "primary": true,
-      "title": "Volcano slope, before 2022",
-      "hint": "Follow the volcanic slope east-northeast from the rim, near 293 m."
+      "title": "Broken lava flank",
+      "hint": "Follow the slope east-northeast from the ash wall, near 293 m."
     }
   ],
   "completion": "all_primary"

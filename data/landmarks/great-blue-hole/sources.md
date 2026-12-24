@@ -117,3 +117,9 @@ scan radius. This allows a pilot visiting that gallery to scan the local
 reconstruction. Its coordinate and gallery shape remain invented game
 placements; it adds no claim about a surveyed cave location. The mission route
 continues to use its existing west-gallery and atoll contacts.
+
+## W21 copy and fact-check update (2026-12-24)
+
+- Verified the 2018 Conch Graveyard and stepped ice-age sea-level ledges against Erika Bergman's expedition log (`https://www.southernfriedscience.com/logs-from-a-majestic-pit-of-acid-diving-belizes-blue-hole-with-erika-bergman/`).
+- Added Dill (1977) / Gischler (2011) (`https://link.springer.com/rwe/10.1007/978-90-481-2639-2_190`) for subaerial karst origin and ~40 m stalactites.
+- Added James & Ginsburg (1973/1979) (`https://doi.org/10.1306/819a43ac-16c5-11d7-8645000102c1865d`, `https://onlinelibrary.wiley.com/doi/book/10.1002/9781444303711`) for Belize outer reef walls and fallen fore-reef limestone blocks up to 20 m wide.
