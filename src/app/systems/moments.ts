@@ -4,6 +4,7 @@
  * `?moment=1` starts beside it, at once.
  */
 
+import { landmarkIdFor } from '../../game/ContentPath.js';
 import { MOMENTS } from '../../game/moments/index.js';
 import { MOMENT_NOTES } from '../../game/moments/notes.js';
 import type { Moment, Stage } from '../../game/moments/types.js';
@@ -37,8 +38,13 @@ export function createMomentsSystem(): GameSystem {
 
   return {
     name: 'moments',
+    async prepare(ctx, pause) {
+      const landmark = ctx.route?.landmarkId ?? landmarkIdFor(ctx.params, ctx.meta.id);
+      moment = MOMENTS[landmark]?.() ?? null;
+      await moment?.prepare?.(ctx, pause);
+    },
     init(ctx) {
-      moment = MOMENTS[ctx.contentLandmark]?.() ?? null;
+      moment ??= MOMENTS[ctx.contentLandmark]?.() ?? null;
       if (!moment) return;
       const current = moment;
       const { bus } = ctx;

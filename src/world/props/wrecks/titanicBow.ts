@@ -616,7 +616,6 @@ export function buildTitanicBow(
 
   // ---- near detail: openings, railings, rusticles
   const near: THREE.Object3D[] = [];
-  const rust = new InstanceList();
   const portholes = new InstanceList();
   const windows = new InstanceList();
   const under: THREE.Vector3[] = [];
@@ -787,123 +786,149 @@ export function buildTitanicBow(
   }
 
   // Rows of them under the laps, where water once stood between the plates.
-  for (const side of [-1, 1] as const)
-    for (let i = 0; i < 620; i++) {
-      const s = 1.5 + (T.tornStart - 3) * rnd() ** 1.35;
-      const y = plating.seams(s)[1 + 2 * Math.floor(rnd() * 3)]!;
-      if (valueNoise3(s * 0.3, y * 0.7, side, seed ^ 0x83) < 0.46 || byWell(s, y) > 0.6) continue;
-      const f = hullFrame(spec, s, y, side);
-      hangRusticle(rust, f.p.addScaledVector(f.n, 0.09), 0.15 + 1.1 * rnd() ** 2.4, rnd, 1.5);
-    }
-  // Rusticles: deck edges, the stem, under portholes, the torn end.
-  for (const side of [-1, 1] as const) {
-    const o = v3(side, 0, 0);
-    rusticlesAlong(
-      rust,
-      edgePath(spec, 0.5, T.forecastleEnd, 1, fcY, side, -0.05),
-      1.3,
-      0.3,
-      1.8,
-      rnd,
-      o,
-      HEAVY_RUSTICLES,
-    );
-    rusticlesAlong(
-      rust,
-      edgePath(spec, T.forecastleEnd, T.wellEnd, 1, top, side, -0.05),
-      1.1,
-      0.3,
-      1.4,
-      rnd,
-      o,
-      HEAVY_RUSTICLES,
-    );
-    rusticlesAlong(
-      rust,
-      edgePath(spec, T.wellEnd, T.tornStart + 10, 1, bY, side, -0.05),
-      1.1,
-      0.3,
-      1.6,
-      rnd,
-      o,
-      HEAVY_RUSTICLES,
-    );
-    rusticlesAlong(
-      rust,
-      edgePath(spec, T.wellEnd, T.tornStart, 1, (s) => 11 + pitch(s), side, -0.08),
-      0.5,
-      0.2,
-      0.9,
-      rnd,
-      o,
-      HEAVY_RUSTICLES,
-    );
-  }
-  // The rail itself: the icicles of rust everyone knows, from both bars, thickest at the stem.
-  for (const [a, b] of bars) {
-    const near = 1 - THREE.MathUtils.smoothstep(a.z + L / 2, 4, 34);
-    for (let k = 0; k < 3; k++)
-      if (rnd() < 0.3 + 0.45 * near)
-        hangRusticle(
-          rust,
-          v3(0, 0, 0).lerpVectors(a, b, rnd()),
-          0.1 + rnd() ** 2 * (0.4 + 0.7 * near),
-          rnd,
-          HEAVY_RUSTICLES,
-        );
-  }
-  // Long curtains from the deck edge down the flare, and a fringe under each anchor recess.
-  for (const side of [-1, 1] as const) {
-    // Each is a bundle of thin strands of uneven length, not one thick cone.
-    const lay = (s: number, y: number, len: number): void => {
-      const n = 2 + Math.round(Math.min(5, len * 1.6));
-      for (let k = 0; k < n; k++) {
-        const f = hullFrame(spec, s + (rnd() - 0.5) * 0.5, y + (rnd() - 0.5) * 0.15, side);
-        const l = len * (k ? 0.3 + 0.6 * rnd() : 1);
-        hangRusticle(rust, f.p.addScaledVector(f.n, 0.1), l, rnd, 0.95 / (1 + 0.9 * l));
+  // No `rnd` calls follow this block, so slicing keeps the exact same stream without rerunning on mudDrift.
+  const builtRust = sliced(
+    function* (): Steps<InstanceList> {
+      const list = new InstanceList();
+      for (const side of [-1, 1] as const) {
+        for (let i = 0; i < 620; i++) {
+          if (i > 0 && i % 160 === 0) yield;
+          const s = 1.5 + (T.tornStart - 3) * rnd() ** 1.35;
+          const y = plating.seams(s)[1 + 2 * Math.floor(rnd() * 3)]!;
+          if (valueNoise3(s * 0.3, y * 0.7, side, seed ^ 0x83) < 0.46 || byWell(s, y) > 0.6)
+            continue;
+          const f = hullFrame(spec, s, y, side);
+          hangRusticle(list, f.p.addScaledVector(f.n, 0.09), 0.15 + 1.1 * rnd() ** 2.4, rnd, 1.5);
+        }
+        yield;
       }
-    };
-    for (let i = 0; i < 150; i++) {
-      const s = 1 + 36 * rnd();
-      const clump = valueNoise3(s * 0.55, side, 2, seed);
-      if (clump < 0.42) continue;
-      lay(s, fcY(s) - 0.1 - rnd() * 0.3, 0.5 + rnd() ** 2 * 5.5 * clump);
-    }
-    for (const y of [9.2, 5.1])
-      for (let i = 0; i < 46; i++) lay(3 + 34 * rnd(), y, 0.3 + rnd() ** 2 * 2.2);
-    for (let i = 0; i < 26; i++)
-      lay(
-        WELL.s + (rnd() - 0.5) * 2 * (WELL.hs + 0.2),
-        WELL.y + (i % 3 ? -WELL.hy - 0.15 : WELL.hy + 0.3),
-        0.3 + rnd() * (i % 3 ? 1.6 : 0.9),
-      );
-  }
-  for (let y = 1; y < T.forecastleY; y += 0.6)
-    hangRusticle(rust, v3(0, y, -L / 2 - 0.05), 0.3 + rnd() * 0.9, rnd, HEAVY_RUSTICLES);
-  for (const p of under)
-    if (rnd() < 0.8)
-      hangRusticle(rust, p.clone().add(v3(0, -0.28, 0)), 0.25 + rnd() * 0.9, rnd, HEAVY_RUSTICLES);
-  // From the broken edge of every deck, in clumps.
-  for (const p of lips)
-    if (valueNoise3(p.x * 0.45, p.y, 3.5, seed ^ 0x91) > 0.42)
-      for (let k = 0; k < 3; k++)
-        hangRusticle(
-          rust,
-          p.clone().add(v3((rnd() - 0.5) * 0.7, -0.05, -rnd() * 0.3)),
-          0.2 + rnd() ** 2 * 1.5,
+      // Rusticles: deck edges, the stem, under portholes, the torn end.
+      for (const side of [-1, 1] as const) {
+        const o = v3(side, 0, 0);
+        rusticlesAlong(
+          list,
+          edgePath(spec, 0.5, T.forecastleEnd, 1, fcY, side, -0.05),
+          1.3,
+          0.3,
+          1.8,
           rnd,
+          o,
           HEAVY_RUSTICLES,
         );
-  for (let i = 0; i < 60; i++) {
-    // Along the well-deck crane jibs and the fallen mast.
-    const p = mastBase
-      .clone()
-      .lerp(mastTop, rnd())
-      .add(v3(0, -0.4, 0));
-    hangRusticle(rust, p, 0.3 + rnd() * 1.1, rnd, HEAVY_RUSTICLES);
-  }
-  rust.thin(detail.growth * 0.57);
-  near.push(...makeRusticles(rust, 'titanic-bow'));
+        yield;
+        rusticlesAlong(
+          list,
+          edgePath(spec, T.forecastleEnd, T.wellEnd, 1, top, side, -0.05),
+          1.1,
+          0.3,
+          1.4,
+          rnd,
+          o,
+          HEAVY_RUSTICLES,
+        );
+        yield;
+        rusticlesAlong(
+          list,
+          edgePath(spec, T.wellEnd, T.tornStart + 10, 1, bY, side, -0.05),
+          1.1,
+          0.3,
+          1.6,
+          rnd,
+          o,
+          HEAVY_RUSTICLES,
+        );
+        yield;
+        rusticlesAlong(
+          list,
+          edgePath(spec, T.wellEnd, T.tornStart, 1, (s) => 11 + pitch(s), side, -0.08),
+          0.5,
+          0.2,
+          0.9,
+          rnd,
+          o,
+          HEAVY_RUSTICLES,
+        );
+        yield;
+      }
+      // The rail itself: the icicles of rust everyone knows, from both bars, thickest at the stem.
+      for (const [a, b] of bars) {
+        const near = 1 - THREE.MathUtils.smoothstep(a.z + L / 2, 4, 34);
+        for (let k = 0; k < 3; k++)
+          if (rnd() < 0.3 + 0.45 * near)
+            hangRusticle(
+              list,
+              v3(0, 0, 0).lerpVectors(a, b, rnd()),
+              0.1 + rnd() ** 2 * (0.4 + 0.7 * near),
+              rnd,
+              HEAVY_RUSTICLES,
+            );
+      }
+      yield;
+      // Long curtains from the deck edge down the flare, and a fringe under each anchor recess.
+      for (const side of [-1, 1] as const) {
+        // Each is a bundle of thin strands of uneven length, not one thick cone.
+        const lay = (s: number, y: number, len: number): void => {
+          const n = 2 + Math.round(Math.min(5, len * 1.6));
+          for (let k = 0; k < n; k++) {
+            const f = hullFrame(spec, s + (rnd() - 0.5) * 0.5, y + (rnd() - 0.5) * 0.15, side);
+            const l = len * (k ? 0.3 + 0.6 * rnd() : 1);
+            hangRusticle(list, f.p.addScaledVector(f.n, 0.1), l, rnd, 0.95 / (1 + 0.9 * l));
+          }
+        };
+        for (let i = 0; i < 150; i++) {
+          const s = 1 + 36 * rnd();
+          const clump = valueNoise3(s * 0.55, side, 2, seed);
+          if (clump < 0.42) continue;
+          lay(s, fcY(s) - 0.1 - rnd() * 0.3, 0.5 + rnd() ** 2 * 5.5 * clump);
+        }
+        yield;
+        for (const y of [9.2, 5.1])
+          for (let i = 0; i < 46; i++) lay(3 + 34 * rnd(), y, 0.3 + rnd() ** 2 * 2.2);
+        for (let i = 0; i < 26; i++)
+          lay(
+            WELL.s + (rnd() - 0.5) * 2 * (WELL.hs + 0.2),
+            WELL.y + (i % 3 ? -WELL.hy - 0.15 : WELL.hy + 0.3),
+            0.3 + rnd() * (i % 3 ? 1.6 : 0.9),
+          );
+        yield;
+      }
+      for (let y = 1; y < T.forecastleY; y += 0.6)
+        hangRusticle(list, v3(0, y, -L / 2 - 0.05), 0.3 + rnd() * 0.9, rnd, HEAVY_RUSTICLES);
+      for (const p of under)
+        if (rnd() < 0.8)
+          hangRusticle(
+            list,
+            p.clone().add(v3(0, -0.28, 0)),
+            0.25 + rnd() * 0.9,
+            rnd,
+            HEAVY_RUSTICLES,
+          );
+      yield;
+      // From the broken edge of every deck, in clumps.
+      for (const p of lips)
+        if (valueNoise3(p.x * 0.45, p.y, 3.5, seed ^ 0x91) > 0.42)
+          for (let k = 0; k < 3; k++)
+            hangRusticle(
+              list,
+              p.clone().add(v3((rnd() - 0.5) * 0.7, -0.05, -rnd() * 0.3)),
+              0.2 + rnd() ** 2 * 1.5,
+              rnd,
+              HEAVY_RUSTICLES,
+            );
+      for (let i = 0; i < 60; i++) {
+        // Along the well-deck crane jibs and the fallen mast.
+        const p = mastBase
+          .clone()
+          .lerp(mastTop, rnd())
+          .add(v3(0, -0.4, 0));
+        hangRusticle(list, p, 0.3 + rnd() * 1.1, rnd, HEAVY_RUSTICLES);
+      }
+      list.thin(detail.growth * 0.57);
+      return list;
+    },
+    (done) => done,
+  );
+  near.push(...makeRusticles(builtRust, 'titanic-bow'));
 
   // ---- far silhouette: coarse loft + the superstructure block
   const coarse: LoftSpec = {

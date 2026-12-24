@@ -4,6 +4,7 @@
  */
 
 import * as THREE from 'three';
+import { inSlices } from '../../util/slices.js';
 import { SPECIES_BY_ID } from '../../world/life/catalogue.js';
 import { createSpeciesMesh, type SpeciesMesh } from '../../world/life/speciesMesh.js';
 import { placeBoat, poiAt, type Moment, type Stage } from './types.js';
@@ -26,7 +27,7 @@ const OVER_M = 7.5;
 const { smoothstep: smooth, lerp, clamp } = THREE.MathUtils;
 
 export function whale(): Moment {
-  let body: SpeciesMesh;
+  let body!: SpeciesMesh;
   let unit = 1;
   let off: (() => void) | null = null;
   let pinged = false;
@@ -100,8 +101,13 @@ export function whale(): Moment {
 
   return {
     id: 'whale',
+    async prepare(ctx, pause) {
+      const def = SPECIES_BY_ID.get('sperm-whale')!;
+      const detail = ctx.tier === 'low' ? 1 : 2;
+      body = await inSlices(() => createSpeciesMesh(def, detail, 1), pause);
+    },
     build(ctx) {
-      body = createSpeciesMesh(SPECIES_BY_ID.get('sperm-whale')!, ctx.tier === 'low' ? 1 : 2, 1);
+      body ??= createSpeciesMesh(SPECIES_BY_ID.get('sperm-whale')!, ctx.tier === 'low' ? 1 : 2, 1);
       const g = body.mesh.geometry;
       const box = new THREE.Box3().setFromBufferAttribute(
         g.getAttribute('position') as THREE.BufferAttribute,
@@ -239,6 +245,7 @@ export function whale(): Moment {
     },
     dispose() {
       off?.();
+      if (!body) return;
       body.mesh.geometry.dispose();
       (body.mesh.material as THREE.Material).dispose();
       body.mesh.dispose();

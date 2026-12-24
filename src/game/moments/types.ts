@@ -10,6 +10,7 @@
 import type { Object3D, Vector3 } from 'three';
 import type { GameContext } from '../../app/context.js';
 import type { FrameState } from '../../app/System.js';
+import type { Pause } from '../../util/pace.js';
 
 /** What a running moment may ask of the game. */
 export interface Stage {
@@ -46,6 +47,8 @@ export interface Moment {
   readonly id: string;
   /** Metres to open the dive above its usual start. */
   readonly lift?: number;
+  /** Optional sliced pre-build run between fall frames before `build(ctx)`. */
+  prepare?(ctx: GameContext, pause: Pause): Promise<void>;
   /** Scene pieces, hidden until the moment shows them. */
   build(ctx: GameContext): Object3D[];
   /** The dive has reached the moment. Asked every playing frame until it starts. */

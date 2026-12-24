@@ -94,33 +94,40 @@ export class SurfaceBin {
     // Sway grows with distance from the piece's own foot.
     _o.set(0, 0, 0);
     if (m) _o.setFromMatrixPosition(m);
-    const col = new Float32Array(n * 3);
     // Sculpted pieces know which of their vertices sit in clefts.
     const ao = geom.userData.ao as ArrayLike<number> | undefined;
-    const surf = new Float32Array(n * 4);
-    const fx = new Float32Array(n * 3);
     const { rough, metal = 0, relief = 0, worn = 0, freq = 10, glow = 0, sway = 0 } = s;
-    // Written value by value: a coral has tens of thousands of these.
-    for (let i = 0; i < n; i++) {
-      _c.set(s.color);
-      tint?.(pos.getX(i), pos.getY(i), pos.getZ(i), _c, i);
-      if (ao) _c.multiplyScalar(0.16 + 0.84 * ao[i]!);
-      col[i * 3] = _c.r;
-      col[i * 3 + 1] = _c.g;
-      col[i * 3 + 2] = _c.b;
-      surf[i * 4] = rough;
-      surf[i * 4 + 1] = metal;
-      surf[i * 4 + 2] = relief;
-      surf[i * 4 + 3] = worn;
-      fx[i * 3] = freq;
-      fx[i * 3 + 1] = glow;
-      if (sway)
-        fx[i * 3 + 2] =
-          sway * Math.hypot(pos.getX(i) - _o.x, pos.getY(i) - _o.y, pos.getZ(i) - _o.z);
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.setAttribute('aSurf', new THREE.BufferAttribute(surf, 4));
-    g.setAttribute('aFx', new THREE.BufferAttribute(fx, 3));
+    const ox = _o.x;
+    const oy = _o.y;
+    const oz = _o.z;
+    // Written value by value: an outcrop or smoker mound has tens of thousands of tinted vertices.
+    const paint = function* (): Steps<{ col: Float32Array; surf: Float32Array; fx: Float32Array }> {
+      const col = new Float32Array(n * 3);
+      const surf = new Float32Array(n * 4);
+      const fx = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        if (i > 0 && i % 250 === 0) yield;
+        _c.set(s.color);
+        tint?.(pos.getX(i), pos.getY(i), pos.getZ(i), _c, i);
+        if (ao) _c.multiplyScalar(0.16 + 0.84 * ao[i]!);
+        col[i * 3] = _c.r;
+        col[i * 3 + 1] = _c.g;
+        col[i * 3 + 2] = _c.b;
+        surf[i * 4] = rough;
+        surf[i * 4 + 1] = metal;
+        surf[i * 4 + 2] = relief;
+        surf[i * 4 + 3] = worn;
+        fx[i * 3] = freq;
+        fx[i * 3 + 1] = glow;
+        if (sway)
+          fx[i * 3 + 2] = sway * Math.hypot(pos.getX(i) - ox, pos.getY(i) - oy, pos.getZ(i) - oz);
+      }
+      return { col, surf, fx };
+    };
+    const painted = n >= 2000 ? sliced(paint, (done) => done) : runThrough(paint());
+    g.setAttribute('color', new THREE.BufferAttribute(painted.col, 3));
+    g.setAttribute('aSurf', new THREE.BufferAttribute(painted.surf, 4));
+    g.setAttribute('aFx', new THREE.BufferAttribute(painted.fx, 3));
     this.parts.push(g);
     return this;
   }
@@ -131,14 +138,20 @@ export class SurfaceBin {
     return this;
   }
 
-  /** Merge a finished bin in, placed by `m`. */
-  addBin(b: SurfaceBin, m: THREE.Matrix4): this {
-    for (const p of b.parts) this.parts.push(p.clone().applyMatrix4(m));
+  /** Merge a finished bin in, optionally placed by `m`. */
+  addBin(b: SurfaceBin, m?: THREE.Matrix4): this {
+    for (const p of b.parts) this.parts.push(m ? p.clone().applyMatrix4(m) : p.clone());
     return this;
   }
 
   get size(): number {
     return this.parts.length;
+  }
+
+  get vertexCount(): number {
+    let n = 0;
+    for (const p of this.parts) n += p.getAttribute('position').count;
+    return n;
   }
 
   geometry(): THREE.BufferGeometry | null {

@@ -27,7 +27,7 @@
  */
 
 import * as THREE from 'three';
-import { whole } from '../../../util/slices.js';
+import { sliced, whole, type Steps } from '../../../util/slices.js';
 import { assembleWreck, type WreckBuilt } from './assemble.js';
 import type { WreckDetail } from './detail.js';
 import {
@@ -103,7 +103,14 @@ const pieceCache = new Map<PieceId, THREE.BufferGeometry>();
 function piece(id: PieceId): THREE.BufferGeometry {
   let g = pieceCache.get(id);
   if (!g) {
-    g = whole(() => makePiece(id));
+    g =
+      id === 'boiler'
+        ? sliced(
+            () => makeBoilerSteps(),
+            (done) => done,
+            'scatter:boiler',
+          )
+        : whole(() => makePiece(id));
     pieceCache.set(id, g);
   }
   return g;
@@ -122,6 +129,147 @@ function finish(
   if (paint === 'wood')
     paintWreck(g, { seed, rustiness: 0, growth: 0.15, silt: 0.7, mudBand: 0.3, wood: true });
   projectUVs(g, uvRepeat);
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  return g;
+}
+
+function* makeBoilerSteps(): Steps<THREE.BufferGeometry> {
+  const b = new PartBin();
+  // Single-ended Scotch boiler, real size: 4.8 m across, 3.6 m long, axis along Z, resting on
+  // its side (origin at the bottom). The front end plate (+Z) is a real plate with holes:
+  // three furnace mouths low down, the tube bank behind the smokebox opening above, and
+  // the heads of the stays that held the flat ends together.
+  const r = 2.4;
+  const zf = 1.8;
+  const at = (g: THREE.BufferGeometry, x: number, y: number, z: number) => g.translate(x, r + y, z);
+  b.add(
+    jitter(
+      at(new THREE.CylinderGeometry(r, r, 3.6, 40, 6, true).rotateX(Math.PI / 2), 0, 0, 0),
+      0.05,
+      0.8,
+      0xb01,
+    ),
+    C.rust,
+  );
+  yield;
+  // Butt straps round the shell and the flanged rims.
+  for (const [z, w, h] of [
+    [-1.72, 0.2, 0.05],
+    [-0.62, 0.3, 0.035],
+    [0.62, 0.3, 0.035],
+    [1.72, 0.2, 0.05],
+  ] as const) {
+    b.add(
+      at(new THREE.CylinderGeometry(r + h, r + h, w, 40, 1, true).rotateX(Math.PI / 2), 0, 0, z),
+      C.rustDark,
+    );
+    for (const e of [-1, 1])
+      for (let k = 0; k < 44; k++) {
+        const a = (k / 44) * Math.PI * 2;
+        b.add(
+          at(
+            new THREE.SphereGeometry(0.035, 4, 3),
+            Math.cos(a) * (r + h),
+            Math.sin(a) * (r + h),
+            z + e * w * 0.3,
+          ),
+          C.rust,
+        );
+      }
+    yield;
+  }
+  for (const z of [-zf, zf])
+    b.add(at(new THREE.TorusGeometry(r - 0.06, 0.09, 6, 40), 0, 0, z), C.rustDark);
+  const mouths = [
+    [-1.32, -0.62],
+    [0, -1.12],
+    [1.32, -0.62],
+  ] as const;
+  const front = new THREE.Shape().absarc(0, 0, r - 0.04, 0, Math.PI * 2, false);
+  for (const [x, y] of mouths)
+    front.holes.push(new THREE.Path().absarc(x, y, 0.56, 0, Math.PI * 2, true));
+  const uptake = [
+    [-1.5, 0.35],
+    [1.5, 0.35],
+    [1.25, 1.35],
+    [-1.25, 1.35],
+  ] as const;
+  front.holes.push(new THREE.Path(uptake.map(([x, y]) => new THREE.Vector2(x, y)).reverse()));
+  b.add(at(new THREE.ShapeGeometry(front, 24), 0, 0, zf - 0.02), C.rust);
+  b.add(at(new THREE.CircleGeometry(r - 0.04, 32).rotateY(Math.PI), 0, 0, -zf + 0.02), C.rust);
+  yield;
+  for (const [i, [x, y]] of mouths.entries()) {
+    // Corrugated furnace, going back into the dark, with its front ring.
+    const prof: THREE.Vector2[] = [];
+    for (let k = 0; k <= 18; k++)
+      prof.push(new THREE.Vector2(0.52 + 0.04 * Math.cos(k * 1.9), -(k / 18) * 2.6));
+    const tube = new THREE.LatheGeometry(prof, 18).rotateX(Math.PI / 2);
+    b.add(at(flipFaces(tube), x, y, zf + 0.04), C.rustDark);
+    b.add(at(new THREE.CircleGeometry(0.56, 14), x, y, zf - 2.5), 0x050303);
+    b.add(at(new THREE.TorusGeometry(0.58, 0.055, 6, 22), x, y, zf + 0.02), C.rustDark);
+    // Fire bars, and the middle door still hanging open on its hinge.
+    for (let k = -3; k <= 3; k++)
+      b.add(at(new THREE.BoxGeometry(0.05, 0.07, 1.7), x + k * 0.13, y - 0.1, zf - 0.95), C.rust);
+    const door = new THREE.CylinderGeometry(0.53, 0.53, 0.07, 18, 1, false, 0, Math.PI);
+    door.rotateX(Math.PI / 2).rotateZ(Math.PI / 2);
+    if (i === 1) door.translate(0.5, 0, 0).rotateY(-1.9).translate(-0.55, 0, 0.05);
+    else if (i === 2) continue;
+    b.add(at(door, x, y, zf + 0.09), C.rust);
+    yield;
+  }
+  // Tube bank: the ends of the fire tubes, set back in the smokebox opening.
+  b.add(at(new THREE.PlaneGeometry(3, 1.05), 0, 0.85, zf - 0.32), C.rustDark);
+  for (let j = 0; j < 7; j++) {
+    for (let k = -9; k <= 9; k++) {
+      const x = k * 0.15 + (j % 2) * 0.075;
+      const y = 0.42 + j * 0.14;
+      if (Math.abs(x) > 1.5 - (y - 0.35) * 0.25 - 0.08) continue;
+      b.add(at(new THREE.RingGeometry(0.038, 0.062, 8), x, y, zf - 0.3), C.rust);
+      b.add(at(new THREE.CircleGeometry(0.038, 8), x, y, zf - 0.305), 0x050303);
+    }
+    if (j === 3) yield;
+  }
+  yield;
+  for (let k = 0; k < 4; k++) {
+    const [x0, y0] = uptake[k]!;
+    const [x1, y1] = uptake[(k + 1) % 4]!;
+    b.add(beam(v3(x0, r + y0, zf + 0.03), v3(x1, r + y1, zf + 0.03), 0.07, 0.07, 4), C.rustDark);
+  }
+  // Stay ends and nuts above the tubes, and round the back plate.
+  for (const [y, n] of [
+    [1.62, 9],
+    [1.92, 6],
+  ] as const)
+    for (let k = 0; k < n; k++)
+      b.add(
+        at(
+          new THREE.CylinderGeometry(0.07, 0.075, 0.1, 6).rotateX(Math.PI / 2),
+          (k - (n - 1) / 2) * 0.33,
+          y,
+          zf + 0.03,
+        ),
+        C.rustDark,
+      );
+  for (let k = 0; k < 26; k++) {
+    const a = k * 2.4;
+    const q = 2.05 * Math.sqrt((k + 0.5) / 26);
+    b.add(
+      at(
+        new THREE.CylinderGeometry(0.06, 0.065, 0.1, 6).rotateX(Math.PI / 2),
+        Math.cos(a) * q,
+        Math.sin(a) * q,
+        -zf - 0.02,
+      ),
+      C.rustDark,
+    );
+  }
+  yield;
+  const g = b.merge()!;
+  yield;
+  paintWreck(g, { seed: 0xb01, rustiness: 0.8, growth: 0.2, silt: 0.5, mudBand: 0.6 });
+  yield;
+  projectUVs(g, 4);
   g.computeBoundingBox();
   g.computeBoundingSphere();
   return g;

@@ -251,6 +251,7 @@ function* sculptSteps(prims: readonly Prim[], o: SculptOptions): Steps<THREE.Buf
     for (let bj = 0; bj < ny - 1; bj += B) {
       yield;
       for (let bi = 0; bi < nx - 1; bi += B) {
+        if (bi > 0 && bi % (B * 3) === 0) yield;
         const cx = min[0] + (bi + B / 2) * cell;
         const cy = min[1] + (bj + B / 2) * cell;
         const cz = min[2] + (bk + B / 2) * cell;
@@ -326,8 +327,11 @@ function* sculptSteps(prims: readonly Prim[], o: SculptOptions): Steps<THREE.Buf
   yield;
   const hidden = new Uint8Array(pos.length / 3);
   if (o.floor)
-    for (let v = 0; v < hidden.length; v++)
+    for (let v = 0; v < hidden.length; v++) {
+      if (v > 0 && v % 1500 === 0) yield;
       if (pos[v * 3 + 1]! < o.floor(pos[v * 3]!, pos[v * 3 + 2]!)) hidden[v] = 1;
+    }
+  yield;
   const idx: number[] = [];
   const quad = (a: number, b: number, c: number, d: number, flip: boolean): void => {
     if (a < 0 || b < 0 || c < 0 || d < 0) return;
@@ -335,7 +339,8 @@ function* sculptSteps(prims: readonly Prim[], o: SculptOptions): Steps<THREE.Buf
     if (flip) idx.push(a, c, b, a, d, c);
     else idx.push(a, b, c, a, c, d);
   };
-  for (let k = 1; k < nz - 1; k++)
+  for (let k = 1; k < nz - 1; k++) {
+    if (k % 4 === 0) yield;
     for (let j = 1; j < ny - 1; j++)
       for (let i = 1; i < nx - 1; i++) {
         const v = field[at(i, j, k)]! < 0;
@@ -364,13 +369,14 @@ function* sculptSteps(prims: readonly Prim[], o: SculptOptions): Steps<THREE.Buf
             !v,
           );
       }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
   yield;
   g.computeVertexNormals();
   yield;
-  g.userData.ao = occlusion(g, field, [nx, ny, nz], min, cell);
+  g.userData.ao = yield* occlusionSteps(g, field, [nx, ny, nz], min, cell);
   return g;
 }
 
@@ -378,28 +384,37 @@ function* sculptSteps(prims: readonly Prim[], o: SculptOptions): Steps<THREE.Buf
  * How open each vertex is to the water around it, 0 (buried in a cleft) to 1: the field sampled a
  * few steps out along the normal. Far from the lamps this is all the form there is.
  */
-function occlusion(
+function* occlusionSteps(
   g: THREE.BufferGeometry,
   field: Float32Array,
   n: readonly [number, number, number],
   min: readonly [number, number, number],
   cell: number,
-): Float32Array {
+): Steps<Float32Array> {
   const pos = g.getAttribute('position');
   const nor = g.getAttribute('normal');
   const out = new Float32Array(pos.count);
+  const [nx, ny, nz] = n;
+  const [mx, my, mz] = min;
+  const steps = [2, 4, 8] as const;
+  const weights = [0.3, 0.3, 0.4] as const;
   for (let v = 0; v < pos.count; v++) {
+    if (v > 0 && v % 800 === 0) yield;
+    const px = (pos.getX(v) - mx) / cell;
+    const py = (pos.getY(v) - my) / cell;
+    const pz = (pos.getZ(v) - mz) / cell;
+    const rx = nor.getX(v);
+    const ry = nor.getY(v);
+    const rz = nor.getZ(v);
     let open = 1;
-    for (const [step, weight] of [
-      [2, 0.3],
-      [4, 0.3],
-      [8, 0.4],
-    ] as const) {
-      const i = Math.round((pos.getX(v) - min[0]) / cell + nor.getX(v) * step);
-      const j = Math.round((pos.getY(v) - min[1]) / cell + nor.getY(v) * step);
-      const k = Math.round((pos.getZ(v) - min[2]) / cell + nor.getZ(v) * step);
-      if (i < 0 || j < 0 || k < 0 || i >= n[0] || j >= n[1] || k >= n[2]) continue;
-      const d = field[i + n[0] * (j + n[1] * k)]!;
+    for (let s = 0; s < 3; s++) {
+      const step = steps[s]!;
+      const weight = weights[s]!;
+      const i = Math.round(px + rx * step);
+      const j = Math.round(py + ry * step);
+      const k = Math.round(pz + rz * step);
+      if (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) continue;
+      const d = field[i + nx * (j + ny * k)]!;
       open -= weight * (1 - Math.min(1, Math.max(0, d / (step * cell * 0.9))));
     }
     out[v] = open;
